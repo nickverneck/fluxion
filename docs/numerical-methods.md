@@ -199,10 +199,33 @@ history current `i_L[n-1]`. Capacitor and inductor currents are reported from
 their respective discrete constitutive equations. Stored electric and magnetic
 energy are reported as `½ C v_C²` and `½ L i_L²`. The sample also includes
 node potentials, resistor/source/reactive-element branch currents, and the
-componentwise MNA backward error. These energy observables are not a system
-energy ledger or a conservation claim. Backward Euler is numerically
-*dissipative*; this baseline does not calculate numerical dissipation or close
-an energy balance.
+componentwise MNA backward error. Its interval energy balance uses end-of-step
+branch powers, consistently with backward Euler. With branch voltage and
+current referenced positive-to-negative, source energy delivered is
+`-dt Σ(v_source i_source)`, resistor energy is `dt Σ(v_R i_R)`, and storage
+changes are the new minus previous capacitor and inductor energies. Backward
+Euler's known numerical dissipation is reported separately:
+
+```text
+E_BE = Σ_C ½ C (v_C[n] - v_C[n-1])²
+     + Σ_L ½ L (i_L[n] - i_L[n-1])²
+residual = E_source_delivered - E_resistor - ΔE_capacitor - ΔE_inductor - E_BE
+```
+
+The terms describe the interval ending at the sample; the first interval
+starts from configured initial conditions. `E_BE` is method-induced numerical
+loss, not physical heat. Ideal sources can absorb energy, represented as
+negative delivered energy. Hand-computable one-step RC and RL fixtures split
+0.5 J source work into 0.25 J resistor energy, 0.125 J stored energy, and
+0.125 J backward-Euler dissipation with zero residual. A capacitor discharging
+into a current-source sink also checks that signed delivered energy is
+negative. Additional RC, RL decay, and series-RLC samples bound the absolute
+residual by `1e-12` times the sum of absolute balance terms, matching the
+configured componentwise MNA solve tolerance. This fixture check includes
+linear-solve residual as well as `f64` arithmetic; it is not an engineering
+pass threshold. This per-step linear-circuit balance is not the battery/thermal
+system ledger above, has no configurable assessment tolerance, and does not
+establish model fidelity.
 
 The RC analytical reference is a constant 12 V ideal source, 1 kΩ series
 resistor, and 1 µF capacitor initially at 0 V, with `τ=RC=1 ms`. The expected

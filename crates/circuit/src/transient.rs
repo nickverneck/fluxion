@@ -3,7 +3,9 @@
 //! This is a deliberately limited transient path. Resistors and independent
 //! sources share the DC circuit model; capacitors and inductors add
 //! backward-Euler companion models and history terms at each step. Source
-//! waveforms, adaptive stepping, and energy closure are not implemented here.
+//! waveforms and adaptive stepping are not implemented here. Each sample
+//! exposes its interval energy balance, including backward-Euler numerical
+//! dissipation.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -787,6 +789,87 @@ impl LinearRlcCircuit {
             branch_currents.insert(inductor.id.clone(), current);
         }
 
+        // Report energy over this completed interval. With backward Euler,
+        // terminal work dt*v_new*i_new exceeds the change in a reactive
+        // element's stored energy by 1/2*C*(delta-v)^2 or 1/2*L*(delta-i)^2.
+        // Keep that numerical dissipation explicit instead of hiding it in
+        // physical resistor losses.
+        let mut source_energy_delivered = 0.0;
+        let mut resistor_energy_dissipated = 0.0;
+        for element in &self.network.elements {
+            let (positive, negative) = element.terminals();
+            let voltage =
+                node_voltage(positive, &node_voltages) - node_voltage(negative, &node_voltages);
+            let current = branch_currents[element.id()].get();
+            let interval_energy = dt * voltage * current;
+            if !interval_energy.is_finite() {
+                return Err(TransientError::NonFiniteEnergyBalance);
+            }
+            match element {
+                Element::Resistor { .. } => {
+                    resistor_energy_dissipated += interval_energy;
+                    if !resistor_energy_dissipated.is_finite() {
+                        return Err(TransientError::NonFiniteEnergyBalance);
+                    }
+                }
+                Element::CurrentSource { .. } | Element::VoltageSource { .. } => {
+                    // Branch current is positive into the element's positive
+                    // terminal; negative absorbed work means source delivery.
+                    source_energy_delivered -= interval_energy;
+                    if !source_energy_delivered.is_finite() {
+                        return Err(TransientError::NonFiniteEnergyBalance);
+                    }
+                }
+            }
+        }
+
+        let mut capacitor_energy_change = 0.0;
+        let mut inductor_energy_change = 0.0;
+        let mut backward_euler_numerical_dissipation = 0.0;
+        for capacitor in &self.capacitors {
+            let old_voltage = previous_capacitor_voltages[&capacitor.id];
+            let new_voltage = capacitor_voltages[&capacitor.id].get();
+            capacitor_energy_change += capacitor_energies[&capacitor.id].get()
+                - capacitor_energy(capacitor.capacitance.get(), old_voltage);
+            backward_euler_numerical_dissipation +=
+                0.5 * capacitor.capacitance.get() * (new_voltage - old_voltage).powi(2);
+        }
+        for inductor in &self.inductors {
+            let old_current = previous_inductor_currents[&inductor.id];
+            let new_current = inductor_currents[&inductor.id].get();
+            inductor_energy_change += inductor_energies[&inductor.id].get()
+                - inductor_energy(inductor.inductance.get(), old_current);
+            backward_euler_numerical_dissipation +=
+                0.5 * inductor.inductance.get() * (new_current - old_current).powi(2);
+        }
+        if !capacitor_energy_change.is_finite()
+            || !inductor_energy_change.is_finite()
+            || !backward_euler_numerical_dissipation.is_finite()
+        {
+            return Err(TransientError::NonFiniteEnergyBalance);
+        }
+        let residual = source_energy_delivered
+            - resistor_energy_dissipated
+            - capacitor_energy_change
+            - inductor_energy_change
+            - backward_euler_numerical_dissipation;
+        if !residual.is_finite() {
+            return Err(TransientError::NonFiniteEnergyBalance);
+        }
+        let energy_balance = TransientEnergyBalance {
+            source_energy_delivered: Joules::new(source_energy_delivered)
+                .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
+            resistor_energy_dissipated: Joules::new(resistor_energy_dissipated)
+                .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
+            capacitor_energy_change: Joules::new(capacitor_energy_change)
+                .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
+            inductor_energy_change: Joules::new(inductor_energy_change)
+                .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
+            backward_euler_numerical_dissipation: Joules::new(backward_euler_numerical_dissipation)
+                .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
+            residual: Joules::new(residual).map_err(|_| TransientError::NonFiniteEnergyBalance)?,
+        };
+
         Ok(TransientSample {
             time: Seconds::new(time).map_err(|_| TransientError::NonFiniteTime)?,
             node_voltages,
@@ -800,6 +883,7 @@ impl LinearRlcCircuit {
             total_inductor_energy: Joules::new(total_inductor_energy)
                 .map_err(|_| TransientError::NonFiniteTotalStoredEnergy)?,
             componentwise_backward_error: backward_error,
+            energy_balance,
         })
     }
 }
@@ -835,6 +919,7 @@ pub struct TransientSample {
     inductor_energies: BTreeMap<String, Joules>,
     total_inductor_energy: Joules,
     componentwise_backward_error: f64,
+    energy_balance: TransientEnergyBalance,
 }
 
 impl TransientSample {
@@ -894,6 +979,63 @@ impl TransientSample {
     pub const fn componentwise_backward_error(&self) -> f64 {
         self.componentwise_backward_error
     }
+
+    /// Discrete energy balance across the interval ending at this sample. The
+    /// first interval begins at the configured initial conditions. Backward
+    /// Euler numerical dissipation is shown separately from resistor heat.
+    pub const fn energy_balance(&self) -> &TransientEnergyBalance {
+        &self.energy_balance
+    }
+}
+
+/// Signed, per-step energy accounting for a fixed-step backward-Euler solve.
+///
+/// The residual is
+/// `source delivery - resistor dissipation - stored-energy change - numerical
+/// dissipation`. Source delivery is signed, so sources that absorb energy have
+/// negative values. The numerical dissipation is the known discrete loss of
+/// backward Euler and is not physical heat.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TransientEnergyBalance {
+    source_energy_delivered: Joules,
+    resistor_energy_dissipated: Joules,
+    capacitor_energy_change: Joules,
+    inductor_energy_change: Joules,
+    backward_euler_numerical_dissipation: Joules,
+    residual: Joules,
+}
+
+impl TransientEnergyBalance {
+    /// Net energy delivered by independent sources during this interval.
+    pub const fn source_energy_delivered(self) -> Joules {
+        self.source_energy_delivered
+    }
+
+    /// Energy absorbed by resistors during this interval.
+    pub const fn resistor_energy_dissipated(self) -> Joules {
+        self.resistor_energy_dissipated
+    }
+
+    /// Change in total capacitor electric-field energy during this interval.
+    pub const fn capacitor_energy_change(self) -> Joules {
+        self.capacitor_energy_change
+    }
+
+    /// Change in total inductor magnetic-field energy during this interval.
+    pub const fn inductor_energy_change(self) -> Joules {
+        self.inductor_energy_change
+    }
+
+    /// Energy numerically dissipated by backward Euler across reactive
+    /// elements. This is not physical resistor heat.
+    pub const fn backward_euler_numerical_dissipation(self) -> Joules {
+        self.backward_euler_numerical_dissipation
+    }
+
+    /// Signed energy-accounting residual for this interval.
+    pub const fn residual(self) -> Joules {
+        self.residual
+    }
 }
 
 /// Invalid transient input, model topology, or numerical failure.
@@ -941,6 +1083,7 @@ pub enum TransientError {
     NonFiniteBranchCurrent(String),
     NonFiniteStoredEnergy(String),
     NonFiniteTotalStoredEnergy,
+    NonFiniteEnergyBalance,
 }
 
 impl fmt::Display for TransientError {
@@ -1022,6 +1165,9 @@ impl fmt::Display for TransientError {
             }
             Self::NonFiniteTotalStoredEnergy => {
                 f.write_str("total reactive stored energy is not finite")
+            }
+            Self::NonFiniteEnergyBalance => {
+                f.write_str("transient interval energy balance is not finite")
             }
         }
     }
@@ -1129,6 +1275,25 @@ mod tests {
         Amps::new(value).unwrap()
     }
 
+    fn assert_energy_residual_within_mna_tolerance(balance: &TransientEnergyBalance) {
+        // Accumulate magnitudes of the balance terms and allow the same
+        // relative bound as the componentwise MNA solve. The residual includes
+        // the accepted linear-solve error as well as f64 summation error;
+        // backward-Euler discretization loss remains a separate exact term.
+        let scale = balance.source_energy_delivered().get().abs()
+            + balance.resistor_energy_dissipated().get().abs()
+            + balance.capacitor_energy_change().get().abs()
+            + balance.inductor_energy_change().get().abs()
+            + balance.backward_euler_numerical_dissipation().get().abs();
+        let tolerance = MAX_COMPONENTWISE_BACKWARD_ERROR * scale;
+        assert!(
+            balance.residual().get().abs() <= tolerance,
+            "energy residual {:e} J exceeds MNA relative tolerance × scale {:e} J",
+            balance.residual().get(),
+            tolerance
+        );
+    }
+
     fn rc_charging_circuit() -> (LinearRcCircuit, NodeId) {
         let mut circuit = LinearRcCircuit::new();
         let supply = circuit.add_node("supply").unwrap();
@@ -1171,6 +1336,135 @@ mod tests {
             )
             .unwrap();
         (circuit, output)
+    }
+
+    #[test]
+    fn backward_euler_rc_energy_balance_shows_numerical_dissipation_separately() {
+        // One 1 s step of a 1 V, 1 Ω, 1 F charging circuit gives V_C=0.5 V.
+        // Source delivery is 0.5 J: 0.25 J resistor heat, 0.125 J stored,
+        // and 0.125 J known backward-Euler numerical dissipation.
+        let mut circuit = LinearRlcCircuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let output = circuit.add_node("output").unwrap();
+        circuit
+            .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(1.0))
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply, output.clone(), ohms(1.0))
+            .unwrap();
+        circuit
+            .add_capacitor("C1", output, NodeId::ground(), farads(1.0), volts(0.0))
+            .unwrap();
+
+        let sample = circuit
+            .run_backward_euler(seconds(1.0), 1)
+            .unwrap()
+            .remove(0);
+        let balance = sample.energy_balance();
+
+        assert_eq!(sample.capacitor_voltage("C1"), Some(volts(0.5)));
+        assert_eq!(balance.source_energy_delivered(), Joules::new(0.5).unwrap());
+        assert_eq!(
+            balance.resistor_energy_dissipated(),
+            Joules::new(0.25).unwrap()
+        );
+        assert_eq!(
+            balance.capacitor_energy_change(),
+            Joules::new(0.125).unwrap()
+        );
+        assert_eq!(balance.inductor_energy_change(), Joules::ZERO);
+        assert_eq!(
+            balance.backward_euler_numerical_dissipation(),
+            Joules::new(0.125).unwrap()
+        );
+        assert_eq!(balance.residual(), Joules::ZERO);
+    }
+
+    #[test]
+    fn backward_euler_rl_energy_balance_accounts_for_magnetic_storage() {
+        // The same scalar reference as the RC test, with a 1 H inductor:
+        // I_L=0.5 A, so the 0.5 J source work divides into 0.25 J resistor
+        // heat, 0.125 J magnetic energy, and 0.125 J numerical dissipation.
+        let mut circuit = LinearRlcCircuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let output = circuit.add_node("output").unwrap();
+        circuit
+            .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(1.0))
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply, output.clone(), ohms(1.0))
+            .unwrap();
+        circuit
+            .add_inductor("L1", output, NodeId::ground(), henries(1.0), amps(0.0))
+            .unwrap();
+
+        let sample = circuit
+            .run_backward_euler(seconds(1.0), 1)
+            .unwrap()
+            .remove(0);
+        let balance = sample.energy_balance();
+
+        assert_eq!(sample.inductor_current("L1"), Some(amps(0.5)));
+        assert_eq!(balance.source_energy_delivered(), Joules::new(0.5).unwrap());
+        assert_eq!(
+            balance.resistor_energy_dissipated(),
+            Joules::new(0.25).unwrap()
+        );
+        assert_eq!(balance.capacitor_energy_change(), Joules::ZERO);
+        assert_eq!(
+            balance.inductor_energy_change(),
+            Joules::new(0.125).unwrap()
+        );
+        assert_eq!(
+            balance.backward_euler_numerical_dissipation(),
+            Joules::new(0.125).unwrap()
+        );
+        assert_eq!(balance.residual(), Joules::ZERO);
+    }
+
+    #[test]
+    fn backward_euler_energy_balance_marks_absorbing_current_source_negative() {
+        // A 1 F capacitor starts at 1 V and discharges through a 1 Ω resistor
+        // and a 0.5 A sink. The sink absorbs 0.125 J over this 1 s step, so
+        // signed source delivery is -0.125 J. Binary-exact fixture values make
+        // exact comparisons appropriate here; its expected residual is zero.
+        let mut circuit = LinearRlcCircuit::new();
+        let node = circuit.add_node("node").unwrap();
+        circuit
+            .add_resistor("R1", node.clone(), NodeId::ground(), ohms(1.0))
+            .unwrap();
+        circuit
+            .add_current_source("I1", node.clone(), NodeId::ground(), amps(0.5))
+            .unwrap();
+        circuit
+            .add_capacitor("C1", node, NodeId::ground(), farads(1.0), volts(1.0))
+            .unwrap();
+
+        let sample = circuit
+            .run_backward_euler(seconds(1.0), 1)
+            .unwrap()
+            .remove(0);
+        let balance = sample.energy_balance();
+
+        assert_eq!(sample.capacitor_voltage("C1"), Some(volts(0.25)));
+        assert_eq!(
+            balance.source_energy_delivered(),
+            Joules::new(-0.125).unwrap()
+        );
+        assert_eq!(
+            balance.resistor_energy_dissipated(),
+            Joules::new(0.0625).unwrap()
+        );
+        assert_eq!(
+            balance.capacitor_energy_change(),
+            Joules::new(-0.46875).unwrap()
+        );
+        assert_eq!(balance.inductor_energy_change(), Joules::ZERO);
+        assert_eq!(
+            balance.backward_euler_numerical_dissipation(),
+            Joules::new(0.28125).unwrap()
+        );
+        assert_eq!(balance.residual(), Joules::ZERO);
     }
 
     #[test]
@@ -1287,6 +1581,7 @@ mod tests {
             let current = sample.inductor_current("L1").unwrap().get();
             assert!((sample.branch_current("R1").unwrap().get() - current).abs() < 2.0e-12);
             assert!((sample.branch_current("C1").unwrap().get() - current).abs() < 2.0e-12);
+            assert_energy_residual_within_mna_tolerance(sample.energy_balance());
         }
     }
 
@@ -1323,6 +1618,12 @@ mod tests {
             "stored energy error must be within f64 roundoff at this scale"
         );
         assert!(sample.node_voltage(&output).unwrap().get() < 0.0);
+        let balance = sample.energy_balance();
+        assert_eq!(balance.source_energy_delivered(), Joules::ZERO);
+        assert!(balance.resistor_energy_dissipated().get() > 0.0);
+        assert!(balance.inductor_energy_change().get() < 0.0);
+        assert!(balance.backward_euler_numerical_dissipation().get() > 0.0);
+        assert_energy_residual_within_mna_tolerance(balance);
     }
 
     #[test]
@@ -1454,6 +1755,9 @@ mod tests {
             expected_energy
         );
         assert_eq!(final_sample.total_capacitor_energy().get(), expected_energy);
+        for sample in &samples {
+            assert_energy_residual_within_mna_tolerance(sample.energy_balance());
+        }
     }
 
     #[test]

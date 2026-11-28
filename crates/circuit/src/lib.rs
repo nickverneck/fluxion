@@ -8,7 +8,9 @@
 
 mod transient;
 
-pub use transient::{LinearRcCircuit, LinearRlcCircuit, TransientError, TransientSample};
+pub use transient::{
+    LinearRcCircuit, LinearRlcCircuit, TransientEnergyBalance, TransientError, TransientSample,
+};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
