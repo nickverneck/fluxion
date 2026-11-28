@@ -1,0 +1,140 @@
+# UX review: GPUI workbench prototype
+
+## Scope and evidence
+
+This review covers the runnable `prototypes/workbench-ui` prototype on the
+available Linux X11 desktop. I inspected the source and a completed-run
+desktop capture. That capture is not retained because it included unrelated
+browser content. I injected pointer events through XTest because `xdotool` and
+Python Xlib were not installed.
+
+I selected Load, Outbound wire, and Return wire. Each selection changed the
+inspector title and properties; the preview changed the selected entity's line
+color. The Run 1 hour control was clicked from a completed screen. The UI
+displayed a completed 3600 s run with 1.992 A, 47.841 V terminal voltage,
+90.04% SOC, 25.33 °C wire temperature, and a `-2.976e-8 J` residual. The run is
+so quick that I could not capture its transient Running state, and the screen
+has no run identifier to distinguish a rerun from the prior deterministic
+result. Core one-hour runtime and simulation behavior are validated separately
+by the CLI and headless tests.
+
+I attempted Tab navigation, but the browser rather than the GPUI window received
+keyboard focus, so keyboard behavior is not verified. Wayland, resizing,
+high-DPI transitions, and screen-reader behavior were not exercised.
+
+## What works
+
+- The three-pane layout separates the project hierarchy, preview, and inspector.
+- Hierarchy selection is pointer-operable and visibly synchronized with the
+  inspector and selected preview line.
+- The inspector shows units, conductor profile name/range, ambient conditions,
+  and model assumptions. The footer labels the model reduced-order and the
+  material profiles approximate.
+- The simulation runs away from the UI event loop and presents the final
+  current, voltage, SOC, temperature, and residual.
+
+## Findings and prioritized tasks
+
+### P1 — Keep simulation status readable
+
+In the completed screenshot, the status line repeats the elapsed time
+(`Complete · 3600 s simulated in background · 3600 s simulated`) and appends the
+internal energy-scope identifier. The long line runs beyond the available width
+and is clipped. Present a short user-facing status and move the detailed scope
+to a tooltip or energy panel.
+
+**Acceptance criteria**
+
+- Completion shows elapsed simulation time once, with stop reason when present.
+- The energy scope is rendered as a human-readable phrase or available in a
+  detail view; no internal enum-like identifier overflows the bar.
+- Status remains legible at 1280×800, 1920×1080, and the tested narrow window.
+- Running, complete, stopped, and error states have distinct readable labels.
+
+### P1 — Make hierarchy summaries and inspector values fit the model
+
+Hierarchy subtitles are hard-coded (`48 V · 20 Ah`, `Cu · AWG 12 · 2 m`, and
+`24 Ω`) instead of being derived from the selected model configuration. The
+wire profile name also reaches the inspector's right edge at the available
+panel width. These are accurate for the fixed demo, but become stale when
+parameters or materials change and are difficult to read in narrow panels.
+
+**Acceptance criteria**
+
+- Hierarchy labels are generated from the same model configuration used by the
+  simulation; changing a parameter changes the displayed summary.
+- Long profile names wrap, truncate with an accessible full-value affordance,
+  or use a two-line property layout without overlapping neighboring values.
+- Distinct outbound and return values remain separately identifiable.
+
+### P1 — Surface viewport errors as persistent state
+
+Source review found that viewport errors are written during the GPU paint
+callback, but this path does not notify the GPUI view to redraw. A later
+successful draw also does not clear an earlier stored error. A failed
+initialization or transient render issue could therefore be missed or remain
+visible after recovery.
+
+**Acceptance criteria**
+
+- A viewport initialization/draw failure triggers a visible diagnostic without
+  waiting for unrelated UI input.
+- A subsequent successful draw clears the stale error.
+- Error state is inspectable in the UI and logged with enough context to debug
+  adapter/device failures.
+
+### P1 — Verify keyboard and assistive-technology access
+
+The hierarchy rows and Run control are styled `div` elements with pointer click
+handlers. This review could not verify keyboard focus, and the source does not
+provide explicit keyboard selection/run bindings or accessible names.
+
+**Acceptance criteria**
+
+- Tab order reaches every hierarchy row and the Run control, with a visible
+  focus indicator.
+- Arrow keys or an equivalent documented interaction changes hierarchy
+  selection; Enter/Space activates focused controls.
+- Controls expose readable accessible names and state, including units where
+  relevant; essential actions work without a pointer.
+- A keyboard-only smoke test is recorded on the actual GPUI window.
+
+### P1 — Adapt panel and preview layout to window shape
+
+The screenshot shows the fixed-width side panels and a very tall preview area
+on the available narrow desktop window. The circuit cue occupies a small part
+of the tall grid, leaving substantial unused space. The preview is explicitly
+not to scale, but it still needs to use the available viewport area and preserve
+readable controls at common laptop sizes.
+
+**Acceptance criteria**
+
+- Panels can collapse or resize when the window is narrow; the viewport retains
+  a useful minimum size and all simulation metrics remain visible.
+- The preview is centered and scaled to the viewport bounds without implying
+  physical scale.
+- Verify 1280×800, 1920×1080, and a narrow/tall window, including text wrapping
+  and absence of clipped status or inspector values.
+
+### P2 — Distinguish demo project state and run identity
+
+The header says `demo project · not saved` although this prototype cannot edit
+or save a project. A completed result also has no run identifier or timestamp;
+the exact same values after another deterministic run are ambiguous.
+
+**Acceptance criteria**
+
+- Demo/read-only state is described plainly and does not imply an unsaved user
+  edit.
+- Each run has a visible start/completion state or run ID and can be associated
+  with its result snapshot.
+- When project editing is introduced, dirty/saved state reflects actual model
+  changes and persistence.
+
+## Current limits
+
+The preview is a schematic/layout cue, not simulation geometry or a field
+visualization. The inspector is read-only. There is no project persistence,
+component/material library, object picking, time plot, energy ledger panel,
+pause/cancel/single-step control, or full engineering workflow. The prototype
+does not validate physics; use the separate headless numerical references.

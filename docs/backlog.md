@@ -1,0 +1,60 @@
+# Prioritized implementation backlog
+
+## P0 — headless MVP (provisional slice delivered)
+
+1. [x] Validate user model inputs and reject non-finite/out-of-range derived values.
+2. [x] Implement the 48 V Thevenin battery, two physical wires, resistor load, resistance/voltage/current/power reporting, and explicit discharge sign convention.
+3. [x] Implement lumped wire heating and ambient convection with fixed-step analytic thermal advancement and a documented energy balance.
+4. [x] Implement battery SOC and voltage cutoff event handling with localized stop time.
+5. [x] Implement per-run energy ledger with load boundary, retained wire heat, ambient heat, internal battery loss, and visible residual.
+6. [x] Export structured Rust reports and round-trip-safe CSV, including termination reason and energy boundary.
+7. [x] Add reference tests for Ohm/KVL, AWG geometry, temperature resistance, I²R heating, Newton cooling, battery sag/SOC/cutoff, energy balance, convergence, repeatability, and one-hour operation.
+8. [x] Add a CLI demo; the default one-hour case runs in under one second in the recorded environment.
+9. [x] Add source-linked Copper IACS and Aluminum 1350 EC H1x profiles with reference conditions, bounded temperature ranges, provenance, and uncertainty caveats. The Aluminum resistance coefficient is a provisional sign/convention inference; these profiles and the reduced-order model do not establish lot-specific or engineering-release predictions. See [material data research](material-data-research.md).
+
+## P1 — renderer decision and desktop workbench
+
+1. [x] Build and run isolated direct-wgpu and Bevy viewport prototypes using Bite GPUI on Linux X11/Vulkan; document the shared-device route and measured limits.
+2. [x] Build a small GPUI desktop workbench prototype around the real headless discharge model, with hierarchy, a read-only inspector, a direct-wgpu illustrative viewport, and a background one-hour run. This validates a vertical slice, not the full editing workflow; see [prototype notes](../prototypes/workbench-ui/README.md).
+3. [x] Select direct wgpu as the initial viewport renderer and defer Bevy. This does not select a production GPUI distribution; see [viewport decision](decisions/ui-3d-feasibility.md).
+4. [ ] Resolve GPUI distribution/license ownership and validate the direct-wgpu bridge under Wayland, resize, high DPI, input, picking, and display pacing before production adoption.
+5. [ ] Extend the prototype into the engineering workbench shell with project save state, command entry, and a component/material library. See the [viewport UX review](ux-review.md) and [workbench UX review](ux-review-workbench.md).
+6. [ ] Connect a typed editable property inspector for battery, wires, and load to the same authoritative model used by simulation. The prototype inspector is read-only.
+7. [x] Build the direct-wgpu preview as a depth-tested 3D scene with orbit/pan/zoom, resize targets, and synchronized entity highlighting; label its geometry illustrative until it is driven by physical project geometry. X11 orbit, pan, zoom, reset, and selection were reviewed; resize behavior still needs validation.
+8. [ ] Add object picking and unit-aware geometry scale so viewport selection and measurements map to stable project entities.
+9. [ ] Add independent Run/Pause/Resume/Single Step/Run Until controls with asynchronous execution, cancellation, and cutoff status.
+10. [ ] Add time plots and the energy ledger view with units, component identity, and visible residual tolerance.
+11. [ ] Test keyboard access, focus, accessible names, resize, X11/Wayland, and two display scales; run another task-based UX review on the engineering workflow.
+12. Define project schema versioning after the model structs stabilize.
+13. [x] Fix completion-status duplication and overflow; display the energy boundary in readable language and retain stop/error states. See [workbench UX review](ux-review-workbench.md).
+14. [x] Derive hierarchy summaries from the simulation model. Long inspector values still need a wrapping/truncation treatment.
+15. [ ] Make viewport failure/recovery state reactive: notify the UI on failure and clear stale errors after a successful draw.
+16. [ ] Add keyboard focus, visible focus indication, keyboard selection/actions, accessible names, and verify the workbench with keyboard-only input.
+17. [ ] Verify responsive panel/preview layout and unclipped metrics at 1280×800, 1920×1080, and narrow/tall sizes.
+18. [ ] Replace ambiguous demo-unsaved status with explicit read-only/demo state; give result snapshots a visible run identity.
+19. [ ] Add a view-oriented X/Y/Z gizmo to the direct-wgpu viewport and verify it updates through camera orbit without implying physical scale; see [wgpu UX review](ux-review-wgpu.md).
+20. [ ] Improve default camera framing so the whole illustrative scene has margins, and add a Fit Scene action after pan/zoom; validate at 1280×800, 1920×1080, and the tall X11 viewport. See [wgpu UX review](ux-review-wgpu.md).
+
+## P2 — circuit and geometry foundations
+
+1. Design generic MNA assembly tests and sparse solver bake-off against reference RC/RL/RLC networks.
+2. Add nonlinear Newton control and clear floating/singular/convergence diagnostics.
+3. Design stable physical entity identifiers shared by schematic and 3D representations.
+4. Evaluate Truck STEP IO and mesh outputs against representative CAD fixture files.
+5. Add analytical magnetic field calculation and known straight-wire/loop/solenoid references.
+
+## P3 — multiphysics research
+
+1. Add 2D/axisymmetric electromagnetic FEM and convergence studies.
+2. Add spatial thermal model and electrical-thermal coupling.
+3. Add induction, mechanical dynamics, motor/generator, and subsystem energy ownership.
+4. Add checkpoint/replay, parameter sweeps, and optimization over validated model outputs.
+5. Evaluate GPU physics only after CPU profile and precision comparison.
+
+## Safe parallel work
+
+- Dependency/renderer feasibility can proceed separately from headless physics if it only owns its prototype and decision document.
+- Analytical material/source research can proceed separately from implementation once supported properties and reference conditions are specified.
+- Independent reference-test review can proceed once the expected equations and assumptions are written down.
+- Do not parallelize two tasks over the same public data structures or numerical ledger until the shared interface is agreed. Keep one integrator responsible for the simulation API and energy ownership.
+- UI shell and source-backed material-data research can proceed in parallel while keeping the headless API stable; do not add Bite GPUI/renderer dependencies to `electrocad-simulation`.

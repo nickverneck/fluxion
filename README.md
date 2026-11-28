@@ -1,0 +1,27 @@
+# ElectroCAD
+
+ElectroCAD is a Rust-first, headless-capable engineering simulation project. The first vertical slice is a reduced-order battery, two-wire, resistive-load, and lumped-thermal model. It is not a general SPICE solver, field solver, electrochemical battery model, or distributed thermal solver.
+
+The model uses a flat battery open-circuit voltage, series internal resistance, copper/aluminum AWG conductors, a resistive load, linear temperature-dependent wire resistance, and fixed-ambient convection. Built-in Copper IACS and Aluminum 1350 profiles now expose sources, ranges, and caveats; the Aluminum temperature coefficient remains a provisional cross-source inference. The reduced-order model is not an engineering-grade prediction; see the [material data research](docs/material-data-research.md) and [numerical methods and validation notes](docs/numerical-methods.md).
+
+## Run the headless example
+
+Rust 1.97.1 is pinned in `rust-toolchain.toml` for the currently evaluated renderer dependency set. Run the default one-hour example and write structured CSV output:
+
+```sh
+cargo run -p electrocad-simulation -- --output simulation.csv
+```
+
+The CLI accepts parameters for battery voltage/capacity/internal resistance/cutoff, load resistance, wire material/AWG/length, ambient temperature, convection, step size, duration, and output path. Use `--help` to list all options. Pass `--output -` to write CSV to stdout.
+
+## Validate the workspace
+
+```sh
+cargo fmt --all -- --check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+See [architecture](docs/architecture.md), [dependency evaluation](docs/dependencies.md), the [viewport feasibility decision](docs/decisions/ui-3d-feasibility.md), the [viewport feasibility UX review](docs/ux-review.md), the [workbench UX review](docs/ux-review-workbench.md), the [direct-wgpu UX review](docs/ux-review-wgpu.md), [roadmap](docs/roadmap.md), and [backlog](docs/backlog.md) for current decisions and next work.
+
+An isolated [desktop workbench prototype](prototypes/workbench-ui/README.md) uses the headless model and a same-device GPUI/wgpu viewport. It remains a read-only, illustrative preview rather than a complete CAD workflow.

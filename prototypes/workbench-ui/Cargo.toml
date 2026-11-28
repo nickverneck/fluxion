@@ -1,0 +1,37 @@
+[package]
+name = "electrocad-workbench-prototype"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# This app remains outside the main workspace while the GPUI distribution and its licensing are
+# evaluated. The independent workspace keeps its lockfile out of the headless engine project.
+[workspace]
+resolver = "2"
+
+[dependencies]
+anyhow = "=1.0.100"
+bytemuck = { version = "=1.24.0", features = ["derive"] }
+electrocad-simulation = { path = "../../crates/simulation" }
+electrocad-units = { path = "../../crates/units" }
+glam = "=0.30.10"
+gpui = { package = "bite-gpui", version = "=1.25.203", default-features = false, features = ["wayland", "x11"] }
+gpui_interop = { version = "=0.2.1", features = ["example"] }
+gpui_wgpu = { package = "bite-gp-wgpu", version = "=1.25.203" }
+wgpu = "=30.0.2"
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.dev.package]
+taffy = { opt-level = 3 }
+cosmic-text = { opt-level = 3 }
+swash = { opt-level = 3 }
+rustybuzz = { opt-level = 3 }
+fontdb = { opt-level = 3 }
+skrifa = { opt-level = 3 }
+wgpu = { opt-level = 3 }
+wgpu-core = { opt-level = 3 }
+wgpu-hal = { opt-level = 3 }
+naga = { opt-level = 3 }

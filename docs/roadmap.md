@@ -1,0 +1,40 @@
+# Roadmap
+
+## Phase 0 — research and feasibility
+
+- [x] Inspect repository; workspace was empty.
+- [x] Establish a minimal two-crate workspace root for units and simulation.
+- [x] Propose model/state/API boundary and numerical limits.
+- [x] Build isolated GPUI/Bevy and GPUI/wgpu feasibility prototypes; record the tested path and limits.
+- [x] Select direct wgpu as the initial viewport renderer and defer Bevy; GPUI distribution and production integration still require Wayland/device and license/maintenance review.
+- [x] Pin the workspace to Rust 1.97.1, which covers the checked Bevy 0.20.1 candidate.
+- [ ] Confirm the final dependency MSRV and Linux Wayland build after selecting a GPUI distribution.
+- [x] Complete the I²R heating and battery terminal-sag references with stated assumptions and tolerances.
+
+## Phase 1 — headless electrical/thermal MVP
+
+Build a deterministic headless model with configurable 48 V battery, capacity/internal resistance, two conductors, copper/aluminum, AWG 0–40 cross-section, lengths, ambient, resistive load, temperature-dependent resistance, heating/cooling, cutoff, and a per-run energy ledger. Direct metric-area input is future work. Export structured results and round-trip-safe CSV. Complete one simulated hour without waiting an hour in wall time for supported tolerances.
+
+Acceptance requires unit/integration tests against analytical calculations, a clear event result at battery cutoff, a visible numeric energy residual, and repeatable results. State model assumptions; do not imply general SPICE/field accuracy.
+
+The reduced-order slice is implemented and tested. Copper IACS and Aluminum 1350 EC H1x profile inputs are now source-linked and bounded, while the aluminum coefficient remains provisional. This does not validate lot-specific properties or engineering-grade system predictions.
+
+## Phase 2 — first desktop workflow
+
+The GPUI/wgpu workbench now presents the model hierarchy, a read-only inspector, an illustrative 3D circuit layout, and an asynchronous one-hour run. Its direct-wgpu scene has a depth target and interactive camera; it is not physical geometry or simulation-field data. Next, implement project editing, object picking, richer simulation controls, plots, and the energy ledger from the [viewport feasibility UX review](ux-review.md), [workbench UX review](ux-review-workbench.md), and [direct-wgpu UX review](ux-review-wgpu.md), then review that workflow separately. Keep expensive work off the UI thread. The UI reports model fidelity and errors; it does not redefine solver state.
+
+## Phase 3 — geometry and field preview
+
+Introduce physical wire routing, stable entity references, camera/picking, and analytical Biot–Savart previews. Show units, legends, sampling values, and approximation labels. Validate straight-wire and loop magnetic field references before broad field visualization.
+
+## Phase 4 — numerical multiphysics
+
+Use verified circuit MNA; introduce 2D/axisymmetric FEM, spatial thermal solvers, nonlinear magnetic materials, induction, and mechanical coupling one vertical slice at a time. Select meshing and sparse solvers from reference benchmarks and convergence evidence.
+
+## Phase 5 — research capabilities
+
+Consider 3D FEM, advanced battery models, optimization, GPU compute, history/replay, and simulation branches. Require validated physical objectives before optimizing designs.
+
+## Current boundaries
+
+Phase 0 and Phase 1 are delivered; Phase 2 is active as an isolated workbench prototype. Do not scaffold all future crates. Direct wgpu is the selected initial viewport renderer; GPUI distribution and production integration remain contingent on license, Wayland, and device validation. Bevy is deferred and is not a simulation dependency.
