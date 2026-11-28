@@ -40,10 +40,20 @@ Use a documented per-step balance. At minimum distinguish:
 
 Do not count wire Joule heat as both external loss and retained thermal energy. The load is a system output boundary if chosen as “useful output”; otherwise it is a dissipative sink. State the chosen boundary in report metadata. Integrate each contribution with a consistent method (for example midpoint values when using midpoint/implicit thermal state, or a stated first-order method for an Euler reference). The one-step ledger and whole-run residual need regression tests.
 
+`EnergyLedger::assess` accepts a caller-provided absolute tolerance in joules
+and dimensionless relative fraction. Its current scale is the sum of the
+absolute magnitudes of all signed ledger terms, and its check is
+`abs(residual) <= absolute_tolerance + relative_fraction * scale`. It reports
+the residual, scale, allowed bound, and boolean result; invalid values or
+non-finite derived bounds are errors. There is intentionally no default
+tolerance. This evaluates arithmetic closure for the ledger's declared
+boundary only: it does not validate model fidelity or correctness of each term.
+The current CLI and workbench do not configure or display this assessment yet.
+
 ## DC linear MNA baseline
 
 `electrocad-circuit` implements headless linear DC MNA and a limited fixed-step
-backward-Euler RC transient path. The DC solver supports positive resistors,
+backward-Euler linear RC/RL/RLC transient path. The DC solver supports positive resistors,
 ideal independent voltage sources, ideal independent current sources, and an
 explicit ground reference. The transient boundary and its additional limits
 are documented below. Neither path supports nonlinear devices or SPICE netlist
@@ -122,32 +132,48 @@ Reference tests and tolerances for the current DC slice:
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 
 The table above contains small DC analytical checks of stamping, polarity, and
-structural diagnostics. The later RC test validates only this fixed-step
-backward-Euler charging case; neither set chooses a sparse backend for larger
-networks or validates RL/RLC transient analysis.
+structural diagnostics. Fixed-step RC, RL, and series-RLC references are
+described below. These references do not choose a sparse backend for larger
+networks.
 
-## Fixed-step backward-Euler RC transient baseline
+## Fixed-step backward-Euler linear transient baseline
 
-`LinearRcCircuit` reuses the DC circuit's resistor, independent-source, node,
-and ground conventions, and adds capacitors with explicit positive
-capacitance and initial terminal voltage. Capacitance is typed in farads;
-electrical and time state remain `f64` SI. `run_backward_euler(dt, steps)`
-requires a finite positive fixed timestep and a positive step count. Every
+`LinearRlcCircuit` reuses the DC circuit's resistor, independent-source, node,
+and ground conventions, and adds capacitors and inductors. The older
+`LinearRcCircuit` identifier remains as a source-compatible alias. Capacitors
+have explicit positive capacitance and initial terminal voltage; inductors
+have explicit positive inductance and initial terminal current. Capacitance
+is typed in farads, inductance in henries, and electrical/time state remains
+`f64` SI. `run_backward_euler(dt, steps)` requires a finite positive fixed
+timestep, a positive step count, and at least one reactive element. Every
 returned sample is timestamped at the end of a completed step, beginning at
 `dt`; the API does not fabricate a fully solved `t=0` node/branch sample.
-Repeated calls restart from the declared initial capacitor voltages. Ideal
-independent source values are assumed to be established already at `t=0` and
-remain constant for the whole run; the API does not apply a source step or
-model an impulsive current at startup. Before stepping, the solver checks the
-voltage constraints formed by those sources together with the declared
-capacitor initial voltages. It rejects inconsistent loops with a finite
-voltage residual, while allowing consistent redundant capacitor/source
-relations. Resistors are not instantaneous voltage constraints, so an initial
-capacitor voltage may differ from a voltage on the other side of a resistor.
-The weighted loop check uses the same `64 ε` net-offset tolerance and has the
-long cancellation-chain limitation described in the DC section above. Source
-waveforms and switching events are not supported. Output capacity is reserved
-fallibly and a reservation failure returns an error rather than panicking.
+Repeated calls restart from the declared initial capacitor voltages and
+inductor currents. Ideal independent source values are assumed to be
+established already at `t=0` and remain constant for the whole run; the API
+does not apply a source step or model an impulsive current at startup. Initial
+inductor currents must satisfy a zero-time algebraic MNA check before stepping.
+That check treats the initial currents as prescribed branches, resistors and
+current sources with their declared values, and ideal voltage sources plus
+capacitor initial voltages as voltage constraints. Consistent redundant
+source/capacitor constraints are reduced to an independent set. The initial
+MNA must have a finite solution with componentwise backward error no greater
+than `1e-12`; nonzero KCL residuals produce `InitialStateKclViolation`, while a
+singular or underdetermined state is rejected as `InitialStateUnderdetermined`.
+For example, a lone inductor with a nonzero initial current has no branch to
+balance KCL, and even a zero-current lone inductor has no determined voltage;
+both are rejected before stepping. An inductor across an ideal voltage source
+and an RL circuit with a resistive return have a determined initial state and
+are accepted. The solver does not project inconsistent currents into a finite
+first-step voltage. The first returned sample is still at the end of the first
+backward-Euler step. The separate voltage-constraint check rejects inconsistent
+loops with a finite voltage residual. Resistors are not
+instantaneous voltage constraints, so an initial capacitor voltage may differ
+from a voltage on the other side of a resistor. The weighted loop check uses
+the same `64 ε` net-offset tolerance and has the long cancellation-chain
+limitation described in the DC section above. Source waveforms and switching
+events are not supported. Output capacity is reserved fallibly and a
+reservation failure returns an error rather than panicking.
 
 For a capacitor with positive-to-negative voltage `v_C`, positive branch
 current flows from its positive terminal to negative terminal. Backward Euler
@@ -159,38 +185,67 @@ g_C    = C/dt
 ```
 
 The solver stamps `g_C` into the nodal matrix and the history term into the
-right-hand side. Capacitor current is reported from the same discrete
-constitutive equation, and stored energy is reported as `½ C v_C²` in joules.
-The sample also includes node potentials, resistor/source/capacitor branch
-currents, and the componentwise MNA backward error. The capacitor energy
-observable is not a system energy ledger or a conservation claim. Backward
-Euler is numerically dissipative; this baseline does not calculate numerical
-dissipation or close an energy balance.
+right-hand side. For an inductor with positive-to-negative voltage `v_L` and
+positive-to-negative current `i_L`, it uses
 
-The analytical reference is a constant 12 V ideal source, 1 kΩ series
+```text
+v_L[n] = L/dt * (i_L[n] - i_L[n-1])
+g_L    = dt/L
+i_L[n] = g_L * v_L[n] + i_L[n-1]
+```
+
+The inductor is stamped as a Norton companion with conductance `g_L` and
+history current `i_L[n-1]`. Capacitor and inductor currents are reported from
+their respective discrete constitutive equations. Stored electric and magnetic
+energy are reported as `½ C v_C²` and `½ L i_L²`. The sample also includes
+node potentials, resistor/source/reactive-element branch currents, and the
+componentwise MNA backward error. These energy observables are not a system
+energy ledger or a conservation claim. Backward Euler is numerically
+*dissipative*; this baseline does not calculate numerical dissipation or close
+an energy balance.
+
+The RC analytical reference is a constant 12 V ideal source, 1 kΩ series
 resistor, and 1 µF capacitor initially at 0 V, with `τ=RC=1 ms`. The expected
-continuous voltage is
-`v_C(t)=12 V * (1-exp(-t/τ))`. At `t=10τ`, the regression checks errors below
-`3.4e-4 V` for `dt=τ/10` and `3.0e-5 V` for `dt=τ/100`, and verifies the finer
-step reduces error. These tolerances reflect the first-order time-discretization
-error plus floating-point roundoff. Additional tests reject mismatched initial
-voltages on parallel capacitors and a capacitor directly across a mismatched
-ideal voltage source, while accepting mutually consistent constraints. A
-sample-count allocation overflow also returns a typed error. A separate test
-compares the `t=5τ`,
-`dt=τ/10` sample to the exact discrete backward-Euler recurrence to `1e-11 V`,
-checks resistor/capacitor KCL current agreement to `1e-14 A`, and checks the
-reported stored-energy equation. Floating nodes, invalid capacitance/time
-steps, non-finite companion conductance, and numerical-solve errors are
-reported explicitly. The API stores every sample, with memory use growing with
-the step count and circuit size; it is not a sampled or streaming history API.
-Fallible vector reservation catches unreservable counts, but it is not a fixed
-memory budget for very large yet technically reservable runs.
+continuous voltage is `v_C(t)=12 V * (1-exp(-t/τ))`. At `t=10τ`, the regression
+checks errors below `3.4e-4 V` for `dt=τ/10` and `3.0e-5 V` for `dt=τ/100`, and
+verifies the finer step reduces error. These tolerances reflect the first-order
+time-discretization error plus floating-point roundoff. Additional tests reject
+mismatched initial voltages on parallel capacitors and a capacitor directly
+across a mismatched ideal voltage source, while accepting mutually consistent
+constraints. A sample-count allocation overflow also returns a typed error. A
+separate test compares the `t=5τ`, `dt=τ/10` sample to the exact discrete
+backward-Euler recurrence to `1e-11 V`, checks resistor/capacitor KCL current
+agreement to `1e-14 A`, and checks the reported stored-energy equation.
+Floating nodes, invalid capacitance/time steps, non-finite capacitor companion
+conductance, and numerical-solve errors are reported explicitly. The API stores
+every sample, with memory use growing with step count and circuit size; it is
+not a sampled or streaming history API. Fallible vector reservation catches
+unreservable counts, but it is not a fixed memory budget for very large yet
+technically reservable runs.
 
-This limited baseline does not support inductors, RL/RLC transients, adaptive
-time stepping, event localization, nonlinear devices, battery coupling, a
-complete transient energy ledger, or SPICE compatibility. These remain later
-reference and solver-bake-off work.
+The RL analytical reference is a constant 12 V ideal source, 2 Ω series
+resistor, and 1 mH inductor initially at 0 A (`τ=L/R=0.5 ms`, `I∞=6 A`). The
+exact discrete recurrence is `I[n]=I∞*(1-(1+dt/τ)^(-n))`; its `t=5τ`,
+`dt=τ/10` result is checked within `1e-12 A`, with resistor/inductor/source
+current sign checks and the stored-energy equation `½ L I²`. Continuous-
+reference convergence at `t=10τ` checks errors below `1.1e-3 A` for
+`dt=τ/10` and `1.6e-5 A` for `dt=τ/100`; these bounds cover first-order
+backward-Euler truncation error with f64 roundoff negligible at the tested
+scale. An initial-current decay case checks signs while energy decreases
+through the resistor.
+
+A series RLC step reference uses a 1 V source, 1 Ω, 1 H, and 1 F from zero
+initial state. Its underdamped continuous current is
+`i(t)=V/(L*ωd)*exp(-αt)*sin(ωd*t)`, with `α=R/(2L)` and
+`ωd=sqrt(1/(LC)-α²)`. At `t=0.5 s`, tests compare `dt=0.01 s` and `0.005 s`
+results to the continuous solution, require errors below `2.5e-3 A` and
+`1.3e-3 A`, and verify current agreement through the series branches. The
+bounds allow the expected first-order discretization error and roundoff.
+
+The baseline still does not support adaptive time stepping, event localization,
+nonlinear devices, battery coupling, or SPICE compatibility. The sparse solver
+backend remains provisional; backend bake-off and larger-network conditioning
+work remain open.
 
 ## Methods to investigate by phase
 
@@ -198,7 +253,7 @@ reference and solver-bake-off work.
 |---|---|---|
 | reference ODE test | Forward Euler | Only a low-order baseline, with timestep convergence documented |
 | simple smooth thermal dynamics | midpoint / RK methods | Compare to analytic cooling and energy residual |
-| stiff lumped thermal or larger RC circuit | backward Euler / trapezoidal | Demonstrate stability and convergence; document numerical damping |
+| stiff lumped thermal or larger linear circuit | backward Euler / trapezoidal | Demonstrate stability and convergence; document numerical damping |
 | generic transient circuit | MNA + nonlinear Newton solve; implicit capacitor/inductor companion models | Test KCL/KVL, RC/RL/RLC against analytic and trusted SPICE references |
 | eventful switching | root/event localization and discontinuity-aware stepping | Bound event time error and avoid advancing beyond switching/cutoff events |
 | multirate coupling | synchronized substeps / iterative coupling | Demonstrate error and energy consistency over domain boundary |

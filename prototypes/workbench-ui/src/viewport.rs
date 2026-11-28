@@ -65,16 +65,123 @@ impl Default for CameraState {
     }
 }
 
+/// One of the six canonical camera-side views shown by the view gizmo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AxisSide {
+    PositiveX,
+    NegativeX,
+    PositiveY,
+    NegativeY,
+    PositiveZ,
+    NegativeZ,
+}
+
+/// Screen-space cue for a projected axis aligned with the camera direction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AxisDepthCue {
+    TowardCamera,
+    AwayFromCamera,
+}
+
+/// Projected positive axis and an optional cue when its stem collapses in view.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct AxisIndicator {
+    pub side: AxisSide,
+    pub x: f32,
+    pub y: f32,
+    pub depth_cue: Option<AxisDepthCue>,
+}
+
+impl AxisSide {
+    pub const ALL: [Self; 6] = [
+        Self::PositiveX,
+        Self::NegativeX,
+        Self::PositiveY,
+        Self::NegativeY,
+        Self::PositiveZ,
+        Self::NegativeZ,
+    ];
+
+    pub const fn axis_color(self) -> u32 {
+        match self {
+            Self::PositiveX | Self::NegativeX => 0xf06d73,
+            Self::PositiveY | Self::NegativeY => 0x76d7a5,
+            Self::PositiveZ | Self::NegativeZ => 0x67b9f2,
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::PositiveX => "+X",
+            Self::NegativeX => "−X",
+            Self::PositiveY => "+Y",
+            Self::NegativeY => "−Y",
+            Self::PositiveZ => "+Z",
+            Self::NegativeZ => "−Z",
+        }
+    }
+
+    pub const fn accessible_name(self) -> &'static str {
+        match self {
+            Self::PositiveX => "View from positive X side",
+            Self::NegativeX => "View from negative X side",
+            Self::PositiveY => "View from positive Y side",
+            Self::NegativeY => "View from negative Y side",
+            Self::PositiveZ => "View from positive Z side",
+            Self::NegativeZ => "View from negative Z side",
+        }
+    }
+
+    /// Fixed grid location for the signed view-snap control, independent of camera pose.
+    pub const fn control_grid(self) -> (usize, usize) {
+        match self {
+            Self::PositiveX => (0, 0),
+            Self::NegativeX => (1, 0),
+            Self::PositiveY => (0, 1),
+            Self::NegativeY => (1, 1),
+            Self::PositiveZ => (0, 2),
+            Self::NegativeZ => (1, 2),
+        }
+    }
+
+    fn vector(self) -> Vec3 {
+        match self {
+            Self::PositiveX => Vec3::X,
+            Self::NegativeX => Vec3::NEG_X,
+            Self::PositiveY => Vec3::Y,
+            Self::NegativeY => Vec3::NEG_Y,
+            Self::PositiveZ => Vec3::Z,
+            Self::NegativeZ => Vec3::NEG_Z,
+        }
+    }
+}
+
+const VIEW_INDICATOR_RADIUS_PX: f32 = 18.0;
+const AXIS_ALIGNMENT_THRESHOLD_PX: f32 = 0.5;
+pub(crate) const VIEW_GIZMO_WIDTH_PX: f32 = 150.0;
+pub(crate) const VIEW_GIZMO_HEIGHT_PX: f32 = 196.0;
+pub(crate) const VIEW_GIZMO_MARGIN_PX: f32 = 12.0;
+pub(crate) const VIEW_GIZMO_TRIAD_CENTER_PX: (f32, f32) = (40.0, 50.0);
+pub(crate) const VIEW_GIZMO_ORIGIN_DIAMETER_PX: f32 = 8.0;
+pub(crate) const VIEW_GIZMO_DEPTH_CUE_DIAMETER_PX: f32 = 18.0;
+pub(crate) const VIEW_GIZMO_CAMERA_HEADING_ORIGIN_PX: (f32, f32) = (8.0, 19.0);
+pub(crate) const VIEW_GIZMO_CAMERA_HEADING_WIDTH_PX: f32 = 88.0;
+pub(crate) const VIEW_GIZMO_SNAP_HEADING_ORIGIN_PX: (f32, f32) = (8.0, 77.0);
+pub(crate) const VIEW_GIZMO_LEGEND_ORIGIN_PX: (f32, f32) = (100.0, 27.0);
+pub(crate) const VIEW_GIZMO_LEGEND_ROW_PITCH_PX: f32 = 14.0;
+pub(crate) const VIEW_SNAP_CONTROL_ORIGIN_PX: (f32, f32) = (12.0, 98.0);
+pub(crate) const VIEW_SNAP_CONTROL_SIZE_PX: (f32, f32) = (56.0, 24.0);
+pub(crate) const VIEW_SNAP_CONTROL_PITCH_PX: (f32, f32) = (70.0, 28.0);
+
 impl CameraState {
     pub fn orbit(&mut self, delta_x: f32, delta_y: f32) {
         self.yaw -= delta_x * 0.008;
-        self.pitch = (self.pitch + delta_y * 0.008).clamp(-1.42, 1.42);
+        self.pitch = (self.pitch + delta_y * 0.008)
+            .clamp(-std::f32::consts::FRAC_PI_2, std::f32::consts::FRAC_PI_2);
     }
 
     pub fn pan(&mut self, delta_x: f32, delta_y: f32) {
-        let forward = self.forward();
-        let right = forward.cross(Vec3::Y).normalize_or_zero();
-        let up = right.cross(forward).normalize_or_zero();
+        let (_, right, up) = self.basis();
         let scale = self.distance * 0.014;
         self.target += right * (-delta_x * scale) + up * (delta_y * scale);
     }
@@ -89,19 +196,80 @@ impl CameraState {
         self.distance = 1.0;
     }
 
+    /// Snaps the camera to a deterministic view from one signed axis side.
+    /// Distance and target are preserved, so this changes orientation only.
+    pub fn snap_to_axis(&mut self, side: AxisSide) {
+        let forward = -side.vector();
+        self.pitch = (-forward.y).asin();
+        self.yaw = forward.x.atan2(-forward.z);
+    }
+
+    /// Projects the positive X/Y/Z directions into a small view-only triad.
+    /// Snap targets use a separate fixed grid, so camera-axis collisions cannot move controls.
+    pub(crate) fn orientation_indicators(self) -> [AxisIndicator; 3] {
+        let (forward, right, up) = self.basis();
+        [
+            AxisSide::PositiveX,
+            AxisSide::PositiveY,
+            AxisSide::PositiveZ,
+        ]
+        .map(|side| {
+            let axis = side.vector();
+            let [x, y] = [
+                axis.dot(right) * VIEW_INDICATOR_RADIUS_PX,
+                -axis.dot(up) * VIEW_INDICATOR_RADIUS_PX,
+            ];
+            let depth_cue = (x.hypot(y) <= AXIS_ALIGNMENT_THRESHOLD_PX).then(|| {
+                if axis.dot(forward) < 0.0 {
+                    AxisDepthCue::TowardCamera
+                } else {
+                    AxisDepthCue::AwayFromCamera
+                }
+            });
+            AxisIndicator {
+                side,
+                x,
+                y,
+                depth_cue,
+            }
+        })
+    }
+
+    #[cfg(test)]
+    pub fn orientation_markers(self) -> [(AxisSide, f32, f32); 3] {
+        self.orientation_indicators()
+            .map(|indicator| (indicator.side, indicator.x, indicator.y))
+    }
+
     fn forward(self) -> Vec3 {
+        let (sin_pitch, cos_pitch) = self.pitch.sin_cos();
+        let cos_pitch = if self.pitch.abs() >= std::f32::consts::FRAC_PI_2 {
+            0.0
+        } else {
+            cos_pitch
+        };
         Vec3::new(
-            self.pitch.cos() * self.yaw.sin(),
-            -self.pitch.sin(),
-            -self.pitch.cos() * self.yaw.cos(),
+            cos_pitch * self.yaw.sin(),
+            -sin_pitch,
+            -cos_pitch * self.yaw.cos(),
         )
         .normalize()
     }
 
+    /// Camera basis derived continuously from yaw and pitch, including at both poles.
+    /// Keeping right tied to yaw avoids a world-up fallback discontinuity at vertical views.
+    fn basis(self) -> (Vec3, Vec3, Vec3) {
+        let forward = self.forward();
+        let right = Vec3::new(self.yaw.cos(), 0.0, self.yaw.sin()).normalize();
+        let up = right.cross(forward).normalize();
+        (forward, right, up)
+    }
+
     fn view_projection(self, aspect: f32) -> Mat4 {
         let fitted_distance = self.distance * Self::fit_distance(aspect);
-        let eye = self.target - self.forward() * fitted_distance;
-        let view = Mat4::look_at_rh(eye, self.target, Vec3::Y);
+        let (forward, _, up) = self.basis();
+        let eye = self.target - forward * fitted_distance;
+        let view = Mat4::look_at_rh(eye, self.target, up);
         let projection = Mat4::perspective_rh(CAMERA_FOV_RADIANS, aspect.max(0.05), 0.05, 100.0);
         projection * view
     }
@@ -594,7 +762,7 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 
 #[cfg(test)]
 mod tests {
-    use super::CameraState;
+    use super::{AxisDepthCue, AxisSide, CameraState};
 
     #[test]
     fn camera_controls_keep_orbit_and_zoom_in_valid_ranges() {
@@ -607,7 +775,7 @@ mod tests {
 
         assert!(close.distance >= 0.25);
         assert!(far.distance <= 3.0);
-        assert!((close.pitch).abs() <= 1.42);
+        assert!(close.pitch.abs() <= std::f32::consts::FRAC_PI_2);
     }
 
     #[test]
@@ -624,6 +792,372 @@ mod tests {
         for aspect in [0.35, 1.6] {
             assert_scene_fits(camera, aspect);
         }
+    }
+
+    #[test]
+    fn gizmo_projection_follows_orbit_but_not_camera_scale_or_translation() {
+        let camera = CameraState::default();
+        let default_markers = camera.orientation_markers();
+
+        let mut orbited = camera;
+        orbited.orbit(125.0, -73.0);
+        assert_ne!(default_markers, orbited.orientation_markers());
+
+        let mut moved_and_zoomed = orbited;
+        moved_and_zoomed.zoom(4.0);
+        moved_and_zoomed.target += super::Vec3::new(25.0, -4.0, 9.0);
+        assert_eq!(
+            orbited.orientation_markers(),
+            moved_and_zoomed.orientation_markers()
+        );
+    }
+
+    #[test]
+    fn canonical_axis_snaps_face_the_selected_side_and_preserve_camera_fit() {
+        for side in AxisSide::ALL {
+            let mut camera = CameraState::default();
+            camera.zoom(1.2);
+            camera.target += super::Vec3::new(1.0, -2.0, 3.0);
+            let previous_distance = camera.distance;
+            let previous_target = camera.target;
+
+            camera.snap_to_axis(side);
+
+            assert!(camera.forward().dot(-side.vector()) > 0.99999, "{side:?}");
+            assert_eq!(camera.distance, previous_distance);
+            assert_eq!(camera.target, previous_target);
+            assert!(camera
+                .view_projection(1.0)
+                .to_cols_array()
+                .into_iter()
+                .all(f32::is_finite));
+        }
+    }
+
+    #[test]
+    fn canonical_axis_indicators_show_depth_cues_and_leave_the_origin_ring_visible() {
+        let canonical_views = [
+            (
+                AxisSide::PositiveX,
+                AxisSide::PositiveX,
+                AxisDepthCue::TowardCamera,
+            ),
+            (
+                AxisSide::NegativeX,
+                AxisSide::PositiveX,
+                AxisDepthCue::AwayFromCamera,
+            ),
+            (
+                AxisSide::PositiveY,
+                AxisSide::PositiveY,
+                AxisDepthCue::TowardCamera,
+            ),
+            (
+                AxisSide::NegativeY,
+                AxisSide::PositiveY,
+                AxisDepthCue::AwayFromCamera,
+            ),
+            (
+                AxisSide::PositiveZ,
+                AxisSide::PositiveZ,
+                AxisDepthCue::TowardCamera,
+            ),
+            (
+                AxisSide::NegativeZ,
+                AxisSide::PositiveZ,
+                AxisDepthCue::AwayFromCamera,
+            ),
+        ];
+
+        assert!(
+            origin_ring_is_visible_over_depth_cue(
+                super::VIEW_GIZMO_DEPTH_CUE_DIAMETER_PX,
+                super::VIEW_GIZMO_ORIGIN_DIAMETER_PX,
+            ),
+            "the origin ring should remain visible over the larger depth marker"
+        );
+
+        for (view_side, aligned_axis, expected_cue) in canonical_views {
+            let mut camera = CameraState::default();
+            camera.snap_to_axis(view_side);
+            let indicators = camera.orientation_indicators();
+            let aligned: Vec<_> = indicators
+                .iter()
+                .filter(|indicator| indicator.depth_cue.is_some())
+                .collect();
+
+            assert_eq!(aligned.len(), 1, "unexpected aligned axes in {view_side:?}");
+            let indicator = aligned[0];
+            assert_eq!(indicator.side, aligned_axis, "{view_side:?}");
+            assert_eq!(indicator.depth_cue, Some(expected_cue), "{view_side:?}");
+            assert!(indicator.x.hypot(indicator.y) <= super::AXIS_ALIGNMENT_THRESHOLD_PX);
+            assert!(indicators
+                .iter()
+                .filter(|other| other.side != aligned_axis)
+                .all(|other| {
+                    other.depth_cue.is_none()
+                        && other.x.hypot(other.y) > super::AXIS_ALIGNMENT_THRESHOLD_PX
+                }));
+        }
+    }
+
+    fn origin_ring_is_visible_over_depth_cue(
+        depth_cue_diameter: f32,
+        origin_diameter: f32,
+    ) -> bool {
+        origin_diameter > 0.0 && depth_cue_diameter > origin_diameter
+    }
+
+    #[test]
+    fn fixed_snap_targets_are_unique_and_independent_of_camera_pose() {
+        let mut coordinates = Vec::new();
+        for side in AxisSide::ALL {
+            let (column, row) = side.control_grid();
+            assert!(column < 2 && row < 3, "out of grid: {side:?}");
+            coordinates.push((column, row));
+        }
+
+        coordinates.sort_unstable();
+        coordinates.dedup();
+        assert_eq!(coordinates.len(), AxisSide::ALL.len());
+        assert_eq!(AxisSide::PositiveX.control_grid(), (0, 0));
+        assert_eq!(AxisSide::NegativeX.control_grid(), (1, 0));
+        assert_eq!(AxisSide::PositiveY.control_grid(), (0, 1));
+        assert_eq!(AxisSide::NegativeY.control_grid(), (1, 1));
+        assert_eq!(AxisSide::PositiveZ.control_grid(), (0, 2));
+        assert_eq!(AxisSide::NegativeZ.control_grid(), (1, 2));
+
+        let (panel_width, panel_height) = (super::VIEW_GIZMO_WIDTH_PX, super::VIEW_GIZMO_HEIGHT_PX);
+        let (origin_x, origin_y) = super::VIEW_SNAP_CONTROL_ORIGIN_PX;
+        let (button_width, button_height) = super::VIEW_SNAP_CONTROL_SIZE_PX;
+        let (pitch_x, pitch_y) = super::VIEW_SNAP_CONTROL_PITCH_PX;
+        assert!(pitch_x >= button_width && pitch_y >= button_height);
+        assert!(
+            button_height >= 24.0,
+            "snap hit targets must be at least 24 px high"
+        );
+        let max_right = origin_x + pitch_x + button_width;
+        let max_bottom = origin_y + 2.0 * pitch_y + button_height;
+        assert!(max_right <= panel_width, "buttons exceed panel width");
+        assert!(max_bottom <= panel_height, "buttons exceed panel height");
+
+        let (triad_x, triad_y) = super::VIEW_GIZMO_TRIAD_CENTER_PX;
+        let triad_radius = super::VIEW_INDICATOR_RADIUS_PX;
+        assert!(
+            super::VIEW_GIZMO_CAMERA_HEADING_ORIGIN_PX.0
+                + super::VIEW_GIZMO_CAMERA_HEADING_WIDTH_PX
+                <= super::VIEW_GIZMO_LEGEND_ORIGIN_PX.0,
+            "camera-axis heading must not collide with the axis legend"
+        );
+        assert!(triad_x - triad_radius >= 0.0 && triad_x + triad_radius <= panel_width);
+        assert!(
+            triad_y - triad_radius >= 0.0
+                && triad_y + triad_radius < super::VIEW_GIZMO_SNAP_HEADING_ORIGIN_PX.1
+        );
+
+        // The app's minimum window is 1000×700; a corner anchored panel of this
+        // fixed size remains inside that envelope with its documented margin.
+        let (window_width, window_height) = (1000.0, 700.0);
+        assert!(panel_width + 2.0 * super::VIEW_GIZMO_MARGIN_PX <= window_width);
+        assert!(panel_height + 2.0 * super::VIEW_GIZMO_MARGIN_PX <= window_height);
+    }
+
+    #[test]
+    fn triad_stem_endpoints_and_arrowheads_remain_inside_widget_at_canonical_and_oblique_views() {
+        let (panel_width, panel_height) = (super::VIEW_GIZMO_WIDTH_PX, super::VIEW_GIZMO_HEIGHT_PX);
+        let (center_x, center_y) = super::VIEW_GIZMO_TRIAD_CENTER_PX;
+        let radius = super::VIEW_INDICATOR_RADIUS_PX;
+        let arrow_extent = 7.0;
+
+        let mut cameras: Vec<CameraState> = AxisSide::ALL
+            .into_iter()
+            .map(|side| {
+                let mut camera = CameraState::default();
+                camera.snap_to_axis(side);
+                camera
+            })
+            .collect();
+        let mut oblique = CameraState::default();
+        oblique.orbit(37.0, -19.0);
+        cameras.push(oblique);
+
+        for camera in cameras {
+            for (_, x, y) in camera.orientation_markers() {
+                assert!(x.is_finite() && y.is_finite());
+                assert!(x.abs() <= radius + 1.0e-5);
+                assert!(y.abs() <= radius + 1.0e-5);
+                assert!(center_x + x - arrow_extent >= 0.0);
+                assert!(center_x + x + arrow_extent <= panel_width);
+                assert!(center_y + y - arrow_extent >= 0.0);
+                assert!(center_y + y + arrow_extent < super::VIEW_GIZMO_SNAP_HEADING_ORIGIN_PX.1);
+                assert!(center_y + y + arrow_extent <= panel_height);
+            }
+        }
+    }
+
+    #[test]
+    fn projected_triad_rotates_continuously_during_small_orbits_at_all_six_snaps() {
+        let drags = [(-0.5, 0.0), (0.5, 0.0), (0.0, -0.5), (0.0, 0.5)];
+        for side in AxisSide::ALL {
+            for (delta_x, delta_y) in drags {
+                let mut camera = CameraState::default();
+                camera.snap_to_axis(side);
+                let mut previous_markers = camera.orientation_markers();
+
+                for step in 0..160 {
+                    camera.orbit(delta_x, delta_y);
+                    let markers = camera.orientation_markers();
+                    assert_eq!(
+                        markers.map(|marker| marker.0),
+                        [
+                            AxisSide::PositiveX,
+                            AxisSide::PositiveY,
+                            AxisSide::PositiveZ,
+                        ]
+                    );
+                    for (old, new) in previous_markers.iter().zip(&markers) {
+                        assert!(new.1.is_finite() && new.2.is_finite());
+                        let motion = (new.1 - old.1).hypot(new.2 - old.2);
+                        assert!(
+                            motion <= 0.2,
+                            "triad marker jumped for {side:?} drag ({delta_x}, {delta_y}) step {step}: {old:?} -> {new:?} ({motion}px)"
+                        );
+                    }
+                    previous_markers = markers;
+                    assert_view_is_finite(camera, side);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn vertical_snaps_keep_basis_and_gizmo_continuous_during_orbit_and_pan() {
+        for (side, vertical_drag) in [(AxisSide::PositiveY, -1.0), (AxisSide::NegativeY, 1.0)] {
+            let mut camera = CameraState::default();
+            camera.snap_to_axis(side);
+            let pole_pitch = camera.pitch;
+            let pole_basis = camera.basis();
+            let pole_markers = camera.orientation_markers();
+
+            camera.orbit(2.0, 0.0);
+            assert_eq!(
+                camera.pitch, pole_pitch,
+                "horizontal drag moved {side:?} off pole"
+            );
+            assert_basis_near(pole_basis, camera.basis(), 0.99, side);
+            assert_triad_finite_and_close(&pole_markers, &camera.orientation_markers(), 2.0, side);
+            assert_view_is_finite(camera, side);
+
+            let before_vertical_drag = camera;
+            let before_vertical_basis = camera.basis();
+            let before_vertical_markers = camera.orientation_markers();
+            camera.orbit(0.0, vertical_drag);
+            assert!(
+                (camera.pitch - (before_vertical_drag.pitch + vertical_drag * 0.008)).abs() < 1e-6,
+                "vertical drag was clamped away from the pole for {side:?}"
+            );
+            assert_basis_near(before_vertical_basis, camera.basis(), 0.99, side);
+            assert_triad_finite_and_close(
+                &before_vertical_markers,
+                &camera.orientation_markers(),
+                2.0,
+                side,
+            );
+            assert_view_is_finite(camera, side);
+
+            let before_pan = camera.target;
+            camera.pan(1.0, -1.0);
+            assert!(camera.target.is_finite());
+            assert_ne!(camera.target, before_pan);
+            assert_view_is_finite(camera, side);
+        }
+    }
+
+    #[test]
+    fn triad_projection_is_finite_and_tracks_axes_over_a_deterministic_view_grid() {
+        for yaw_step in 0..16 {
+            for pitch in [
+                -std::f32::consts::FRAC_PI_2,
+                -1.1,
+                -0.5,
+                0.0,
+                0.5,
+                1.1,
+                std::f32::consts::FRAC_PI_2,
+            ] {
+                let camera = CameraState {
+                    yaw: yaw_step as f32 * std::f32::consts::TAU / 16.0,
+                    pitch,
+                    ..CameraState::default()
+                };
+                let markers = camera.orientation_markers();
+                for (marker, expected_axis) in
+                    markers
+                        .iter()
+                        .zip([super::Vec3::X, super::Vec3::Y, super::Vec3::Z])
+                {
+                    let (_, right, up) = camera.basis();
+                    assert!(
+                        (marker.1 - expected_axis.dot(right) * super::VIEW_INDICATOR_RADIUS_PX)
+                            .abs()
+                            < 1e-5
+                    );
+                    assert!(
+                        (marker.2 + expected_axis.dot(up) * super::VIEW_INDICATOR_RADIUS_PX).abs()
+                            < 1e-5
+                    );
+                    assert!(marker.1.is_finite() && marker.2.is_finite());
+                }
+            }
+        }
+    }
+
+    fn assert_basis_near(
+        before: (super::Vec3, super::Vec3, super::Vec3),
+        after: (super::Vec3, super::Vec3, super::Vec3),
+        minimum_dot: f32,
+        side: AxisSide,
+    ) {
+        for (before_vector, after_vector) in [
+            (before.0, after.0),
+            (before.1, after.1),
+            (before.2, after.2),
+        ] {
+            assert!(
+                before_vector.dot(after_vector) > minimum_dot,
+                "camera basis jumped for {side:?}: {before_vector:?} -> {after_vector:?}"
+            );
+        }
+    }
+
+    fn assert_triad_finite_and_close(
+        before: &[(AxisSide, f32, f32); 3],
+        after: &[(AxisSide, f32, f32); 3],
+        maximum_motion: f32,
+        side: AxisSide,
+    ) {
+        for (old, new) in before.iter().zip(after) {
+            assert_eq!(old.0, new.0);
+            assert!(
+                new.1.is_finite() && new.2.is_finite(),
+                "non-finite marker at {side:?}"
+            );
+            assert!(
+                (new.1 - old.1).hypot(new.2 - old.2) <= maximum_motion,
+                "marker jumped for {side:?}: {old:?} -> {new:?}"
+            );
+        }
+    }
+
+    fn assert_view_is_finite(camera: CameraState, side: AxisSide) {
+        assert!(
+            camera
+                .view_projection(1.0)
+                .to_cols_array()
+                .into_iter()
+                .all(f32::is_finite),
+            "non-finite view matrix after camera interaction at {side:?}"
+        );
     }
 
     fn assert_scene_fits(camera: CameraState, aspect: f32) {

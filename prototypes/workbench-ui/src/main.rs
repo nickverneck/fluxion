@@ -8,10 +8,10 @@ use std::time::Duration;
 use electrocad_simulation::{demonstration_model, run_until, Material, SimulationModel, StopEvent};
 use electrocad_units::Seconds;
 use gpui::{
-    div, gpu_canvas, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context, FocusHandle,
-    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Render, ScrollDelta, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement,
-    Window, WindowBounds, WindowOptions,
+    canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
+    FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Path, Pixels, Render, ScrollDelta, ScrollHandle,
+    ScrollWheelEvent, StatefulInteractiveElement, Window, WindowBounds, WindowOptions,
 };
 
 const BG: u32 = 0x0d1118;
@@ -108,6 +108,7 @@ struct ResultSnapshot {
 struct ViewportOptions {
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
+    gizmo_focus: [FocusHandle; 6],
     min_width: f32,
     compact: bool,
 }
@@ -132,6 +133,7 @@ struct Workbench {
     inspector_scroll: ScrollHandle,
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
+    gizmo_focus: [FocusHandle; 6],
     run_focus: FocusHandle,
     running: bool,
     run_id: u64,
@@ -162,7 +164,12 @@ impl Workbench {
                 inspector_scroll: ScrollHandle::new(),
                 fit_focus: cx.focus_handle().tab_index(5).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(6).tab_stop(true),
-                run_focus: cx.focus_handle().tab_index(7).tab_stop(true),
+                gizmo_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(index as isize + 7)
+                        .tab_stop(true)
+                }),
+                run_focus: cx.focus_handle().tab_index(13).tab_stop(true),
                 running: false,
                 run_id: 0,
                 status: "Ready · 1 s fixed steps · 1 h run".to_owned(),
@@ -187,7 +194,12 @@ impl Workbench {
                 inspector_scroll: ScrollHandle::new(),
                 fit_focus: cx.focus_handle().tab_index(5).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(6).tab_stop(true),
-                run_focus: cx.focus_handle().tab_index(7).tab_stop(true),
+                gizmo_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(index as isize + 7)
+                        .tab_stop(true)
+                }),
+                run_focus: cx.focus_handle().tab_index(13).tab_stop(true),
                 running: false,
                 run_id: 0,
                 status: "Example model could not be created".to_owned(),
@@ -385,6 +397,7 @@ impl Render for Workbench {
             ViewportOptions {
                 fit_focus: self.fit_focus.clone(),
                 reset_focus: self.reset_focus.clone(),
+                gizmo_focus: self.gizmo_focus.clone(),
                 min_width: viewport_min_width,
                 compact,
             },
@@ -891,6 +904,7 @@ fn viewport_panel(
     let camera_for_zoom = camera.clone();
     let camera_for_reset = camera.clone();
     let camera_for_fit = camera.clone();
+    let camera_for_gizmo = camera.clone();
     let viewport = div()
         .relative()
         .flex_1()
@@ -1099,6 +1113,11 @@ fn viewport_panel(
                         .child("Reset view"),
                 ),
         )
+        .child(view_gizmo(
+            cx,
+            camera_for_gizmo,
+            options.gizmo_focus.clone(),
+        ))
         .children(error);
 
     div()
@@ -1141,6 +1160,266 @@ fn viewport_panel(
         .into_any_element()
 }
 
+fn view_gizmo(
+    cx: &mut Context<Workbench>,
+    camera: Rc<Cell<viewport::CameraState>>,
+    focus_handles: [FocusHandle; 6],
+) -> AnyElement {
+    let indicators = camera.get().orientation_indicators();
+    let (center_x, center_y) = viewport::VIEW_GIZMO_TRIAD_CENTER_PX;
+    let triad_stems = canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            let origin = point(
+                bounds.origin.x + px(center_x),
+                bounds.origin.y + px(center_y),
+            );
+            for indicator in indicators {
+                let side = indicator.side;
+                let (x, y) = (indicator.x, indicator.y);
+                if indicator.depth_cue.is_some() {
+                    continue;
+                }
+                let length = x.hypot(y);
+                let direction = (x / length, y / length);
+                let perpendicular = (-direction.1, direction.0);
+                let endpoint = (x, y);
+                let arrow_length = 5.0_f32.min(length * 0.55);
+                let arrow_base = (
+                    endpoint.0 - direction.0 * arrow_length,
+                    endpoint.1 - direction.1 * arrow_length,
+                );
+
+                // A two-pixel quadrilateral reaches from the visible origin to
+                // the arrowhead base; all geometry stays in fixed widget pixels.
+                let stem_half_width = 1.2;
+                let stem_points = [
+                    (
+                        0.0 + perpendicular.0 * stem_half_width,
+                        0.0 + perpendicular.1 * stem_half_width,
+                    ),
+                    (
+                        arrow_base.0 + perpendicular.0 * stem_half_width,
+                        arrow_base.1 + perpendicular.1 * stem_half_width,
+                    ),
+                    (
+                        arrow_base.0 - perpendicular.0 * stem_half_width,
+                        arrow_base.1 - perpendicular.1 * stem_half_width,
+                    ),
+                    (
+                        0.0 - perpendicular.0 * stem_half_width,
+                        0.0 - perpendicular.1 * stem_half_width,
+                    ),
+                ];
+                let stem_points =
+                    stem_points.map(|(dx, dy)| point(origin.x + px(dx), origin.y + px(dy)));
+                window.paint_path(filled_polygon(&stem_points), rgb(side.axis_color()));
+
+                // A triangular arrowhead marks the projected positive direction.
+                let arrow_half_width = 3.2;
+                let arrow_points = [
+                    endpoint,
+                    (
+                        arrow_base.0 + perpendicular.0 * arrow_half_width,
+                        arrow_base.1 + perpendicular.1 * arrow_half_width,
+                    ),
+                    (
+                        arrow_base.0 - perpendicular.0 * arrow_half_width,
+                        arrow_base.1 - perpendicular.1 * arrow_half_width,
+                    ),
+                ]
+                .map(|(dx, dy)| point(origin.x + px(dx), origin.y + px(dy)));
+                window.paint_path(filled_polygon(&arrow_points), rgb(side.axis_color()));
+            }
+        },
+    )
+    .absolute()
+    .left(px(0.0))
+    .top(px(0.0))
+    .w_full()
+    .h_full();
+    let depth_cue_element = indicators.iter().find_map(|indicator| {
+        let cue = indicator.depth_cue?;
+        let diameter = viewport::VIEW_GIZMO_DEPTH_CUE_DIAMETER_PX;
+        let marker = div()
+            .absolute()
+            .left(px(center_x - diameter * 0.5))
+            .top(px(center_y - diameter * 0.5))
+            .w(px(diameter))
+            .h(px(diameter))
+            .rounded_full();
+        let marker = match cue {
+            viewport::AxisDepthCue::TowardCamera => marker
+                .bg(rgb(indicator.side.axis_color()))
+                .border_1()
+                .border_color(rgb(0x0c1118)),
+            viewport::AxisDepthCue::AwayFromCamera => marker
+                .bg(rgb(0x17202a))
+                .border_2()
+                .border_color(rgb(indicator.side.axis_color())),
+        };
+        Some(marker.id("orientation-depth-cue").into_any_element())
+    });
+
+    let legend = [
+        viewport::AxisSide::PositiveX,
+        viewport::AxisSide::PositiveY,
+        viewport::AxisSide::PositiveZ,
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, side)| {
+        let (legend_x, legend_y) = viewport::VIEW_GIZMO_LEGEND_ORIGIN_PX;
+        div()
+            .absolute()
+            .left(px(legend_x))
+            .top(px(
+                legend_y + index as f32 * viewport::VIEW_GIZMO_LEGEND_ROW_PITCH_PX
+            ))
+            .w(px(44.0))
+            .h(px(12.0))
+            .flex()
+            .items_center()
+            .gap_1()
+            .text_xs()
+            .text_color(rgb(side.axis_color()))
+            .child(
+                div()
+                    .w(px(6.0))
+                    .h(px(6.0))
+                    .bg(rgb(side.axis_color()))
+                    .rounded_md(),
+            )
+            .child(side.label())
+            .into_any_element()
+    });
+
+    let snap_buttons = viewport::AxisSide::ALL
+        .into_iter()
+        .enumerate()
+        .map(|(index, side)| {
+            let camera_for_click = camera.clone();
+            let focus = focus_handles[index].clone();
+            let (column, row) = side.control_grid();
+            let (origin_x, origin_y) = viewport::VIEW_SNAP_CONTROL_ORIGIN_PX;
+            let (pitch_x, pitch_y) = viewport::VIEW_SNAP_CONTROL_PITCH_PX;
+            let (button_width, button_height) = viewport::VIEW_SNAP_CONTROL_SIZE_PX;
+            div()
+                .absolute()
+                .left(px(origin_x + column as f32 * pitch_x))
+                .top(px(origin_y + row as f32 * pitch_y))
+                .w(px(button_width))
+                .h(px(button_height))
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(rgb(0x111923))
+                .border_1()
+                .border_color(rgb(side.axis_color()))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(side.axis_color()))
+                .id(format!("view-snap-{}", index))
+                .tab_index(index as isize + 7)
+                .track_focus(&focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(TEXT)))
+                .role(gpui::accesskit::Role::Button)
+                .aria_label(side.accessible_name())
+                .aria_description(
+                    "Snaps the view to this axis side. This is a view control, not a physical scale or project coordinate frame.",
+                )
+                .on_click(cx.listener(move |_, _, _, cx| {
+                    let mut view_camera = camera_for_click.get();
+                    view_camera.snap_to_axis(side);
+                    camera_for_click.set(view_camera);
+                    cx.notify();
+                }))
+                .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+                .child(side.label())
+                .into_any_element()
+        });
+
+    div()
+        .absolute()
+        .bottom(px(viewport::VIEW_GIZMO_MARGIN_PX))
+        .right(px(viewport::VIEW_GIZMO_MARGIN_PX))
+        .w(px(viewport::VIEW_GIZMO_WIDTH_PX))
+        .h(px(viewport::VIEW_GIZMO_HEIGHT_PX))
+        .bg(rgb(0x17202a))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .child(
+            div()
+                .absolute()
+                .top(px(3.0))
+                .w_full()
+                .text_xs()
+                .text_center()
+                .text_color(rgb(MUTED))
+                .child("VIEW ORIENTATION"),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(px(viewport::VIEW_GIZMO_CAMERA_HEADING_ORIGIN_PX.0))
+                .top(px(viewport::VIEW_GIZMO_CAMERA_HEADING_ORIGIN_PX.1))
+                .w(px(viewport::VIEW_GIZMO_CAMERA_HEADING_WIDTH_PX))
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("CAMERA AXES"),
+        )
+        .child(triad_stems)
+        .children(depth_cue_element)
+        .children(legend)
+        // Draw the shared origin after the depth marker and all stems/arrows.
+        .child(
+            div()
+                .absolute()
+                .left(px(center_x - viewport::VIEW_GIZMO_ORIGIN_DIAMETER_PX * 0.5))
+                .top(px(center_y - viewport::VIEW_GIZMO_ORIGIN_DIAMETER_PX * 0.5))
+                .w(px(viewport::VIEW_GIZMO_ORIGIN_DIAMETER_PX))
+                .h(px(viewport::VIEW_GIZMO_ORIGIN_DIAMETER_PX))
+                .border_1()
+                .border_color(rgb(TEXT))
+                .rounded_full()
+                .id("orientation-origin"),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(px(viewport::VIEW_GIZMO_SNAP_HEADING_ORIGIN_PX.0))
+                .top(px(viewport::VIEW_GIZMO_SNAP_HEADING_ORIGIN_PX.1))
+                .w(px(72.0))
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("SNAP VIEW"),
+        )
+        .children(snap_buttons)
+        .into_any_element()
+}
+
+fn filled_polygon(points: &[gpui::Point<Pixels>]) -> Path<Pixels> {
+    assert!(
+        points.len() >= 3,
+        "filled polygons need at least three points"
+    );
+    let mut path = Path::new(points[0]);
+    for point in &points[1..] {
+        path.line_to(*point);
+    }
+    path
+}
+
 fn simulation_bar(
     cx: &mut Context<Workbench>,
     running: bool,
@@ -1178,7 +1457,7 @@ fn simulation_bar(
         .text_sm()
         .text_color(rgb(if run_disabled { MUTED } else { ACCENT }))
         .id("run-one-hour")
-        .tab_index(7)
+        .tab_index(13)
         .track_focus(&run_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
