@@ -4,11 +4,13 @@ members = [
     "crates/units",
     "crates/simulation",
     "crates/circuit",
+    "crates/electromagnetics",
 ]
 default-members = [
     "crates/units",
     "crates/simulation",
     "crates/circuit",
+    "crates/electromagnetics",
 ]
 
 [workspace.package]

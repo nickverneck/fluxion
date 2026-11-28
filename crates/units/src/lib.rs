@@ -71,6 +71,7 @@ si_quantity!(Ohms, "Ω");
 si_quantity!(Farads, "F");
 si_quantity!(Henries, "H");
 si_quantity!(Watts, "W");
+si_quantity!(Teslas, "T");
 si_quantity!(Joules, "J");
 si_quantity!(Celsius, "°C");
 si_quantity!(Meters, "m");
@@ -93,6 +94,8 @@ mod tests {
         assert_eq!(capacitance.get(), 1.0e-6);
         let inductance = Henries::new(1.0e-3).unwrap();
         assert_eq!(inductance.get(), 1.0e-3);
+        let magnetic_flux_density = Teslas::new(2.5e-4).unwrap();
+        assert_eq!(magnetic_flux_density.get(), 2.5e-4);
         assert!(Amps::new(f64::NAN).is_err());
         assert_ne!(Seconds::new(1.0).unwrap().to_string(), voltage.to_string());
     }

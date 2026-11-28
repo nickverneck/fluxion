@@ -83,6 +83,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "electrocad-electromagnetics"
+version = "0.1.0"
+dependencies = [
+ "electrocad-units",
+]
+
+[[package]]
 name = "electrocad-simulation"
 version = "0.1.0"
 dependencies = [
