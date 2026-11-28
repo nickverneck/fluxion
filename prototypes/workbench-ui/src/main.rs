@@ -1535,8 +1535,18 @@ enum ToleranceField {
 struct PlotLine {
     label: String,
     color: u32,
+    pattern: PlotLinePattern,
     values: Vec<f64>,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PlotLinePattern {
+    Solid,
+    Dashed,
+}
+
+type ChartPoint = (f32, f32);
+type ChartSegment = (ChartPoint, ChartPoint);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct PlotRange {
@@ -1600,6 +1610,125 @@ impl PlotRange {
             (x_fraction as f32) * width,
             (1.0 - y_fraction as f32) * height,
         ))
+    }
+}
+
+fn axis_ticks(minimum: f64, maximum: f64, intervals: usize) -> Vec<f64> {
+    if !minimum.is_finite() || !maximum.is_finite() || maximum <= minimum || intervals == 0 {
+        return Vec::new();
+    }
+    (0..=intervals)
+        .map(|index| {
+            let fraction = index as f64 / intervals as f64;
+            minimum + (maximum - minimum) * fraction
+        })
+        .collect()
+}
+
+fn format_axis_tick(value: f64) -> String {
+    if !value.is_finite() {
+        return "—".to_owned();
+    }
+    if value.abs() >= 10_000.0 || (value != 0.0 && value.abs() < 0.01) {
+        return format!("{value:.1e}");
+    }
+    let mut label = format!("{value:.2}");
+    while label.ends_with('0') {
+        label.pop();
+    }
+    if label.ends_with('.') {
+        label.pop();
+    }
+    if label == "-0" {
+        "0".to_owned()
+    } else {
+        label
+    }
+}
+
+fn wire_temperature_plot_lines(reports: &[StepReport], labels: [String; 2]) -> Vec<PlotLine> {
+    [
+        (0, BLUE, PlotLinePattern::Solid),
+        (1, ORANGE, PlotLinePattern::Dashed),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, (conductor_index, color, pattern))| PlotLine {
+        label: labels[index].clone(),
+        color,
+        pattern,
+        values: reports
+            .iter()
+            .map(|report| report.conductor_temperatures[conductor_index].get())
+            .collect(),
+    })
+    .collect()
+}
+
+fn chart_line_segments(
+    points: &[Option<ChartPoint>],
+    pattern: PlotLinePattern,
+) -> Vec<ChartSegment> {
+    let mut segments = Vec::new();
+    let mut previous = None;
+    let mut dash_phase = 0.0_f32;
+    for point in points {
+        let Some(point) = *point else {
+            previous = None;
+            dash_phase = 0.0;
+            continue;
+        };
+        if let Some(start) = previous {
+            append_chart_segment(&mut segments, start, point, pattern, &mut dash_phase);
+        }
+        previous = Some(point);
+    }
+    segments
+}
+
+fn append_chart_segment(
+    output: &mut Vec<ChartSegment>,
+    start: ChartPoint,
+    end: ChartPoint,
+    pattern: PlotLinePattern,
+    dash_phase: &mut f32,
+) {
+    if pattern == PlotLinePattern::Solid {
+        output.push((start, end));
+        return;
+    }
+
+    const DASH_PX: f32 = 8.0;
+    const GAP_PX: f32 = 5.0;
+    const PERIOD_PX: f32 = DASH_PX + GAP_PX;
+    const MIN_PROGRESS_PX: f32 = 1.0e-4;
+
+    let delta_x = end.0 - start.0;
+    let delta_y = end.1 - start.1;
+    let length = delta_x.hypot(delta_y);
+    if !length.is_finite() || length <= 0.0 {
+        return;
+    }
+    let mut along = 0.0_f32;
+    while along < length {
+        let phase = dash_phase.rem_euclid(PERIOD_PX);
+        let drawing = phase < DASH_PX;
+        let next_boundary = if drawing { DASH_PX } else { PERIOD_PX };
+        let remaining_pattern = next_boundary - phase;
+        let remaining_line = length - along;
+        let mut step = remaining_pattern.min(remaining_line);
+        if step < MIN_PROGRESS_PX {
+            step = MIN_PROGRESS_PX.min(remaining_line);
+        }
+        if drawing {
+            let point_at = |distance: f32| {
+                let fraction = distance / length;
+                (start.0 + delta_x * fraction, start.1 + delta_y * fraction)
+            };
+            output.push((point_at(along), point_at(along + step)));
+        }
+        along += step;
+        *dash_phase = (*dash_phase + step).rem_euclid(PERIOD_PX);
     }
 }
 
@@ -1715,6 +1844,7 @@ fn results_panel(
     let current = vec![PlotLine {
         label: "Circuit current".to_owned(),
         color: ACCENT,
+        pattern: PlotLinePattern::Solid,
         values: result
             .reports
             .iter()
@@ -1725,6 +1855,7 @@ fn results_panel(
         PlotLine {
             label: "Battery terminal".to_owned(),
             color: BLUE,
+            pattern: PlotLinePattern::Solid,
             values: result
                 .reports
                 .iter()
@@ -1734,6 +1865,7 @@ fn results_panel(
         PlotLine {
             label: "Load".to_owned(),
             color: PURPLE,
+            pattern: PlotLinePattern::Dashed,
             values: result
                 .reports
                 .iter()
@@ -1741,26 +1873,7 @@ fn results_panel(
                 .collect(),
         },
     ];
-    let temperature = vec![
-        PlotLine {
-            label: outbound_label,
-            color: BLUE,
-            values: result
-                .reports
-                .iter()
-                .map(|report| report.conductor_temperatures[0].get())
-                .collect(),
-        },
-        PlotLine {
-            label: return_label,
-            color: ORANGE,
-            values: result
-                .reports
-                .iter()
-                .map(|report| report.conductor_temperatures[1].get())
-                .collect(),
-        },
-    ];
+    let temperature = wire_temperature_plot_lines(&result.reports, [outbound_label, return_label]);
     let charts = div()
         .w_full()
         .flex_none()
@@ -1768,18 +1881,8 @@ fn results_panel(
         .flex_row()
         .gap_2()
         .child(plot_panel("Current", "A", &result.reports, current))
-        .child(plot_panel(
-            "Terminal / load voltage",
-            "V",
-            &result.reports,
-            voltage,
-        ))
-        .child(plot_panel(
-            "Wire temperature",
-            "°C",
-            &result.reports,
-            temperature,
-        ));
+        .child(plot_panel("Terminal/load", "V", &result.reports, voltage))
+        .child(plot_panel("Wire temp", "°C", &result.reports, temperature));
 
     let ledger = energy_ledger_panel(result);
     let tolerance = tolerance_panel(
@@ -1828,10 +1931,10 @@ fn wire_series_label(model: &SimulationModel, index: usize) -> String {
     let wire = model.config().conductors[index];
     let position = if index == 0 { "Outbound" } else { "Return" };
     format!(
-        "{position} · {} AWG {}",
+        "{position} · {} AWG{}",
         match wire.material {
-            Material::Copper => "Copper",
-            Material::Aluminum => "Aluminum",
+            Material::Copper => "Cu",
+            Material::Aluminum => "Al",
         },
         wire.awg
     )
@@ -1846,7 +1949,13 @@ fn plot_panel(
     let range = PlotRange::from_reports(reports, &lines);
     let range_label = range.map_or_else(
         || "No finite samples".to_owned(),
-        |range| format!("{:.4} to {:.4} {unit}", range.min_value, range.max_value),
+        |range| {
+            format!(
+                "{}–{}",
+                format_axis_tick(range.min_value),
+                format_axis_tick(range.max_value)
+            )
+        },
     );
     let time_label = reports.first().zip(reports.last()).map_or_else(
         || "Time: — s".to_owned(),
@@ -1858,6 +1967,35 @@ fn plot_panel(
             )
         },
     );
+    let y_ticks = range
+        .map(|range| axis_ticks(range.min_value, range.max_value, 2))
+        .unwrap_or_default();
+    let x_ticks = range
+        .map(|range| axis_ticks(range.min_time_s, range.max_time_s, 1))
+        .unwrap_or_default();
+    let y_tick_labels: Vec<_> = y_ticks
+        .iter()
+        .rev()
+        .map(|value| {
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(format_axis_tick(*value))
+                .into_any_element()
+        })
+        .collect();
+    let x_tick_labels: Vec<_> = x_ticks
+        .iter()
+        .map(|value| {
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(format_axis_tick(*value))
+                .into_any_element()
+        })
+        .collect();
     let line_legend: Vec<_> = lines
         .iter()
         .map(|line| {
@@ -1866,7 +2004,7 @@ fn plot_panel(
                 .flex_row()
                 .items_center()
                 .gap_1()
-                .child(div().w(px(8.0)).h(px(3.0)).bg(rgb(line.color)))
+                .child(legend_line_swatch(line.color, line.pattern))
                 .child(
                     div()
                         .min_w(px(0.0))
@@ -1889,8 +2027,8 @@ fn plot_panel(
             let height = (bounds.size.height.0 - inset_y * 2.0).max(1.0);
             let origin_x = bounds.origin.x.0 + inset_x;
             let origin_y = bounds.origin.y.0 + inset_y;
-            for division in 0..=4 {
-                let y = inset_y + height * division as f32 / 4.0;
+            for division in 0..=2 {
+                let y = inset_y + height * division as f32 / 2.0;
                 paint_chart_line(
                     window,
                     origin_x,
@@ -1901,8 +2039,8 @@ fn plot_panel(
                     1.0,
                 );
             }
-            for division in 0..=4 {
-                let x = inset_x + width * division as f32 / 4.0;
+            for division in 0..=1 {
+                let x = inset_x + width * division as f32;
                 paint_chart_line(
                     window,
                     origin_x + x,
@@ -1914,20 +2052,25 @@ fn plot_panel(
                 );
             }
             for line in &lines {
-                let mut previous = None;
-                let mut builder = gpui::PathBuilder::stroke(px(1.5));
-                for (time_s, value) in times.iter().zip(&line.values) {
-                    let Some((x, y)) = range.map(*time_s, *value, width, height) else {
-                        previous = None;
-                        continue;
-                    };
-                    let point = point(px(origin_x + x), px(origin_y + y));
-                    if previous.is_some() {
-                        builder.line_to(point);
-                    } else {
-                        builder.move_to(point);
-                    }
-                    previous = Some(point);
+                let points: Vec<Option<ChartPoint>> = times
+                    .iter()
+                    .zip(&line.values)
+                    .map(|(time_s, value)| {
+                        range
+                            .map(*time_s, *value, width, height)
+                            .map(|(x, y)| (origin_x + x, origin_y + y))
+                    })
+                    .collect();
+                let segments = chart_line_segments(&points, line.pattern);
+                let line_width = if line.pattern == PlotLinePattern::Dashed {
+                    2.0
+                } else {
+                    1.5
+                };
+                let mut builder = gpui::PathBuilder::stroke(px(line_width));
+                for ((x1, y1), (x2, y2)) in segments {
+                    builder.move_to(point(px(x1), px(y1)));
+                    builder.line_to(point(px(x2), px(y2)));
                 }
                 if let Ok(path) = builder.build() {
                     window.paint_path(path, rgb(line.color));
@@ -1935,8 +2078,45 @@ fn plot_panel(
             }
         },
     )
-    .w_full()
+    .flex_1()
+    .min_w(px(0.0))
     .h(px(100.0));
+
+    let graph_row = div()
+        .w_full()
+        .h(px(100.0))
+        .flex_none()
+        .flex()
+        .flex_row()
+        .gap_1()
+        .child(
+            div()
+                .w(px(40.0))
+                .h(px(100.0))
+                .flex_none()
+                .flex()
+                .flex_col()
+                .justify_between()
+                .items_end()
+                .pr_1()
+                .children(y_tick_labels),
+        )
+        .child(graph);
+    let time_axis = div()
+        .w_full()
+        .flex_none()
+        .flex()
+        .flex_row()
+        .child(div().w(px(44.0)).flex_none())
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .flex()
+                .flex_row()
+                .justify_between()
+                .children(x_tick_labels),
+        );
 
     div()
         .flex_1()
@@ -1963,7 +2143,8 @@ fn plot_panel(
                 .text_color(rgb(MUTED))
                 .child(format!("Y: {range_label}")),
         )
-        .child(graph)
+        .child(graph_row)
+        .child(time_axis)
         .children(line_legend)
         .child(
             div()
@@ -1973,6 +2154,22 @@ fn plot_panel(
                 .child(time_label),
         )
         .into_any_element()
+}
+
+fn legend_line_swatch(color: u32, pattern: PlotLinePattern) -> AnyElement {
+    match pattern {
+        PlotLinePattern::Solid => div()
+            .w(px(12.0))
+            .h(px(2.0))
+            .bg(rgb(color))
+            .into_any_element(),
+        PlotLinePattern::Dashed => div()
+            .flex()
+            .flex_row()
+            .gap(px(2.0))
+            .children((0..3).map(|_| div().w(px(3.0)).h(px(2.0)).bg(rgb(color))))
+            .into_any_element(),
+    }
 }
 
 fn paint_chart_line(
@@ -1993,11 +2190,7 @@ fn paint_chart_line(
 }
 
 fn format_plot_time(time_s: f64) -> String {
-    if (time_s - time_s.round()).abs() < 1.0e-6 {
-        format!("{time_s:.0}")
-    } else {
-        format!("{time_s:.3}")
-    }
+    format_axis_tick(time_s)
 }
 
 fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
@@ -2638,6 +2831,7 @@ mod result_view_tests {
         let lines = vec![PlotLine {
             label: "constant".to_owned(),
             color: ACCENT,
+            pattern: PlotLinePattern::Solid,
             values: vec![25.0],
         }];
         let range = PlotRange::from_reports(&reports, &lines).unwrap();
@@ -2653,11 +2847,64 @@ mod result_view_tests {
         let nearly_constant = vec![PlotLine {
             label: "nearly constant".to_owned(),
             color: ACCENT,
+            pattern: PlotLinePattern::Solid,
             values: vec![25.0, 25.0 + 1.0e-12],
         }];
         let readable_range =
             PlotRange::from_reports(&nearly_constant_reports, &nearly_constant).unwrap();
         assert!(readable_range.max_value - readable_range.min_value >= 2.0);
+
+        let temperature_lines =
+            wire_temperature_plot_lines(&reports, ["Outbound".to_owned(), "Return".to_owned()]);
+        assert_eq!(temperature_lines[0].values, temperature_lines[1].values);
+        assert_eq!(temperature_lines[0].values, vec![25.0]);
+        assert_eq!(temperature_lines[0].pattern, PlotLinePattern::Solid);
+        assert_eq!(temperature_lines[1].pattern, PlotLinePattern::Dashed);
+    }
+
+    #[test]
+    fn plot_axes_produce_labeled_time_and_value_ticks() {
+        let time_ticks = axis_ticks(1.0, 3_600.0, 1);
+        assert_eq!(time_ticks, vec![1.0, 3_600.0]);
+        assert_eq!(
+            time_ticks
+                .iter()
+                .map(|time| format_plot_time(*time))
+                .collect::<Vec<_>>(),
+            vec!["1", "3600"]
+        );
+
+        let temperature_ticks = axis_ticks(20.0, 30.0, 2);
+        assert_eq!(temperature_ticks, vec![20.0, 25.0, 30.0]);
+        assert_eq!(format_axis_tick(0.005), "5.0e-3");
+        assert_eq!(format_axis_tick(-0.005), "-5.0e-3");
+        assert_eq!(format_axis_tick(-12.5), "-12.5");
+        assert_eq!(format_axis_tick(12_345.0), "1.2e4");
+        assert_eq!(format_axis_tick(-12_345.0), "-1.2e4");
+        assert_eq!(format_axis_tick(-0.0), "0");
+        assert_eq!(format_axis_tick(f64::NAN), "—");
+        assert_eq!(format_axis_tick(f64::INFINITY), "—");
+        assert!(axis_ticks(1.0, 1.0, 2).is_empty());
+    }
+
+    #[test]
+    fn dashed_trace_segments_preserve_sample_positions_and_reset_at_gaps() {
+        // An 8 px dash followed by a 5 px gap yields three visible strokes over
+        // a 34 px coincident series, then restarts the pattern after a gap.
+        let points = [
+            Some((0.0, 0.0)),
+            Some((34.0, 0.0)),
+            None,
+            Some((0.0, 10.0)),
+            Some((25.0, 10.0)),
+        ];
+        let dashed = chart_line_segments(&points, PlotLinePattern::Dashed);
+        assert_eq!(dashed.len(), 5);
+        assert_eq!(dashed[0], ((0.0, 0.0), (8.0, 0.0)));
+        assert_eq!(dashed[1], ((13.0, 0.0), (21.0, 0.0)));
+        assert_eq!(dashed[2], ((26.0, 0.0), (34.0, 0.0)));
+        assert_eq!(dashed[3], ((0.0, 10.0), (8.0, 10.0)));
+        assert_eq!(dashed[4], ((13.0, 10.0), (21.0, 10.0)));
     }
 
     #[test]
