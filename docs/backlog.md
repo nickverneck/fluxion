@@ -17,32 +17,33 @@
 1. [x] Build and run isolated direct-wgpu and Bevy viewport prototypes using Bite GPUI on Linux X11/Vulkan; document the shared-device route and measured limits.
 2. [x] Build a small GPUI desktop workbench prototype around the real headless discharge model, with hierarchy, a read-only inspector, a direct-wgpu illustrative viewport, and a background one-hour run. This validates a vertical slice, not the full editing workflow; see [prototype notes](../prototypes/workbench-ui/README.md).
 3. [x] Select direct wgpu as the initial viewport renderer and defer Bevy. This does not select a production GPUI distribution; see [viewport decision](decisions/ui-3d-feasibility.md).
-4. [ ] Resolve GPUI distribution/license ownership and validate the direct-wgpu bridge under Wayland, resize, high DPI, input, picking, and display pacing before production adoption.
+4. [ ] Resolve GPUI distribution/license ownership and validate the direct-wgpu bridge under Wayland, resize, high DPI, input, picking, and display pacing before production adoption. Current distribution/source findings and the host limitation are in [GPUI feasibility research](gpui-distribution-research.md); the host was X11, so no Wayland runtime test was claimed.
 5. [ ] Extend the prototype into the engineering workbench shell with project save state, command entry, and a component/material library. See the [viewport UX review](ux-review.md) and [workbench UX review](ux-review-workbench.md).
 6. [ ] Connect a typed editable property inspector for battery, wires, and load to the same authoritative model used by simulation. The prototype inspector is read-only.
 7. [x] Build the direct-wgpu preview as a depth-tested 3D scene with orbit/pan/zoom, resize targets, and synchronized entity highlighting; label its geometry illustrative until it is driven by physical project geometry. X11 orbit, pan, zoom, reset, and selection were reviewed; resize behavior still needs validation.
 8. [ ] Add object picking and unit-aware geometry scale so viewport selection and measurements map to stable project entities.
 9. [ ] Add independent Run/Pause/Resume/Single Step/Run Until controls with asynchronous execution, cancellation, and cutoff status.
 10. [ ] Add time plots and the energy ledger view with units, component identity, and visible residual tolerance.
-11. [ ] Test keyboard access, focus, accessible names, resize, X11/Wayland, and two display scales; run another task-based UX review on the engineering workflow.
+11. [ ] Test keyboard access, focus, accessible names and selected state, resize, X11/Wayland, and two display scales; run another task-based UX review on the engineering workflow. A fresh X11 review is in [workbench UX follow-through](ux-review-workbench-round2.md); screen reader, Wayland, high-DPI transitions, and some keyboard actions remain unverified.
 12. Define project schema versioning after the model structs stabilize.
 13. [x] Fix completion-status duplication and overflow; display the energy boundary in readable language and retain stop/error states. See [workbench UX review](ux-review-workbench.md).
-14. [x] Derive hierarchy summaries from the simulation model. Long inspector values still need a wrapping/truncation treatment.
-15. [ ] Make viewport failure/recovery state reactive: notify the UI on failure and clear stale errors after a successful draw.
-16. [ ] Add keyboard focus, visible focus indication, keyboard selection/actions, accessible names, and verify the workbench with keyboard-only input.
-17. [ ] Verify responsive panel/preview layout and unclipped metrics at 1280×800, 1920×1080, and narrow/tall sizes.
-18. [ ] Replace ambiguous demo-unsaved status with explicit read-only/demo state; give result snapshots a visible run identity.
+14. [x] Derive hierarchy summaries from the simulation model and wrap long inspector values. Short-window vertical clipping remains under #17.
+15. [x] Make viewport failure/recovery state reactive in the UI and clear stale errors after a successful draw. Runtime fault injection remains to be validated under #11.
+16. [ ] Add keyboard focus, visible focus indication, keyboard selection/actions, accessible names and selected/unavailable states, and verify the workbench with keyboard-only input. X11 verified Tab/Enter for hierarchy, Fit, and Run; Reset keyboard activation and screen-reader behavior remain open.
+17. [ ] Verify responsive panel/preview layout and unclipped metrics at 1280×800, 1920×1080, and narrow/tall sizes. The fresh review found vertical clipping at 1256×756 and label/status collisions plus panel clipping at 756×556; see [workbench UX follow-through](ux-review-workbench-round2.md).
+18. [x] Replace ambiguous demo-unsaved status with explicit read-only/demo state; give result snapshots a visible run identity.
 19. [ ] Add a view-oriented X/Y/Z gizmo to the direct-wgpu viewport and verify it updates through camera orbit without implying physical scale; see [wgpu UX review](ux-review-wgpu.md).
-20. [ ] Improve default camera framing so the whole illustrative scene has margins, and add a Fit Scene action after pan/zoom; validate at 1280×800, 1920×1080, and the tall X11 viewport. See [wgpu UX review](ux-review-wgpu.md).
+20. [ ] Improve default camera framing so the whole illustrative scene has margins, and add a Fit Scene action after pan/zoom; validate at 1280×800, 1920×1080, and the tall X11 viewport. Camera fit and Fit Scene are implemented; live checks after zoom passed at tall and 1920×1080 sizes, while fit after orbit/pan and resize still need review. See [wgpu UX review](ux-review-wgpu.md) and [workbench UX follow-through](ux-review-workbench-round2.md).
 
 ## P2 — circuit and geometry foundations
 
 1. [x] Implement headless DC linear MNA for resistors and ideal independent sources, with typed SI boundaries, sparse faer LU baseline, signed branch results, and analytical/floating/source-loop checks. Faer remains provisional; this does not complete solver bake-off or backend selection.
-2. [ ] Design generic MNA assembly tests and sparse solver bake-off against reference RC/RL/RLC networks.
-3. Add nonlinear Newton control and general rank-revealing singular/convergence diagnostics.
-4. Design stable physical entity identifiers shared by schematic and 3D representations.
-5. Evaluate Truck STEP IO and mesh outputs against representative CAD fixture files.
-6. Add analytical magnetic field calculation and known straight-wire/loop/solenoid references.
+2. [x] Add a fixed-step backward-Euler RC transient baseline with typed capacitance, explicit capacitor initial voltage, time-stamped samples, signed branch currents, stored capacitor energy, and an analytic charging/convergence reference. This does not validate energy closure, RL/RLC behavior, or solver selection.
+3. [ ] Extend MNA assembly/reference tests to RL/RLC networks and complete the sparse solver bake-off and backend decision.
+4. Add nonlinear Newton control and general rank-revealing singular/convergence diagnostics.
+5. Design stable physical entity identifiers shared by schematic and 3D representations.
+6. Evaluate Truck STEP IO and mesh outputs against representative CAD fixture files.
+7. Add analytical magnetic field calculation and known straight-wire/loop/solenoid references.
 
 ## P3 — multiphysics research
 

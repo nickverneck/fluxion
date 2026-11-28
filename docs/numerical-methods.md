@@ -42,11 +42,12 @@ Do not count wire Joule heat as both external loss and retained thermal energy. 
 
 ## DC linear MNA baseline
 
-`electrocad-circuit` currently implements only headless, linear DC MNA for
-positive resistors, ideal independent voltage sources, ideal independent
-current sources, and an explicit ground reference. It does not implement
-transient integration, reactive components, nonlinear devices, or SPICE
-netlist compatibility.
+`electrocad-circuit` implements headless linear DC MNA and a limited fixed-step
+backward-Euler RC transient path. The DC solver supports positive resistors,
+ideal independent voltage sources, ideal independent current sources, and an
+explicit ground reference. The transient boundary and its additional limits
+are documented below. Neither path supports nonlinear devices or SPICE netlist
+compatibility.
 
 For non-ground node potentials `v`, ideal voltage-source branch currents `i`,
 conductance matrix `G`, source incidence matrix `B`, and current injections
@@ -120,9 +121,76 @@ Reference tests and tolerances for the current DC slice:
 | Rank-deficient sparse system | `[[1,1],[2,2]] x = [1,2]` is rank one; faer returned non-finite values, which the backend boundary maps to singular/ill-conditioned | Non-finite result must never be accepted |
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 
-These are small analytical checks of stamping, polarity, and structural
-diagnostics. They do not validate transient circuit analysis or determine
-which sparse backend is most accurate or performant for larger networks.
+The table above contains small DC analytical checks of stamping, polarity, and
+structural diagnostics. The later RC test validates only this fixed-step
+backward-Euler charging case; neither set chooses a sparse backend for larger
+networks or validates RL/RLC transient analysis.
+
+## Fixed-step backward-Euler RC transient baseline
+
+`LinearRcCircuit` reuses the DC circuit's resistor, independent-source, node,
+and ground conventions, and adds capacitors with explicit positive
+capacitance and initial terminal voltage. Capacitance is typed in farads;
+electrical and time state remain `f64` SI. `run_backward_euler(dt, steps)`
+requires a finite positive fixed timestep and a positive step count. Every
+returned sample is timestamped at the end of a completed step, beginning at
+`dt`; the API does not fabricate a fully solved `t=0` node/branch sample.
+Repeated calls restart from the declared initial capacitor voltages. Ideal
+independent source values are assumed to be established already at `t=0` and
+remain constant for the whole run; the API does not apply a source step or
+model an impulsive current at startup. Before stepping, the solver checks the
+voltage constraints formed by those sources together with the declared
+capacitor initial voltages. It rejects inconsistent loops with a finite
+voltage residual, while allowing consistent redundant capacitor/source
+relations. Resistors are not instantaneous voltage constraints, so an initial
+capacitor voltage may differ from a voltage on the other side of a resistor.
+The weighted loop check uses the same `64 ε` net-offset tolerance and has the
+long cancellation-chain limitation described in the DC section above. Source
+waveforms and switching events are not supported. Output capacity is reserved
+fallibly and a reservation failure returns an error rather than panicking.
+
+For a capacitor with positive-to-negative voltage `v_C`, positive branch
+current flows from its positive terminal to negative terminal. Backward Euler
+uses
+
+```text
+i_C[n] = C/dt * (v_C[n] - v_C[n-1])
+g_C    = C/dt
+```
+
+The solver stamps `g_C` into the nodal matrix and the history term into the
+right-hand side. Capacitor current is reported from the same discrete
+constitutive equation, and stored energy is reported as `½ C v_C²` in joules.
+The sample also includes node potentials, resistor/source/capacitor branch
+currents, and the componentwise MNA backward error. The capacitor energy
+observable is not a system energy ledger or a conservation claim. Backward
+Euler is numerically dissipative; this baseline does not calculate numerical
+dissipation or close an energy balance.
+
+The analytical reference is a constant 12 V ideal source, 1 kΩ series
+resistor, and 1 µF capacitor initially at 0 V, with `τ=RC=1 ms`. The expected
+continuous voltage is
+`v_C(t)=12 V * (1-exp(-t/τ))`. At `t=10τ`, the regression checks errors below
+`3.4e-4 V` for `dt=τ/10` and `3.0e-5 V` for `dt=τ/100`, and verifies the finer
+step reduces error. These tolerances reflect the first-order time-discretization
+error plus floating-point roundoff. Additional tests reject mismatched initial
+voltages on parallel capacitors and a capacitor directly across a mismatched
+ideal voltage source, while accepting mutually consistent constraints. A
+sample-count allocation overflow also returns a typed error. A separate test
+compares the `t=5τ`,
+`dt=τ/10` sample to the exact discrete backward-Euler recurrence to `1e-11 V`,
+checks resistor/capacitor KCL current agreement to `1e-14 A`, and checks the
+reported stored-energy equation. Floating nodes, invalid capacitance/time
+steps, non-finite companion conductance, and numerical-solve errors are
+reported explicitly. The API stores every sample, with memory use growing with
+the step count and circuit size; it is not a sampled or streaming history API.
+Fallible vector reservation catches unreservable counts, but it is not a fixed
+memory budget for very large yet technically reservable runs.
+
+This limited baseline does not support inductors, RL/RLC transients, adaptive
+time stepping, event localization, nonlinear devices, battery coupling, a
+complete transient energy ledger, or SPICE compatibility. These remain later
+reference and solver-bake-off work.
 
 ## Methods to investigate by phase
 
@@ -168,4 +236,4 @@ The current headless slice includes these independent checks:
 
 These tests use source-linked named profiles, but they validate implementation consistency against the declared reference equations, not lot-specific material accuracy or the complete thermal model. The aluminum temperature coefficient combines a Kanthal coefficient magnitude with the positive sign inferred from NIST's rounded positive absolute slope; this remains a provisional profile assumption. The one-hour CLI run is also measured manually; wall-clock timing is not asserted in a unit test because that would be machine-dependent.
 
-The later generic circuit solver adds RC, RL, and RLC transient references, floating nodes, singular matrix, KCL/KVL, and comparison with a named external SPICE result. A plot that “looks right” does not pass a reference test.
+Future circuit work extends this baseline with RL/RLC transient references, switching events, solver-backend comparison, and comparison with a named external SPICE result where a reproducible harness is available. A plot that “looks right” does not pass a reference test.

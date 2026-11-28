@@ -1,8 +1,14 @@
-//! Headless, linear DC modified nodal analysis (MNA).
+//! Headless, linear circuit analysis using modified nodal analysis (MNA).
 //!
-//! This crate currently supports ideal independent voltage and current sources,
-//! positive resistors, and an explicit ground reference. It is not a transient
-//! solver and does not model reactive or nonlinear components.
+//! The DC solver supports ideal independent voltage and current sources,
+//! positive resistors, and an explicit ground reference. The isolated
+//! [`transient`] module adds a fixed-step backward-Euler RC solver. Neither path
+//! supports inductors, nonlinear components, adaptive stepping, or SPICE
+//! netlist compatibility.
+
+mod transient;
+
+pub use transient::{LinearRcCircuit, TransientError, TransientSample};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
