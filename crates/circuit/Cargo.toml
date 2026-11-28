@@ -10,6 +10,9 @@ description = "Headless linear DC and fixed-step RLC transient MNA solver"
 electrocad-units = { path = "../units" }
 faer = { version = "=0.24.4", default-features = false, features = ["std", "sparse-linalg"] }
 
+[dev-dependencies]
+rsparse = "=1.2.1"
+
 [lib]
 path = "src/lib.rs"
 
