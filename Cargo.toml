@@ -3,10 +3,12 @@ resolver = "2"
 members = [
     "crates/units",
     "crates/simulation",
+    "crates/circuit",
 ]
 default-members = [
     "crates/units",
     "crates/simulation",
+    "crates/circuit",
 ]
 
 [workspace.package]

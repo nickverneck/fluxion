@@ -37,11 +37,12 @@
 
 ## P2 — circuit and geometry foundations
 
-1. Design generic MNA assembly tests and sparse solver bake-off against reference RC/RL/RLC networks.
-2. Add nonlinear Newton control and clear floating/singular/convergence diagnostics.
-3. Design stable physical entity identifiers shared by schematic and 3D representations.
-4. Evaluate Truck STEP IO and mesh outputs against representative CAD fixture files.
-5. Add analytical magnetic field calculation and known straight-wire/loop/solenoid references.
+1. [x] Implement headless DC linear MNA for resistors and ideal independent sources, with typed SI boundaries, sparse faer LU baseline, signed branch results, and analytical/floating/source-loop checks. Faer remains provisional; this does not complete solver bake-off or backend selection.
+2. [ ] Design generic MNA assembly tests and sparse solver bake-off against reference RC/RL/RLC networks.
+3. Add nonlinear Newton control and general rank-revealing singular/convergence diagnostics.
+4. Design stable physical entity identifiers shared by schematic and 3D representations.
+5. Evaluate Truck STEP IO and mesh outputs against representative CAD fixture files.
+6. Add analytical magnetic field calculation and known straight-wire/loop/solenoid references.
 
 ## P3 — multiphysics research
 

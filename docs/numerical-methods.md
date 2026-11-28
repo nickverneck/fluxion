@@ -40,6 +40,90 @@ Use a documented per-step balance. At minimum distinguish:
 
 Do not count wire Joule heat as both external loss and retained thermal energy. The load is a system output boundary if chosen as “useful output”; otherwise it is a dissipative sink. State the chosen boundary in report metadata. Integrate each contribution with a consistent method (for example midpoint values when using midpoint/implicit thermal state, or a stated first-order method for an Euler reference). The one-step ledger and whole-run residual need regression tests.
 
+## DC linear MNA baseline
+
+`electrocad-circuit` currently implements only headless, linear DC MNA for
+positive resistors, ideal independent voltage sources, ideal independent
+current sources, and an explicit ground reference. It does not implement
+transient integration, reactive components, nonlinear devices, or SPICE
+netlist compatibility.
+
+For non-ground node potentials `v`, ideal voltage-source branch currents `i`,
+conductance matrix `G`, source incidence matrix `B`, and current injections
+`j`, the assembled system is:
+
+```text
+[ G  B ] [v] = [j]
+[Bᵀ  0 ] [i]   [e]
+```
+
+Every ideal source's branch-current reference points from its positive terminal
+to its negative terminal. Its voltage constraint is
+`V(positive) - V(negative) = e`. A current source's declared positive current
+also flows from positive to negative; in the MNA right-hand side this stamps
+`-I` at its positive node and `+I` at its negative node. Ground is exactly
+`0 V`. Resistor branch current is reported as
+`(V(positive) - V(negative))/R`.
+
+The implementation coalesces stamps in an ordered coordinate map, stores the
+matrix as faer's sparse CSC matrix, and uses its sparse LU with partial row
+pivoting. The dependency is pinned provisionally to faer `0.24.4` with only
+`std` and `sparse-linalg` features enabled; this is a working baseline, not the
+backend bake-off or a final solver decision. The private adapter accepts
+crate-owned coordinate entries and an SI-valued right-hand side so another
+backend can be evaluated without exposing faer matrix types in the circuit
+API.
+
+Before factorization, the solver rejects circuits without a ground terminal,
+nodes that lack a resistor/ideal-voltage-source path to ground, cycles among
+ideal-voltage-source constraints, invalid node labels, duplicate identifiers,
+and nonpositive/non-finite resistor values. Weighted source-potential checks
+distinguish a consistent redundant voltage loop from an inconsistent loop;
+loop comparisons use `64 * ε * max(1 V, |path voltages|, |source voltage|)` to
+allow normal floating-point accumulation error. The path scale currently uses
+net accumulated potentials rather than the sum of absolute source magnitudes;
+a long cancellation-heavy loop may therefore be falsely reported inconsistent.
+Improved path-error bounds remain open. Current sources alone do not establish
+a voltage reference. If finite source values overflow the weighted-potential
+arithmetic, the solver reports `NonFiniteVoltageConstraint` without placing a
+non-finite voltage residual in the diagnostic.
+
+After faer returns, non-finite solution values are reported as singular or
+ill-conditioned. The solver independently evaluates the preserved pre-LU
+coordinate entries and accepts only when the maximum componentwise backward
+error is at most `1e-12`:
+
+```text
+η = max_i |b_i - (Ax)_i| / (|b_i| + Σ_j |A_ij x_j|)
+```
+
+Each equation is scaled by its own right-hand side and product terms, so the
+result is dimensionless and a large voltage constraint cannot hide a poor
+small-current KCL row. A zero denominator is accepted only for an exactly zero
+residual. This backward error checks equation fit, not solution accuracy for an
+ill-conditioned matrix, and does not prove uniqueness. An exact rank-deficient
+backend probe produced non-finite values and is rejected; a finite residual
+alone would not identify every rank-deficient system. The topology checks cover
+known structural singular cases for this restricted component set, but general
+rank-revealing diagnostics and near-singular classification remain open for
+the solver bake-off.
+
+Reference tests and tolerances for the current DC slice:
+
+| Test | Reference equations and assumptions | Tolerance |
+|---|---|---|
+| 12 V resistor divider | `Vout=12×2kΩ/(1kΩ+2kΩ)=8 V`; series current `12 V/3 kΩ=4 mA`; source current is `−4 mA` in the documented positive-to-negative reference | `1e-12 V`; `1e-15 A` |
+| Series voltage sources | The source constraints set intermediate/output nodes to `5 V`/`12 V`; a `1 kΩ` grounded load draws `12 mA`, and both source branch references report `−12 mA` | `1e-12 V`; `1e-15 A` |
+| Current source and resistor | A `2 A` source directed node-to-ground in parallel with `4 Ω` gives `V=−IR=−8 V`; the resistor reference current is `−2 A` | `1e-12 V`; `1e-15 A` |
+| Missing ground/floating nodes | A resistor-only network with no ground terminal reports missing reference; a grounded resistor plus a disconnected resistor pair reports the pair as floating | Exact diagnostic variants and node IDs |
+| Ideal voltage-source loops | Parallel identical constraints are reported as redundant; parallel `5 V` and `6 V` constraints report a `−1 V` loop residual and are rejected as inconsistent | Exact diagnostic variant; `64 ε` scaled voltage comparison |
+| Rank-deficient sparse system | `[[1,1],[2,2]] x = [1,2]` is rank one; faer returned non-finite values, which the backend boundary maps to singular/ill-conditioned | Non-finite result must never be accepted |
+| Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
+
+These are small analytical checks of stamping, polarity, and structural
+diagnostics. They do not validate transient circuit analysis or determine
+which sparse backend is most accurate or performant for larger networks.
+
 ## Methods to investigate by phase
 
 | Need | Candidate method | Gate for adoption |

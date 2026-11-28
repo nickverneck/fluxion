@@ -1,0 +1,17 @@
+[package]
+name = "electrocad-circuit"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Headless DC linear modified-nodal-analysis circuit solver"
+
+[dependencies]
+electrocad-units = { path = "../units" }
+faer = { version = "=0.24.4", default-features = false, features = ["std", "sparse-linalg"] }
+
+[lib]
+path = "src/lib.rs"
+
+[lints]
+workspace = true

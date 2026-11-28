@@ -43,6 +43,8 @@ The platform and integration checks remain required before dependency lock-in.
 
 MNA assembly should use a sparse matrix representation, but do not equate sparse storage with a suitable solver. Circuit Jacobians can be nonsymmetric/indefinite (especially with ideal sources and nonlinear devices), so sparse Cholesky alone is not sufficient. Evaluate faer's sparse LU/QR alongside a maintained native scientific backend such as SuiteSparse KLU or SuperLU through a narrowly isolated adapter if its robustness/performance advantage outweighs FFI, build, and packaging costs. Compare realistic netlists for factorization correctness, singular/floating-node diagnostics, scaling, symbolic reuse across steps, and deterministic behavior. Preserve matrix diagnostics and report non-convergence clearly. No solver is selected for the eventual general MNA engine yet.
 
+The current version, licensing, and bake-off review is in [the sparse MNA solver evaluation](mna-solver-evaluation.md). It is a research plan, not a measured solver comparison or final backend choice.
+
 ## Graphics and GPU policy
 
 Keep render and physics backends independent. `wgpu` can be suitable for the 3D view; GPU field/solver computation must wait for an accuracy and data-transfer benchmark against a CPU `f64` reference. Never use `f32` shader math as the unexamined numerical source of truth. Bevy's convenience and feature set should be weighed against the extra app/window/render lifecycle and duplicate dependency surface if used inside GPUI. See the [viewport decision](decisions/ui-3d-feasibility.md); the prototype demonstrates the path with Bite GPUI, not upstream Zed GPUI 0.2.2.
