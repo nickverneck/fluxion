@@ -2,13 +2,13 @@
 //!
 //! The DC solver supports ideal independent voltage and current sources,
 //! positive resistors, and an explicit ground reference. The isolated
-//! [`transient`] module adds a fixed-step backward-Euler RC solver. Neither path
-//! supports inductors, nonlinear components, adaptive stepping, or SPICE
-//! netlist compatibility.
+//! [`transient`] module adds fixed-step backward-Euler RC/RL/RLC analysis for
+//! linear elements. Neither path supports nonlinear components, adaptive
+//! stepping, or SPICE netlist compatibility.
 
 mod transient;
 
-pub use transient::{LinearRcCircuit, TransientError, TransientSample};
+pub use transient::{LinearRcCircuit, LinearRlcCircuit, TransientError, TransientSample};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;

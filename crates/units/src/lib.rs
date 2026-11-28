@@ -69,6 +69,7 @@ si_quantity!(Volts, "V");
 si_quantity!(Amps, "A");
 si_quantity!(Ohms, "Ω");
 si_quantity!(Farads, "F");
+si_quantity!(Henries, "H");
 si_quantity!(Watts, "W");
 si_quantity!(Joules, "J");
 si_quantity!(Celsius, "°C");
@@ -90,6 +91,8 @@ mod tests {
         assert_eq!(voltage.get(), 48.0);
         let capacitance = Farads::new(1.0e-6).unwrap();
         assert_eq!(capacitance.get(), 1.0e-6);
+        let inductance = Henries::new(1.0e-3).unwrap();
+        assert_eq!(inductance.get(), 1.0e-3);
         assert!(Amps::new(f64::NAN).is_err());
         assert_ne!(Seconds::new(1.0).unwrap().to_string(), voltage.to_string());
     }
