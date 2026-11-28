@@ -17,6 +17,12 @@ use crate::{Part, ACCENT};
 const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const VERTEX_CAPACITY: usize = 16_384;
+const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
+const SCENE_TARGET: Vec3 = Vec3::new(-0.2, 0.82, 0.0);
+// Encloses the battery, both conductor routes, the load, terminals, and axis cue.
+// The grid is a view aid and is deliberately excluded from fit-to-scene bounds.
+const SCENE_BOUND_MIN: Vec3 = Vec3::new(-2.72, 0.02, -1.46);
+const SCENE_BOUND_MAX: Vec3 = Vec3::new(2.30, 1.64, 1.46);
 
 const SHADER: &str = r#"
 struct Camera { view_projection: mat4x4<f32> };
@@ -53,8 +59,8 @@ impl Default for CameraState {
         Self {
             yaw: 0.72,
             pitch: 0.50,
-            distance: 8.6,
-            target: Vec3::new(0.0, 0.46, 0.0),
+            distance: 1.0,
+            target: SCENE_TARGET,
         }
     }
 }
@@ -69,12 +75,18 @@ impl CameraState {
         let forward = self.forward();
         let right = forward.cross(Vec3::Y).normalize_or_zero();
         let up = right.cross(forward).normalize_or_zero();
-        let scale = self.distance * 0.0016;
+        let scale = self.distance * 0.014;
         self.target += right * (-delta_x * scale) + up * (delta_y * scale);
     }
 
     pub fn zoom(&mut self, wheel_delta: f32) {
-        self.distance = (self.distance * (-wheel_delta * 0.12).exp()).clamp(2.6, 28.0);
+        self.distance = (self.distance * (-wheel_delta * 0.12).exp()).clamp(0.25, 3.0);
+    }
+
+    /// Frames the full illustrative scene while preserving the current orbit.
+    pub fn fit_scene(&mut self) {
+        self.target = SCENE_TARGET;
+        self.distance = 1.0;
     }
 
     fn forward(self) -> Vec3 {
@@ -87,14 +99,20 @@ impl CameraState {
     }
 
     fn view_projection(self, aspect: f32) -> Mat4 {
-        // Side panels often leave a portrait-shaped center viewport on a tall
-        // display. Back the camera away enough to keep the whole schematic loop
-        // in view without distorting the projection.
-        let fitted_distance = self.distance * aspect.clamp(0.3, 1.0).powf(-0.7);
+        let fitted_distance = self.distance * Self::fit_distance(aspect);
         let eye = self.target - self.forward() * fitted_distance;
         let view = Mat4::look_at_rh(eye, self.target, Vec3::Y);
-        let projection = Mat4::perspective_rh(45_f32.to_radians(), aspect, 0.05, 80.0);
+        let projection = Mat4::perspective_rh(CAMERA_FOV_RADIANS, aspect.max(0.05), 0.05, 100.0);
         projection * view
+    }
+
+    /// Returns a conservative camera distance for the scene bounds at an aspect ratio.
+    fn fit_distance(aspect: f32) -> f32 {
+        let radius = (SCENE_BOUND_MAX - SCENE_BOUND_MIN).length() * 0.5;
+        let half_vertical_fov = CAMERA_FOV_RADIANS * 0.5;
+        let half_horizontal_fov = (half_vertical_fov.tan() * aspect.max(0.05)).atan();
+        let limiting_half_fov = half_vertical_fov.min(half_horizontal_fov);
+        radius / limiting_half_fov.sin() * 1.12
     }
 }
 
@@ -587,8 +605,47 @@ mod tests {
         camera.zoom(-100.0);
         let far = camera;
 
-        assert!(close.distance >= 2.6);
-        assert!(far.distance <= 28.0);
+        assert!(close.distance >= 0.25);
+        assert!(far.distance <= 3.0);
         assert!((close.pitch).abs() <= 1.42);
+    }
+
+    #[test]
+    fn reset_and_fit_keep_scene_bounds_inside_tall_and_landscape_views() {
+        let mut camera = CameraState::default();
+        for aspect in [0.35, 0.75, 1.0, 1.6] {
+            assert_scene_fits(camera, aspect);
+        }
+
+        camera.orbit(140.0, -80.0);
+        camera.zoom(3.0);
+        camera.target += super::Vec3::new(2.0, 0.0, 0.0);
+        camera.fit_scene();
+        for aspect in [0.35, 1.6] {
+            assert_scene_fits(camera, aspect);
+        }
+    }
+
+    fn assert_scene_fits(camera: CameraState, aspect: f32) {
+        use super::{SCENE_BOUND_MAX, SCENE_BOUND_MIN};
+
+        let view_projection = camera.view_projection(aspect);
+        for x in [SCENE_BOUND_MIN.x, SCENE_BOUND_MAX.x] {
+            for y in [SCENE_BOUND_MIN.y, SCENE_BOUND_MAX.y] {
+                for z in [SCENE_BOUND_MIN.z, SCENE_BOUND_MAX.z] {
+                    let projected = view_projection.project_point3(super::Vec3::new(x, y, z));
+                    assert!(
+                        projected.x.abs() < 0.9,
+                        "x={}; aspect={aspect}",
+                        projected.x
+                    );
+                    assert!(
+                        projected.y.abs() < 0.9,
+                        "y={}; aspect={aspect}",
+                        projected.y
+                    );
+                }
+            }
+        }
     }
 }

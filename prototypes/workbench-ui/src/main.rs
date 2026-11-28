@@ -3,13 +3,15 @@ mod viewport;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use electrocad_simulation::{demonstration_model, run_until, Material, SimulationModel, StopEvent};
 use electrocad_units::Seconds;
 use gpui::{
-    div, gpu_canvas, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context, IntoElement,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Render, ScrollDelta,
-    ScrollWheelEvent, Window, WindowBounds, WindowOptions,
+    div, gpu_canvas, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context, FocusHandle,
+    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Render, ScrollDelta, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement,
+    Window, WindowBounds, WindowOptions,
 };
 
 const BG: u32 = 0x0d1118;
@@ -26,6 +28,8 @@ const BLUE: u32 = 0x55b9ea;
 const ORANGE: u32 = 0xf0a365;
 const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
+const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
+const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Part {
@@ -37,6 +41,15 @@ enum Part {
 
 impl Part {
     const ALL: [Self; 4] = [Self::Battery, Self::Outbound, Self::Return, Self::Load];
+
+    fn index(self) -> usize {
+        match self {
+            Self::Battery => 0,
+            Self::Outbound => 1,
+            Self::Return => 2,
+            Self::Load => 3,
+        }
+    }
 
     fn title(self) -> &'static str {
         match self {
@@ -92,6 +105,18 @@ struct ResultSnapshot {
     stop: Option<StopEvent>,
 }
 
+struct ViewportOptions {
+    fit_focus: FocusHandle,
+    reset_focus: FocusHandle,
+    min_width: f32,
+    compact: bool,
+}
+
+struct SimulationBarLayout {
+    compact: bool,
+    dense: bool,
+}
+
 struct Workbench {
     model: Option<SimulationModel>,
     model_error: Option<String>,
@@ -100,14 +125,24 @@ struct Workbench {
     last_pointer: Option<(f32, f32)>,
     viewport_scene: viewport::SharedViewport,
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
+    observed_viewport_error: Option<String>,
+    root_focus: FocusHandle,
+    hierarchy_focus: [FocusHandle; 4],
+    hierarchy_scroll: ScrollHandle,
+    inspector_scroll: ScrollHandle,
+    fit_focus: FocusHandle,
+    reset_focus: FocusHandle,
+    run_focus: FocusHandle,
     running: bool,
+    run_id: u64,
     status: String,
     result: Option<ResultSnapshot>,
 }
 
 impl Workbench {
-    fn new() -> Self {
-        match demonstration_model() {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let model_result = demonstration_model();
+        let workbench = match model_result {
             Ok(model) => Self {
                 model: Some(model),
                 model_error: None,
@@ -116,7 +151,20 @@ impl Workbench {
                 last_pointer: None,
                 viewport_scene: viewport::shared(),
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
+                observed_viewport_error: None,
+                root_focus: cx.focus_handle(),
+                hierarchy_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(index as isize + 1)
+                        .tab_stop(true)
+                }),
+                hierarchy_scroll: ScrollHandle::new(),
+                inspector_scroll: ScrollHandle::new(),
+                fit_focus: cx.focus_handle().tab_index(5).tab_stop(true),
+                reset_focus: cx.focus_handle().tab_index(6).tab_stop(true),
+                run_focus: cx.focus_handle().tab_index(7).tab_stop(true),
                 running: false,
+                run_id: 0,
                 status: "Ready · 1 s fixed steps · 1 h run".to_owned(),
                 result: None,
             },
@@ -128,11 +176,46 @@ impl Workbench {
                 last_pointer: None,
                 viewport_scene: viewport::shared(),
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
+                observed_viewport_error: None,
+                root_focus: cx.focus_handle(),
+                hierarchy_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(index as isize + 1)
+                        .tab_stop(true)
+                }),
+                hierarchy_scroll: ScrollHandle::new(),
+                inspector_scroll: ScrollHandle::new(),
+                fit_focus: cx.focus_handle().tab_index(5).tab_stop(true),
+                reset_focus: cx.focus_handle().tab_index(6).tab_stop(true),
+                run_focus: cx.focus_handle().tab_index(7).tab_stop(true),
                 running: false,
+                run_id: 0,
                 status: "Example model could not be created".to_owned(),
                 result: None,
             },
-        }
+        };
+
+        // gpu_canvas's draw callback has no GPUI entity context. Poll its tiny
+        // error slot and notify only when the visible error state changes.
+        let monitor = cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(Duration::from_millis(100))
+                .await;
+            let result = this.update(cx, |view, cx| {
+                let current = view.viewport_error.lock().unwrap().clone();
+                if current != view.observed_viewport_error {
+                    view.observed_viewport_error = current;
+                    cx.notify();
+                }
+            });
+            if result.is_err() {
+                break;
+            }
+        });
+        monitor.detach();
+
+        window.focus(&workbench.hierarchy_focus[0], cx);
+        workbench
     }
 
     fn run_one_hour(&mut self, cx: &mut Context<Self>) {
@@ -149,6 +232,7 @@ impl Workbench {
         };
 
         self.running = true;
+        self.run_id = self.run_id.saturating_add(1);
         self.result = None;
         self.status = "Running · solver time is independent of the viewport".to_owned();
         cx.notify();
@@ -207,28 +291,46 @@ impl Workbench {
 }
 
 impl Render for Workbench {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let window_width = window.bounds().size.width.0;
+        let window_height = window.bounds().size.height.0;
+        let compact = window_width < 1_180.0;
+        let left_width = if compact { 164.0 } else { 226.0 };
+        let right_width = if compact { 210.0 } else { 282.0 };
+        let viewport_min_width = if compact { 220.0 } else { 260.0 };
+        let dense = window_width < 1_080.0 || window_height < 700.0;
         let scene = self.viewport_scene.clone();
         let viewport_error = self.viewport_error.clone();
         let camera = self.camera.clone();
+        let hierarchy_focus = self.hierarchy_focus.clone();
 
-        let tree_rows = Part::ALL.into_iter().map(|part| {
-            tree_row(
-                cx,
-                part,
-                self.selected.get() == part,
-                self.selected.clone(),
-                self.model.as_ref(),
-            )
-        });
+        let tree_rows: Vec<_> = Part::ALL
+            .into_iter()
+            .map(|part| {
+                tree_row(
+                    cx,
+                    part,
+                    self.selected.get() == part,
+                    self.selected.clone(),
+                    self.model.as_ref(),
+                    hierarchy_focus[part.index()].clone(),
+                    hierarchy_focus.clone(),
+                )
+            })
+            .collect();
 
         let left = div()
-            .w(px(226.0))
+            .w(px(left_width))
             .flex_none()
+            .min_h(px(0.0))
             .flex()
             .flex_col()
             .gap_3()
             .p_3()
+            .id("hierarchy-scroll")
+            .overflow_y_scroll()
+            .track_scroll(&self.hierarchy_scroll)
+            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.stop_propagation()))
             .bg(rgb(PANEL))
             .border_1()
             .border_color(rgb(BORDER))
@@ -248,7 +350,19 @@ impl Render for Workbench {
             )
             .child(separator())
             .child(section_label("Hierarchy"))
-            .children(tree_rows)
+            .child(
+                div()
+                    .id("physical-hierarchy")
+                    .role(gpui::accesskit::Role::Tree)
+                    .aria_label("Physical component hierarchy")
+                    .children(tree_rows),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(DIM))
+                    .child("Tab · ↑/↓ · Enter/Space"),
+            )
             .child(div().flex_1())
             .child(
                 div()
@@ -262,21 +376,38 @@ impl Render for Workbench {
                     .child("Closed series loop"),
             );
 
-        let center = viewport_panel(cx, scene, viewport_error, self.selected.clone(), camera);
+        let center = viewport_panel(
+            cx,
+            scene,
+            viewport_error,
+            self.selected.clone(),
+            camera,
+            ViewportOptions {
+                fit_focus: self.fit_focus.clone(),
+                reset_focus: self.reset_focus.clone(),
+                min_width: viewport_min_width,
+                compact,
+            },
+        );
 
         let right = inspector_panel(
+            cx,
             self.selected.get(),
             self.model.as_ref(),
             self.model_error.as_deref(),
+            right_width,
+            &self.inspector_scroll,
         );
 
-        let header = header_bar();
+        let header = header_bar(self.run_id, compact);
         let sim_bar = simulation_bar(
             cx,
             self.running,
             &self.status,
             self.result.as_ref(),
             self.model_error.as_deref(),
+            self.run_focus.clone(),
+            SimulationBarLayout { compact, dense },
         );
 
         let work_area = div()
@@ -284,9 +415,9 @@ impl Render for Workbench {
             .min_h(px(0.0))
             .flex()
             .flex_row()
-            .gap_2()
-            .px(px(10.0))
-            .pb(px(10.0))
+            .gap(px(if compact { 6.0 } else { 8.0 }))
+            .px(px(if compact { 6.0 } else { 10.0 }))
+            .pb(px(if compact { 6.0 } else { 10.0 }))
             .child(left)
             .child(center)
             .child(right);
@@ -304,6 +435,18 @@ impl Render for Workbench {
 
         div()
             .size_full()
+            .id("electrocad-workbench")
+            .track_focus(&self.root_focus)
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "tab" && !window.default_prevented() {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                }
+            }))
             .flex()
             .flex_col()
             .bg(rgb(BG))
@@ -327,16 +470,84 @@ fn main() {
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(
+                    px(MIN_SUPPORTED_WINDOW_WIDTH),
+                    px(MIN_SUPPORTED_WINDOW_HEIGHT),
+                )),
                 ..Default::default()
             },
-            |_, cx| cx.new(|_| Workbench::new()),
+            |window, cx| cx.new(|cx| Workbench::new(window, cx)),
         )
         .expect("ElectroCAD workbench window opens");
         cx.activate(true);
     });
 }
 
-fn header_bar() -> AnyElement {
+fn header_bar(run_id: u64, compact: bool) -> AnyElement {
+    let run_identity = if run_id == 0 {
+        "RUN #—".to_owned()
+    } else {
+        format!("RUN #{run_id}")
+    };
+    let title = if compact {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .child(div().text_lg().text_color(rgb(ACCENT)).child("ElectroCAD"))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(GOLD))
+                    .child("READ-ONLY DEMO"),
+            )
+            .child(div().text_xs().text_color(rgb(MUTED)).child(run_identity))
+    } else {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_3()
+            .child(div().text_lg().text_color(rgb(ACCENT)).child("ElectroCAD"))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(TEXT))
+                    .child("48 V discharge bench"),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(GOLD))
+                    .child("READ-ONLY DEMO · NO PROJECT FILE"),
+            )
+            .child(div().text_xs().text_color(rgb(MUTED)).child(run_identity))
+    };
+    let simulation_time = if compact {
+        div()
+            .text_xs()
+            .text_color(rgb(MUTED))
+            .child("Physics time independent of rendering")
+    } else {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(MUTED))
+                    .child("SIMULATION TIME"),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(TEXT))
+                    .child("independent of rendering"),
+            )
+    };
     div()
         .h(px(56.0))
         .flex_none()
@@ -348,56 +559,26 @@ fn header_bar() -> AnyElement {
         .bg(rgb(0x10151d))
         .border_b_1()
         .border_color(rgb(BORDER))
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_3()
-                .child(div().text_lg().text_color(rgb(ACCENT)).child("ElectroCAD"))
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(TEXT))
-                        .child("48 V discharge bench"),
-                )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(MUTED))
-                        .child("● demo project · not saved"),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(MUTED))
-                        .child("SIMULATION TIME"),
-                )
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(TEXT))
-                        .child("independent of rendering"),
-                ),
-        )
+        .child(title)
+        .child(simulation_time)
         .into_any_element()
 }
 
+// Focused elements with `on_click` use GPUI's synthesized Enter/Space click.
+// Keydown handlers below deliberately process navigation keys only so an
+// activation does not run once on keydown and again on synthesized click.
 fn tree_row(
     cx: &mut Context<Workbench>,
     part: Part,
     selected: bool,
     selected_part: Rc<Cell<Part>>,
     model: Option<&SimulationModel>,
+    focus: FocusHandle,
+    sibling_focus: [FocusHandle; 4],
 ) -> AnyElement {
     let background = if selected { PANEL_ALT } else { PANEL };
+    let selected_for_click = selected_part.clone();
+    let selected_for_key = selected_part;
     div()
         .w_full()
         .flex()
@@ -410,9 +591,41 @@ fn tree_row(
         .border_1()
         .border_color(rgb(if selected { ACCENT } else { PANEL }))
         .id(part.title())
+        .tab_index(part.index() as isize + 1)
+        .track_focus(&focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::TreeItem)
+        .aria_selected(selected)
+        .aria_label(format!("{}: {}", part.title(), part.subtitle(model)))
+        .aria_description("Use Enter or Space to select. Up and Down move between hierarchy items.")
         .on_click(cx.listener(move |_, _, _, cx| {
-            selected_part.set(part);
+            selected_for_click.set(part);
             cx.notify();
+        }))
+        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+            let key = event.keystroke.key.as_str();
+            match key {
+                "tab" => {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                }
+                "up" | "arrowup" | "down" | "arrowdown" => {
+                    let offset = if key == "up" || key == "arrowup" {
+                        3
+                    } else {
+                        1
+                    };
+                    let next = (part.index() + offset) % Part::ALL.len();
+                    selected_for_key.set(Part::ALL[next]);
+                    window.focus(&sibling_focus[next], cx);
+                    cx.notify();
+                }
+                _ => {}
+            }
         }))
         .child(
             div()
@@ -439,18 +652,24 @@ fn tree_row(
 }
 
 fn inspector_panel(
+    cx: &mut Context<Workbench>,
     selected: Part,
     model: Option<&SimulationModel>,
     error: Option<&str>,
+    width: f32,
+    scroll_handle: &ScrollHandle,
 ) -> AnyElement {
     let Some(model) = model else {
         return side_panel(
+            cx,
             "Inspector",
             div()
                 .text_xs()
                 .text_color(rgb(ORANGE))
                 .child(error.unwrap_or("Model unavailable").to_owned())
                 .into_any_element(),
+            width,
+            scroll_handle,
         );
     };
     let config = model.config();
@@ -558,12 +777,26 @@ fn inspector_panel(
                 .child("Material profiles are source-backed but approximate; generic profiles do not represent a certified conductor lot."),
         );
 
-    side_panel("Properties", content.into_any_element())
+    side_panel(
+        cx,
+        "Properties",
+        content.into_any_element(),
+        width,
+        scroll_handle,
+    )
 }
 
-fn side_panel(title: &'static str, content: AnyElement) -> AnyElement {
+fn side_panel(
+    cx: &mut Context<Workbench>,
+    title: &'static str,
+    content: AnyElement,
+    width: f32,
+    scroll_handle: &ScrollHandle,
+) -> AnyElement {
     div()
-        .w(px(282.0))
+        .w(px(width))
+        .min_w(px(0.0))
+        .min_h(px(0.0))
         .flex_none()
         .flex()
         .flex_col()
@@ -579,18 +812,35 @@ fn side_panel(title: &'static str, content: AnyElement) -> AnyElement {
                 .text_color(rgb(MUTED))
                 .child(title.to_uppercase()),
         )
-        .child(content)
+        .child(
+            div()
+                .flex_1()
+                .min_h(px(0.0))
+                .id("inspector-scroll")
+                .overflow_y_scroll()
+                .track_scroll(scroll_handle)
+                .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.stop_propagation()))
+                .child(content),
+        )
         .into_any_element()
 }
 
 fn property_row(label: &'static str, value: String) -> AnyElement {
     div()
         .flex()
-        .flex_row()
-        .justify_between()
-        .gap_2()
+        .w_full()
+        .min_w(px(0.0))
+        .flex_col()
+        .gap_1()
         .child(div().text_xs().text_color(rgb(MUTED)).child(label))
-        .child(div().text_xs().text_color(rgb(TEXT)).child(value))
+        .child(
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .text_sm()
+                .text_color(rgb(TEXT))
+                .child(value),
+        )
         .into_any_element()
 }
 
@@ -600,6 +850,7 @@ fn viewport_panel(
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
     selected: Rc<Cell<Part>>,
     camera: Rc<Cell<viewport::CameraState>>,
+    options: ViewportOptions,
 ) -> AnyElement {
     let error_slot = viewport_error.clone();
     let scene_slot = scene.clone();
@@ -629,6 +880,8 @@ fn viewport_panel(
                 camera_for_draw.get(),
             ) {
                 *error_slot.lock().unwrap() = Some(format!("{error:#}"));
+            } else {
+                *error_slot.lock().unwrap() = None;
             }
         }
     })
@@ -637,10 +890,11 @@ fn viewport_panel(
     let camera_for_drag = camera.clone();
     let camera_for_zoom = camera.clone();
     let camera_for_reset = camera.clone();
+    let camera_for_fit = camera.clone();
     let viewport = div()
         .relative()
         .flex_1()
-        .min_w(px(420.0))
+        .min_w(px(options.min_width))
         .min_h(px(300.0))
         .overflow_hidden()
         .bg(rgb(0x0b121a))
@@ -746,7 +1000,11 @@ fn viewport_panel(
                 .rounded_md()
                 .text_xs()
                 .text_color(rgb(ACCENT))
-                .child("3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA"),
+                .child(if options.compact {
+                    "3D PREVIEW · NOT TO SCALE"
+                } else {
+                    "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA"
+                }),
         )
         .child(
             div()
@@ -761,27 +1019,85 @@ fn viewport_panel(
                 .rounded_md()
                 .text_xs()
                 .text_color(rgb(MUTED))
-                .child("Left drag: orbit · middle/right drag: pan · wheel: zoom"),
+                .child(if options.compact {
+                    "Orbit · pan · zoom"
+                } else {
+                    "Left drag: orbit · middle/right drag: pan · wheel: zoom"
+                }),
         )
         .child(
             div()
                 .absolute()
                 .top(px(12.0))
                 .right(px(12.0))
-                .px_2()
-                .py_1()
-                .bg(rgb(0x17202a))
-                .border_1()
-                .border_color(rgb(BORDER))
-                .rounded_md()
-                .text_xs()
-                .text_color(rgb(ACCENT))
-                .id("reset-camera")
-                .on_click(cx.listener(move |_, _, _, cx| {
-                    camera_for_reset.set(viewport::CameraState::default());
-                    cx.notify();
-                }))
-                .child("Reset view"),
+                .flex()
+                .gap_2()
+                .child(
+                    div()
+                        .px_2()
+                        .py_1()
+                        .bg(rgb(0x17202a))
+                        .border_1()
+                        .border_color(rgb(BORDER))
+                        .rounded_md()
+                        .text_xs()
+                        .text_color(rgb(ACCENT))
+                        .id("fit-camera")
+                        .tab_index(5)
+                        .track_focus(&options.fit_focus)
+                        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                        .role(gpui::accesskit::Role::Button)
+                        .aria_label("Fit scene to viewport")
+                        .on_click(cx.listener(move |_, _, _, cx| {
+                            let mut view_camera = camera_for_fit.get();
+                            view_camera.fit_scene();
+                            camera_for_fit.set(view_camera);
+                            cx.notify();
+                        }))
+                        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+                            if event.keystroke.key == "tab" {
+                                if event.keystroke.modifiers.shift {
+                                    window.focus_prev(cx);
+                                } else {
+                                    window.focus_next(cx);
+                                }
+                                window.prevent_default();
+                            }
+                        }))
+                        .child("Fit scene"),
+                )
+                .child(
+                    div()
+                        .px_2()
+                        .py_1()
+                        .bg(rgb(0x17202a))
+                        .border_1()
+                        .border_color(rgb(BORDER))
+                        .rounded_md()
+                        .text_xs()
+                        .text_color(rgb(ACCENT))
+                        .id("reset-camera")
+                        .tab_index(6)
+                        .track_focus(&options.reset_focus)
+                        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                        .role(gpui::accesskit::Role::Button)
+                        .aria_label("Reset camera to default view")
+                        .on_click(cx.listener(move |_, _, _, cx| {
+                            camera_for_reset.set(viewport::CameraState::default());
+                            cx.notify();
+                        }))
+                        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+                            if event.keystroke.key == "tab" {
+                                if event.keystroke.modifiers.shift {
+                                    window.focus_prev(cx);
+                                } else {
+                                    window.focus_next(cx);
+                                }
+                                window.prevent_default();
+                            }
+                        }))
+                        .child("Reset view"),
+                ),
         )
         .children(error);
 
@@ -804,13 +1120,21 @@ fn viewport_panel(
                     div()
                         .text_sm()
                         .text_color(rgb(TEXT))
-                        .child("Circuit layout"),
+                        .child(if options.compact {
+                            "3D preview"
+                        } else {
+                            "Circuit layout"
+                        }),
                 )
                 .child(
                     div()
                         .text_xs()
                         .text_color(rgb(MUTED))
-                        .child("Illustrative scene · direct wgpu"),
+                        .child(if options.compact {
+                            "Not to scale"
+                        } else {
+                            "Illustrative scene · direct wgpu"
+                        }),
                 ),
         )
         .child(viewport)
@@ -823,9 +1147,27 @@ fn simulation_bar(
     status: &str,
     result: Option<&ResultSnapshot>,
     model_error: Option<&str>,
+    run_focus: FocusHandle,
+    layout: SimulationBarLayout,
 ) -> AnyElement {
+    let compact = layout.compact;
+    let dense = layout.dense;
     let run_label = if running { "Running…" } else { "Run 1 hour" };
     let run_disabled = running || model_error.is_some();
+    let run_accessible_label = if running {
+        "Simulation running; run unavailable".to_owned()
+    } else if model_error.is_some() {
+        "Run unavailable because the model is invalid".to_owned()
+    } else {
+        "Run simulation for one simulated hour".to_owned()
+    };
+    let run_accessible_description = if running {
+        "The current one-hour simulation is still running."
+    } else if model_error.is_some() {
+        "Correct the model error before starting a simulation."
+    } else {
+        "Runs the read-only demonstration model for one simulated hour."
+    };
     let run_button = div()
         .px_3()
         .py_2()
@@ -836,9 +1178,25 @@ fn simulation_bar(
         .text_sm()
         .text_color(rgb(if run_disabled { MUTED } else { ACCENT }))
         .id("run-one-hour")
+        .tab_index(7)
+        .track_focus(&run_focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(run_accessible_label)
+        .aria_description(run_accessible_description)
         .on_click(cx.listener(move |this, _, _, cx| {
             if !run_disabled {
                 this.run_one_hour(cx);
+            }
+        }))
+        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "tab" {
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev(cx);
+                } else {
+                    window.focus_next(cx);
+                }
+                window.prevent_default();
             }
         }))
         .child(run_label);
@@ -850,7 +1208,7 @@ fn simulation_bar(
                 ("TERMINAL", "— V".to_owned()),
                 ("STATE OF CHARGE", "— %".to_owned()),
                 ("WIRE TEMP", "— °C".to_owned()),
-                ("ENERGY RESIDUAL", "— J".to_owned()),
+                ("RESIDUAL · NO LIMIT", "— J".to_owned()),
             ]
         },
         |result| {
@@ -859,15 +1217,28 @@ fn simulation_bar(
                 ("TERMINAL", format!("{:.3} V", result.terminal_v)),
                 ("STATE OF CHARGE", format!("{:.2}%", result.soc * 100.0)),
                 ("WIRE TEMP", format!("{:.2} °C", result.wire_temp_c)),
-                ("ENERGY RESIDUAL", format!("{:.3e} J", result.residual_j)),
+                (
+                    "RESIDUAL · NO LIMIT",
+                    format!("{:.3e} J", result.residual_j),
+                ),
             ]
         },
     );
 
     let metric_tiles = metrics.into_iter().map(|(label, value)| {
+        let label = if dense {
+            match label {
+                "TERMINAL" => "TERM V",
+                "STATE OF CHARGE" => "SOC",
+                "WIRE TEMP" => "WIRE TEMP",
+                other => other,
+            }
+        } else {
+            label
+        };
         div()
             .flex_1()
-            .min_w(px(94.0))
+            .min_w(px(if dense { 72.0 } else { 94.0 }))
             .flex()
             .flex_col()
             .gap_1()
@@ -882,13 +1253,42 @@ fn simulation_bar(
 
     let run_info = match result {
         Some(result) => match result.stop {
+            Some(_) if compact => format!("Stopped · {:.0} s", result.time_s),
             Some(event) => format!("Stopped · {event} · {:.0} s", result.time_s),
+            None if compact => format!("Complete · {:.0} s", result.time_s),
             None => format!(
                 "Complete · {:.0} s · load {:.2} V",
                 result.time_s, result.load_v
             ),
         },
+        None if dense && running => "Running…".to_owned(),
+        None if dense && model_error.is_some() => "Model unavailable".to_owned(),
+        None if dense => "Ready".to_owned(),
         None => status.to_owned(),
+    };
+    let boundary_info = if compact {
+        "Boundary: battery + wire stores; load + heat leave. No residual tolerance is configured."
+    } else {
+        "Energy boundary: battery chemical reservoir + wire thermal nodes stored; load, battery heat, and wire heat to ambient leave. No energy-residual tolerance is configured."
+    };
+    let summary = if compact {
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w(px(0.0))
+            .gap_1()
+            .text_xs()
+            .text_color(rgb(MUTED))
+            .child("1 s maximum step")
+            .child(div().w_full().min_w(px(0.0)).child(boundary_info))
+            .into_any_element()
+    } else {
+        div()
+            .text_xs()
+            .text_color(rgb(MUTED))
+            .child(format!("1 s max step · {boundary_info}"))
+            .into_any_element()
     };
 
     div()
@@ -911,6 +1311,8 @@ fn simulation_bar(
                 .child(
                     div()
                         .flex()
+                        .flex_1()
+                        .min_w(px(0.0))
                         .flex_row()
                         .items_center()
                         .gap_3()
@@ -918,17 +1320,15 @@ fn simulation_bar(
                         .child(run_button)
                         .child(
                             div()
+                                .flex_1()
+                                .min_w(px(0.0))
+                                .overflow_hidden()
                                 .text_xs()
                                 .text_color(rgb(if running { GOLD } else { MUTED }))
                                 .child(run_info),
                         ),
                 )
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(MUTED))
-                        .child("1 s max step · stores: battery + wires · load/internal heat out"),
-                ),
+                .child(summary),
         )
         .child(div().flex().flex_row().gap_2().children(metric_tiles))
         .into_any_element()

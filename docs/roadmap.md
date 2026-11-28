@@ -21,7 +21,7 @@ The reduced-order slice is implemented and tested. Copper IACS and Aluminum 1350
 
 ## Phase 2 — first desktop workflow
 
-The GPUI/wgpu workbench now presents the model hierarchy, a read-only inspector, an illustrative 3D circuit layout, and an asynchronous one-hour run. Its direct-wgpu scene has a depth target and interactive camera; it is not physical geometry or simulation-field data. Next, implement project editing, object picking, richer simulation controls, plots, and the energy ledger from the [viewport feasibility UX review](ux-review.md), [workbench UX review](ux-review-workbench.md), and [direct-wgpu UX review](ux-review-wgpu.md), then review that workflow separately. Keep expensive work off the UI thread. The UI reports model fidelity and errors; it does not redefine solver state.
+The GPUI/wgpu workbench now presents the model hierarchy, a read-only inspector, an illustrative 3D circuit layout, and an asynchronous one-hour run. Its direct-wgpu scene has a depth target and interactive camera; it is not physical geometry or simulation-field data. The prototype now has a documented 1000×700 minimum, scrollable side panels, basic keyboard navigation, and responsive layouts verified on X11 at three client sizes. Its residual display states that no runtime tolerance is configured. Fresh reviews are [round 2](ux-review-workbench-round2.md) and [round 3](ux-review-workbench-round3.md). Still open are the view-oriented axis gizmo, screen-reader/Wayland/high-DPI validation, viewport error fault injection, project editing, picking, richer simulation controls, plots, and an energy tolerance/status API. Keep expensive work off the UI thread. The UI reports model fidelity and errors; it does not redefine solver state.
 
 ## Phase 3 — geometry and field preview
 
@@ -29,7 +29,7 @@ Introduce physical wire routing, stable entity references, camera/picking, and a
 
 ## Phase 4 — numerical multiphysics
 
-Use verified circuit MNA; introduce 2D/axisymmetric FEM, spatial thermal solvers, nonlinear magnetic materials, induction, and mechanical coupling one vertical slice at a time. Select meshing and sparse solvers from reference benchmarks and convergence evidence.
+The headless circuit crate now has a reviewed linear DC MNA baseline and fixed-step backward-Euler RC transient baseline. Extend it with RL/RLC references, solver bake-off/backend selection, and validated energy closure before general circuit claims. Introduce 2D/axisymmetric FEM, spatial thermal solvers, nonlinear magnetic materials, induction, and mechanical coupling one vertical slice at a time. Select meshing and sparse solvers from reference benchmarks and convergence evidence.
 
 ## Phase 5 — research capabilities
 
