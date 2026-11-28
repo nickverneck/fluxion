@@ -5,8 +5,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use electrocad_simulation::{demonstration_model, run_until, Material, SimulationModel, StopEvent};
-use electrocad_units::Seconds;
+use electrocad_simulation::{
+    demonstration_model, run_until, EnergyAccountingScope, EnergyAssessment, EnergyLedger,
+    EnergyTolerance, Material, SimulationModel, StepReport, StopEvent,
+};
+use electrocad_units::{Joules, Seconds};
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
     FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -100,9 +103,19 @@ struct ResultSnapshot {
     current_a: f64,
     terminal_v: f64,
     load_v: f64,
-    wire_temp_c: f64,
+    wire_temperatures_c: [f64; 2],
+    ledger: EnergyLedger,
     residual_j: f64,
+    scope: EnergyAccountingScope,
+    reports: Vec<StepReport>,
     stop: Option<StopEvent>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum ToleranceDisplay {
+    NoLimit,
+    Invalid(String),
+    Assessed(EnergyAssessment),
 }
 
 struct ViewportOptions {
@@ -139,6 +152,16 @@ struct Workbench {
     run_id: u64,
     status: String,
     result: Option<ResultSnapshot>,
+    show_results: bool,
+    absolute_tolerance_input: String,
+    relative_tolerance_input: String,
+    tolerance_display: ToleranceDisplay,
+    absolute_tolerance_focus: FocusHandle,
+    relative_tolerance_focus: FocusHandle,
+    assess_tolerance_focus: FocusHandle,
+    viewport_tab_focus: FocusHandle,
+    results_tab_focus: FocusHandle,
+    results_scroll: ScrollHandle,
 }
 
 impl Workbench {
@@ -174,6 +197,16 @@ impl Workbench {
                 run_id: 0,
                 status: "Ready · 1 s fixed steps · 1 h run".to_owned(),
                 result: None,
+                show_results: false,
+                absolute_tolerance_input: String::new(),
+                relative_tolerance_input: String::new(),
+                tolerance_display: ToleranceDisplay::NoLimit,
+                absolute_tolerance_focus: cx.focus_handle().tab_index(14).tab_stop(true),
+                relative_tolerance_focus: cx.focus_handle().tab_index(15).tab_stop(true),
+                assess_tolerance_focus: cx.focus_handle().tab_index(16).tab_stop(true),
+                viewport_tab_focus: cx.focus_handle().tab_index(17).tab_stop(true),
+                results_tab_focus: cx.focus_handle().tab_index(18).tab_stop(true),
+                results_scroll: ScrollHandle::new(),
             },
             Err(error) => Self {
                 model: None,
@@ -204,6 +237,16 @@ impl Workbench {
                 run_id: 0,
                 status: "Example model could not be created".to_owned(),
                 result: None,
+                show_results: false,
+                absolute_tolerance_input: String::new(),
+                relative_tolerance_input: String::new(),
+                tolerance_display: ToleranceDisplay::NoLimit,
+                absolute_tolerance_focus: cx.focus_handle().tab_index(14).tab_stop(true),
+                relative_tolerance_focus: cx.focus_handle().tab_index(15).tab_stop(true),
+                assess_tolerance_focus: cx.focus_handle().tab_index(16).tab_stop(true),
+                viewport_tab_focus: cx.focus_handle().tab_index(17).tab_stop(true),
+                results_tab_focus: cx.focus_handle().tab_index(18).tab_stop(true),
+                results_scroll: ScrollHandle::new(),
             },
         };
 
@@ -246,6 +289,10 @@ impl Workbench {
         self.running = true;
         self.run_id = self.run_id.saturating_add(1);
         self.result = None;
+        self.show_results = false;
+        self.absolute_tolerance_input.clear();
+        self.relative_tolerance_input.clear();
+        self.tolerance_display = ToleranceDisplay::NoLimit;
         self.status = "Running · solver time is independent of the viewport".to_owned();
         cx.notify();
 
@@ -269,19 +316,24 @@ impl Workbench {
                     Ok(summary) => {
                         let final_state = &summary.final_state;
                         let last = summary.reports.last();
-                        let residual = final_state.energy().residual();
-                        match (last, residual) {
-                            (Some(report), Ok(residual)) => {
+                        match last {
+                            Some(report) => {
                                 view.result = Some(ResultSnapshot {
                                     time_s: final_state.time().get(),
                                     soc: final_state.state_of_charge(),
                                     current_a: report.current.get(),
                                     terminal_v: report.battery_terminal_voltage.get(),
                                     load_v: report.load_voltage.get(),
-                                    wire_temp_c: final_state.wire_temperatures()[0].get(),
-                                    residual_j: residual.get(),
+                                    wire_temperatures_c: report
+                                        .conductor_temperatures
+                                        .map(|temperature| temperature.get()),
+                                    ledger: *final_state.energy(),
+                                    residual_j: report.energy_residual.get(),
+                                    scope: report.energy_accounting_scope,
+                                    reports: summary.reports,
                                     stop: final_state.stop_event().copied(),
                                 });
+                                view.show_results = true;
                                 view.status = if let Some(event) = final_state.stop_event() {
                                     format!("Stopped · {event}")
                                 } else {
@@ -388,20 +440,72 @@ impl Render for Workbench {
                     .child("Closed series loop"),
             );
 
-        let center = viewport_panel(
-            cx,
-            scene,
-            viewport_error,
-            self.selected.clone(),
-            camera,
-            ViewportOptions {
-                fit_focus: self.fit_focus.clone(),
-                reset_focus: self.reset_focus.clone(),
-                gizmo_focus: self.gizmo_focus.clone(),
-                min_width: viewport_min_width,
-                compact,
-            },
-        );
+        let mut viewport_content = || {
+            viewport_panel(
+                cx,
+                scene.clone(),
+                viewport_error.clone(),
+                self.selected.clone(),
+                camera.clone(),
+                ViewportOptions {
+                    fit_focus: self.fit_focus.clone(),
+                    reset_focus: self.reset_focus.clone(),
+                    gizmo_focus: self.gizmo_focus.clone(),
+                    min_width: viewport_min_width,
+                    compact,
+                },
+            )
+        };
+        let center = if let Some(result) = self.result.as_ref() {
+            let content = if self.show_results {
+                results_panel(
+                    cx,
+                    result,
+                    &self.absolute_tolerance_input,
+                    &self.relative_tolerance_input,
+                    &self.tolerance_display,
+                    self.model.as_ref(),
+                    self.absolute_tolerance_focus.clone(),
+                    self.relative_tolerance_focus.clone(),
+                    self.assess_tolerance_focus.clone(),
+                    &self.results_scroll,
+                )
+            } else {
+                viewport_content()
+            };
+            div()
+                .flex_1()
+                .min_w(px(viewport_min_width))
+                .min_h(px(0.0))
+                .flex()
+                .flex_col()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_none()
+                        .flex()
+                        .flex_row()
+                        .gap_2()
+                        .child(view_tab(
+                            cx,
+                            "Viewport",
+                            !self.show_results,
+                            false,
+                            self.viewport_tab_focus.clone(),
+                        ))
+                        .child(view_tab(
+                            cx,
+                            "Results",
+                            self.show_results,
+                            true,
+                            self.results_tab_focus.clone(),
+                        )),
+                )
+                .child(content)
+                .into_any_element()
+        } else {
+            viewport_content()
+        };
 
         let right = inspector_panel(
             cx,
@@ -420,6 +524,7 @@ impl Render for Workbench {
             self.result.as_ref(),
             self.model_error.as_deref(),
             self.run_focus.clone(),
+            &self.tolerance_display,
             SimulationBarLayout { compact, dense },
         );
 
@@ -1420,6 +1525,818 @@ fn filled_polygon(points: &[gpui::Point<Pixels>]) -> Path<Pixels> {
     path
 }
 
+#[derive(Clone, Copy)]
+enum ToleranceField {
+    Absolute,
+    Relative,
+}
+
+#[derive(Clone, Debug)]
+struct PlotLine {
+    label: String,
+    color: u32,
+    values: Vec<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct PlotRange {
+    min_time_s: f64,
+    max_time_s: f64,
+    min_value: f64,
+    max_value: f64,
+}
+
+impl PlotRange {
+    fn from_reports(reports: &[StepReport], lines: &[PlotLine]) -> Option<Self> {
+        let first = reports.first()?;
+        let last = reports.last()?;
+        let mut min_value = f64::INFINITY;
+        let mut max_value = f64::NEG_INFINITY;
+        for line in lines {
+            for value in &line.values {
+                if value.is_finite() {
+                    min_value = min_value.min(*value);
+                    max_value = max_value.max(*value);
+                }
+            }
+        }
+        if !min_value.is_finite() || !max_value.is_finite() {
+            return None;
+        }
+        let value_scale = min_value.abs().max(max_value.abs()).max(1.0);
+        if (max_value - min_value).abs() <= value_scale * 1.0e-4 {
+            let pad = value_scale * 0.05;
+            min_value -= pad;
+            max_value += pad;
+        } else {
+            let pad = (max_value - min_value) * 0.05;
+            min_value -= pad;
+            max_value += pad;
+        }
+        let mut min_time_s = first.time.get();
+        let mut max_time_s = last.time.get();
+        if !min_time_s.is_finite() || !max_time_s.is_finite() || min_time_s > max_time_s {
+            return None;
+        }
+        if min_time_s == max_time_s {
+            min_time_s -= 0.5;
+            max_time_s += 0.5;
+        }
+        Some(Self {
+            min_time_s,
+            max_time_s,
+            min_value,
+            max_value,
+        })
+    }
+
+    fn map(self, time_s: f64, value: f64, width: f32, height: f32) -> Option<(f32, f32)> {
+        if !time_s.is_finite() || !value.is_finite() || width <= 0.0 || height <= 0.0 {
+            return None;
+        }
+        let x_fraction = (time_s - self.min_time_s) / (self.max_time_s - self.min_time_s);
+        let y_fraction = (value - self.min_value) / (self.max_value - self.min_value);
+        Some((
+            (x_fraction as f32) * width,
+            (1.0 - y_fraction as f32) * height,
+        ))
+    }
+}
+
+fn assess_energy_tolerance(
+    ledger: EnergyLedger,
+    absolute_input: &str,
+    relative_input: &str,
+) -> ToleranceDisplay {
+    let absolute_input = absolute_input.trim();
+    let relative_input = relative_input.trim();
+    if absolute_input.is_empty() && relative_input.is_empty() {
+        return ToleranceDisplay::NoLimit;
+    }
+    if absolute_input.is_empty() || relative_input.is_empty() {
+        return ToleranceDisplay::Invalid(
+            "Enter both the absolute tolerance and the relative fraction.".to_owned(),
+        );
+    }
+    let absolute_j = match absolute_input.parse::<f64>() {
+        Ok(value) if value.is_finite() && value >= 0.0 => value,
+        _ => {
+            return ToleranceDisplay::Invalid(
+                "Absolute tolerance must be a finite, nonnegative number of joules.".to_owned(),
+            );
+        }
+    };
+    let relative_fraction = match relative_input.parse::<f64>() {
+        Ok(value) if value.is_finite() && value >= 0.0 => value,
+        _ => {
+            return ToleranceDisplay::Invalid(
+                "Relative tolerance must be a finite, nonnegative fraction.".to_owned(),
+            );
+        }
+    };
+    let absolute = match Joules::new(absolute_j) {
+        Ok(value) => value,
+        Err(error) => return ToleranceDisplay::Invalid(error.to_string()),
+    };
+    let tolerance = match EnergyTolerance::new(absolute, relative_fraction) {
+        Ok(value) => value,
+        Err(error) => return ToleranceDisplay::Invalid(error.to_string()),
+    };
+    match ledger.assess(tolerance) {
+        Ok(assessment) => ToleranceDisplay::Assessed(assessment),
+        Err(error) => ToleranceDisplay::Invalid(format!("Energy assessment failed: {error}")),
+    }
+}
+
+fn view_tab(
+    cx: &mut Context<Workbench>,
+    label: &'static str,
+    selected: bool,
+    show_results: bool,
+    focus: FocusHandle,
+) -> AnyElement {
+    div()
+        .px_3()
+        .py_1()
+        .bg(rgb(if selected { 0x23303c } else { PANEL }))
+        .border_1()
+        .border_color(rgb(if selected { ACCENT } else { BORDER }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if selected { TEXT } else { MUTED }))
+        .id(label)
+        .tab_index(if show_results { 18 } else { 17 })
+        .track_focus(&focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(format!("Show {label} view"))
+        .aria_selected(selected)
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.show_results = show_results;
+            cx.notify();
+        }))
+        .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "tab" {
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev(cx);
+                } else {
+                    window.focus_next(cx);
+                }
+                window.prevent_default();
+            }
+        }))
+        .child(label)
+        .into_any_element()
+}
+
+// These are independent view inputs, and a tiny options abstraction would only
+// obscure the direct mapping from Workbench state to the results screen.
+#[allow(clippy::too_many_arguments)]
+fn results_panel(
+    cx: &mut Context<Workbench>,
+    result: &ResultSnapshot,
+    absolute_input: &str,
+    relative_input: &str,
+    tolerance_display: &ToleranceDisplay,
+    model: Option<&SimulationModel>,
+    absolute_focus: FocusHandle,
+    relative_focus: FocusHandle,
+    assess_focus: FocusHandle,
+    scroll_handle: &ScrollHandle,
+) -> AnyElement {
+    let outbound_label = model.map_or_else(
+        || "Outbound wire · conductor 1".to_owned(),
+        |model| wire_series_label(model, 0),
+    );
+    let return_label = model.map_or_else(
+        || "Return wire · conductor 2".to_owned(),
+        |model| wire_series_label(model, 1),
+    );
+    let current = vec![PlotLine {
+        label: "Circuit current".to_owned(),
+        color: ACCENT,
+        values: result
+            .reports
+            .iter()
+            .map(|report| report.current.get())
+            .collect(),
+    }];
+    let voltage = vec![
+        PlotLine {
+            label: "Battery terminal".to_owned(),
+            color: BLUE,
+            values: result
+                .reports
+                .iter()
+                .map(|report| report.battery_terminal_voltage.get())
+                .collect(),
+        },
+        PlotLine {
+            label: "Load".to_owned(),
+            color: PURPLE,
+            values: result
+                .reports
+                .iter()
+                .map(|report| report.load_voltage.get())
+                .collect(),
+        },
+    ];
+    let temperature = vec![
+        PlotLine {
+            label: outbound_label,
+            color: BLUE,
+            values: result
+                .reports
+                .iter()
+                .map(|report| report.conductor_temperatures[0].get())
+                .collect(),
+        },
+        PlotLine {
+            label: return_label,
+            color: ORANGE,
+            values: result
+                .reports
+                .iter()
+                .map(|report| report.conductor_temperatures[1].get())
+                .collect(),
+        },
+    ];
+    let charts = div()
+        .w_full()
+        .flex_none()
+        .flex()
+        .flex_row()
+        .gap_2()
+        .child(plot_panel("Current", "A", &result.reports, current))
+        .child(plot_panel(
+            "Terminal / load voltage",
+            "V",
+            &result.reports,
+            voltage,
+        ))
+        .child(plot_panel(
+            "Wire temperature",
+            "°C",
+            &result.reports,
+            temperature,
+        ));
+
+    let ledger = energy_ledger_panel(result);
+    let tolerance = tolerance_panel(
+        cx,
+        absolute_input,
+        relative_input,
+        tolerance_display,
+        result.residual_j,
+        absolute_focus,
+        relative_focus,
+        assess_focus,
+    );
+    div()
+        .flex_1()
+        .min_w(px(0.0))
+        .min_h(px(0.0))
+        .id("results-scroll")
+        .overflow_y_scroll()
+        .track_scroll(scroll_handle)
+        .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.stop_propagation()))
+        .flex()
+        .flex_col()
+        .gap_3()
+        .pb_2()
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(format!(
+                    "Final sample · {:.3} s · {} reports · {} · scroll for ledger/tolerance",
+                    result.time_s,
+                    result.reports.len(),
+                    result
+                        .stop
+                        .map_or("one-hour end".to_owned(), |event| event.to_string())
+                )),
+        )
+        .child(charts)
+        .child(ledger)
+        .child(tolerance)
+        .into_any_element()
+}
+
+fn wire_series_label(model: &SimulationModel, index: usize) -> String {
+    let wire = model.config().conductors[index];
+    let position = if index == 0 { "Outbound" } else { "Return" };
+    format!(
+        "{position} · {} AWG {}",
+        match wire.material {
+            Material::Copper => "Copper",
+            Material::Aluminum => "Aluminum",
+        },
+        wire.awg
+    )
+}
+
+fn plot_panel(
+    title: &'static str,
+    unit: &'static str,
+    reports: &[StepReport],
+    lines: Vec<PlotLine>,
+) -> AnyElement {
+    let range = PlotRange::from_reports(reports, &lines);
+    let range_label = range.map_or_else(
+        || "No finite samples".to_owned(),
+        |range| format!("{:.4} to {:.4} {unit}", range.min_value, range.max_value),
+    );
+    let time_label = reports.first().zip(reports.last()).map_or_else(
+        || "Time: — s".to_owned(),
+        |(first, last)| {
+            format!(
+                "Time: {}–{} s",
+                format_plot_time(first.time.get()),
+                format_plot_time(last.time.get())
+            )
+        },
+    );
+    let line_legend: Vec<_> = lines
+        .iter()
+        .map(|line| {
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_1()
+                .child(div().w(px(8.0)).h(px(3.0)).bg(rgb(line.color)))
+                .child(
+                    div()
+                        .min_w(px(0.0))
+                        .overflow_hidden()
+                        .text_xs()
+                        .text_color(rgb(BODY))
+                        .child(line.label.clone()),
+                )
+                .into_any_element()
+        })
+        .collect();
+    let times: Vec<f64> = reports.iter().map(|report| report.time.get()).collect();
+    let graph = canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            let Some(range) = range else { return };
+            let inset_x = 7.0;
+            let inset_y = 6.0;
+            let width = (bounds.size.width.0 - inset_x * 2.0).max(1.0);
+            let height = (bounds.size.height.0 - inset_y * 2.0).max(1.0);
+            let origin_x = bounds.origin.x.0 + inset_x;
+            let origin_y = bounds.origin.y.0 + inset_y;
+            for division in 0..=4 {
+                let y = inset_y + height * division as f32 / 4.0;
+                paint_chart_line(
+                    window,
+                    origin_x,
+                    origin_y + y,
+                    origin_x + width,
+                    origin_y + y,
+                    DIM,
+                    1.0,
+                );
+            }
+            for division in 0..=4 {
+                let x = inset_x + width * division as f32 / 4.0;
+                paint_chart_line(
+                    window,
+                    origin_x + x,
+                    origin_y,
+                    origin_x + x,
+                    origin_y + height,
+                    DIM,
+                    1.0,
+                );
+            }
+            for line in &lines {
+                let mut previous = None;
+                let mut builder = gpui::PathBuilder::stroke(px(1.5));
+                for (time_s, value) in times.iter().zip(&line.values) {
+                    let Some((x, y)) = range.map(*time_s, *value, width, height) else {
+                        previous = None;
+                        continue;
+                    };
+                    let point = point(px(origin_x + x), px(origin_y + y));
+                    if previous.is_some() {
+                        builder.line_to(point);
+                    } else {
+                        builder.move_to(point);
+                    }
+                    previous = Some(point);
+                }
+                if let Ok(path) = builder.build() {
+                    window.paint_path(path, rgb(line.color));
+                }
+            }
+        },
+    )
+    .w_full()
+    .h(px(100.0));
+
+    div()
+        .flex_1()
+        .min_w(px(0.0))
+        .flex()
+        .flex_col()
+        .gap_1()
+        .p_2()
+        .bg(rgb(PANEL))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(rgb(TEXT))
+                .child(format!("{title} · {unit}")),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(format!("Y: {range_label}")),
+        )
+        .child(graph)
+        .children(line_legend)
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(time_label),
+        )
+        .into_any_element()
+}
+
+fn paint_chart_line(
+    window: &mut Window,
+    x1: f32,
+    y1: f32,
+    x2: f32,
+    y2: f32,
+    color: u32,
+    width: f32,
+) {
+    let mut builder = gpui::PathBuilder::stroke(px(width));
+    builder.move_to(point(px(x1), px(y1)));
+    builder.line_to(point(px(x2), px(y2)));
+    if let Ok(path) = builder.build() {
+        window.paint_path(path, rgb(color));
+    }
+}
+
+fn format_plot_time(time_s: f64) -> String {
+    if (time_s - time_s.round()).abs() < 1.0e-6 {
+        format!("{time_s:.0}")
+    } else {
+        format!("{time_s:.3}")
+    }
+}
+
+fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
+    let ledger = result.ledger;
+    let residual = ledger.residual().map(|value| value.get());
+    let terms = [
+        (
+            "Battery chemical decrease",
+            "Energy removed from the battery reservoir",
+            ledger.battery_chemical_decrease.get(),
+        ),
+        (
+            "Battery internal-resistance heat",
+            "External battery thermal sink",
+            ledger.battery_internal_heat.get(),
+        ),
+        (
+            "Load energy",
+            "Delivered across the boundary to the external resistor",
+            ledger.load_energy.get(),
+        ),
+        (
+            "Wire stored heat · aggregate",
+            "Combined change in outbound + return wire thermal stores; no per-wire ledger split is exposed",
+            ledger.wire_stored_heat.get(),
+        ),
+        (
+            "Net wire-to-ambient convection · aggregate",
+            "Signed combined convection from outbound + return wires to ambient; negative means ambient warms the wires",
+            ledger.wire_heat_to_ambient.get(),
+        ),
+    ];
+    let rows = terms
+        .into_iter()
+        .map(|(name, description, value)| energy_row(name, description, format!("{value:.6e} J")));
+    let scope = match result.scope {
+        EnergyAccountingScope::BatteryReservoirAndConductors => {
+            "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient."
+        }
+    };
+    div()
+        .flex_none()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .p_3()
+        .bg(rgb(PANEL))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .child(section_label("Final energy ledger · joules"))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(scope),
+        )
+        .children(rows)
+        .child(energy_row(
+            "Numerical residual",
+            "Battery chemical decrease − battery heat − load energy − wire stored heat − ambient heat",
+            residual.map_or_else(|error| format!("Unavailable · {error}"), |value| {
+                format!("{value:.6e} J")
+            }),
+        ))
+        .into_any_element()
+}
+
+fn energy_row(label: &'static str, description: &'static str, value: String) -> AnyElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_start()
+        .gap_2()
+        .py_1()
+        .border_t_1()
+        .border_color(rgb(BORDER))
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(div().text_xs().text_color(rgb(TEXT)).child(label))
+                .child(div().text_xs().text_color(rgb(MUTED)).child(description)),
+        )
+        .child(
+            div()
+                .w(px(116.0))
+                .flex_none()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .child(value),
+        )
+        .into_any_element()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn tolerance_panel(
+    cx: &mut Context<Workbench>,
+    absolute_input: &str,
+    relative_input: &str,
+    display: &ToleranceDisplay,
+    residual_j: f64,
+    absolute_focus: FocusHandle,
+    relative_focus: FocusHandle,
+    assess_focus: FocusHandle,
+) -> AnyElement {
+    let (status, status_color) = match display {
+        ToleranceDisplay::NoLimit => (
+            "NO LIMIT · choose and apply both tolerances".to_owned(),
+            GOLD,
+        ),
+        ToleranceDisplay::Invalid(error) => (format!("INVALID · NO LIMIT · {error}"), ORANGE),
+        ToleranceDisplay::Assessed(assessment) if assessment.within_tolerance => {
+            ("WITHIN TOLERANCE".to_owned(), GOOD)
+        }
+        ToleranceDisplay::Assessed(_) => ("EXCEEDED TOLERANCE".to_owned(), ORANGE),
+    };
+    let result_details = match display {
+        ToleranceDisplay::Assessed(assessment) => div()
+            .flex_none()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .gap_3()
+            .text_xs()
+            .text_color(rgb(BODY))
+            .child(format!("Residual: {:.6e} J", assessment.residual.get()))
+            .child(format!("Scale: {:.6e} J", assessment.scale.get()))
+            .child(format!(
+                "Allowed |residual|: {:.6e} J",
+                assessment.allowed_residual.get()
+            ))
+            .into_any_element(),
+        _ => div()
+            .text_xs()
+            .text_color(rgb(MUTED))
+            .child(format!(
+                "Raw residual: {residual_j:.6e} J · no pass/fail limit applied"
+            ))
+            .into_any_element(),
+    };
+    let apply = div()
+        .px_3()
+        .py_2()
+        .bg(rgb(0x163038))
+        .border_1()
+        .border_color(rgb(ACCENT))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(ACCENT))
+        .id("assess-energy-tolerance")
+        .tab_index(16)
+        .track_focus(&assess_focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label("Apply energy residual tolerance and assess ledger")
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.tolerance_display =
+                this.result
+                    .as_ref()
+                    .map_or(ToleranceDisplay::NoLimit, |result| {
+                        assess_energy_tolerance(
+                            result.ledger,
+                            &this.absolute_tolerance_input,
+                            &this.relative_tolerance_input,
+                        )
+                    });
+            cx.notify();
+        }))
+        .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "tab" {
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev(cx);
+                } else {
+                    window.focus_next(cx);
+                }
+                window.prevent_default();
+            }
+        }))
+        .child("Apply & assess");
+    div()
+        .flex_none()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .p_3()
+        .bg(rgb(PANEL))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .child(section_label("Residual tolerance · explicit, no default"))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_end()
+                .gap_2()
+                .child(numeric_tolerance_field(
+                    cx,
+                    ToleranceField::Absolute,
+                    "Absolute tolerance · J",
+                    absolute_input,
+                    absolute_focus,
+                ))
+                .child(numeric_tolerance_field(
+                    cx,
+                    ToleranceField::Relative,
+                    "Relative tolerance · fraction",
+                    relative_input,
+                    relative_focus,
+                ))
+                .child(apply),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(status_color))
+                .child(status),
+        )
+        .child(result_details)
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(DIM))
+                .child("Allowed bound = absolute J + relative fraction × sum of absolute ledger terms. Assessment checks this ledger residual only; it is not a model-fidelity validation."),
+        )
+        .into_any_element()
+}
+
+fn numeric_tolerance_field(
+    cx: &mut Context<Workbench>,
+    field: ToleranceField,
+    label: &'static str,
+    value: &str,
+    focus: FocusHandle,
+) -> AnyElement {
+    let input = value.to_owned();
+    let display = if input.is_empty() {
+        "Required".to_owned()
+    } else {
+        input
+    };
+    div()
+        .w(px(168.0))
+        .flex_none()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+        .child(
+            div()
+                .w_full()
+                .px_2()
+                .py_2()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_sm()
+                .text_color(rgb(if value.is_empty() { DIM } else { TEXT }))
+                .id(match field {
+                    ToleranceField::Absolute => "absolute-tolerance-input",
+                    ToleranceField::Relative => "relative-tolerance-input",
+                })
+                .tab_index(match field {
+                    ToleranceField::Absolute => 14,
+                    ToleranceField::Relative => 15,
+                })
+                .track_focus(&focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .role(gpui::accesskit::Role::TextInput)
+                .aria_label(label)
+                .aria_description("Type a finite nonnegative number. Leave blank until choosing an explicit tolerance.")
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    window.focus(&focus, cx);
+                }))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    let input = match field {
+                        ToleranceField::Absolute => &mut this.absolute_tolerance_input,
+                        ToleranceField::Relative => &mut this.relative_tolerance_input,
+                    };
+                    if update_numeric_input(input, &event.keystroke) {
+                        this.tolerance_display = ToleranceDisplay::NoLimit;
+                        cx.notify();
+                        window.prevent_default();
+                    } else if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    } else if event.keystroke.key == "enter" {
+                        this.tolerance_display = this.result.as_ref().map_or(ToleranceDisplay::NoLimit, |result| {
+                            assess_energy_tolerance(
+                                result.ledger,
+                                &this.absolute_tolerance_input,
+                                &this.relative_tolerance_input,
+                            )
+                        });
+                        cx.notify();
+                        window.prevent_default();
+                    }
+                }))
+                .child(display),
+        )
+        .into_any_element()
+}
+
+fn update_numeric_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool {
+    match keystroke.key.as_str() {
+        "backspace" => {
+            input.pop();
+            true
+        }
+        "delete" => {
+            input.clear();
+            true
+        }
+        "a" if keystroke.modifiers.control || keystroke.modifiers.platform => {
+            input.clear();
+            true
+        }
+        key if key.len() == 1
+            && (key.as_bytes()[0].is_ascii_digit()
+                || matches!(key, "." | "-" | "+" | "e" | "E")) =>
+        {
+            input.push_str(key);
+            true
+        }
+        _ => false,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn simulation_bar(
     cx: &mut Context<Workbench>,
     running: bool,
@@ -1427,6 +2344,7 @@ fn simulation_bar(
     result: Option<&ResultSnapshot>,
     model_error: Option<&str>,
     run_focus: FocusHandle,
+    tolerance_display: &ToleranceDisplay,
     layout: SimulationBarLayout,
 ) -> AnyElement {
     let compact = layout.compact;
@@ -1480,6 +2398,14 @@ fn simulation_bar(
         }))
         .child(run_label);
 
+    let residual_label = match tolerance_display {
+        ToleranceDisplay::NoLimit => "RESIDUAL · NO LIMIT",
+        ToleranceDisplay::Invalid(_) => "RESIDUAL · INVALID TOLERANCE",
+        ToleranceDisplay::Assessed(assessment) if assessment.within_tolerance => {
+            "RESIDUAL · WITHIN LIMIT"
+        }
+        ToleranceDisplay::Assessed(_) => "RESIDUAL · EXCEEDED LIMIT",
+    };
     let metrics = result.map_or_else(
         || {
             vec![
@@ -1487,7 +2413,7 @@ fn simulation_bar(
                 ("TERMINAL", "— V".to_owned()),
                 ("STATE OF CHARGE", "— %".to_owned()),
                 ("WIRE TEMP", "— °C".to_owned()),
-                ("RESIDUAL · NO LIMIT", "— J".to_owned()),
+                (residual_label, "— J".to_owned()),
             ]
         },
         |result| {
@@ -1495,11 +2421,14 @@ fn simulation_bar(
                 ("CURRENT", format!("{:.3} A", result.current_a)),
                 ("TERMINAL", format!("{:.3} V", result.terminal_v)),
                 ("STATE OF CHARGE", format!("{:.2}%", result.soc * 100.0)),
-                ("WIRE TEMP", format!("{:.2} °C", result.wire_temp_c)),
                 (
-                    "RESIDUAL · NO LIMIT",
-                    format!("{:.3e} J", result.residual_j),
+                    "WIRE TEMP",
+                    format!(
+                        "{:.2} / {:.2} °C",
+                        result.wire_temperatures_c[0], result.wire_temperatures_c[1]
+                    ),
                 ),
+                (residual_label, format!("{:.3e} J", result.residual_j)),
             ]
         },
     );
@@ -1545,10 +2474,18 @@ fn simulation_bar(
         None if dense => "Ready".to_owned(),
         None => status.to_owned(),
     };
+    let tolerance_info = match tolerance_display {
+        ToleranceDisplay::NoLimit => "Residual tolerance: NO LIMIT".to_owned(),
+        ToleranceDisplay::Invalid(_) => "Tolerance invalid · NO LIMIT".to_owned(),
+        ToleranceDisplay::Assessed(assessment) if assessment.within_tolerance => {
+            "Residual within explicit tolerance".to_owned()
+        }
+        ToleranceDisplay::Assessed(_) => "Residual exceeds explicit tolerance".to_owned(),
+    };
     let boundary_info = if compact {
-        "Boundary: battery + wire stores; load + heat leave. No residual tolerance is configured."
+        format!("Boundary: battery + wire stores; signed ambient flow; load + battery heat out. {tolerance_info}.")
     } else {
-        "Energy boundary: battery chemical reservoir + wire thermal nodes stored; load, battery heat, and wire heat to ambient leave. No energy-residual tolerance is configured."
+        format!("Energy boundary: battery chemical reservoir + both wire thermal nodes stored; load delivery + battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean energy enters from ambient. {tolerance_info}.")
     };
     let summary = if compact {
         div()
@@ -1560,7 +2497,7 @@ fn simulation_bar(
             .text_xs()
             .text_color(rgb(MUTED))
             .child("1 s maximum step")
-            .child(div().w_full().min_w(px(0.0)).child(boundary_info))
+            .child(div().w_full().min_w(px(0.0)).child(boundary_info.clone()))
             .into_any_element()
     } else {
         div()
@@ -1632,4 +2569,136 @@ fn separator() -> AnyElement {
 
 fn material_name(material: Material) -> &'static str {
     material.display_name()
+}
+
+#[cfg(test)]
+mod result_view_tests {
+    use super::*;
+
+    fn ledger_with_one_joule_residual() -> EnergyLedger {
+        EnergyLedger {
+            battery_chemical_decrease: Joules::new(100.0).unwrap(),
+            battery_internal_heat: Joules::new(10.0).unwrap(),
+            load_energy: Joules::new(80.0).unwrap(),
+            wire_stored_heat: Joules::new(5.0).unwrap(),
+            wire_heat_to_ambient: Joules::new(4.0).unwrap(),
+        }
+    }
+
+    #[test]
+    fn plot_mapping_uses_full_time_and_value_ranges() {
+        let range = PlotRange {
+            min_time_s: 0.0,
+            max_time_s: 10.0,
+            min_value: 2.0,
+            max_value: 6.0,
+        };
+
+        assert_eq!(range.map(0.0, 2.0, 200.0, 100.0), Some((0.0, 100.0)));
+        assert_eq!(range.map(10.0, 6.0, 200.0, 100.0), Some((200.0, 0.0)));
+        assert_eq!(range.map(5.0, 4.0, 200.0, 100.0), Some((100.0, 50.0)));
+    }
+
+    #[test]
+    fn plot_ranges_pad_constant_series_and_include_report_time_bounds() {
+        let reports = vec![StepReport {
+            time: Seconds::new(1.0).unwrap(),
+            elapsed: Seconds::new(1.0).unwrap(),
+            state_of_charge: 1.0,
+            battery_open_circuit_voltage: electrocad_units::Volts::new(48.0).unwrap(),
+            battery_terminal_voltage: electrocad_units::Volts::new(47.0).unwrap(),
+            current: electrocad_units::Amps::new(1.0).unwrap(),
+            load_voltage: electrocad_units::Volts::new(24.0).unwrap(),
+            load_power: electrocad_units::Watts::new(24.0).unwrap(),
+            conductor_average_temperatures: [
+                electrocad_units::Celsius::new(25.0).unwrap(),
+                electrocad_units::Celsius::new(25.0).unwrap(),
+            ],
+            conductor_resistances: [
+                electrocad_units::Ohms::new(0.1).unwrap(),
+                electrocad_units::Ohms::new(0.1).unwrap(),
+            ],
+            conductor_voltage_drops: [
+                electrocad_units::Volts::new(0.1).unwrap(),
+                electrocad_units::Volts::new(0.1).unwrap(),
+            ],
+            conductor_temperatures: [
+                electrocad_units::Celsius::new(25.0).unwrap(),
+                electrocad_units::Celsius::new(25.0).unwrap(),
+            ],
+            conductor_powers: [
+                electrocad_units::Watts::new(1.0).unwrap(),
+                electrocad_units::Watts::new(1.0).unwrap(),
+            ],
+            energy: EnergyLedger::default(),
+            energy_accounting_scope: EnergyAccountingScope::BatteryReservoirAndConductors,
+            energy_residual: Joules::ZERO,
+            stop_event: None,
+        }];
+        let lines = vec![PlotLine {
+            label: "constant".to_owned(),
+            color: ACCENT,
+            values: vec![25.0],
+        }];
+        let range = PlotRange::from_reports(&reports, &lines).unwrap();
+
+        assert_eq!(range.min_time_s, 0.5);
+        assert_eq!(range.max_time_s, 1.5);
+        assert!(range.min_value < 25.0);
+        assert!(range.max_value > 25.0);
+
+        let mut second_report = reports[0].clone();
+        second_report.time = Seconds::new(2.0).unwrap();
+        let nearly_constant_reports = vec![reports[0].clone(), second_report];
+        let nearly_constant = vec![PlotLine {
+            label: "nearly constant".to_owned(),
+            color: ACCENT,
+            values: vec![25.0, 25.0 + 1.0e-12],
+        }];
+        let readable_range =
+            PlotRange::from_reports(&nearly_constant_reports, &nearly_constant).unwrap();
+        assert!(readable_range.max_value - readable_range.min_value >= 2.0);
+    }
+
+    #[test]
+    fn blank_or_invalid_tolerances_never_report_a_pass() {
+        let ledger = ledger_with_one_joule_residual();
+        assert_eq!(
+            assess_energy_tolerance(ledger, "", ""),
+            ToleranceDisplay::NoLimit
+        );
+        assert!(matches!(
+            assess_energy_tolerance(ledger, "0.5", ""),
+            ToleranceDisplay::Invalid(_)
+        ));
+        assert!(matches!(
+            assess_energy_tolerance(ledger, "-1", "0.1"),
+            ToleranceDisplay::Invalid(_)
+        ));
+        assert!(matches!(
+            assess_energy_tolerance(ledger, "NaN", "0.1"),
+            ToleranceDisplay::Invalid(_)
+        ));
+    }
+
+    #[test]
+    fn tolerance_assessment_displays_real_residual_scale_and_bound() {
+        let ledger = ledger_with_one_joule_residual();
+        let ToleranceDisplay::Assessed(assessment) =
+            assess_energy_tolerance(ledger, "0.5", "0.003")
+        else {
+            panic!("valid tolerance should return an assessment");
+        };
+        assert_eq!(assessment.residual.get(), 1.0);
+        assert_eq!(assessment.scale.get(), 199.0);
+        assert_eq!(assessment.allowed_residual.get(), 1.097);
+        assert!(assessment.within_tolerance);
+
+        let ToleranceDisplay::Assessed(exceeded) = assess_energy_tolerance(ledger, "0.5", "0.002")
+        else {
+            panic!("valid tolerance should return an assessment");
+        };
+        assert_eq!(exceeded.allowed_residual.get(), 0.898);
+        assert!(!exceeded.within_tolerance);
+    }
 }

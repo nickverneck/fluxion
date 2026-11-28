@@ -21,7 +21,7 @@ The reduced-order slice is implemented and tested. Copper IACS and Aluminum 1350
 
 ## Phase 2 — first desktop workflow
 
-The GPUI/wgpu workbench now presents the model hierarchy, a read-only inspector, an illustrative 3D circuit layout, and an asynchronous one-hour run. Its direct-wgpu scene has a depth target and interactive camera; it is not physical geometry or simulation-field data. The prototype now has a documented 1000×700 minimum, scrollable side panels, basic keyboard navigation, and responsive layouts verified on X11 at three client sizes. Its residual display states that no runtime tolerance is configured. Fresh reviews are [round 2](ux-review-workbench-round2.md) and [round 3](ux-review-workbench-round3.md). Still open are the view-oriented axis gizmo, screen-reader/Wayland/high-DPI validation, viewport error fault injection, project editing, picking, richer simulation controls, plots, and an energy tolerance/status API. Keep expensive work off the UI thread. The UI reports model fidelity and errors; it does not redefine solver state.
+The GPUI/wgpu workbench presents the model hierarchy, a read-only inspector, an illustrative 3D circuit layout, and an asynchronous one-hour run. Its direct-wgpu scene has a depth target, interactive camera, and reviewed signed-axis orientation widget; it is not physical geometry or simulation-field data. The prototype has a documented 1000×700 minimum, scrollable side panels, keyboard navigation, and responsive X11 layouts. It retains real run reports, plots current/voltage/per-wire temperatures, and shows an aggregate energy ledger with blank-by-default caller-configured tolerance. The [round-6 live UX review](ux-review-workbench-round6.md) passed the run/tolerance/resize flow and left two plot tasks open: numeric ticks or sample inspection and visible identification of coincident temperature traces. Also open are Wayland/high-DPI and screen-reader validation, viewport error fault injection, project editing, picking, and richer simulation controls. Keep expensive work off the UI thread. The UI reports model fidelity and errors; it does not redefine solver state.
 
 ## Phase 3 — geometry and field preview
 
@@ -29,7 +29,7 @@ Introduce physical wire routing, stable entity references, camera/picking, and a
 
 ## Phase 4 — numerical multiphysics
 
-The headless circuit crate now has a reviewed linear DC MNA baseline and fixed-step backward-Euler RC transient baseline. Extend it with RL/RLC references, solver bake-off/backend selection, and validated energy closure before general circuit claims. Introduce 2D/axisymmetric FEM, spatial thermal solvers, nonlinear magnetic materials, induction, and mechanical coupling one vertical slice at a time. Select meshing and sparse solvers from reference benchmarks and convergence evidence.
+The headless circuit crate has reviewed linear DC MNA and fixed-step backward-Euler RC/RL/series-RLC baselines. Each transient sample includes a signed per-step source/resistor/storage balance and separately reports the method's numerical dissipation, checked against discrete references. The faer/rsparse sparse-solver comparison is an initial benchmark only; KLU, formal condition/rank diagnostics, and backend deployment checks remain open. Introduce 2D/axisymmetric FEM, spatial thermal solvers, nonlinear magnetic materials, induction, and mechanical coupling one vertical slice at a time. Select meshing and sparse solvers from reference benchmarks and convergence evidence.
 
 ## Phase 5 — research capabilities
 
