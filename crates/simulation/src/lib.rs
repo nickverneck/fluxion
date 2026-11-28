@@ -326,6 +326,91 @@ impl EnergyLedger {
         )
         .map_err(SimError::from)
     }
+
+    /// Assesses this ledger against an explicitly supplied absolute-plus-
+    /// relative tolerance. The energy scale is the sum of the absolute
+    /// magnitudes of every ledger term, so opposite-signed stored-energy
+    /// changes cannot cancel when setting the relative scale. This reports
+    /// only the arithmetic residual for the chosen ledger boundary; it does
+    /// not validate model fidelity or imply a tolerance when none was given.
+    pub fn assess(self, tolerance: EnergyTolerance) -> Result<EnergyAssessment, SimError> {
+        let energy_scale_j = [
+            self.battery_chemical_decrease.get(),
+            self.battery_internal_heat.get(),
+            self.load_energy.get(),
+            self.wire_stored_heat.get(),
+            self.wire_heat_to_ambient.get(),
+        ]
+        .into_iter()
+        .map(f64::abs)
+        .sum::<f64>();
+        if !energy_scale_j.is_finite() {
+            return Err(SimError::NonFiniteEnergyAssessment("energy scale"));
+        }
+
+        let relative_bound_j = tolerance.relative_fraction * energy_scale_j;
+        let allowed_residual_j = tolerance.absolute_j.get() + relative_bound_j;
+        if !relative_bound_j.is_finite() || !allowed_residual_j.is_finite() {
+            return Err(SimError::NonFiniteEnergyAssessment("tolerance bound"));
+        }
+
+        let residual = self.residual()?;
+        Ok(EnergyAssessment {
+            residual,
+            scale: Joules::new(energy_scale_j)?,
+            allowed_residual: Joules::new(allowed_residual_j)?,
+            within_tolerance: residual.get().abs() <= allowed_residual_j,
+        })
+    }
+}
+
+/// Explicit energy-residual tolerance. There is deliberately no default:
+/// callers must choose both an absolute joule allowance and a dimensionless
+/// relative fraction appropriate to their model and use case.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EnergyTolerance {
+    absolute_j: Joules,
+    relative_fraction: f64,
+}
+
+impl EnergyTolerance {
+    /// Creates a tolerance with `allowed = absolute_j + relative_fraction * scale`.
+    /// Both values must be finite and nonnegative. A zero/zero tolerance is
+    /// permitted as an exact-arithmetic diagnostic, not as a recommended
+    /// numerical acceptance limit.
+    pub fn new(absolute_j: Joules, relative_fraction: f64) -> Result<Self, SimError> {
+        if absolute_j.get() < 0.0 || !relative_fraction.is_finite() || relative_fraction < 0.0 {
+            return Err(SimError::InvalidEnergyTolerance {
+                absolute_j: absolute_j.get(),
+                relative_fraction,
+            });
+        }
+        Ok(Self {
+            absolute_j,
+            relative_fraction,
+        })
+    }
+
+    pub const fn absolute_j(self) -> Joules {
+        self.absolute_j
+    }
+
+    pub const fn relative_fraction(self) -> f64 {
+        self.relative_fraction
+    }
+}
+
+/// Energy-ledger residual assessment returned by [`EnergyLedger::assess`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EnergyAssessment {
+    /// Signed residual from the ledger's documented boundary equation.
+    pub residual: Joules,
+    /// Sum of absolute magnitudes of all energy terms, in joules.
+    pub scale: Joules,
+    /// User-configured absolute-plus-relative residual bound, in joules.
+    pub allowed_residual: Joules,
+    /// Whether `abs(residual) <= allowed_residual`.
+    pub within_tolerance: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -379,6 +464,11 @@ pub enum SimError {
     InvalidTimeStep(f64),
     InvalidEndTime(f64),
     AlreadyStopped(StopEvent),
+    InvalidEnergyTolerance {
+        absolute_j: f64,
+        relative_fraction: f64,
+    },
+    NonFiniteEnergyAssessment(&'static str),
     ThermalSolveDidNotConverge,
     Quantity(String),
     Io(String),
@@ -398,6 +488,16 @@ impl fmt::Display for SimError {
                 "end time must be finite and greater than current time, got {time}"
             ),
             Self::AlreadyStopped(event) => write!(f, "simulation already stopped: {event:?}"),
+            Self::InvalidEnergyTolerance {
+                absolute_j,
+                relative_fraction,
+            } => write!(
+                f,
+                "energy tolerance values must be finite and nonnegative, got absolute {absolute_j} J and relative {relative_fraction}"
+            ),
+            Self::NonFiniteEnergyAssessment(stage) => {
+                write!(f, "energy assessment produced a non-finite {stage}")
+            }
             Self::ThermalSolveDidNotConverge => write!(
                 f,
                 "coupled wire temperature/current iteration did not converge"
@@ -1518,6 +1618,100 @@ mod tests {
         let report = step(&model, &mut state, Seconds::new(10.0).unwrap()).unwrap();
         assert!(report.conductor_temperatures[0].get() > 180.0);
         assert!(report.energy_residual.get().abs() < 1.0e-8);
+    }
+
+    fn energy_ledger(
+        chemical: f64,
+        internal_heat: f64,
+        load: f64,
+        wire_store: f64,
+        ambient: f64,
+    ) -> EnergyLedger {
+        EnergyLedger {
+            battery_chemical_decrease: Joules::new(chemical).unwrap(),
+            battery_internal_heat: Joules::new(internal_heat).unwrap(),
+            load_energy: Joules::new(load).unwrap(),
+            wire_stored_heat: Joules::new(wire_store).unwrap(),
+            wire_heat_to_ambient: Joules::new(ambient).unwrap(),
+        }
+    }
+
+    #[test]
+    fn energy_assessment_reports_scale_bound_and_acceptance() {
+        // The signed boundary residual is 1 J; the relative scale uses the
+        // sum of magnitudes: 10 + 1 + 8 + 0.5 + 0.5 = 20 J.
+        let ledger = energy_ledger(10.0, 1.0, 8.0, -0.5, 0.5);
+        let pass_tolerance = EnergyTolerance::new(Joules::new(0.1).unwrap(), 0.05).unwrap();
+        let assessment = ledger.assess(pass_tolerance).unwrap();
+        assert_eq!(assessment.residual, Joules::new(1.0).unwrap());
+        assert_eq!(assessment.scale, Joules::new(20.0).unwrap());
+        assert_eq!(assessment.allowed_residual, Joules::new(1.1).unwrap());
+        assert!(assessment.within_tolerance);
+
+        let fail_tolerance = EnergyTolerance::new(Joules::new(0.1).unwrap(), 0.04).unwrap();
+        let assessment = ledger.assess(fail_tolerance).unwrap();
+        assert_eq!(assessment.allowed_residual, Joules::new(0.9).unwrap());
+        assert!(!assessment.within_tolerance);
+    }
+
+    #[test]
+    fn energy_assessment_relative_tolerance_scales_with_throughput() {
+        let small = energy_ledger(10.0, 1.0, 8.0, -0.5, 0.5);
+        let large = energy_ledger(100.0, 10.0, 80.0, -5.0, 5.0);
+        let tolerance = EnergyTolerance::new(Joules::ZERO, 0.05).unwrap();
+        let small_check = small.assess(tolerance).unwrap();
+        let large_check = large.assess(tolerance).unwrap();
+
+        assert_eq!(small_check.scale, Joules::new(20.0).unwrap());
+        assert_eq!(large_check.scale, Joules::new(200.0).unwrap());
+        assert_eq!(small_check.allowed_residual, Joules::new(1.0).unwrap());
+        assert_eq!(large_check.allowed_residual, Joules::new(10.0).unwrap());
+        assert_eq!(small_check.within_tolerance, large_check.within_tolerance);
+    }
+
+    #[test]
+    fn energy_assessment_accepts_a_zero_ledger_without_a_default_tolerance() {
+        let ledger = EnergyLedger::default();
+        let explicit_tolerance = EnergyTolerance::new(Joules::new(0.25).unwrap(), 0.1).unwrap();
+        let assessment = ledger.assess(explicit_tolerance).unwrap();
+        assert_eq!(assessment.residual, Joules::ZERO);
+        assert_eq!(assessment.scale, Joules::ZERO);
+        assert_eq!(assessment.allowed_residual, Joules::new(0.25).unwrap());
+        assert!(assessment.within_tolerance);
+
+        let exact_tolerance = EnergyTolerance::new(Joules::ZERO, 0.0).unwrap();
+        assert!(ledger.assess(exact_tolerance).unwrap().within_tolerance);
+    }
+
+    #[test]
+    fn energy_tolerance_rejects_negative_or_non_finite_values() {
+        assert!(matches!(
+            EnergyTolerance::new(Joules::new(-1.0).unwrap(), 0.0),
+            Err(SimError::InvalidEnergyTolerance { .. })
+        ));
+        for invalid_relative in [-0.1, f64::NAN, f64::INFINITY] {
+            assert!(matches!(
+                EnergyTolerance::new(Joules::ZERO, invalid_relative),
+                Err(SimError::InvalidEnergyTolerance { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn energy_assessment_rejects_non_finite_scale_and_tolerance_bound() {
+        let scale_overflow = energy_ledger(f64::MAX, f64::MAX, 0.0, 0.0, 0.0);
+        let exact_tolerance = EnergyTolerance::new(Joules::ZERO, 0.0).unwrap();
+        assert!(matches!(
+            scale_overflow.assess(exact_tolerance),
+            Err(SimError::NonFiniteEnergyAssessment("energy scale"))
+        ));
+
+        let bound_overflow = energy_ledger(f64::MAX / 4.0, 0.0, 0.0, 0.0, 0.0);
+        let huge_relative_tolerance = EnergyTolerance::new(Joules::ZERO, f64::MAX).unwrap();
+        assert!(matches!(
+            bound_overflow.assess(huge_relative_tolerance),
+            Err(SimError::NonFiniteEnergyAssessment("tolerance bound"))
+        ));
     }
 
     #[test]
