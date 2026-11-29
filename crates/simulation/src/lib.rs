@@ -27,6 +27,48 @@ pub const COPPER_IACS_PROFILE_ID: &str = "copper_iacs_standard_annealed_v1";
 /// Changing the profile data or interpretation requires a new ID.
 pub const ALUMINUM_1350_EC_H1X_PROFILE_ID: &str = "aluminum_1350_ec_h1x_maximum_v1";
 
+/// Stable semantic roles for the current fixed battery/two-conductor/load
+/// discharge model. These identify named model roles, not arbitrary component
+/// instances. They are independent of project serialization and UI/rendering.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DischargeRoleId {
+    Battery,
+    OutboundConductor,
+    ReturnConductor,
+    ResistiveLoad,
+}
+
+impl DischargeRoleId {
+    /// Roles in the fixed model's canonical presentation order.
+    pub const ALL: [Self; 4] = [
+        Self::Battery,
+        Self::OutboundConductor,
+        Self::ReturnConductor,
+        Self::ResistiveLoad,
+    ];
+
+    /// Stable semantic key for logs, view state, and future migration code.
+    /// These keys are not serialized in project schema V1.
+    pub const fn stable_key(self) -> &'static str {
+        match self {
+            Self::Battery => "battery",
+            Self::OutboundConductor => "outbound_conductor",
+            Self::ReturnConductor => "return_conductor",
+            Self::ResistiveLoad => "resistive_load",
+        }
+    }
+
+    /// Maps a conductor role to the current fixed model's storage slot.
+    /// The returned index is an implementation mapping, not the role identity.
+    pub const fn conductor_index(self) -> Option<usize> {
+        match self {
+            Self::OutboundConductor => Some(0),
+            Self::ReturnConductor => Some(1),
+            Self::Battery | Self::ResistiveLoad => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Material {
     Copper,
@@ -1313,6 +1355,30 @@ impl fmt::Display for StopEvent {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn discharge_roles_keep_stable_semantic_keys() {
+        assert_eq!(
+            DischargeRoleId::ALL.map(DischargeRoleId::stable_key),
+            [
+                "battery",
+                "outbound_conductor",
+                "return_conductor",
+                "resistive_load",
+            ]
+        );
+    }
+
+    #[test]
+    fn discharge_wire_roles_map_to_fixed_storage_slots() {
+        assert_eq!(
+            DischargeRoleId::OutboundConductor.conductor_index(),
+            Some(0)
+        );
+        assert_eq!(DischargeRoleId::ReturnConductor.conductor_index(), Some(1));
+        assert_eq!(DischargeRoleId::Battery.conductor_index(), None);
+        assert_eq!(DischargeRoleId::ResistiveLoad.conductor_index(), None);
+    }
 
     fn config(material: Material) -> SimulationConfig {
         let wire = WireConfig::from_awg(material, 12, Meters::new(2.0).unwrap());

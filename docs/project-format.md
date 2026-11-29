@@ -71,6 +71,22 @@ field names declare their units. SOC values are dimensionless fractions in
 is supported from 0 through 40. Further cross-field and material operating
 range checks are those enforced by the current headless model.
 
+## Fixed-model role IDs and V1 compatibility
+
+The simulation API defines stable semantic role keys `battery`,
+`outbound_conductor`, `return_conductor`, and `resistive_load`. They identify
+the four named roles in the current fixed model and are shared with the
+workbench and illustrative renderer; they are not serialized in V1. V1's
+`battery`, `conductors.outbound`, `conductors.return_conductor`, and
+`load_resistance_ohm` fields already map to those roles during conversion, so
+the role-ID addition does not alter existing project JSON or round trips.
+
+These keys do not identify arbitrary component instances. If a later schema
+supports adding or duplicating components, it must introduce persistent
+instance IDs through an explicit schema-version migration. The fixed two-wire
+array slots are only the current solver's storage mapping for outbound and
+return roles; array position is not identity.
+
 ## Stable material profile IDs
 
 The built-in IDs identify immutable semantic data, not just a display label:

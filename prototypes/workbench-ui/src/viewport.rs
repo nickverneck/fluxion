@@ -12,7 +12,7 @@ use gpui::{Corners, GpuCanvasContext};
 use gpui_interop::{attach, WgpuSurface};
 use gpui_wgpu::{ImportedTextureExt as _, WgpuRenderer};
 
-use crate::{Part, ACCENT};
+use crate::{DischargeRoleId, ACCENT};
 
 const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
@@ -429,7 +429,7 @@ impl Viewport {
         gpu: &mut GpuCanvasContext,
         width: u32,
         height: u32,
-        selected: Part,
+        selected: DischargeRoleId,
         camera: CameraState,
     ) -> Result<()> {
         let size = (width.max(1), height.max(1));
@@ -523,7 +523,7 @@ fn create_depth(device: &wgpu::Device, size: (u32, u32)) -> (wgpu::Texture, wgpu
     (texture, view)
 }
 
-fn scene(selected: Part) -> Vec<Vertex> {
+fn scene(selected: DischargeRoleId) -> Vec<Vertex> {
     let mut vertices = Vec::with_capacity(3_000);
 
     let grid = color(0x243442);
@@ -563,7 +563,7 @@ fn scene(selected: Part) -> Vec<Vertex> {
         color(0x426d92),
     );
 
-    let battery_body = if selected == Part::Battery {
+    let battery_body = if selected == DischargeRoleId::Battery {
         color(ACCENT)
     } else {
         color(0x495a69)
@@ -574,7 +574,7 @@ fn scene(selected: Part) -> Vec<Vertex> {
         Vec3::new(0.50, 0.40, 0.48),
         battery_body,
     );
-    let terminal_color = if selected == Part::Battery {
+    let terminal_color = if selected == DischargeRoleId::Battery {
         color(ACCENT)
     } else {
         color(0xf3c969)
@@ -594,7 +594,7 @@ fn scene(selected: Part) -> Vec<Vertex> {
         terminal_color,
     );
 
-    let outbound = if selected == Part::Outbound {
+    let outbound = if selected == DischargeRoleId::OutboundConductor {
         color(ACCENT)
     } else {
         color(0x55b9ea)
@@ -611,7 +611,7 @@ fn scene(selected: Part) -> Vec<Vertex> {
         outbound,
     );
 
-    let load = if selected == Part::Load {
+    let load = if selected == DischargeRoleId::ResistiveLoad {
         color(ACCENT)
     } else {
         color(0xa895ee)
@@ -638,7 +638,7 @@ fn scene(selected: Part) -> Vec<Vertex> {
         load,
     );
 
-    let return_wire = if selected == Part::Return {
+    let return_wire = if selected == DischargeRoleId::ReturnConductor {
         color(ACCENT)
     } else {
         color(0xf0a365)

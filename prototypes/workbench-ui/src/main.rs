@@ -10,9 +10,9 @@ use std::time::Duration;
 
 use electrocad_project::Project;
 use electrocad_simulation::{
-    demonstration_model, step, time_step_to_target, EnergyAccountingScope, EnergyAssessment,
-    EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
-    StepReport, StopEvent,
+    demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
+    EnergyAssessment, EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel,
+    SimulationState, StepReport, StopEvent,
 };
 use electrocad_units::{
     AmpHours, Celsius, Joules, Meters, Ohms, Seconds, Volts, WattsPerSquareMeterKelvin,
@@ -42,40 +42,32 @@ const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Part {
-    Battery,
-    Outbound,
-    Return,
-    Load,
+const ROLE_ORDER: [DischargeRoleId; 4] = DischargeRoleId::ALL;
+
+/// Workbench-only labels and colors for the model's renderer-independent roles.
+trait RolePresentation {
+    fn order_index(self) -> usize;
+    fn title(self) -> &'static str;
+    fn subtitle(self, model: Option<&SimulationModel>) -> String;
+    fn color(self) -> u32;
 }
 
-impl Part {
-    const ALL: [Self; 4] = [Self::Battery, Self::Outbound, Self::Return, Self::Load];
-
-    fn index(self) -> usize {
+impl RolePresentation for DischargeRoleId {
+    fn order_index(self) -> usize {
         match self {
             Self::Battery => 0,
-            Self::Outbound => 1,
-            Self::Return => 2,
-            Self::Load => 3,
+            Self::OutboundConductor => 1,
+            Self::ReturnConductor => 2,
+            Self::ResistiveLoad => 3,
         }
     }
 
     fn title(self) -> &'static str {
         match self {
             Self::Battery => "Battery",
-            Self::Outbound => "Outbound wire",
-            Self::Return => "Return wire",
-            Self::Load => "Load",
-        }
-    }
-
-    fn wire_index(self) -> Option<usize> {
-        match self {
-            Self::Outbound => Some(0),
-            Self::Return => Some(1),
-            Self::Battery | Self::Load => None,
+            Self::OutboundConductor => "Outbound wire",
+            Self::ReturnConductor => "Return wire",
+            Self::ResistiveLoad => "Load",
         }
     }
 
@@ -89,8 +81,10 @@ impl Part {
                 config.battery.nominal_voltage.get(),
                 config.battery.capacity.get()
             ),
-            Self::Outbound | Self::Return => {
-                let index = if self == Self::Outbound { 0 } else { 1 };
+            Self::OutboundConductor | Self::ReturnConductor => {
+                let index = self
+                    .conductor_index()
+                    .expect("wire role has a storage slot");
                 let wire = config.conductors[index];
                 let material = match wire.material {
                     Material::Copper => "Cu",
@@ -98,16 +92,18 @@ impl Part {
                 };
                 format!("{material} · AWG {} · {:.2} m", wire.awg, wire.length.get())
             }
-            Self::Load => format!("{:.2} Ω resistive", config.load_resistance.get()),
+            Self::ResistiveLoad => {
+                format!("{:.2} Ω resistive", config.load_resistance.get())
+            }
         }
     }
 
     fn color(self) -> u32 {
         match self {
             Self::Battery => GOLD,
-            Self::Outbound => BLUE,
-            Self::Return => ORANGE,
-            Self::Load => PURPLE,
+            Self::OutboundConductor => BLUE,
+            Self::ReturnConductor => ORANGE,
+            Self::ResistiveLoad => PURPLE,
         }
     }
 }
@@ -817,7 +813,7 @@ struct Workbench {
     project_path_expanded: bool,
     project_name_edit: ProjectTextEditState,
     project_path_edit: ProjectTextEditState,
-    selected: Rc<Cell<Part>>,
+    selected: Rc<Cell<DischargeRoleId>>,
     camera: Rc<Cell<viewport::CameraState>>,
     last_pointer: Option<(f32, f32)>,
     viewport_scene: viewport::SharedViewport,
@@ -957,7 +953,7 @@ impl Workbench {
                 convection_error: None,
                 model: Some(model),
                 model_error: None,
-                selected: Rc::new(Cell::new(Part::Battery)),
+                selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
                 last_pointer: None,
                 viewport_scene: viewport::shared(),
@@ -1075,7 +1071,7 @@ impl Workbench {
                 convection_error: None,
                 model: None,
                 model_error: Some(error.to_string()),
-                selected: Rc::new(Cell::new(Part::Battery)),
+                selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
                 last_pointer: None,
                 viewport_scene: viewport::shared(),
@@ -2473,7 +2469,7 @@ impl Render for Workbench {
         let hierarchy_focus = self.hierarchy_focus.clone();
         let project_dirty = self.project_is_dirty();
 
-        let tree_rows: Vec<_> = Part::ALL
+        let tree_rows: Vec<_> = ROLE_ORDER
             .into_iter()
             .map(|part| {
                 tree_row(
@@ -2482,7 +2478,7 @@ impl Render for Workbench {
                     self.selected.get() == part,
                     self.selected.clone(),
                     self.model.as_ref(),
-                    hierarchy_focus[part.index()].clone(),
+                    hierarchy_focus[part.order_index()].clone(),
                     hierarchy_focus.clone(),
                 )
             })
@@ -3131,9 +3127,9 @@ fn header_bar(
 // activation does not run once on keydown and again on synthesized click.
 fn tree_row(
     cx: &mut Context<Workbench>,
-    part: Part,
+    part: DischargeRoleId,
     selected: bool,
-    selected_part: Rc<Cell<Part>>,
+    selected_part: Rc<Cell<DischargeRoleId>>,
     model: Option<&SimulationModel>,
     focus: FocusHandle,
     sibling_focus: [FocusHandle; 4],
@@ -3153,7 +3149,7 @@ fn tree_row(
         .border_1()
         .border_color(rgb(if selected { ACCENT } else { PANEL }))
         .id(part.title())
-        .tab_index(part.index() as isize + 1)
+        .tab_index(part.order_index() as isize + 1)
         .track_focus(&focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::TreeItem)
@@ -3181,8 +3177,8 @@ fn tree_row(
                     } else {
                         1
                     };
-                    let next = (part.index() + offset) % Part::ALL.len();
-                    selected_for_key.set(Part::ALL[next]);
+                    let next = (part.order_index() + offset) % ROLE_ORDER.len();
+                    selected_for_key.set(ROLE_ORDER[next]);
                     window.focus(&sibling_focus[next], cx);
                     cx.notify();
                 }
@@ -4553,7 +4549,7 @@ fn wire_summary_values(model: &SimulationModel, wire_index: usize) -> Vec<(&'sta
 
 fn inspector_panel(
     cx: &mut Context<Workbench>,
-    selected: Part,
+    selected: DischargeRoleId,
     model: Option<&SimulationModel>,
     error: Option<&str>,
     width: f32,
@@ -4580,11 +4576,14 @@ fn inspector_panel(
     };
     let config = model.config();
     let values = match selected {
-        Part::Battery => battery_summary_values(model),
-        Part::Outbound | Part::Return => {
-            wire_summary_values(model, selected.wire_index().expect("wire has an index"))
+        DischargeRoleId::Battery => battery_summary_values(model),
+        DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => {
+            wire_summary_values(
+                model,
+                selected.conductor_index().expect("wire has an index"),
+            )
         }
-        Part::Load => vec![("Load type", "Resistive".to_owned())],
+        DischargeRoleId::ResistiveLoad => vec![("Load type", "Resistive".to_owned())],
     };
     let property_rows = values
         .into_iter()
@@ -4607,11 +4606,11 @@ fn inspector_panel(
                 .text_xs()
                 .text_color(rgb(MUTED))
                 .child(match selected {
-                Part::Battery => {
+                DischargeRoleId::Battery => {
                     "Voltage, cutoff, capacity, and internal resistance editable · other battery properties read-only"
                 }
-                Part::Load => "Load resistance editable · other properties read-only",
-                Part::Outbound | Part::Return => {
+                DischargeRoleId::ResistiveLoad => "Load resistance editable · other properties read-only",
+                DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => {
                     "Material, size, length, initial temperature, shared ambient, and convection editable · derived values read-only"
                 }
             }),
@@ -4627,9 +4626,9 @@ fn inspector_panel(
     for row in property_rows {
         content = content.child(row);
     }
-    if selected == Part::Load {
+    if selected == DischargeRoleId::ResistiveLoad {
         content = content.child(load_resistance_editor(cx, load_editor));
-    } else if selected == Part::Battery {
+    } else if selected == DischargeRoleId::Battery {
         content = content
             .child(battery_parameter_editor(
                 cx,
@@ -4683,7 +4682,7 @@ fn inspector_panel(
                     apply_tab_index: 34,
                 },
             ));
-    } else if let Some(wire_index) = selected.wire_index() {
+    } else if let Some(wire_index) = selected.conductor_index() {
         content = content.child(wire_parameter_editor(
             cx,
             selected,
@@ -4858,7 +4857,7 @@ fn battery_parameter_editor(
 }
 
 struct WireNumericEditorOptions<'a> {
-    part: Part,
+    part: DischargeRoleId,
     wire_index: usize,
     field: WireField,
     value: &'a str,
@@ -4870,11 +4869,11 @@ struct WireNumericEditorOptions<'a> {
 
 fn wire_parameter_editor(
     cx: &mut Context<Workbench>,
-    part: Part,
+    part: DischargeRoleId,
     wire: electrocad_simulation::WireConfig,
     options: WireEditorOptions<'_>,
 ) -> AnyElement {
-    let Some(wire_index) = part.wire_index() else {
+    let Some(wire_index) = part.conductor_index() else {
         return div().into_any_element();
     };
     let draft = &options.drafts[wire_index];
@@ -5493,7 +5492,7 @@ fn viewport_panel(
     cx: &mut Context<Workbench>,
     scene: viewport::SharedViewport,
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
-    selected: Rc<Cell<Part>>,
+    selected: Rc<Cell<DischargeRoleId>>,
     camera: Rc<Cell<viewport::CameraState>>,
     options: ViewportOptions,
 ) -> AnyElement {
@@ -7596,7 +7595,10 @@ mod battery_summary_values_tests {
         let model = SimulationModel::new(config).unwrap();
         assert_eq!(project_name(Some(&model)), "51.2 V discharge bench");
         assert_eq!(project_name(None), "Discharge bench");
-        assert_eq!(Part::Battery.subtitle(Some(&model)), "51.2 V · 20 Ah");
+        assert_eq!(
+            DischargeRoleId::Battery.subtitle(Some(&model)),
+            "51.2 V · 20 Ah"
+        );
     }
 }
 
@@ -7621,6 +7623,36 @@ mod wire_summary_values_tests {
             assert!(!labels.contains(&"Shared ambient temperature"));
             assert!(!labels.contains(&"Convection"));
         }
+    }
+
+    #[test]
+    fn semantic_wire_roles_select_their_named_config_slots() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[0] = electrocad_simulation::WireConfig::from_awg(
+            Material::Copper,
+            10,
+            Meters::new(4.0).unwrap(),
+        );
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            14,
+            Meters::new(7.0).unwrap(),
+        );
+        let model = SimulationModel::new(config).unwrap();
+
+        assert_eq!(
+            DischargeRoleId::OutboundConductor.conductor_index(),
+            Some(0)
+        );
+        assert_eq!(DischargeRoleId::ReturnConductor.conductor_index(), Some(1));
+        assert_eq!(
+            DischargeRoleId::OutboundConductor.subtitle(Some(&model)),
+            "Cu · AWG 10 · 4.00 m"
+        );
+        assert_eq!(
+            DischargeRoleId::ReturnConductor.subtitle(Some(&model)),
+            "Al · AWG 14 · 7.00 m"
+        );
     }
 }
 

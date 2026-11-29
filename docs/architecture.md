@@ -27,6 +27,15 @@ lumped-discharge design inputs and always reconstructs a validated
 `SimulationModel`; it does not persist runtime state or support UI Save/Open.
 See [the project format](project-format.md).
 
+The fixed discharge model exposes `DischargeRoleId` from the simulation crate
+for its battery, outbound conductor, return conductor, and resistive load. Its
+stable semantic keys are shared by workbench hierarchy/inspector selection and
+the illustrative viewport highlight. These are role identifiers for the
+current four-role model, not persistent IDs for arbitrary or duplicate
+instances. V1's named fields map directly to these roles without adding ID
+fields or changing JSON. Supporting addable or duplicate components will need a
+versioned project-schema migration that introduces persistent instance IDs.
+
 ## Core model direction
 
 The initial API proposal is:
@@ -46,7 +55,7 @@ The first supported network is intentionally concrete: configurable battery equi
 - Design owns IDs, component parameters, material selections, geometry parameters, initial conditions, and model validity metadata.
 - State owns voltage/current/temperature/SOC values that evolve, simulation time, event status, and integrated energy totals.
 - A UI selection, camera, graph zoom, or active panel is view state, not physical design or simulation state.
-- A future schematic and 3D scene must refer to the same stable physical entity IDs. Geometry is not a second copy of circuit identity.
+- The fixed model's hierarchy and illustrative viewport refer to the same `DischargeRoleId`; this is role-level selection only. A future schematic and geometry-backed 3D scene must preserve a single authoritative design identity, with persistent per-instance IDs added through a schema migration before arbitrary components are supported. Geometry is not a second copy of circuit identity.
 - A material definition should carry property value/model, units, reference temperature/frequency, valid range, source, and uncertainty when available.
 
 ## Coupling contract
