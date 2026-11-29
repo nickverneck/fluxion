@@ -18,10 +18,11 @@ use electrocad_units::{
     AmpHours, Celsius, Joules, Meters, Ohms, Seconds, Volts, WattsPerSquareMeterKelvin,
 };
 use gpui::{
-    canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
-    FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Path, Pixels, Render, ScrollDelta, ScrollHandle,
-    ScrollWheelEvent, StatefulInteractiveElement, Window, WindowBounds, WindowOptions,
+    canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds,
+    ClipboardItem, Context, CursorStyle, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Path, Pixels, Render,
+    ScrollDelta, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement, Window, WindowBounds,
+    WindowOptions,
 };
 
 const BG: u32 = 0x0d1118;
@@ -572,6 +573,10 @@ struct Workbench {
     project_error: Option<String>,
     project_notice: Option<String>,
     project_open_confirmation: bool,
+    project_open_canceled: bool,
+    project_path_expanded: bool,
+    project_name_edit: ProjectTextEditState,
+    project_path_edit: ProjectTextEditState,
     selected: Rc<Cell<Part>>,
     camera: Rc<Cell<viewport::CameraState>>,
     last_pointer: Option<(f32, f32)>,
@@ -581,6 +586,7 @@ struct Workbench {
     root_focus: FocusHandle,
     project_name_focus: FocusHandle,
     project_path_focus: FocusHandle,
+    project_path_toggle_focus: FocusHandle,
     project_save_focus: FocusHandle,
     project_open_focus: FocusHandle,
     project_replace_focus: FocusHandle,
@@ -666,6 +672,10 @@ impl Workbench {
                 project_error: None,
                 project_notice: None,
                 project_open_confirmation: false,
+                project_open_canceled: false,
+                project_path_expanded: false,
+                project_name_edit: ProjectTextEditState::default(),
+                project_path_edit: ProjectTextEditState::default(),
                 load_resistance_input: model.config().load_resistance.get().to_string(),
                 battery_capacity_input: model.config().battery.capacity.get().to_string(),
                 battery_resistance_input: model
@@ -713,8 +723,9 @@ impl Workbench {
                 project_path_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 project_save_focus: cx.focus_handle().tab_index(49).tab_stop(true),
                 project_open_focus: cx.focus_handle().tab_index(50).tab_stop(true),
-                project_replace_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                project_keep_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                project_path_toggle_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                project_replace_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                project_keep_focus: cx.focus_handle().tab_index(53).tab_stop(true),
                 hierarchy_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
                         .tab_index(index as isize + 1)
@@ -798,6 +809,10 @@ impl Workbench {
                 project_error: None,
                 project_notice: None,
                 project_open_confirmation: false,
+                project_open_canceled: false,
+                project_path_expanded: false,
+                project_name_edit: ProjectTextEditState::default(),
+                project_path_edit: ProjectTextEditState::default(),
                 load_resistance_input: String::new(),
                 battery_capacity_input: String::new(),
                 battery_resistance_input: String::new(),
@@ -821,8 +836,9 @@ impl Workbench {
                 project_path_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 project_save_focus: cx.focus_handle().tab_index(49).tab_stop(true),
                 project_open_focus: cx.focus_handle().tab_index(50).tab_stop(true),
-                project_replace_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                project_keep_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                project_path_toggle_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                project_replace_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                project_keep_focus: cx.focus_handle().tab_index(53).tab_stop(true),
                 hierarchy_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
                         .tab_index(index as isize + 1)
@@ -931,22 +947,73 @@ impl Workbench {
         )
     }
 
-    fn update_project_name(&mut self, keystroke: &gpui::Keystroke) -> bool {
-        let changed = update_text_input(&mut self.project_name, keystroke);
+    fn update_project_text(
+        &mut self,
+        field: ProjectTextField,
+        keystroke: &gpui::Keystroke,
+        pasted_text: Option<&str>,
+    ) -> bool {
+        let (handled, changed) = match field {
+            ProjectTextField::Name => {
+                self.project_name_edit
+                    .handle_key(&mut self.project_name, keystroke, pasted_text)
+            }
+            ProjectTextField::Path => self.project_path_edit.handle_key(
+                &mut self.project_path_input,
+                keystroke,
+                pasted_text,
+            ),
+        };
         if changed {
             self.project_error = None;
             self.project_notice = None;
+            self.project_open_canceled = false;
+        }
+        handled
+    }
+
+    fn selected_project_text(&self, field: ProjectTextField) -> Option<String> {
+        let (value, edit) = match field {
+            ProjectTextField::Name => (&self.project_name, &self.project_name_edit),
+            ProjectTextField::Path => (&self.project_path_input, &self.project_path_edit),
+        };
+        let range = edit.selection_range()?;
+        Some(value.chars().skip(range.start).take(range.len()).collect())
+    }
+
+    fn delete_project_selection(&mut self, field: ProjectTextField) -> bool {
+        let (value, edit) = match field {
+            ProjectTextField::Name => (&mut self.project_name, &mut self.project_name_edit),
+            ProjectTextField::Path => (&mut self.project_path_input, &mut self.project_path_edit),
+        };
+        let changed = edit.replace_selection(value, "");
+        if changed {
+            self.project_error = None;
+            self.project_notice = None;
+            self.project_open_canceled = false;
         }
         changed
     }
 
-    fn update_project_path(&mut self, keystroke: &gpui::Keystroke) -> bool {
-        let changed = update_text_input(&mut self.project_path_input, keystroke);
-        if changed {
-            self.project_error = None;
-            self.project_notice = None;
+    fn move_project_text_to_end(&mut self, field: ProjectTextField) {
+        match field {
+            ProjectTextField::Name => self.project_name_edit.move_to_end(&self.project_name),
+            ProjectTextField::Path => self.project_path_edit.move_to_end(&self.project_path_input),
         }
-        changed
+    }
+
+    fn move_project_text_to_index(&mut self, field: ProjectTextField, index: usize) {
+        match field {
+            ProjectTextField::Name => {
+                self.project_name_edit
+                    .move_cursor(index, false, self.project_name.chars().count())
+            }
+            ProjectTextField::Path => self.project_path_edit.move_cursor(
+                index,
+                false,
+                self.project_path_input.chars().count(),
+            ),
+        }
     }
 
     fn save_project(&mut self) {
@@ -981,15 +1048,19 @@ impl Workbench {
         self.project_saved_path = Some(path.clone());
         self.project_error = None;
         self.project_notice = Some(format!("Saved {}", path.display()));
+        self.project_open_canceled = false;
     }
 
     fn request_open_project(&mut self) {
+        self.project_open_canceled = false;
         if self.worker_command.is_some() {
             self.project_error = Some("Open is unavailable while simulation is running".to_owned());
             self.project_notice = None;
         } else if self.project_is_dirty() {
             self.project_error = None;
             self.project_notice = None;
+            self.project_open_canceled = false;
+            self.project_path_expanded = true;
             self.project_open_confirmation = true;
         } else {
             self.open_project_file();
@@ -1036,6 +1107,8 @@ impl Workbench {
         self.project_error = None;
         self.project_notice = Some(format!("Opened {}", path.display()));
         self.project_open_confirmation = false;
+        self.project_open_canceled = false;
+        self.move_project_text_to_end(ProjectTextField::Name);
     }
 
     fn sync_project_model_inputs(&mut self, model: &SimulationModel) {
@@ -2031,8 +2104,8 @@ impl Render for Workbench {
             .min_h(px(0.0))
             .flex()
             .flex_col()
-            .gap_3()
-            .p_3()
+            .gap(px(if compact { 6.0 } else { 12.0 }))
+            .p(px(if compact { 8.0 } else { 12.0 }))
             .id("hierarchy-scroll")
             .overflow_y_scroll()
             .track_scroll(&self.hierarchy_scroll)
@@ -2044,8 +2117,13 @@ impl Render for Workbench {
             .child(project_panel(
                 cx,
                 ProjectPanelOptions {
+                    compact,
                     name: &self.project_name,
                     path: &self.project_path_input,
+                    name_edit: &self.project_name_edit,
+                    path_edit: &self.project_path_edit,
+                    name_focused: self.project_name_focus.is_focused(window),
+                    path_focused: self.project_path_focus.is_focused(window),
                     dirty: project_dirty,
                     saved: self.project_saved_config.is_some(),
                     target_matches_saved: self.project_saved_path.as_ref().is_some_and(|saved| {
@@ -2053,24 +2131,33 @@ impl Render for Workbench {
                     }),
                     active: self.worker_command.is_some(),
                     confirmation: self.project_open_confirmation,
+                    open_canceled: self.project_open_canceled,
+                    path_expanded: self.project_path_expanded,
                     error: self.project_error.as_deref(),
                     notice: self.project_notice.as_deref(),
                     name_focus: self.project_name_focus.clone(),
                     path_focus: self.project_path_focus.clone(),
+                    path_toggle_focus: self.project_path_toggle_focus.clone(),
                     save_focus: self.project_save_focus.clone(),
                     open_focus: self.project_open_focus.clone(),
                     replace_focus: self.project_replace_focus.clone(),
                     keep_focus: self.project_keep_focus.clone(),
                 },
             ))
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(rgb(MUTED))
-                    .child("4 physical entities"),
-            )
+            .when(!compact, |panel| {
+                panel.child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(MUTED))
+                        .child("4 physical entities"),
+                )
+            })
             .child(separator())
-            .child(section_label("Hierarchy"))
+            .child(section_label(if compact {
+                "Hierarchy · scroll for more"
+            } else {
+                "Hierarchy"
+            }))
             .child(
                 div()
                     .id("physical-hierarchy")
@@ -2078,24 +2165,28 @@ impl Render for Workbench {
                     .aria_label("Physical component hierarchy")
                     .children(tree_rows),
             )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(rgb(DIM))
-                    .child("Tab · ↑/↓ · Enter/Space"),
-            )
-            .child(div().flex_1())
-            .child(
-                div()
-                    .p_2()
-                    .bg(rgb(0x19251f))
-                    .border_1()
-                    .border_color(rgb(0x2e5641))
-                    .rounded_md()
-                    .text_xs()
-                    .text_color(rgb(GOOD))
-                    .child("Closed series loop"),
-            );
+            .when(!compact, |panel| {
+                panel.child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(DIM))
+                        .child("Tab · ↑/↓ · Enter/Space"),
+                )
+            })
+            .when(!compact, |panel| panel.child(div().flex_1()))
+            .when(!compact, |panel| {
+                panel.child(
+                    div()
+                        .p_2()
+                        .bg(rgb(0x19251f))
+                        .border_1()
+                        .border_color(rgb(0x2e5641))
+                        .rounded_md()
+                        .text_xs()
+                        .text_color(rgb(GOOD))
+                        .child("Closed series loop"),
+                )
+            });
 
         let mut viewport_content = || {
             viewport_panel(
@@ -2524,17 +2615,25 @@ fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)
 }
 
 struct ProjectPanelOptions<'a> {
+    compact: bool,
     name: &'a str,
     path: &'a str,
+    name_edit: &'a ProjectTextEditState,
+    path_edit: &'a ProjectTextEditState,
+    name_focused: bool,
+    path_focused: bool,
     dirty: bool,
     saved: bool,
     target_matches_saved: bool,
     active: bool,
     confirmation: bool,
+    open_canceled: bool,
+    path_expanded: bool,
     error: Option<&'a str>,
     notice: Option<&'a str>,
     name_focus: FocusHandle,
     path_focus: FocusHandle,
+    path_toggle_focus: FocusHandle,
     save_focus: FocusHandle,
     open_focus: FocusHandle,
     replace_focus: FocusHandle,
@@ -2547,33 +2646,207 @@ enum ProjectTextField {
     Path,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct ProjectTextEditState {
+    /// Character offset from the start of the single-line value.
+    cursor: usize,
+    /// Fixed endpoint of an active keyboard selection.
+    selection_anchor: Option<usize>,
+}
+
+impl ProjectTextEditState {
+    fn selection_range(&self) -> Option<std::ops::Range<usize>> {
+        self.selection_anchor
+            .filter(|anchor| *anchor != self.cursor)
+            .map(|anchor| anchor.min(self.cursor)..anchor.max(self.cursor))
+    }
+
+    fn move_to_end(&mut self, value: &str) {
+        self.cursor = value.chars().count();
+        self.selection_anchor = None;
+    }
+
+    fn move_cursor(&mut self, target: usize, extend: bool, char_count: usize) {
+        let target = target.min(char_count);
+        if extend {
+            self.selection_anchor.get_or_insert(self.cursor);
+        } else {
+            self.selection_anchor = None;
+        }
+        self.cursor = target;
+    }
+
+    fn replace_selection(&mut self, value: &mut String, replacement: &str) -> bool {
+        let range = self.selection_range().unwrap_or(
+            self.cursor.min(value.chars().count())..self.cursor.min(value.chars().count()),
+        );
+        if range.is_empty() && replacement.is_empty() {
+            self.selection_anchor = None;
+            return false;
+        }
+        let start = char_to_byte_offset(value, range.start);
+        let end = char_to_byte_offset(value, range.end);
+        value.replace_range(start..end, replacement);
+        self.cursor = range.start + replacement.chars().count();
+        self.selection_anchor = None;
+        true
+    }
+
+    fn handle_key(
+        &mut self,
+        value: &mut String,
+        keystroke: &gpui::Keystroke,
+        pasted_text: Option<&str>,
+    ) -> (bool, bool) {
+        let char_count = value.chars().count();
+        let key = keystroke.key.as_str();
+        let shift = keystroke.modifiers.shift;
+        let command = (keystroke.modifiers.control || keystroke.modifiers.platform)
+            && !keystroke.modifiers.alt;
+        let alt_graph_text = keystroke.modifiers.alt
+            && !keystroke.modifiers.platform
+            && keystroke
+                .key_char
+                .as_deref()
+                .is_some_and(|character| character.chars().count() == 1);
+
+        if alt_graph_text {
+            return (
+                true,
+                self.replace_selection(
+                    value,
+                    keystroke.key_char.as_deref().expect("checked above"),
+                ),
+            );
+        }
+
+        if command {
+            match key {
+                "a" => {
+                    self.selection_anchor = Some(0);
+                    self.cursor = char_count;
+                    return (true, false);
+                }
+                "v" => {
+                    if let Some(text) = pasted_text {
+                        let sanitized: String = text
+                            .chars()
+                            .map(|character| {
+                                if character == '\n' || character == '\r' {
+                                    ' '
+                                } else {
+                                    character
+                                }
+                            })
+                            .collect();
+                        let changed = self.replace_selection(value, &sanitized);
+                        return (true, changed);
+                    }
+                    return (true, false);
+                }
+                "c" | "x" => return (true, false),
+                _ => return (false, false),
+            }
+        }
+
+        match key {
+            "left" | "arrowleft" => {
+                let target = if !shift {
+                    self.selection_range()
+                        .map_or_else(|| self.cursor.saturating_sub(1), |range| range.start)
+                } else {
+                    self.cursor.saturating_sub(1)
+                };
+                self.move_cursor(target, shift, char_count);
+                (true, false)
+            }
+            "right" | "arrowright" => {
+                let target = if !shift {
+                    self.selection_range()
+                        .map_or_else(|| (self.cursor + 1).min(char_count), |range| range.end)
+                } else {
+                    (self.cursor + 1).min(char_count)
+                };
+                self.move_cursor(target, shift, char_count);
+                (true, false)
+            }
+            "home" => {
+                self.move_cursor(0, shift, char_count);
+                (true, false)
+            }
+            "end" => {
+                self.move_cursor(char_count, shift, char_count);
+                (true, false)
+            }
+            "backspace" => {
+                if self.selection_range().is_none() && self.cursor > 0 {
+                    self.selection_anchor = Some(self.cursor - 1);
+                }
+                (true, self.replace_selection(value, ""))
+            }
+            "delete" => {
+                if self.selection_range().is_none() && self.cursor < char_count {
+                    self.selection_anchor = Some(self.cursor + 1);
+                }
+                (true, self.replace_selection(value, ""))
+            }
+            "space" | " " => (true, self.replace_selection(value, " ")),
+            _ if keystroke.key_char.as_deref().unwrap_or(key).chars().count() == 1
+                && !keystroke.modifiers.control
+                && !keystroke.modifiers.alt
+                && !keystroke.modifiers.platform =>
+            {
+                (
+                    true,
+                    self.replace_selection(value, keystroke.key_char.as_deref().unwrap_or(key)),
+                )
+            }
+            _ => (false, false),
+        }
+    }
+}
+
+fn char_to_byte_offset(value: &str, char_offset: usize) -> usize {
+    value
+        .char_indices()
+        .nth(char_offset)
+        .map_or(value.len(), |(byte_offset, _)| byte_offset)
+}
+
+fn is_project_clipboard_shortcut(keystroke: &gpui::Keystroke) -> bool {
+    (keystroke.modifiers.control || keystroke.modifiers.platform)
+        && !keystroke.modifiers.alt
+        && matches!(keystroke.key.as_str(), "c" | "x" | "v")
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ProjectAction {
     Save,
     Open,
     Replace,
     Keep,
+    TogglePath,
 }
 
-fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) -> AnyElement {
-    let ProjectPanelOptions {
-        name,
-        path,
-        dirty,
-        saved,
-        target_matches_saved,
-        active,
-        confirmation,
-        error,
-        notice,
-        name_focus,
-        path_focus,
-        save_focus,
-        open_focus,
-        replace_focus,
-        keep_focus,
-    } = options;
-    let state_label = if dirty {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct ProjectActionLabels {
+    visible: &'static str,
+    accessible: &'static str,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct ProjectStateLabels {
+    visible: &'static str,
+    accessible: &'static str,
+}
+
+fn project_state_labels(
+    compact: bool,
+    dirty: bool,
+    saved: bool,
+    target_matches_saved: bool,
+) -> ProjectStateLabels {
+    let accessible = if dirty {
         "Unsaved changes"
     } else if saved && !target_matches_saved {
         "Target differs from saved file"
@@ -2582,68 +2855,236 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
     } else {
         "No saved project"
     };
+    let visible = if compact {
+        match (dirty, saved, target_matches_saved) {
+            (true, _, _) => "Unsaved",
+            (false, true, false) => "Different",
+            (false, true, true) => "Saved",
+            (false, false, _) => "New",
+        }
+    } else {
+        accessible
+    };
+    ProjectStateLabels {
+        visible,
+        accessible,
+    }
+}
+
+fn project_field_label(field: ProjectTextField, compact: bool) -> &'static str {
+    match (field, compact) {
+        (ProjectTextField::Name, _) => "Name",
+        (ProjectTextField::Path, true) => "Path",
+        (ProjectTextField::Path, false) => "File path",
+    }
+}
+
+fn project_action_has_intrinsic_width(action: ProjectAction, compact: bool) -> bool {
+    compact && action == ProjectAction::TogglePath
+}
+
+fn project_action_labels(
+    action: ProjectAction,
+    compact: bool,
+    path_expanded: bool,
+) -> ProjectActionLabels {
+    match action {
+        ProjectAction::Save => ProjectActionLabels {
+            visible: "Save",
+            accessible: "Save project",
+        },
+        ProjectAction::Open => ProjectActionLabels {
+            visible: "Open",
+            accessible: "Open project",
+        },
+        ProjectAction::Replace => ProjectActionLabels {
+            visible: "Replace",
+            accessible: "Replace project",
+        },
+        ProjectAction::Keep => ProjectActionLabels {
+            visible: if compact { "Keep" } else { "Keep editing" },
+            accessible: "Keep editing",
+        },
+        ProjectAction::TogglePath => ProjectActionLabels {
+            visible: match (compact, path_expanded) {
+                (true, true) => "Hide",
+                (true, false) => "Path",
+                (false, true) => "Hide path",
+                (false, false) => "Show path",
+            },
+            accessible: if path_expanded {
+                "Hide project path"
+            } else {
+                "Show project path"
+            },
+        },
+    }
+}
+
+fn project_panel_feedback<'a>(
+    confirmation: bool,
+    open_canceled: bool,
+    error: Option<&'a str>,
+    dirty: bool,
+    saved: bool,
+    target_matches_saved: bool,
+    notice: Option<&'a str>,
+) -> Option<(&'a str, u32)> {
+    if confirmation {
+        None
+    } else if let Some(error) = error {
+        Some((error, ORANGE))
+    } else if open_canceled {
+        Some(("Open canceled · current design preserved", MUTED))
+    } else if dirty {
+        Some(("Save to keep these design changes.", MUTED))
+    } else if saved && !target_matches_saved {
+        Some(("Save or open to use this path.", MUTED))
+    } else {
+        notice.map(|notice| (notice, MUTED))
+    }
+}
+
+fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) -> AnyElement {
+    let ProjectPanelOptions {
+        compact,
+        name,
+        path,
+        name_edit,
+        path_edit,
+        name_focused,
+        path_focused,
+        dirty,
+        saved,
+        target_matches_saved,
+        active,
+        confirmation,
+        open_canceled,
+        path_expanded,
+        error,
+        notice,
+        name_focus,
+        path_focus,
+        path_toggle_focus,
+        save_focus,
+        open_focus,
+        replace_focus,
+        keep_focus,
+    } = options;
+    let state_labels = project_state_labels(compact, dirty, saved, target_matches_saved);
     let state_color = if dirty || !saved || !target_matches_saved {
         GOLD
     } else {
         GOOD
     };
+    let save_labels = project_action_labels(ProjectAction::Save, compact, path_expanded);
+    let open_labels = project_action_labels(ProjectAction::Open, compact, path_expanded);
+    let path_labels = project_action_labels(ProjectAction::TogglePath, compact, path_expanded);
     let mut panel = div()
         .flex()
         .flex_col()
-        .gap_2()
+        .gap(px(if compact { 5.0 } else { 8.0 }))
         .child(section_label("Project"))
         .child(project_text_field(
             cx,
-            "Name",
+            compact,
+            project_field_label(ProjectTextField::Name, compact),
             "project-name-input",
             name,
+            name_edit,
+            name_focused,
             ProjectTextField::Name,
             name_focus,
             47,
             !active,
-        ))
-        .child(project_text_field(
+        ));
+
+    if !compact || path_expanded {
+        panel = panel.child(project_text_field(
             cx,
-            "File path",
+            compact,
+            project_field_label(ProjectTextField::Path, compact),
             "project-path-input",
             path,
+            path_edit,
+            path_focused,
             ProjectTextField::Path,
-            path_focus,
+            path_focus.clone(),
             48,
             !active,
-        ))
+        ));
+    }
+
+    panel = panel
         .child(
             div()
                 .flex()
                 .flex_row()
-                .gap_2()
+                .gap(px(if compact { 4.0 } else { 8.0 }))
                 .child(project_action_button(
                     cx,
-                    "Save",
+                    save_labels.visible,
+                    save_labels.accessible,
                     "project-save-button",
                     "Save the current design inputs as an ElectroCAD JSON project.",
                     ProjectAction::Save,
                     save_focus,
                     49,
                     !active,
+                    compact,
                 ))
                 .child(project_action_button(
                     cx,
-                    "Open",
+                    open_labels.visible,
+                    open_labels.accessible,
                     "project-open-button",
                     "Open and validate the ElectroCAD project at the entered path.",
                     ProjectAction::Open,
                     open_focus,
                     50,
                     !active,
+                    compact,
                 )),
         )
-        .child(
-            div()
+        .child({
+            let state = div()
+                .flex_1()
+                .min_w(px(0.0))
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .text_xs()
                 .text_color(rgb(state_color))
-                .child(state_label),
-        );
+                .id("project-saved-state")
+                .aria_label(state_labels.accessible)
+                .child(state_labels.visible);
+            if compact {
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(4.0))
+                    .child(state)
+                    .child(project_action_button(
+                        cx,
+                        path_labels.visible,
+                        path_labels.accessible,
+                        "project-path-toggle-button",
+                        if path_expanded {
+                            "Hide the project path field."
+                        } else {
+                            "Show the project path field to enter a file location."
+                        },
+                        ProjectAction::TogglePath,
+                        path_toggle_focus,
+                        51,
+                        !active,
+                        compact,
+                    ))
+                    .into_any_element()
+            } else {
+                state.into_any_element()
+            }
+        });
 
     if confirmation {
         panel = panel.child(
@@ -2666,53 +3107,47 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
                         .gap_1()
                         .child(project_action_button(
                             cx,
-                            "Replace",
+                            project_action_labels(ProjectAction::Replace, compact, false).visible,
+                            project_action_labels(ProjectAction::Replace, compact, false)
+                                .accessible,
                             "project-confirm-open-button",
                             "Discard unsaved design changes and open the selected project.",
                             ProjectAction::Replace,
                             replace_focus,
-                            51,
+                            52,
                             !active,
+                            compact,
                         ))
                         .child(project_action_button(
                             cx,
-                            "Keep editing",
+                            project_action_labels(ProjectAction::Keep, compact, false).visible,
+                            project_action_labels(ProjectAction::Keep, compact, false).accessible,
                             "project-cancel-open-button",
                             "Cancel opening the project and preserve the current design.",
                             ProjectAction::Keep,
                             keep_focus,
-                            52,
+                            53,
                             !active,
+                            compact,
                         )),
                 ),
         );
-    } else if let Some(error) = error {
+    }
+
+    if let Some((feedback, color)) = project_panel_feedback(
+        confirmation,
+        open_canceled,
+        error,
+        dirty,
+        saved,
+        target_matches_saved,
+        notice,
+    ) {
         panel = panel.child(
             div()
                 .text_xs()
-                .text_color(rgb(ORANGE))
-                .child(error.to_owned()),
-        );
-    } else if dirty {
-        panel = panel.child(
-            div()
-                .text_xs()
-                .text_color(rgb(MUTED))
-                .child("Save to keep these design changes."),
-        );
-    } else if saved && !target_matches_saved {
-        panel = panel.child(
-            div()
-                .text_xs()
-                .text_color(rgb(MUTED))
-                .child("Save or open to use this path."),
-        );
-    } else if let Some(notice) = notice {
-        panel = panel.child(
-            div()
-                .text_xs()
-                .text_color(rgb(MUTED))
-                .child(notice.to_owned()),
+                .text_color(rgb(color))
+                .child(feedback.to_owned()),
         );
     }
 
@@ -2722,35 +3157,35 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
 #[allow(clippy::too_many_arguments)]
 fn project_text_field(
     cx: &mut Context<Workbench>,
+    compact: bool,
     label: &'static str,
     id: &'static str,
     value: &str,
+    edit: &ProjectTextEditState,
+    focused: bool,
     field: ProjectTextField,
     focus: FocusHandle,
     tab_index: isize,
     enabled: bool,
 ) -> AnyElement {
     let focus_for_click = focus.clone();
-    let displayed_value = if value.is_empty() {
-        match field {
-            ProjectTextField::Name => "Enter a project name",
-            ProjectTextField::Path => "Enter a file path",
-        }
-        .to_owned()
-    } else {
-        value.to_owned()
+    let placeholder = match field {
+        ProjectTextField::Name => "Project name",
+        ProjectTextField::Path => "File path",
     };
     let input = div()
         .w_full()
         .min_w(px(0.0))
+        .h(px(if compact { 30.0 } else { 36.0 }))
         .px_2()
-        .py_2()
         .bg(rgb(PANEL_ALT))
         .border_1()
         .border_color(rgb(if enabled { BORDER } else { DIM }))
         .rounded_md()
         .text_xs()
         .text_color(rgb(if enabled { TEXT } else { MUTED }))
+        .cursor(CursorStyle::IBeam)
+        .overflow_hidden()
         .id(id)
         .role(gpui::accesskit::Role::TextInput)
         .aria_label(match field {
@@ -2759,8 +3194,8 @@ fn project_text_field(
         })
         .aria_value(value.to_owned())
         .aria_description(match field {
-            ProjectTextField::Name => "Name stored in the project file. Names must be non-empty and contain no control characters.",
-            ProjectTextField::Path => "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory.",
+            ProjectTextField::Name => "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+            ProjectTextField::Path => "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
         })
         .when(enabled, |input| {
             input
@@ -2771,7 +3206,26 @@ fn project_text_field(
                     window.focus(&focus_for_click, cx);
                 }))
                 .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                    if this.update_project_text(field, &event.keystroke) {
+                    let key = event.keystroke.key.as_str();
+                    let clipboard_shortcut = is_project_clipboard_shortcut(&event.keystroke);
+                    let handled = if clipboard_shortcut && matches!(key, "c" | "x") {
+                        if let Some(selected) = this.selected_project_text(field) {
+                            cx.write_to_clipboard(ClipboardItem::new_string(selected));
+                            if key == "x" {
+                                this.delete_project_selection(field);
+                            }
+                        }
+                        true
+                    } else if clipboard_shortcut && key == "v" {
+                        let pasted = cx
+                            .read_from_clipboard()
+                            .and_then(|item| item.text());
+                        this.update_project_text(field, &event.keystroke, pasted.as_deref())
+                    } else {
+                        this.update_project_text(field, &event.keystroke, None)
+                    };
+
+                    if handled {
                         cx.notify();
                         window.prevent_default();
                     } else if event.keystroke.key == "tab" {
@@ -2783,7 +3237,11 @@ fn project_text_field(
                         window.prevent_default();
                     } else if event.keystroke.key == "enter" {
                         match field {
-                            ProjectTextField::Name => window.focus(&this.project_path_focus, cx),
+                            ProjectTextField::Name => {
+                                this.project_path_expanded = true;
+                                this.move_project_text_to_end(ProjectTextField::Path);
+                                window.focus(&this.project_path_focus, cx);
+                            }
                             ProjectTextField::Path => this.request_open_project(),
                         }
                         cx.notify();
@@ -2791,57 +3249,264 @@ fn project_text_field(
                     }
                 }))
         })
-        .child(displayed_value);
+        .child(project_text_display(
+            cx,
+            ProjectTextDisplayOptions {
+                value,
+                edit,
+                focused,
+                placeholder,
+                field,
+                focus: focus.clone(),
+                enabled,
+                max_visible_chars: if compact { 18 } else { 28 },
+            },
+        ));
+
+    if compact {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_1()
+            .child(
+                div()
+                    .w(px(40.0))
+                    .flex_none()
+                    .text_xs()
+                    .whitespace_nowrap()
+                    .text_color(rgb(MUTED))
+                    .child(label),
+            )
+            .child(input)
+            .into_any_element()
+    } else {
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+            .child(input)
+            .into_any_element()
+    }
+}
+
+struct ProjectTextDisplayOptions<'a> {
+    value: &'a str,
+    edit: &'a ProjectTextEditState,
+    focused: bool,
+    placeholder: &'static str,
+    field: ProjectTextField,
+    focus: FocusHandle,
+    enabled: bool,
+    max_visible_chars: usize,
+}
+
+fn project_text_display(
+    cx: &mut Context<Workbench>,
+    options: ProjectTextDisplayOptions<'_>,
+) -> AnyElement {
+    let ProjectTextDisplayOptions {
+        value,
+        edit,
+        focused,
+        placeholder,
+        field,
+        focus,
+        enabled,
+        max_visible_chars,
+    } = options;
+    if value.is_empty() && !focused {
+        return div()
+            .flex()
+            .items_center()
+            .h_full()
+            .text_color(rgb(DIM))
+            .child(placeholder)
+            .into_any_element();
+    }
+
+    let characters: Vec<char> = value.chars().collect();
+    let char_count = characters.len();
+    let cursor = edit.cursor.min(char_count);
+    let start = if char_count > max_visible_chars {
+        cursor
+            .saturating_sub(max_visible_chars.saturating_sub(4))
+            .min(char_count - max_visible_chars)
+    } else {
+        0
+    };
+    let end = (start + max_visible_chars).min(char_count);
+    let selection = edit.selection_range();
+    let mut children = Vec::<AnyElement>::new();
+    if start > 0 {
+        children.push(project_text_character(
+            cx,
+            field,
+            focus.clone(),
+            start,
+            '…',
+            false,
+            enabled,
+        ));
+    }
+
+    let append_caret = |cx: &mut Context<Workbench>, index: usize| {
+        let focus_for_click = focus.clone();
+        let caret = div()
+            .flex_none()
+            .w(px(5.0))
+            .h(px(16.0))
+            .flex()
+            .items_center()
+            .cursor(CursorStyle::IBeam)
+            .child(div().w(px(1.5)).h(px(14.0)).bg(rgb(ACCENT)));
+        if focused && selection.is_none() {
+            let caret = if enabled {
+                caret.on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, _, window, cx| {
+                        this.move_project_text_to_index(field, index);
+                        window.focus(&focus_for_click, cx);
+                        cx.notify();
+                    }),
+                )
+            } else {
+                caret
+            };
+            Some(caret.into_any_element())
+        } else {
+            None
+        }
+    };
+    for (index, character) in characters.iter().enumerate().take(end).skip(start) {
+        if index == cursor {
+            if let Some(caret) = append_caret(cx, index) {
+                children.push(caret);
+            }
+        }
+        let selected = selection
+            .as_ref()
+            .is_some_and(|range| range.contains(&index));
+        children.push(project_text_character(
+            cx,
+            field,
+            focus.clone(),
+            index,
+            *character,
+            selected,
+            enabled,
+        ));
+    }
+    if end == cursor {
+        if let Some(caret) = append_caret(cx, cursor) {
+            children.push(caret);
+        }
+    }
+    if end < char_count {
+        children.push(project_text_character(
+            cx, field, focus, end, '…', false, enabled,
+        ));
+    }
+
     div()
         .flex()
-        .flex_col()
-        .gap_1()
-        .child(div().text_xs().text_color(rgb(MUTED)).child(label))
-        .child(input)
+        .flex_row()
+        .items_center()
+        .h_full()
+        .min_w(px(0.0))
+        .overflow_hidden()
+        .children(children)
         .into_any_element()
+}
+
+fn project_text_character(
+    cx: &mut Context<Workbench>,
+    field: ProjectTextField,
+    focus: FocusHandle,
+    index: usize,
+    character: char,
+    selected: bool,
+    enabled: bool,
+) -> AnyElement {
+    let text = div().flex_none().child(character.to_string());
+    let text = if selected {
+        text.bg(rgb(0x315b8a)).text_color(rgb(TEXT))
+    } else {
+        text
+    };
+    let text = if enabled {
+        text.on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, _, window, cx| {
+                this.move_project_text_to_index(field, index);
+                window.focus(&focus, cx);
+                cx.notify();
+            }),
+        )
+    } else {
+        text
+    };
+    text.cursor(CursorStyle::IBeam).into_any_element()
 }
 
 #[allow(clippy::too_many_arguments)]
 fn project_action_button(
     cx: &mut Context<Workbench>,
     label: &'static str,
+    accessible_label: &'static str,
     id: &'static str,
     description: &'static str,
     action: ProjectAction,
     focus: FocusHandle,
     tab_index: isize,
     enabled: bool,
+    compact: bool,
 ) -> AnyElement {
     let focus_for_click = focus.clone();
     div()
         .flex_1()
         .min_w(px(0.0))
-        .px_2()
-        .py_2()
+        .px(px(if compact { 4.0 } else { 8.0 }))
+        .py(px(if compact { 4.0 } else { 8.0 }))
         .rounded_md()
         .border_1()
         .border_color(rgb(if enabled { ACCENT } else { BORDER }))
         .bg(rgb(if enabled { 0x163038 } else { PANEL_ALT }))
         .text_xs()
+        .whitespace_nowrap()
         .text_color(rgb(if enabled { ACCENT } else { MUTED }))
         .id(id)
         .role(gpui::accesskit::Role::Button)
-        .aria_label(label)
+        .aria_label(accessible_label)
         .aria_description(description)
+        .when(
+            project_action_has_intrinsic_width(action, compact),
+            |button| button.flex_none(),
+        )
         .when(enabled, |button| {
             button
                 .tab_index(tab_index)
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, window, cx| {
                     match action {
                         ProjectAction::Save => this.save_project(),
                         ProjectAction::Open => this.request_open_project(),
                         ProjectAction::Replace => this.open_project_file(),
                         ProjectAction::Keep => {
                             this.project_open_confirmation = false;
-                            this.project_notice =
-                                Some("Open canceled · current design preserved".to_owned());
+                            this.project_notice = None;
+                            this.project_open_canceled = true;
+                        }
+                        ProjectAction::TogglePath => {
+                            this.project_path_expanded = !this.project_path_expanded;
+                            if this.project_path_expanded {
+                                this.move_project_text_to_end(ProjectTextField::Path);
+                                window.focus(&this.project_path_focus, cx);
+                            } else {
+                                window.focus(&this.project_path_toggle_focus, cx);
+                            }
                         }
                     }
                     cx.notify();
@@ -2852,19 +3517,6 @@ fn project_action_button(
         })
         .child(label)
         .into_any_element()
-}
-
-impl Workbench {
-    fn update_project_text(
-        &mut self,
-        field: ProjectTextField,
-        keystroke: &gpui::Keystroke,
-    ) -> bool {
-        match field {
-            ProjectTextField::Name => self.update_project_name(keystroke),
-            ProjectTextField::Path => self.update_project_path(keystroke),
-        }
-    }
 }
 
 fn project_name(model: Option<&SimulationModel>) -> String {
@@ -2899,6 +3551,164 @@ fn project_design_is_dirty(
 #[cfg(test)]
 mod project_file_tests {
     use super::*;
+
+    #[test]
+    fn compact_project_actions_use_short_visible_labels_and_full_accessible_names() {
+        assert_eq!(
+            project_action_labels(ProjectAction::Save, true, false),
+            ProjectActionLabels {
+                visible: "Save",
+                accessible: "Save project",
+            }
+        );
+        assert_eq!(
+            project_action_labels(ProjectAction::Open, true, false),
+            ProjectActionLabels {
+                visible: "Open",
+                accessible: "Open project",
+            }
+        );
+        assert_eq!(
+            project_action_labels(ProjectAction::TogglePath, true, false),
+            ProjectActionLabels {
+                visible: "Path",
+                accessible: "Show project path",
+            }
+        );
+        assert_eq!(
+            project_action_labels(ProjectAction::TogglePath, true, true),
+            ProjectActionLabels {
+                visible: "Hide",
+                accessible: "Hide project path",
+            }
+        );
+        assert_eq!(
+            project_action_labels(ProjectAction::Replace, true, false),
+            ProjectActionLabels {
+                visible: "Replace",
+                accessible: "Replace project",
+            }
+        );
+        assert_eq!(
+            project_action_labels(ProjectAction::Keep, true, false),
+            ProjectActionLabels {
+                visible: "Keep",
+                accessible: "Keep editing",
+            }
+        );
+        assert_eq!(
+            project_action_labels(ProjectAction::Keep, false, false),
+            ProjectActionLabels {
+                visible: "Keep editing",
+                accessible: "Keep editing",
+            }
+        );
+    }
+
+    #[test]
+    fn compact_project_status_preserves_full_accessible_name_and_short_visible_text() {
+        assert_eq!(
+            project_state_labels(true, false, true, false),
+            ProjectStateLabels {
+                visible: "Different",
+                accessible: "Target differs from saved file",
+            }
+        );
+        assert_eq!(
+            project_state_labels(true, true, true, false),
+            ProjectStateLabels {
+                visible: "Unsaved",
+                accessible: "Unsaved changes",
+            }
+        );
+        assert_eq!(
+            project_state_labels(false, false, true, false),
+            ProjectStateLabels {
+                visible: "Target differs from saved file",
+                accessible: "Target differs from saved file",
+            }
+        );
+    }
+
+    #[test]
+    fn compact_project_field_labels_and_path_toggle_keep_intrinsic_width() {
+        assert_eq!(project_field_label(ProjectTextField::Name, true), "Name");
+        assert_eq!(project_field_label(ProjectTextField::Path, true), "Path");
+        assert_eq!(
+            project_field_label(ProjectTextField::Path, false),
+            "File path"
+        );
+        assert!(project_action_has_intrinsic_width(
+            ProjectAction::TogglePath,
+            true
+        ));
+        assert!(!project_action_has_intrinsic_width(
+            ProjectAction::TogglePath,
+            false
+        ));
+        assert!(!project_action_has_intrinsic_width(
+            ProjectAction::Save,
+            true
+        ));
+    }
+
+    #[test]
+    fn project_panel_shows_only_one_cancellation_feedback_message() {
+        let feedback = project_panel_feedback(
+            false,
+            true,
+            None,
+            true,
+            true,
+            false,
+            Some("Open canceled · current design preserved"),
+        );
+
+        assert_eq!(
+            feedback,
+            Some(("Open canceled · current design preserved", MUTED))
+        );
+    }
+
+    #[test]
+    fn project_panel_hides_feedback_during_confirmation_and_preserves_error_priority() {
+        assert_eq!(
+            project_panel_feedback(true, false, Some("Open failed"), true, false, false, None,),
+            None
+        );
+        assert_eq!(
+            project_panel_feedback(false, false, Some("Open failed"), true, false, false, None,),
+            Some(("Open failed", ORANGE))
+        );
+        assert_eq!(
+            project_panel_feedback(true, true, Some("Save failed"), true, true, false, None,),
+            None
+        );
+        assert_eq!(
+            project_panel_feedback(false, true, Some("Save failed"), true, true, false, None,),
+            Some(("Save failed", ORANGE))
+        );
+    }
+
+    fn keystroke(key: &str, control: bool, shift: bool) -> gpui::Keystroke {
+        gpui::Keystroke {
+            modifiers: gpui::Modifiers {
+                control,
+                shift,
+                ..Default::default()
+            },
+            key: key.to_owned(),
+            key_char: None,
+        }
+    }
+
+    fn typed(character: &str) -> gpui::Keystroke {
+        gpui::Keystroke {
+            key: character.to_owned(),
+            key_char: Some(character.to_owned()),
+            ..Default::default()
+        }
+    }
 
     fn temporary_project_path() -> (PathBuf, PathBuf) {
         static NEXT_TEST_ID: AtomicU64 = AtomicU64::new(0);
@@ -2991,6 +3801,129 @@ mod project_file_tests {
             Some(&same_config),
             Some("Study")
         ));
+    }
+
+    #[test]
+    fn project_text_cursor_inserts_at_home_and_end_and_deletes_at_the_caret() {
+        let mut value = "study".to_owned();
+        let mut edit = ProjectTextEditState::default();
+        edit.move_to_end(&value);
+
+        assert_eq!(
+            edit.handle_key(&mut value, &keystroke("home", false, false), None),
+            (true, false)
+        );
+        assert_eq!(edit.handle_key(&mut value, &typed("X"), None), (true, true));
+        assert_eq!(value, "Xstudy");
+
+        edit.handle_key(&mut value, &keystroke("end", false, false), None);
+        edit.handle_key(&mut value, &typed("!"), None);
+        assert_eq!(value, "Xstudy!");
+        edit.handle_key(&mut value, &keystroke("backspace", false, false), None);
+        assert_eq!(value, "Xstudy");
+        edit.handle_key(&mut value, &keystroke("home", false, false), None);
+        edit.handle_key(&mut value, &keystroke("delete", false, false), None);
+        assert_eq!(value, "study");
+    }
+
+    #[test]
+    fn project_text_selection_supports_shift_arrows_select_all_and_replacement() {
+        let mut value = "project.json".to_owned();
+        let mut edit = ProjectTextEditState::default();
+        edit.move_to_end(&value);
+
+        edit.handle_key(&mut value, &keystroke("left", false, true), None);
+        assert_eq!(edit.selection_range(), Some(11..12));
+        edit.handle_key(&mut value, &keystroke("a", true, false), None);
+        assert_eq!(edit.selection_range(), Some(0..12));
+        edit.handle_key(&mut value, &typed("D"), None);
+        assert_eq!(value, "D");
+        assert_eq!(edit.cursor, 1);
+
+        edit.handle_key(&mut value, &keystroke("left", false, true), None);
+        assert_eq!(edit.selection_range(), Some(0..1));
+        edit.handle_key(&mut value, &typed("P"), None);
+        assert_eq!(value, "P");
+    }
+
+    #[test]
+    fn project_text_paste_is_single_line_and_preserves_unicode_boundaries() {
+        let mut value = "éa".to_owned();
+        let mut edit = ProjectTextEditState::default();
+        edit.move_to_end(&value);
+
+        let result = edit.handle_key(&mut value, &keystroke("v", true, false), Some("路\n径"));
+
+        assert_eq!(result, (true, true));
+        assert_eq!(value, "éa路 径");
+        assert_eq!(edit.cursor, 5);
+        edit.handle_key(&mut value, &keystroke("left", false, false), None);
+        edit.handle_key(&mut value, &keystroke("backspace", false, false), None);
+        assert_eq!(value, "éa路径");
+    }
+
+    #[test]
+    fn project_text_inserts_altgr_characters_without_treating_alt_shortcuts_as_text() {
+        let mut value = String::new();
+        let mut edit = ProjectTextEditState::default();
+        let alt_text = gpui::Keystroke {
+            modifiers: gpui::Modifiers {
+                alt: true,
+                ..Default::default()
+            },
+            key: "q".to_owned(),
+            key_char: Some("@".to_owned()),
+        };
+        assert_eq!(edit.handle_key(&mut value, &alt_text, None), (true, true));
+        assert_eq!(value, "@");
+
+        let ctrl_alt_text = gpui::Keystroke {
+            modifiers: gpui::Modifiers {
+                control: true,
+                alt: true,
+                ..Default::default()
+            },
+            key: "q".to_owned(),
+            key_char: Some("[".to_owned()),
+        };
+        assert_eq!(
+            edit.handle_key(&mut value, &ctrl_alt_text, None),
+            (true, true)
+        );
+        assert_eq!(value, "@[");
+
+        let ctrl_alt_v_text = gpui::Keystroke {
+            modifiers: gpui::Modifiers {
+                control: true,
+                alt: true,
+                ..Default::default()
+            },
+            key: "v".to_owned(),
+            key_char: Some("€".to_owned()),
+        };
+        assert!(!is_project_clipboard_shortcut(&ctrl_alt_v_text));
+        assert_eq!(
+            edit.handle_key(&mut value, &ctrl_alt_v_text, None),
+            (true, true)
+        );
+        assert_eq!(value, "@[€");
+
+        let normal_paste = keystroke("v", true, false);
+        assert!(is_project_clipboard_shortcut(&normal_paste));
+
+        let alt_shortcut = gpui::Keystroke {
+            modifiers: gpui::Modifiers {
+                alt: true,
+                ..Default::default()
+            },
+            key: "f".to_owned(),
+            key_char: None,
+        };
+        assert_eq!(
+            edit.handle_key(&mut value, &alt_shortcut, None),
+            (false, false)
+        );
+        assert_eq!(value, "@[€");
     }
 }
 
@@ -5609,33 +6542,6 @@ fn numeric_tolerance_field(
                 .child(display),
         )
         .into_any_element()
-}
-
-fn update_text_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool {
-    match keystroke.key.as_str() {
-        "backspace" => input.pop().is_some(),
-        "delete" => {
-            input.clear();
-            true
-        }
-        "a" if keystroke.modifiers.control || keystroke.modifiers.platform => {
-            input.clear();
-            true
-        }
-        "space" | " " if !keystroke.modifiers.control && !keystroke.modifiers.alt => {
-            input.push(' ');
-            true
-        }
-        key if key.chars().count() == 1
-            && !keystroke.modifiers.control
-            && !keystroke.modifiers.alt
-            && !keystroke.modifiers.platform =>
-        {
-            input.push_str(key);
-            true
-        }
-        _ => false,
-    }
 }
 
 fn update_numeric_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool {
