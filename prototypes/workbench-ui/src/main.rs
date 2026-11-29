@@ -233,6 +233,36 @@ struct SimulationBarLayout {
     dense: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SimulationSummaryLayout {
+    compact: bool,
+    fills_available_width: bool,
+    min_width_px: f32,
+}
+
+fn simulation_summary_layout(compact: bool) -> SimulationSummaryLayout {
+    SimulationSummaryLayout {
+        compact,
+        fills_available_width: true,
+        // The summary sits beside the status in a flex row. A zero minimum
+        // lets it wrap to the row's available width instead of imposing its
+        // long energy-boundary text as the row's intrinsic minimum width.
+        min_width_px: 0.0,
+    }
+}
+
+fn simulation_boundary_info(compact: bool, tolerance_info: &str) -> String {
+    if compact {
+        format!(
+            "Boundary: battery + wire stores; signed ambient flow; load + battery heat out. {tolerance_info}."
+        )
+    } else {
+        format!(
+            "Energy boundary: battery chemical reservoir + both wire thermal nodes stored; load delivery + battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean energy enters from ambient. {tolerance_info}."
+        )
+    }
+}
+
 struct LoadEditorOptions<'a> {
     value: &'a str,
     error: Option<&'a str>,
@@ -3562,30 +3592,24 @@ fn simulation_bar(
         }
         ToleranceDisplay::Assessed(_) => "Residual exceeds explicit tolerance".to_owned(),
     };
-    let boundary_info = if compact {
-        format!("Boundary: battery + wire stores; signed ambient flow; load + battery heat out. {tolerance_info}.")
-    } else {
-        format!("Energy boundary: battery chemical reservoir + both wire thermal nodes stored; load delivery + battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean energy enters from ambient. {tolerance_info}.")
-    };
-    let summary = if compact {
-        div()
+    let boundary_info = simulation_boundary_info(compact, &tolerance_info);
+    let summary_layout = simulation_summary_layout(compact);
+    let mut summary = div().min_w(px(summary_layout.min_width_px));
+    if summary_layout.fills_available_width {
+        summary = summary.flex_1();
+    }
+    summary = summary.text_xs().text_color(rgb(MUTED));
+    summary = if summary_layout.compact {
+        summary
             .flex()
             .flex_col()
-            .flex_1()
-            .min_w(px(0.0))
             .gap_1()
-            .text_xs()
-            .text_color(rgb(MUTED))
             .child("1 s maximum step")
             .child(div().w_full().min_w(px(0.0)).child(boundary_info.clone()))
-            .into_any_element()
     } else {
-        div()
-            .text_xs()
-            .text_color(rgb(MUTED))
-            .child(format!("1 s max step · {boundary_info}"))
-            .into_any_element()
+        summary.child(format!("1 s max step · {boundary_info}"))
     };
+    let summary = summary.into_any_element();
 
     div()
         .h(px(184.0))
@@ -3755,6 +3779,34 @@ fn separator() -> AnyElement {
 
 fn material_name(material: Material) -> &'static str {
     material.display_name()
+}
+
+#[cfg(test)]
+mod simulation_summary_layout_tests {
+    use super::*;
+
+    #[test]
+    fn compact_and_wide_summary_both_yield_width_to_the_status_row() {
+        for compact in [true, false] {
+            let layout = simulation_summary_layout(compact);
+            assert_eq!(layout.compact, compact);
+            assert!(layout.fills_available_width);
+            assert_eq!(layout.min_width_px, 0.0);
+        }
+    }
+
+    #[test]
+    fn energy_boundary_summary_retains_full_boundary_and_tolerance_copy() {
+        let tolerance = "Residual tolerance: NO LIMIT";
+        assert_eq!(
+            simulation_boundary_info(false, tolerance),
+            "Energy boundary: battery chemical reservoir + both wire thermal nodes stored; load delivery + battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean energy enters from ambient. Residual tolerance: NO LIMIT."
+        );
+        assert_eq!(
+            simulation_boundary_info(true, tolerance),
+            "Boundary: battery + wire stores; signed ambient flow; load + battery heat out. Residual tolerance: NO LIMIT."
+        );
+    }
 }
 
 #[cfg(test)]
