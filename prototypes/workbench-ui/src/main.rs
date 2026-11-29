@@ -11,7 +11,7 @@ use electrocad_simulation::{
     EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
     StepReport, StopEvent,
 };
-use electrocad_units::{Joules, Ohms, Seconds};
+use electrocad_units::{AmpHours, Joules, Ohms, Seconds};
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
     FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -271,6 +271,96 @@ struct LoadEditorOptions<'a> {
     apply_focus: FocusHandle,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BatteryParameter {
+    Capacity,
+    InternalResistance,
+}
+
+impl BatteryParameter {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Capacity => "Battery capacity",
+            Self::InternalResistance => "Battery internal resistance",
+        }
+    }
+
+    fn unit(self) -> &'static str {
+        match self {
+            Self::Capacity => "Ah",
+            Self::InternalResistance => "Ω",
+        }
+    }
+
+    fn input_id(self) -> &'static str {
+        match self {
+            Self::Capacity => "battery-capacity-input",
+            Self::InternalResistance => "battery-internal-resistance-input",
+        }
+    }
+
+    fn apply_id(self) -> &'static str {
+        match self {
+            Self::Capacity => "battery-capacity-apply",
+            Self::InternalResistance => "battery-internal-resistance-apply",
+        }
+    }
+
+    fn input_accessible_name(self, enabled: bool) -> &'static str {
+        match (self, enabled) {
+            (Self::Capacity, true) => "Battery capacity in amp-hours",
+            (Self::Capacity, false) => {
+                "Battery capacity in amp-hours, unavailable while simulation is running"
+            }
+            (Self::InternalResistance, true) => "Battery internal resistance in ohms",
+            (Self::InternalResistance, false) => {
+                "Battery internal resistance in ohms, unavailable while simulation is running"
+            }
+        }
+    }
+
+    fn apply_accessible_name(self, enabled: bool) -> &'static str {
+        match (self, enabled) {
+            (Self::Capacity, true) => "Apply battery capacity",
+            (Self::Capacity, false) => {
+                "Apply battery capacity, unavailable while simulation is running"
+            }
+            (Self::InternalResistance, true) => "Apply battery internal resistance",
+            (Self::InternalResistance, false) => {
+                "Apply battery internal resistance, unavailable while simulation is running"
+            }
+        }
+    }
+}
+
+struct BatteryParameterEditorOptions<'a> {
+    parameter: BatteryParameter,
+    value: &'a str,
+    error: Option<&'a str>,
+    enabled: bool,
+    input_focus: FocusHandle,
+    apply_focus: FocusHandle,
+    input_tab_index: isize,
+    apply_tab_index: isize,
+}
+
+struct BatteryEditorOptions<'a> {
+    capacity_value: &'a str,
+    capacity_error: Option<&'a str>,
+    resistance_value: &'a str,
+    resistance_error: Option<&'a str>,
+    enabled: bool,
+    capacity_input_focus: FocusHandle,
+    capacity_apply_focus: FocusHandle,
+    resistance_input_focus: FocusHandle,
+    resistance_apply_focus: FocusHandle,
+}
+
+struct InspectorEditors<'a> {
+    load: LoadEditorOptions<'a>,
+    battery: BatteryEditorOptions<'a>,
+}
+
 struct Workbench {
     model: Option<SimulationModel>,
     model_error: Option<String>,
@@ -298,6 +388,14 @@ struct Workbench {
     load_apply_focus: FocusHandle,
     load_resistance_input: String,
     load_resistance_error: Option<String>,
+    battery_capacity_focus: FocusHandle,
+    battery_capacity_apply_focus: FocusHandle,
+    battery_capacity_input: String,
+    battery_capacity_error: Option<String>,
+    battery_resistance_focus: FocusHandle,
+    battery_resistance_apply_focus: FocusHandle,
+    battery_resistance_input: String,
+    battery_resistance_error: Option<String>,
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
@@ -322,6 +420,13 @@ impl Workbench {
         let workbench = match model_result {
             Ok(model) => Self {
                 load_resistance_input: model.config().load_resistance.get().to_string(),
+                battery_capacity_input: model.config().battery.capacity.get().to_string(),
+                battery_resistance_input: model
+                    .config()
+                    .battery
+                    .internal_resistance
+                    .get()
+                    .to_string(),
                 model: Some(model),
                 model_error: None,
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -355,6 +460,12 @@ impl Workbench {
                 load_resistance_focus: cx.focus_handle().tab_index(25).tab_stop(true),
                 load_apply_focus: cx.focus_handle().tab_index(26).tab_stop(true),
                 load_resistance_error: None,
+                battery_capacity_focus: cx.focus_handle().tab_index(27).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(28).tab_stop(true),
+                battery_capacity_error: None,
+                battery_resistance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
+                battery_resistance_error: None,
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -377,6 +488,8 @@ impl Workbench {
             },
             Err(error) => Self {
                 load_resistance_input: String::new(),
+                battery_capacity_input: String::new(),
+                battery_resistance_input: String::new(),
                 model: None,
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -410,6 +523,12 @@ impl Workbench {
                 load_resistance_focus: cx.focus_handle().tab_index(25).tab_stop(true),
                 load_apply_focus: cx.focus_handle().tab_index(26).tab_stop(true),
                 load_resistance_error: None,
+                battery_capacity_focus: cx.focus_handle().tab_index(27).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(28).tab_stop(true),
+                battery_capacity_error: None,
+                battery_resistance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
+                battery_resistance_error: None,
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -673,10 +792,56 @@ impl Workbench {
         self.load_resistance_error = result.as_ref().err().cloned();
         cx.notify();
     }
+
+    fn update_battery_draft(
+        &mut self,
+        parameter: BatteryParameter,
+        keystroke: &gpui::Keystroke,
+    ) -> bool {
+        let (input, error) = match parameter {
+            BatteryParameter::Capacity => (
+                &mut self.battery_capacity_input,
+                &mut self.battery_capacity_error,
+            ),
+            BatteryParameter::InternalResistance => (
+                &mut self.battery_resistance_input,
+                &mut self.battery_resistance_error,
+            ),
+        };
+        let changed = update_numeric_input(input, keystroke);
+        if changed {
+            *error = None;
+        }
+        changed
+    }
+
+    fn apply_battery_parameter(&mut self, parameter: BatteryParameter, cx: &mut Context<Self>) {
+        let result = apply_battery_parameter_edit(
+            &mut self.model,
+            &mut self.run,
+            &mut self.show_results,
+            &mut self.absolute_tolerance_input,
+            &mut self.relative_tolerance_input,
+            &mut self.tolerance_applied,
+            &mut self.visible_run_id,
+            parameter,
+            match parameter {
+                BatteryParameter::Capacity => &self.battery_capacity_input,
+                BatteryParameter::InternalResistance => &self.battery_resistance_input,
+            },
+            self.worker_command.is_some(),
+        );
+        let error = result.as_ref().err().cloned();
+        match parameter {
+            BatteryParameter::Capacity => self.battery_capacity_error = error,
+            BatteryParameter::InternalResistance => self.battery_resistance_error = error,
+        }
+        cx.notify();
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum LoadApplyOutcome {
+enum ModelEditOutcome {
     Changed,
     Unchanged,
 }
@@ -695,7 +860,7 @@ fn apply_load_resistance_edit(
     visible_run_id: &mut Option<u64>,
     draft: &str,
     worker_active: bool,
-) -> Result<LoadApplyOutcome, String> {
+) -> Result<ModelEditOutcome, String> {
     if worker_active {
         return Err("Load editing is unavailable while simulation is running".to_owned());
     }
@@ -712,7 +877,7 @@ fn apply_load_resistance_edit(
     let resistance =
         Ohms::new(value).map_err(|error| format!("Invalid load resistance: {error}"))?;
     if resistance == current_model.config().load_resistance {
-        return Ok(LoadApplyOutcome::Unchanged);
+        return Ok(ModelEditOutcome::Unchanged);
     }
 
     let mut config = current_model.config().clone();
@@ -731,7 +896,85 @@ fn apply_load_resistance_edit(
     relative_tolerance_input.clear();
     *tolerance_applied = false;
     *visible_run_id = None;
-    Ok(LoadApplyOutcome::Changed)
+    Ok(ModelEditOutcome::Changed)
+}
+
+/// Applies a typed battery edit only after both unit construction and complete
+/// candidate-model validation succeed. The inspector exposes only parameters
+/// supported by the current flat-OCV equivalent-circuit model.
+#[allow(clippy::too_many_arguments)]
+fn apply_battery_parameter_edit(
+    model: &mut Option<SimulationModel>,
+    run: &mut DeliveredRun,
+    show_results: &mut bool,
+    absolute_tolerance_input: &mut String,
+    relative_tolerance_input: &mut String,
+    tolerance_applied: &mut bool,
+    visible_run_id: &mut Option<u64>,
+    parameter: BatteryParameter,
+    draft: &str,
+    worker_active: bool,
+) -> Result<ModelEditOutcome, String> {
+    if worker_active {
+        return Err(format!(
+            "{} editing is unavailable while simulation is running",
+            parameter.label()
+        ));
+    }
+    let current_model = model
+        .as_ref()
+        .ok_or_else(|| "No valid simulation model is available".to_owned())?;
+    let value = draft.trim().parse::<f64>().map_err(|_| {
+        format!(
+            "Enter a finite, positive {} in {}",
+            parameter.label().to_lowercase(),
+            parameter.unit()
+        )
+    })?;
+    if !value.is_finite() || value <= 0.0 {
+        return Err(format!(
+            "{} must be finite and greater than zero",
+            parameter.label()
+        ));
+    }
+
+    let mut config = current_model.config().clone();
+    let unchanged = match parameter {
+        BatteryParameter::Capacity => {
+            let capacity = AmpHours::new(value)
+                .map_err(|error| format!("Invalid battery capacity: {error}"))?;
+            let unchanged = capacity == config.battery.capacity;
+            config.battery.capacity = capacity;
+            unchanged
+        }
+        BatteryParameter::InternalResistance => {
+            let resistance = Ohms::new(value)
+                .map_err(|error| format!("Invalid battery internal resistance: {error}"))?;
+            let unchanged = resistance == config.battery.internal_resistance;
+            config.battery.internal_resistance = resistance;
+            unchanged
+        }
+    };
+    if unchanged {
+        return Ok(ModelEditOutcome::Unchanged);
+    }
+    let candidate = SimulationModel::new(config)
+        .map_err(|error| format!("{} configuration is invalid: {error}", parameter.label()))?;
+
+    // Invalidate reports and tolerance assessment only after the full new
+    // design is valid. `run_counter` is not passed here, so run identities stay
+    // monotonic when the next session starts.
+    *model = Some(candidate);
+    *run = DeliveredRun {
+        status: format!("{} updated · next run starts at t = 0 s", parameter.label()),
+        ..Default::default()
+    };
+    *show_results = false;
+    absolute_tolerance_input.clear();
+    relative_tolerance_input.clear();
+    *tolerance_applied = false;
+    *visible_run_id = None;
+    Ok(ModelEditOutcome::Changed)
 }
 
 #[derive(Default)]
@@ -1120,12 +1363,25 @@ impl Render for Workbench {
             self.model_error.as_deref(),
             right_width,
             &self.inspector_scroll,
-            LoadEditorOptions {
-                value: &self.load_resistance_input,
-                error: self.load_resistance_error.as_deref(),
-                enabled: self.worker_command.is_none(),
-                input_focus: self.load_resistance_focus.clone(),
-                apply_focus: self.load_apply_focus.clone(),
+            InspectorEditors {
+                load: LoadEditorOptions {
+                    value: &self.load_resistance_input,
+                    error: self.load_resistance_error.as_deref(),
+                    enabled: self.worker_command.is_none(),
+                    input_focus: self.load_resistance_focus.clone(),
+                    apply_focus: self.load_apply_focus.clone(),
+                },
+                battery: BatteryEditorOptions {
+                    capacity_value: &self.battery_capacity_input,
+                    capacity_error: self.battery_capacity_error.as_deref(),
+                    resistance_value: &self.battery_resistance_input,
+                    resistance_error: self.battery_resistance_error.as_deref(),
+                    enabled: self.worker_command.is_none(),
+                    capacity_input_focus: self.battery_capacity_focus.clone(),
+                    capacity_apply_focus: self.battery_capacity_apply_focus.clone(),
+                    resistance_input_focus: self.battery_resistance_focus.clone(),
+                    resistance_apply_focus: self.battery_resistance_apply_focus.clone(),
+                },
             },
         );
 
@@ -1401,6 +1657,21 @@ fn tree_row(
         .into_any_element()
 }
 
+fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)> {
+    let battery = &model.config().battery;
+    vec![
+        (
+            "Open-circuit voltage",
+            format!("{} V", battery.nominal_voltage.get()),
+        ),
+        (
+            "Voltage cutoff",
+            format!("{} V", battery.cutoff_voltage.get()),
+        ),
+        ("SOC cutoff", format!("{:.0}%", battery.cutoff_soc * 100.0)),
+    ]
+}
+
 fn inspector_panel(
     cx: &mut Context<Workbench>,
     selected: Part,
@@ -1408,8 +1679,12 @@ fn inspector_panel(
     error: Option<&str>,
     width: f32,
     scroll_handle: &ScrollHandle,
-    load_editor: LoadEditorOptions<'_>,
+    editors: InspectorEditors<'_>,
 ) -> AnyElement {
+    let InspectorEditors {
+        load: load_editor,
+        battery: battery_editor,
+    } = editors;
     let Some(model) = model else {
         return side_panel(
             cx,
@@ -1425,25 +1700,7 @@ fn inspector_panel(
     };
     let config = model.config();
     let values = match selected {
-        Part::Battery => vec![
-            (
-                "Open-circuit voltage",
-                format!("{} V", config.battery.nominal_voltage.get()),
-            ),
-            ("Capacity", format!("{} Ah", config.battery.capacity.get())),
-            (
-                "Internal resistance",
-                format!("{} Ω", config.battery.internal_resistance.get()),
-            ),
-            (
-                "Voltage cutoff",
-                format!("{} V", config.battery.cutoff_voltage.get()),
-            ),
-            (
-                "SOC cutoff",
-                format!("{:.0}%", config.battery.cutoff_soc * 100.0),
-            ),
-        ],
+        Part::Battery => battery_summary_values(model),
         Part::Outbound | Part::Return => {
             let index = if selected == Part::Outbound { 0 } else { 1 };
             let wire = config.conductors[index];
@@ -1496,11 +1753,13 @@ fn inspector_panel(
             div()
                 .text_xs()
                 .text_color(rgb(MUTED))
-                .child(if selected == Part::Load {
-                    "Load resistance editable · other properties read-only"
-                } else {
-                    "Read-only prototype inspector"
-                }),
+                .child(match selected {
+                Part::Battery => {
+                    "Capacity and internal resistance editable · other battery properties read-only"
+                }
+                Part::Load => "Load resistance editable · other properties read-only",
+                Part::Outbound | Part::Return => "Read-only prototype inspector",
+            }),
         );
 
     let mut content = div()
@@ -1515,6 +1774,34 @@ fn inspector_panel(
     }
     if selected == Part::Load {
         content = content.child(load_resistance_editor(cx, load_editor));
+    } else if selected == Part::Battery {
+        content = content
+            .child(battery_parameter_editor(
+                cx,
+                BatteryParameterEditorOptions {
+                    parameter: BatteryParameter::Capacity,
+                    value: battery_editor.capacity_value,
+                    error: battery_editor.capacity_error,
+                    enabled: battery_editor.enabled,
+                    input_focus: battery_editor.capacity_input_focus,
+                    apply_focus: battery_editor.capacity_apply_focus,
+                    input_tab_index: 27,
+                    apply_tab_index: 28,
+                },
+            ))
+            .child(battery_parameter_editor(
+                cx,
+                BatteryParameterEditorOptions {
+                    parameter: BatteryParameter::InternalResistance,
+                    value: battery_editor.resistance_value,
+                    error: battery_editor.resistance_error,
+                    enabled: battery_editor.enabled,
+                    input_focus: battery_editor.resistance_input_focus,
+                    apply_focus: battery_editor.resistance_apply_focus,
+                    input_tab_index: 29,
+                    apply_tab_index: 30,
+                },
+            ));
     }
     content = content
         .child(separator())
@@ -1523,7 +1810,7 @@ fn inspector_panel(
             div()
                 .text_xs()
                 .text_color(rgb(BODY))
-                .child("Flat battery OCV; no battery thermal state. Wire heat uses a lumped node with fixed-ambient convection."),
+                .child("Flat-OCV battery equivalent circuit; no electrochemical or battery thermal state. Wire heat uses a lumped node with fixed-ambient convection."),
         )
         .child(
             div()
@@ -1539,6 +1826,144 @@ fn inspector_panel(
         width,
         scroll_handle,
     )
+}
+
+fn battery_parameter_editor(
+    cx: &mut Context<Workbench>,
+    options: BatteryParameterEditorOptions<'_>,
+) -> AnyElement {
+    let BatteryParameterEditorOptions {
+        parameter,
+        value,
+        error,
+        enabled,
+        input_focus,
+        apply_focus,
+        input_tab_index,
+        apply_tab_index,
+    } = options;
+    let field_label = match parameter {
+        BatteryParameter::Capacity => "Capacity",
+        BatteryParameter::InternalResistance => "Internal resistance",
+    };
+    let displayed_value = if value.is_empty() {
+        "Enter value".to_owned()
+    } else {
+        value.to_owned()
+    };
+    let input_focus_for_click = input_focus.clone();
+    let input = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_2()
+        .py_2()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if error.is_some() {
+            ORANGE
+        } else if enabled {
+            BORDER
+        } else {
+            DIM
+        }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if enabled { TEXT } else { MUTED }))
+        .id(parameter.input_id())
+        .role(gpui::accesskit::Role::TextInput)
+        .aria_label(parameter.input_accessible_name(enabled))
+        .aria_value(value.to_owned())
+        .aria_description(error.unwrap_or(match parameter {
+            BatteryParameter::Capacity => {
+                "Enter a finite positive capacity in amp-hours for the flat-OCV battery model."
+            }
+            BatteryParameter::InternalResistance => {
+                "Enter a finite positive internal resistance in ohms for the flat-OCV battery model."
+            }
+        }))
+        .when(enabled, |input| {
+            input
+                .tab_index(input_tab_index)
+                .track_focus(&input_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    window.focus(&input_focus_for_click, cx);
+                }))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if this.update_battery_draft(parameter, &event.keystroke) {
+                        cx.notify();
+                        window.prevent_default();
+                    } else if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    } else if event.keystroke.key == "enter" {
+                        this.apply_battery_parameter(parameter, cx);
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child(displayed_value);
+    let apply = div()
+        .px_2()
+        .py_2()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if enabled { ACCENT } else { BORDER }))
+        .bg(rgb(if enabled { 0x163038 } else { PANEL_ALT }))
+        .text_xs()
+        .text_color(rgb(if enabled { ACCENT } else { MUTED }))
+        .id(parameter.apply_id())
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(parameter.apply_accessible_name(enabled))
+        .aria_description(format!(
+            "Validate and apply the battery {} in {} to the design model.",
+            field_label.to_lowercase(),
+            parameter.unit()
+        ))
+        .when(enabled, |button| {
+            button
+                .tab_index(apply_tab_index)
+                .track_focus(&apply_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(
+                    cx.listener(move |this, _, _, cx| this.apply_battery_parameter(parameter, cx)),
+                )
+        })
+        .child("Apply");
+    let row = div()
+        .flex()
+        .w_full()
+        .items_center()
+        .gap_2()
+        .child(input)
+        .child(
+            div()
+                .text_sm()
+                .text_color(rgb(MUTED))
+                .child(parameter.unit()),
+        )
+        .child(apply);
+    let mut editor = div()
+        .flex()
+        .w_full()
+        .min_w(px(0.0))
+        .flex_col()
+        .gap_1()
+        .child(div().text_xs().text_color(rgb(MUTED)).child(field_label))
+        .child(row);
+    if let Some(error) = error {
+        editor = editor.child(
+            div()
+                .text_xs()
+                .text_color(rgb(ORANGE))
+                .child(error.to_owned()),
+        );
+    }
+    editor.into_any_element()
 }
 
 fn load_resistance_editor(
@@ -3810,6 +4235,25 @@ mod simulation_summary_layout_tests {
 }
 
 #[cfg(test)]
+mod battery_summary_values_tests {
+    use super::*;
+
+    #[test]
+    fn editable_battery_parameters_are_not_duplicated_as_summary_rows() {
+        let model = demonstration_model().unwrap();
+        let values = battery_summary_values(&model);
+        let labels: Vec<_> = values.iter().map(|(label, _)| *label).collect();
+
+        assert_eq!(
+            labels,
+            ["Open-circuit voltage", "Voltage cutoff", "SOC cutoff"]
+        );
+        assert!(!labels.contains(&"Capacity"));
+        assert!(!labels.contains(&"Internal resistance"));
+    }
+}
+
+#[cfg(test)]
 mod result_view_tests {
     use super::*;
 
@@ -4151,6 +4595,268 @@ mod simulation_control_tests {
         )
     }
 
+    fn battery_edit_state_with_results() -> (
+        Option<SimulationModel>,
+        DeliveredRun,
+        bool,
+        String,
+        String,
+        bool,
+        Option<u64>,
+    ) {
+        load_edit_state_with_results()
+    }
+
+    #[test]
+    fn unchanged_battery_edits_preserve_session_results_and_tolerance() {
+        for (parameter, draft) in [
+            (BatteryParameter::Capacity, "20.0"),
+            (BatteryParameter::InternalResistance, "0.080"),
+        ] {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = battery_edit_state_with_results();
+            let original_config = model.as_ref().unwrap().config().clone();
+            let original_status = run.status.clone();
+            let original_header = run.result.as_ref().unwrap().header();
+            let original_reports = run.result.as_ref().unwrap().reports.clone();
+            let original_session_reports = run.session.as_ref().unwrap().reports.clone();
+            let original_diagnostic = run.solver_diagnostic.clone();
+
+            let outcome = apply_battery_parameter_edit(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                parameter,
+                draft,
+                false,
+            )
+            .unwrap();
+
+            assert_eq!(outcome, ModelEditOutcome::Unchanged);
+            assert_eq!(model.as_ref().unwrap().config(), &original_config);
+            assert_eq!(run.status, original_status);
+            assert_eq!(run.result.as_ref().unwrap().header(), original_header);
+            assert_eq!(run.result.as_ref().unwrap().reports, original_reports);
+            assert_eq!(
+                run.session.as_ref().unwrap().reports,
+                original_session_reports
+            );
+            assert_eq!(run.solver_diagnostic, original_diagnostic);
+            assert!(show_results);
+            assert_eq!(absolute, "0.01");
+            assert_eq!(relative, "0.001");
+            assert!(applied);
+            assert_eq!(id, Some(4));
+        }
+    }
+
+    #[test]
+    fn invalid_battery_drafts_preserve_model_history_and_energy_assessment_inputs() {
+        for parameter in [
+            BatteryParameter::Capacity,
+            BatteryParameter::InternalResistance,
+        ] {
+            for draft in ["", "bad", "NaN", "inf", "0", "-1"] {
+                let (
+                    mut model,
+                    mut run,
+                    mut show_results,
+                    mut absolute,
+                    mut relative,
+                    mut applied,
+                    mut id,
+                ) = battery_edit_state_with_results();
+                let original_config = model.as_ref().unwrap().config().clone();
+                let original_status = run.status.clone();
+                let original_header = run.result.as_ref().unwrap().header();
+                let original_reports = run.result.as_ref().unwrap().reports.clone();
+                let original_session_reports = run.session.as_ref().unwrap().reports.clone();
+                let original_diagnostic = run.solver_diagnostic.clone();
+
+                assert!(
+                    apply_battery_parameter_edit(
+                        &mut model,
+                        &mut run,
+                        &mut show_results,
+                        &mut absolute,
+                        &mut relative,
+                        &mut applied,
+                        &mut id,
+                        parameter,
+                        draft,
+                        false,
+                    )
+                    .is_err(),
+                    "parameter={parameter:?}, draft={draft:?}"
+                );
+
+                assert_eq!(
+                    model.as_ref().unwrap().config(),
+                    &original_config,
+                    "parameter={parameter:?}, draft={draft:?}"
+                );
+                assert_eq!(run.status, original_status);
+                assert_eq!(run.result.as_ref().unwrap().header(), original_header);
+                assert_eq!(run.result.as_ref().unwrap().reports, original_reports);
+                assert_eq!(
+                    run.session.as_ref().unwrap().reports,
+                    original_session_reports
+                );
+                assert_eq!(run.solver_diagnostic, original_diagnostic);
+                assert!(show_results);
+                assert_eq!(absolute, "0.01");
+                assert_eq!(relative, "0.001");
+                assert!(applied);
+                assert_eq!(id, Some(4));
+            }
+        }
+    }
+
+    #[test]
+    fn changed_battery_edits_replace_model_and_restart_next_run_at_zero() {
+        for (parameter, draft, expected_capacity_ah, expected_resistance_ohm) in [
+            (BatteryParameter::Capacity, "40", 40.0, 0.08),
+            (BatteryParameter::InternalResistance, "0.16", 20.0, 0.16),
+        ] {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = battery_edit_state_with_results();
+
+            let outcome = apply_battery_parameter_edit(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                parameter,
+                draft,
+                false,
+            )
+            .unwrap();
+
+            assert_eq!(outcome, ModelEditOutcome::Changed);
+            let updated_model = model.unwrap();
+            assert_eq!(
+                updated_model.config().battery.capacity,
+                AmpHours::new(expected_capacity_ah).unwrap()
+            );
+            assert_eq!(
+                updated_model.config().battery.internal_resistance,
+                Ohms::new(expected_resistance_ohm).unwrap()
+            );
+            assert!(run.session.is_none());
+            assert!(run.result.is_none());
+            assert!(run.solver_diagnostic.is_none());
+            assert_eq!(
+                run.status,
+                format!("{} updated · next run starts at t = 0 s", parameter.label())
+            );
+            assert!(!show_results);
+            assert!(absolute.is_empty());
+            assert!(relative.is_empty());
+            assert!(!applied);
+            assert_eq!(id, None);
+
+            let next_session = RunSession {
+                state: updated_model.initial_state(),
+                model: updated_model,
+                reports: Vec::new(),
+                target_time_s: 1.0,
+            };
+            assert_eq!(next_session.state.time(), Seconds::ZERO);
+            let next = worker(next_session, &new_signal(), None).deliver(WorkerCommand::Continue);
+            let next_result = next.result.unwrap();
+            assert_eq!(next_result.reports[0].time, Seconds::new(1.0).unwrap());
+        }
+    }
+
+    #[test]
+    fn battery_edits_reject_active_workers_and_invalid_candidate_models() {
+        for parameter in [
+            BatteryParameter::Capacity,
+            BatteryParameter::InternalResistance,
+        ] {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = battery_edit_state_with_results();
+            let original_config = model.as_ref().unwrap().config().clone();
+            assert!(apply_battery_parameter_edit(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                parameter,
+                match parameter {
+                    BatteryParameter::Capacity => "40",
+                    BatteryParameter::InternalResistance => "0.16",
+                },
+                true,
+            )
+            .is_err());
+            assert_eq!(model.as_ref().unwrap().config(), &original_config);
+            assert!(run.result.is_some());
+            assert!(run.session.is_some());
+            assert!(show_results);
+            assert_eq!(absolute, "0.01");
+            assert_eq!(relative, "0.001");
+            assert!(applied);
+            assert_eq!(id, Some(4));
+        }
+
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            battery_edit_state_with_results();
+        let original_config = model.as_ref().unwrap().config().clone();
+        assert!(apply_battery_parameter_edit(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            BatteryParameter::Capacity,
+            "1e308",
+            false,
+        )
+        .is_err());
+        assert_eq!(model.as_ref().unwrap().config(), &original_config);
+        assert!(run.result.is_some());
+        assert!(run.session.is_some());
+        assert!(show_results);
+        assert_eq!(absolute, "0.01");
+        assert_eq!(relative, "0.001");
+        assert!(applied);
+        assert_eq!(id, Some(4));
+    }
+
     #[test]
     fn unchanged_load_edit_preserves_session_results_and_tolerance() {
         let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
@@ -4175,7 +4881,7 @@ mod simulation_control_tests {
         )
         .unwrap();
 
-        assert_eq!(outcome, LoadApplyOutcome::Unchanged);
+        assert_eq!(outcome, ModelEditOutcome::Unchanged);
         assert_eq!(model.as_ref().unwrap().config(), &original_config);
         assert_eq!(run.status, original_status);
         assert_eq!(run.result.as_ref().unwrap().header(), original_header);
@@ -4211,7 +4917,7 @@ mod simulation_control_tests {
         )
         .unwrap();
 
-        assert_eq!(outcome, LoadApplyOutcome::Changed);
+        assert_eq!(outcome, ModelEditOutcome::Changed);
         let updated_model = model.unwrap();
         assert_eq!(
             updated_model.config().load_resistance,
