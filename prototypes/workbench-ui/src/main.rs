@@ -11,7 +11,7 @@ use electrocad_simulation::{
     EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
     StepReport, StopEvent,
 };
-use electrocad_units::{AmpHours, Celsius, Joules, Meters, Ohms, Seconds};
+use electrocad_units::{AmpHours, Celsius, Joules, Meters, Ohms, Seconds, Volts};
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
     FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -79,7 +79,7 @@ impl Part {
         };
         match self {
             Self::Battery => format!(
-                "{:.0} V · {:.0} Ah",
+                "{} V · {} Ah",
                 config.battery.nominal_voltage.get(),
                 config.battery.capacity.get()
             ),
@@ -283,6 +283,8 @@ struct LoadEditorOptions<'a> {
 enum BatteryParameter {
     Capacity,
     InternalResistance,
+    NominalVoltage,
+    CutoffVoltage,
 }
 
 impl BatteryParameter {
@@ -290,6 +292,8 @@ impl BatteryParameter {
         match self {
             Self::Capacity => "Battery capacity",
             Self::InternalResistance => "Battery internal resistance",
+            Self::NominalVoltage => "Battery nominal voltage",
+            Self::CutoffVoltage => "Battery voltage cutoff",
         }
     }
 
@@ -297,6 +301,7 @@ impl BatteryParameter {
         match self {
             Self::Capacity => "Ah",
             Self::InternalResistance => "Ω",
+            Self::NominalVoltage | Self::CutoffVoltage => "V",
         }
     }
 
@@ -304,6 +309,8 @@ impl BatteryParameter {
         match self {
             Self::Capacity => "battery-capacity-input",
             Self::InternalResistance => "battery-internal-resistance-input",
+            Self::NominalVoltage => "battery-nominal-voltage-input",
+            Self::CutoffVoltage => "battery-voltage-cutoff-input",
         }
     }
 
@@ -311,6 +318,8 @@ impl BatteryParameter {
         match self {
             Self::Capacity => "battery-capacity-apply",
             Self::InternalResistance => "battery-internal-resistance-apply",
+            Self::NominalVoltage => "battery-nominal-voltage-apply",
+            Self::CutoffVoltage => "battery-voltage-cutoff-apply",
         }
     }
 
@@ -323,6 +332,14 @@ impl BatteryParameter {
             (Self::InternalResistance, true) => "Battery internal resistance in ohms",
             (Self::InternalResistance, false) => {
                 "Battery internal resistance in ohms, unavailable while simulation is running"
+            }
+            (Self::NominalVoltage, true) => "Battery nominal voltage in volts",
+            (Self::NominalVoltage, false) => {
+                "Battery nominal voltage in volts, unavailable while simulation is running"
+            }
+            (Self::CutoffVoltage, true) => "Battery terminal voltage cutoff in volts",
+            (Self::CutoffVoltage, false) => {
+                "Battery terminal voltage cutoff in volts, unavailable while simulation is running"
             }
         }
     }
@@ -337,7 +354,28 @@ impl BatteryParameter {
             (Self::InternalResistance, false) => {
                 "Apply battery internal resistance, unavailable while simulation is running"
             }
+            (Self::NominalVoltage, true) => "Apply battery nominal voltage",
+            (Self::NominalVoltage, false) => {
+                "Apply battery nominal voltage, unavailable while simulation is running"
+            }
+            (Self::CutoffVoltage, true) => "Apply battery voltage cutoff",
+            (Self::CutoffVoltage, false) => {
+                "Apply battery voltage cutoff, unavailable while simulation is running"
+            }
         }
+    }
+
+    fn field_label(self) -> &'static str {
+        match self {
+            Self::Capacity => "Capacity",
+            Self::InternalResistance => "Internal resistance",
+            Self::NominalVoltage => "Nominal voltage",
+            Self::CutoffVoltage => "Voltage cutoff",
+        }
+    }
+
+    fn requires_positive(self) -> bool {
+        !matches!(self, Self::CutoffVoltage)
     }
 }
 
@@ -357,11 +395,19 @@ struct BatteryEditorOptions<'a> {
     capacity_error: Option<&'a str>,
     resistance_value: &'a str,
     resistance_error: Option<&'a str>,
+    nominal_voltage_value: &'a str,
+    nominal_voltage_error: Option<&'a str>,
+    cutoff_voltage_value: &'a str,
+    cutoff_voltage_error: Option<&'a str>,
     enabled: bool,
     capacity_input_focus: FocusHandle,
     capacity_apply_focus: FocusHandle,
     resistance_input_focus: FocusHandle,
     resistance_apply_focus: FocusHandle,
+    nominal_voltage_input_focus: FocusHandle,
+    nominal_voltage_apply_focus: FocusHandle,
+    cutoff_voltage_input_focus: FocusHandle,
+    cutoff_voltage_apply_focus: FocusHandle,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -539,6 +585,14 @@ struct Workbench {
     battery_resistance_apply_focus: FocusHandle,
     battery_resistance_input: String,
     battery_resistance_error: Option<String>,
+    battery_nominal_voltage_focus: FocusHandle,
+    battery_nominal_voltage_apply_focus: FocusHandle,
+    battery_nominal_voltage_input: String,
+    battery_nominal_voltage_error: Option<String>,
+    battery_cutoff_voltage_focus: FocusHandle,
+    battery_cutoff_voltage_apply_focus: FocusHandle,
+    battery_cutoff_voltage_input: String,
+    battery_cutoff_voltage_error: Option<String>,
     wire_drafts: [WireDraft; 2],
     ambient_temperature_input: String,
     ambient_temperature_error: Option<String>,
@@ -581,6 +635,18 @@ impl Workbench {
                     .config()
                     .battery
                     .internal_resistance
+                    .get()
+                    .to_string(),
+                battery_nominal_voltage_input: model
+                    .config()
+                    .battery
+                    .nominal_voltage
+                    .get()
+                    .to_string(),
+                battery_cutoff_voltage_input: model
+                    .config()
+                    .battery
+                    .cutoff_voltage
                     .get()
                     .to_string(),
                 wire_drafts: [
@@ -634,21 +700,27 @@ impl Workbench {
                 battery_resistance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
                 battery_resistance_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
                 battery_resistance_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(31).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(32).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(33).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(35).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(31).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                battery_nominal_voltage_error: None,
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(33).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                battery_cutoff_voltage_error: None,
+                wire_copper_focus: cx.focus_handle().tab_index(35).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(41).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(38)
+                    .tab_index(42)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(43).tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(40)
+                    .tab_index(44)
                     .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
@@ -674,6 +746,8 @@ impl Workbench {
                 load_resistance_input: String::new(),
                 battery_capacity_input: String::new(),
                 battery_resistance_input: String::new(),
+                battery_nominal_voltage_input: String::new(),
+                battery_cutoff_voltage_input: String::new(),
                 wire_drafts: [WireDraft::default(), WireDraft::default()],
                 ambient_temperature_input: String::new(),
                 ambient_temperature_error: None,
@@ -716,21 +790,27 @@ impl Workbench {
                 battery_resistance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
                 battery_resistance_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
                 battery_resistance_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(31).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(32).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(33).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(35).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(31).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                battery_nominal_voltage_error: None,
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(33).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                battery_cutoff_voltage_error: None,
+                wire_copper_focus: cx.focus_handle().tab_index(35).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(41).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(38)
+                    .tab_index(42)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(43).tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(40)
+                    .tab_index(44)
                     .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
@@ -1010,6 +1090,14 @@ impl Workbench {
                 &mut self.battery_resistance_input,
                 &mut self.battery_resistance_error,
             ),
+            BatteryParameter::NominalVoltage => (
+                &mut self.battery_nominal_voltage_input,
+                &mut self.battery_nominal_voltage_error,
+            ),
+            BatteryParameter::CutoffVoltage => (
+                &mut self.battery_cutoff_voltage_input,
+                &mut self.battery_cutoff_voltage_error,
+            ),
         };
         let changed = update_numeric_input(input, keystroke);
         if changed {
@@ -1031,6 +1119,8 @@ impl Workbench {
             match parameter {
                 BatteryParameter::Capacity => &self.battery_capacity_input,
                 BatteryParameter::InternalResistance => &self.battery_resistance_input,
+                BatteryParameter::NominalVoltage => &self.battery_nominal_voltage_input,
+                BatteryParameter::CutoffVoltage => &self.battery_cutoff_voltage_input,
             },
             self.worker_command.is_some(),
         );
@@ -1038,6 +1128,8 @@ impl Workbench {
         match parameter {
             BatteryParameter::Capacity => self.battery_capacity_error = error,
             BatteryParameter::InternalResistance => self.battery_resistance_error = error,
+            BatteryParameter::NominalVoltage => self.battery_nominal_voltage_error = error,
+            BatteryParameter::CutoffVoltage => self.battery_cutoff_voltage_error = error,
         }
         cx.notify();
     }
@@ -1210,17 +1302,27 @@ fn apply_battery_parameter_edit(
     let current_model = model
         .as_ref()
         .ok_or_else(|| "No valid simulation model is available".to_owned())?;
+    let domain = if parameter.requires_positive() {
+        "finite, positive"
+    } else {
+        "finite, non-negative"
+    };
     let value = draft.trim().parse::<f64>().map_err(|_| {
         format!(
-            "Enter a finite, positive {} in {}",
+            "Enter a {domain} {} in {}",
             parameter.label().to_lowercase(),
             parameter.unit()
         )
     })?;
-    if !value.is_finite() || value <= 0.0 {
+    if !value.is_finite() || (parameter.requires_positive() && value <= 0.0) || value < 0.0 {
         return Err(format!(
-            "{} must be finite and greater than zero",
-            parameter.label()
+            "{} must be finite and {}",
+            parameter.label(),
+            if parameter.requires_positive() {
+                "greater than zero"
+            } else {
+                "non-negative"
+            }
         ));
     }
 
@@ -1238,6 +1340,20 @@ fn apply_battery_parameter_edit(
                 .map_err(|error| format!("Invalid battery internal resistance: {error}"))?;
             let unchanged = resistance == config.battery.internal_resistance;
             config.battery.internal_resistance = resistance;
+            unchanged
+        }
+        BatteryParameter::NominalVoltage => {
+            let voltage = Volts::new(value)
+                .map_err(|error| format!("Invalid battery nominal voltage: {error}"))?;
+            let unchanged = voltage == config.battery.nominal_voltage;
+            config.battery.nominal_voltage = voltage;
+            unchanged
+        }
+        BatteryParameter::CutoffVoltage => {
+            let voltage = Volts::new(value)
+                .map_err(|error| format!("Invalid battery voltage cutoff: {error}"))?;
+            let unchanged = voltage == config.battery.cutoff_voltage;
+            config.battery.cutoff_voltage = voltage;
             unchanged
         }
     };
@@ -1644,7 +1760,7 @@ impl Render for Workbench {
                 div()
                     .text_sm()
                     .text_color(rgb(TEXT))
-                    .child("48 V discharge bench"),
+                    .child(project_name(self.model.as_ref())),
             )
             .child(
                 div()
@@ -1773,11 +1889,19 @@ impl Render for Workbench {
                     capacity_error: self.battery_capacity_error.as_deref(),
                     resistance_value: &self.battery_resistance_input,
                     resistance_error: self.battery_resistance_error.as_deref(),
+                    nominal_voltage_value: &self.battery_nominal_voltage_input,
+                    nominal_voltage_error: self.battery_nominal_voltage_error.as_deref(),
+                    cutoff_voltage_value: &self.battery_cutoff_voltage_input,
+                    cutoff_voltage_error: self.battery_cutoff_voltage_error.as_deref(),
                     enabled: self.worker_command.is_none(),
                     capacity_input_focus: self.battery_capacity_focus.clone(),
                     capacity_apply_focus: self.battery_capacity_apply_focus.clone(),
                     resistance_input_focus: self.battery_resistance_focus.clone(),
                     resistance_apply_focus: self.battery_resistance_apply_focus.clone(),
+                    nominal_voltage_input_focus: self.battery_nominal_voltage_focus.clone(),
+                    nominal_voltage_apply_focus: self.battery_nominal_voltage_apply_focus.clone(),
+                    cutoff_voltage_input_focus: self.battery_cutoff_voltage_focus.clone(),
+                    cutoff_voltage_apply_focus: self.battery_cutoff_voltage_apply_focus.clone(),
                 },
                 wire: WireEditorOptions {
                     drafts: &self.wire_drafts,
@@ -1802,7 +1926,11 @@ impl Render for Workbench {
             },
         );
 
-        let header = header_bar(self.visible_run_id, compact);
+        let header = header_bar(
+            self.visible_run_id,
+            compact,
+            project_name(self.model.as_ref()),
+        );
         let sim_bar = simulation_bar(
             cx,
             self.worker_command.as_deref().map(WorkerCommand::pending),
@@ -1910,7 +2038,7 @@ fn main() {
     });
 }
 
-fn header_bar(run_id: Option<u64>, compact: bool) -> AnyElement {
+fn header_bar(run_id: Option<u64>, compact: bool, project_name: String) -> AnyElement {
     let run_identity = run_id.map_or_else(|| "RUN #—".to_owned(), |id| format!("RUN #{id}"));
     let title = if compact {
         div()
@@ -1933,12 +2061,7 @@ fn header_bar(run_id: Option<u64>, compact: bool) -> AnyElement {
             .items_center()
             .gap_3()
             .child(div().text_lg().text_color(rgb(ACCENT)).child("ElectroCAD"))
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(TEXT))
-                    .child("48 V discharge bench"),
-            )
+            .child(div().text_sm().text_color(rgb(TEXT)).child(project_name))
             .child(
                 div()
                     .text_xs()
@@ -2076,17 +2199,19 @@ fn tree_row(
 
 fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)> {
     let battery = &model.config().battery;
-    vec![
-        (
-            "Open-circuit voltage",
-            format!("{} V", battery.nominal_voltage.get()),
-        ),
-        (
-            "Voltage cutoff",
-            format!("{} V", battery.cutoff_voltage.get()),
-        ),
-        ("SOC cutoff", format!("{:.0}%", battery.cutoff_soc * 100.0)),
-    ]
+    vec![("SOC cutoff", format!("{:.0}%", battery.cutoff_soc * 100.0))]
+}
+
+fn project_name(model: Option<&SimulationModel>) -> String {
+    model.map_or_else(
+        || "Discharge bench".to_owned(),
+        |model| {
+            format!(
+                "{} V discharge bench",
+                model.config().battery.nominal_voltage.get()
+            )
+        },
+    )
 }
 
 fn wire_summary_values(model: &SimulationModel, wire_index: usize) -> Vec<(&'static str, String)> {
@@ -2170,7 +2295,7 @@ fn inspector_panel(
                 .text_color(rgb(MUTED))
                 .child(match selected {
                 Part::Battery => {
-                    "Capacity and internal resistance editable · other battery properties read-only"
+                    "Voltage, cutoff, capacity, and internal resistance editable · other battery properties read-only"
                 }
                 Part::Load => "Load resistance editable · other properties read-only",
                 Part::Outbound | Part::Return => {
@@ -2217,6 +2342,32 @@ fn inspector_panel(
                     apply_focus: battery_editor.resistance_apply_focus,
                     input_tab_index: 29,
                     apply_tab_index: 30,
+                },
+            ))
+            .child(battery_parameter_editor(
+                cx,
+                BatteryParameterEditorOptions {
+                    parameter: BatteryParameter::NominalVoltage,
+                    value: battery_editor.nominal_voltage_value,
+                    error: battery_editor.nominal_voltage_error,
+                    enabled: battery_editor.enabled,
+                    input_focus: battery_editor.nominal_voltage_input_focus,
+                    apply_focus: battery_editor.nominal_voltage_apply_focus,
+                    input_tab_index: 31,
+                    apply_tab_index: 32,
+                },
+            ))
+            .child(battery_parameter_editor(
+                cx,
+                BatteryParameterEditorOptions {
+                    parameter: BatteryParameter::CutoffVoltage,
+                    value: battery_editor.cutoff_voltage_value,
+                    error: battery_editor.cutoff_voltage_error,
+                    enabled: battery_editor.enabled,
+                    input_focus: battery_editor.cutoff_voltage_input_focus,
+                    apply_focus: battery_editor.cutoff_voltage_apply_focus,
+                    input_tab_index: 33,
+                    apply_tab_index: 34,
                 },
             ));
     } else if let Some(wire_index) = selected.wire_index() {
@@ -2266,10 +2417,7 @@ fn battery_parameter_editor(
         input_tab_index,
         apply_tab_index,
     } = options;
-    let field_label = match parameter {
-        BatteryParameter::Capacity => "Capacity",
-        BatteryParameter::InternalResistance => "Internal resistance",
-    };
+    let field_label = parameter.field_label();
     let displayed_value = if value.is_empty() {
         "Enter value".to_owned()
     } else {
@@ -2303,6 +2451,12 @@ fn battery_parameter_editor(
             }
             BatteryParameter::InternalResistance => {
                 "Enter a finite positive internal resistance in ohms for the flat-OCV battery model."
+            }
+            BatteryParameter::NominalVoltage => {
+                "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model."
+            }
+            BatteryParameter::CutoffVoltage => {
+                "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff."
             }
         }))
         .when(enabled, |input| {
@@ -2513,13 +2667,13 @@ fn wire_parameter_editor(
             cx,
             Material::Copper,
             options.copper_focus.clone(),
-            31,
+            35,
         ))
         .child(material_button(
             cx,
             Material::Aluminum,
             options.aluminum_focus.clone(),
-            32,
+            36,
         ));
     let mut editor = div()
         .flex()
@@ -2612,8 +2766,8 @@ fn wire_numeric_editor(
                 "AWG",
                 "wire-awg-input",
                 "wire-awg-apply",
-                33,
-                34,
+                37,
+                38,
                 "Enter a whole AWG size from 0 through 40.",
             ),
             WireField::Length => (
@@ -2621,8 +2775,8 @@ fn wire_numeric_editor(
                 "m",
                 "wire-length-input",
                 "wire-length-apply",
-                35,
-                36,
+                39,
+                40,
                 "Enter a finite, positive conductor length in metres.",
             ),
             WireField::InitialTemperature => (
@@ -2630,8 +2784,8 @@ fn wire_numeric_editor(
                 "°C",
                 "wire-initial-temperature-input",
                 "wire-initial-temperature-apply",
-                37,
-                38,
+                41,
+                42,
                 "Enter the selected conductor's initial temperature within its material profile range.",
             ),
             WireField::AmbientTemperature => (
@@ -2639,8 +2793,8 @@ fn wire_numeric_editor(
                 "°C",
                 "wire-ambient-temperature-input",
                 "wire-ambient-temperature-apply",
-                39,
-                40,
+                43,
+                44,
                 "One ambient temperature is shared by both conductors and must be within both material profile ranges.",
             ),
         };
@@ -5078,12 +5232,21 @@ mod battery_summary_values_tests {
         let values = battery_summary_values(&model);
         let labels: Vec<_> = values.iter().map(|(label, _)| *label).collect();
 
-        assert_eq!(
-            labels,
-            ["Open-circuit voltage", "Voltage cutoff", "SOC cutoff"]
-        );
+        assert_eq!(labels, ["SOC cutoff"]);
+        assert!(!labels.contains(&"Open-circuit voltage"));
+        assert!(!labels.contains(&"Voltage cutoff"));
         assert!(!labels.contains(&"Capacity"));
         assert!(!labels.contains(&"Internal resistance"));
+    }
+
+    #[test]
+    fn project_name_reflects_the_current_battery_nominal_voltage() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.battery.nominal_voltage = Volts::new(51.2).unwrap();
+        let model = SimulationModel::new(config).unwrap();
+        assert_eq!(project_name(Some(&model)), "51.2 V discharge bench");
+        assert_eq!(project_name(None), "Discharge bench");
+        assert_eq!(Part::Battery.subtitle(Some(&model)), "51.2 V · 20 Ah");
     }
 }
 
@@ -5996,6 +6159,8 @@ mod simulation_control_tests {
         for (parameter, draft) in [
             (BatteryParameter::Capacity, "20.0"),
             (BatteryParameter::InternalResistance, "0.080"),
+            (BatteryParameter::NominalVoltage, "48.0"),
+            (BatteryParameter::CutoffVoltage, "40.0"),
         ] {
             let (
                 mut model,
@@ -6050,8 +6215,15 @@ mod simulation_control_tests {
         for parameter in [
             BatteryParameter::Capacity,
             BatteryParameter::InternalResistance,
+            BatteryParameter::NominalVoltage,
+            BatteryParameter::CutoffVoltage,
         ] {
-            for draft in ["", "bad", "NaN", "inf", "0", "-1"] {
+            let drafts: &[&str] = if parameter == BatteryParameter::CutoffVoltage {
+                &["", "bad", "NaN", "inf", "-1"]
+            } else {
+                &["", "bad", "NaN", "inf", "0", "-1"]
+            };
+            for draft in drafts {
                 let (
                     mut model,
                     mut run,
@@ -6109,9 +6281,39 @@ mod simulation_control_tests {
 
     #[test]
     fn changed_battery_edits_replace_model_and_restart_next_run_at_zero() {
-        for (parameter, draft, expected_capacity_ah, expected_resistance_ohm) in [
-            (BatteryParameter::Capacity, "40", 40.0, 0.08),
-            (BatteryParameter::InternalResistance, "0.16", 20.0, 0.16),
+        for (
+            parameter,
+            draft,
+            expected_capacity_ah,
+            expected_resistance_ohm,
+            expected_nominal_voltage,
+            expected_cutoff_voltage,
+        ) in [
+            (BatteryParameter::Capacity, "40", 40.0, 0.08, 48.0, 40.0),
+            (
+                BatteryParameter::InternalResistance,
+                "0.16",
+                20.0,
+                0.16,
+                48.0,
+                40.0,
+            ),
+            (
+                BatteryParameter::NominalVoltage,
+                "52",
+                20.0,
+                0.08,
+                52.0,
+                40.0,
+            ),
+            (
+                BatteryParameter::CutoffVoltage,
+                "42",
+                20.0,
+                0.08,
+                48.0,
+                42.0,
+            ),
         ] {
             let (
                 mut model,
@@ -6147,6 +6349,14 @@ mod simulation_control_tests {
                 updated_model.config().battery.internal_resistance,
                 Ohms::new(expected_resistance_ohm).unwrap()
             );
+            assert_eq!(
+                updated_model.config().battery.nominal_voltage,
+                Volts::new(expected_nominal_voltage).unwrap()
+            );
+            assert_eq!(
+                updated_model.config().battery.cutoff_voltage,
+                Volts::new(expected_cutoff_voltage).unwrap()
+            );
             assert!(run.session.is_none());
             assert!(run.result.is_none());
             assert!(run.solver_diagnostic.is_none());
@@ -6178,6 +6388,8 @@ mod simulation_control_tests {
         for parameter in [
             BatteryParameter::Capacity,
             BatteryParameter::InternalResistance,
+            BatteryParameter::NominalVoltage,
+            BatteryParameter::CutoffVoltage,
         ] {
             let (
                 mut model,
@@ -6201,6 +6413,8 @@ mod simulation_control_tests {
                 match parameter {
                     BatteryParameter::Capacity => "40",
                     BatteryParameter::InternalResistance => "0.16",
+                    BatteryParameter::NominalVoltage => "52",
+                    BatteryParameter::CutoffVoltage => "42",
                 },
                 true,
             )
@@ -6239,6 +6453,77 @@ mod simulation_control_tests {
         assert_eq!(relative, "0.001");
         assert!(applied);
         assert_eq!(id, Some(4));
+
+        for (parameter, draft) in [
+            (BatteryParameter::NominalVoltage, "39"),
+            (BatteryParameter::CutoffVoltage, "48"),
+        ] {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = battery_edit_state_with_results();
+            let original_config = model.as_ref().unwrap().config().clone();
+            assert!(apply_battery_parameter_edit(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                parameter,
+                draft,
+                false,
+            )
+            .is_err());
+            assert_eq!(model.as_ref().unwrap().config(), &original_config);
+            assert!(run.result.is_some());
+            assert!(show_results);
+            assert_eq!(absolute, "0.01");
+            assert_eq!(relative, "0.001");
+            assert!(applied);
+            assert_eq!(id, Some(4));
+        }
+    }
+
+    #[test]
+    fn applied_voltage_cutoff_changes_the_model_terminal_event() {
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            battery_edit_state_with_results();
+        assert_eq!(
+            apply_battery_parameter_edit(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                BatteryParameter::CutoffVoltage,
+                "47.9",
+                false,
+            )
+            .unwrap(),
+            ModelEditOutcome::Changed
+        );
+
+        let updated_model = model.unwrap();
+        let mut state = updated_model.initial_state();
+        let report = step(&updated_model, &mut state, Seconds::new(1.0).unwrap()).unwrap();
+        assert!(matches!(
+            state.stop_event(),
+            Some(StopEvent::VoltageCutoff { .. })
+        ));
+        assert!(matches!(
+            report.stop_event,
+            Some(StopEvent::VoltageCutoff { .. })
+        ));
+        assert_eq!(state.time(), Seconds::ZERO);
     }
 
     #[test]
