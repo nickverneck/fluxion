@@ -9,9 +9,14 @@ description = "Headless linear DC and fixed-step RLC transient MNA solver"
 [dependencies]
 electrocad-units = { path = "../units" }
 faer = { version = "=0.24.4", default-features = false, features = ["std", "sparse-linalg"] }
+electrocad-klu-benchmark-adapter = { path = "klu-adapter", optional = true, features = ["klu"] }
 
 [dev-dependencies]
 rsparse = "=1.2.1"
+
+[features]
+# Opt-in only because the solver benchmark links the system SuiteSparse KLU.
+klu-benchmark = ["dep:electrocad-klu-benchmark-adapter"]
 
 [lib]
 path = "src/lib.rs"

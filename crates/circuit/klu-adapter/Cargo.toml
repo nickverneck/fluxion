@@ -1,0 +1,15 @@
+[package]
+name = "electrocad-klu-benchmark-adapter"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Isolated safe API around the system SuiteSparse KLU C binding for benchmarks"
+
+[dependencies]
+suitesparse_sys = { version = "=0.1.4", optional = true, default-features = false, features = ["klu", "amd", "colamd", "btf"] }
+
+[features]
+default = []
+klu = ["dep:suitesparse_sys"]
