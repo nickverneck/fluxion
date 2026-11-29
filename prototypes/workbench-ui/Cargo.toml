@@ -13,6 +13,7 @@ resolver = "2"
 anyhow = "=1.0.100"
 bytemuck = { version = "=1.24.0", features = ["derive"] }
 electrocad-simulation = { path = "../../crates/simulation" }
+electrocad-project = { path = "../../crates/project" }
 electrocad-units = { path = "../../crates/units" }
 glam = "=0.30.10"
 gpui = { package = "bite-gpui", version = "=1.25.203", default-features = false, features = ["wayland", "x11"] }

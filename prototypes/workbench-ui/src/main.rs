@@ -1,11 +1,14 @@
 mod viewport;
 
 use std::cell::Cell;
+use std::fs;
+use std::path::{Path as FsPath, PathBuf};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use electrocad_project::Project;
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, EnergyAccountingScope, EnergyAssessment,
     EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
@@ -561,6 +564,14 @@ struct InspectorEditors<'a> {
 struct Workbench {
     model: Option<SimulationModel>,
     model_error: Option<String>,
+    project_name: String,
+    project_path_input: String,
+    project_saved_path: Option<PathBuf>,
+    project_saved_config: Option<electrocad_simulation::SimulationConfig>,
+    project_saved_name: Option<String>,
+    project_error: Option<String>,
+    project_notice: Option<String>,
+    project_open_confirmation: bool,
     selected: Rc<Cell<Part>>,
     camera: Rc<Cell<viewport::CameraState>>,
     last_pointer: Option<(f32, f32)>,
@@ -568,6 +579,12 @@ struct Workbench {
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
     observed_viewport_error: Option<String>,
     root_focus: FocusHandle,
+    project_name_focus: FocusHandle,
+    project_path_focus: FocusHandle,
+    project_save_focus: FocusHandle,
+    project_open_focus: FocusHandle,
+    project_replace_focus: FocusHandle,
+    project_keep_focus: FocusHandle,
     hierarchy_focus: [FocusHandle; 4],
     hierarchy_scroll: ScrollHandle,
     inspector_scroll: ScrollHandle,
@@ -641,6 +658,14 @@ impl Workbench {
         let model_result = demonstration_model();
         let workbench = match model_result {
             Ok(model) => Self {
+                project_name: project_name(Some(&model)),
+                project_path_input: "electrocad.json".to_owned(),
+                project_saved_path: None,
+                project_saved_config: None,
+                project_saved_name: None,
+                project_error: None,
+                project_notice: None,
+                project_open_confirmation: false,
                 load_resistance_input: model.config().load_resistance.get().to_string(),
                 battery_capacity_input: model.config().battery.capacity.get().to_string(),
                 battery_resistance_input: model
@@ -684,6 +709,12 @@ impl Workbench {
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
                 root_focus: cx.focus_handle(),
+                project_name_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                project_path_focus: cx.focus_handle().tab_index(48).tab_stop(true),
+                project_save_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                project_open_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                project_replace_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                project_keep_focus: cx.focus_handle().tab_index(52).tab_stop(true),
                 hierarchy_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
                         .tab_index(index as isize + 1)
@@ -759,6 +790,14 @@ impl Workbench {
                 results_scroll: ScrollHandle::new(),
             },
             Err(error) => Self {
+                project_name: "Discharge bench".to_owned(),
+                project_path_input: "electrocad.json".to_owned(),
+                project_saved_path: None,
+                project_saved_config: None,
+                project_saved_name: None,
+                project_error: None,
+                project_notice: None,
+                project_open_confirmation: false,
                 load_resistance_input: String::new(),
                 battery_capacity_input: String::new(),
                 battery_resistance_input: String::new(),
@@ -778,6 +817,12 @@ impl Workbench {
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
                 root_focus: cx.focus_handle(),
+                project_name_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                project_path_focus: cx.focus_handle().tab_index(48).tab_stop(true),
+                project_save_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                project_open_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                project_replace_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                project_keep_focus: cx.focus_handle().tab_index(52).tab_stop(true),
                 hierarchy_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
                         .tab_index(index as isize + 1)
@@ -875,6 +920,144 @@ impl Workbench {
 
         window.focus(&workbench.hierarchy_focus[0], cx);
         workbench
+    }
+
+    fn project_is_dirty(&self) -> bool {
+        project_design_is_dirty(
+            self.model.as_ref(),
+            &self.project_name,
+            self.project_saved_config.as_ref(),
+            self.project_saved_name.as_deref(),
+        )
+    }
+
+    fn update_project_name(&mut self, keystroke: &gpui::Keystroke) -> bool {
+        let changed = update_text_input(&mut self.project_name, keystroke);
+        if changed {
+            self.project_error = None;
+            self.project_notice = None;
+        }
+        changed
+    }
+
+    fn update_project_path(&mut self, keystroke: &gpui::Keystroke) -> bool {
+        let changed = update_text_input(&mut self.project_path_input, keystroke);
+        if changed {
+            self.project_error = None;
+            self.project_notice = None;
+        }
+        changed
+    }
+
+    fn save_project(&mut self) {
+        if self.worker_command.is_some() {
+            self.project_error = Some("Save is unavailable while simulation is running".to_owned());
+            return;
+        }
+        let Some(model) = self.model.as_ref() else {
+            self.project_error = self
+                .model_error
+                .clone()
+                .or_else(|| Some("No valid design is available to save".to_owned()));
+            return;
+        };
+        let project = match Project::new(self.project_name.clone(), model.config().clone()) {
+            Ok(project) => project,
+            Err(error) => {
+                self.project_error = Some(format!("Project is invalid: {error}"));
+                self.project_notice = None;
+                return;
+            }
+        };
+        let path = PathBuf::from(self.project_path_input.trim());
+        if let Err(error) = save_project_file(&path, &project) {
+            self.project_error = Some(error);
+            self.project_notice = None;
+            return;
+        }
+
+        self.project_saved_config = Some(project.model().config().clone());
+        self.project_saved_name = Some(self.project_name.clone());
+        self.project_saved_path = Some(path.clone());
+        self.project_error = None;
+        self.project_notice = Some(format!("Saved {}", path.display()));
+    }
+
+    fn request_open_project(&mut self) {
+        if self.worker_command.is_some() {
+            self.project_error = Some("Open is unavailable while simulation is running".to_owned());
+            self.project_notice = None;
+        } else if self.project_is_dirty() {
+            self.project_error = None;
+            self.project_notice = None;
+            self.project_open_confirmation = true;
+        } else {
+            self.open_project_file();
+        }
+    }
+
+    fn open_project_file(&mut self) {
+        if self.worker_command.is_some() {
+            self.project_error = Some("Open is unavailable while simulation is running".to_owned());
+            self.project_notice = None;
+            self.project_open_confirmation = false;
+            return;
+        }
+        let path = PathBuf::from(self.project_path_input.trim());
+        let project = match load_project_file(&path) {
+            Ok(project) => project,
+            Err(error) => {
+                self.project_error = Some(error);
+                self.project_notice = None;
+                self.project_open_confirmation = false;
+                return;
+            }
+        };
+
+        // Only a fully decoded and model-validated Project reaches this commit
+        // point. Failed reads, schema checks, and physical validation leave the
+        // active design, results, and editable drafts untouched.
+        let project_name = project.name().to_owned();
+        let model = project.into_model();
+        self.sync_project_model_inputs(&model);
+        self.project_name = project_name;
+        self.project_saved_config = Some(model.config().clone());
+        self.project_saved_name = Some(self.project_name.clone());
+        self.project_saved_path = Some(path.clone());
+        self.model = Some(model);
+        self.model_error = None;
+        self.visible_run_id = None;
+        self.run = DeliveredRun {
+            status: "Project opened · next run starts at t = 0 s".to_owned(),
+            ..Default::default()
+        };
+        self.target_time_input = "3600".to_owned();
+        self.reset_result_view();
+        self.project_error = None;
+        self.project_notice = Some(format!("Opened {}", path.display()));
+        self.project_open_confirmation = false;
+    }
+
+    fn sync_project_model_inputs(&mut self, model: &SimulationModel) {
+        let config = model.config();
+        self.load_resistance_input = config.load_resistance.get().to_string();
+        self.battery_capacity_input = config.battery.capacity.get().to_string();
+        self.battery_resistance_input = config.battery.internal_resistance.get().to_string();
+        self.battery_nominal_voltage_input = config.battery.nominal_voltage.get().to_string();
+        self.battery_cutoff_voltage_input = config.battery.cutoff_voltage.get().to_string();
+        self.wire_drafts = [
+            WireDraft::from_config(config.conductors[0], config.initial_wire_temperatures[0]),
+            WireDraft::from_config(config.conductors[1], config.initial_wire_temperatures[1]),
+        ];
+        self.ambient_temperature_input = config.ambient_temperature.get().to_string();
+        self.convection_input = config.convection_coefficient.get().to_string();
+        self.load_resistance_error = None;
+        self.battery_capacity_error = None;
+        self.battery_resistance_error = None;
+        self.battery_nominal_voltage_error = None;
+        self.battery_cutoff_voltage_error = None;
+        self.ambient_temperature_error = None;
+        self.convection_error = None;
     }
 
     fn simulation_action(&mut self, action: SimulationAction, cx: &mut Context<Self>) {
@@ -1766,6 +1949,52 @@ fn format_target_time(time_s: f64) -> String {
     }
 }
 
+fn load_project_file(path: &FsPath) -> Result<Project, String> {
+    if path.as_os_str().is_empty() {
+        return Err("Enter a project file path before opening".to_owned());
+    }
+    let contents = fs::read_to_string(path)
+        .map_err(|error| format!("Could not read {}: {error}", path.display()))?;
+    Project::from_json(&contents)
+        .map_err(|error| format!("Could not open {}: {error}", path.display()))
+}
+
+fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
+    if path.as_os_str().is_empty() {
+        return Err("Enter a project file path before saving".to_owned());
+    }
+    let json = project
+        .to_json_pretty()
+        .map_err(|error| format!("Could not encode project: {error}"))?;
+    let file_name = path
+        .file_name()
+        .ok_or_else(|| "Project path must include a file name".to_owned())?
+        .to_string_lossy();
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| FsPath::new("."));
+    static TEMP_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+    let sequence = TEMP_FILE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let temporary_path = parent.join(format!(
+        ".{file_name}.tmp-{}-{sequence}",
+        std::process::id()
+    ));
+
+    if let Err(error) = fs::write(&temporary_path, json) {
+        let _ = fs::remove_file(&temporary_path);
+        return Err(format!(
+            "Could not write temporary project file {}: {error}",
+            temporary_path.display()
+        ));
+    }
+    if let Err(error) = fs::rename(&temporary_path, path) {
+        let _ = fs::remove_file(&temporary_path);
+        return Err(format!("Could not replace {}: {error}", path.display()));
+    }
+    Ok(())
+}
+
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let window_width = window.bounds().size.width.0;
@@ -1779,6 +2008,7 @@ impl Render for Workbench {
         let viewport_error = self.viewport_error.clone();
         let camera = self.camera.clone();
         let hierarchy_focus = self.hierarchy_focus.clone();
+        let project_dirty = self.project_is_dirty();
 
         let tree_rows: Vec<_> = Part::ALL
             .into_iter()
@@ -1811,13 +2041,28 @@ impl Render for Workbench {
             .border_1()
             .border_color(rgb(BORDER))
             .rounded_md()
-            .child(section_label("Project"))
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(TEXT))
-                    .child(project_name(self.model.as_ref())),
-            )
+            .child(project_panel(
+                cx,
+                ProjectPanelOptions {
+                    name: &self.project_name,
+                    path: &self.project_path_input,
+                    dirty: project_dirty,
+                    saved: self.project_saved_config.is_some(),
+                    target_matches_saved: self.project_saved_path.as_ref().is_some_and(|saved| {
+                        saved == &PathBuf::from(self.project_path_input.trim())
+                    }),
+                    active: self.worker_command.is_some(),
+                    confirmation: self.project_open_confirmation,
+                    error: self.project_error.as_deref(),
+                    notice: self.project_notice.as_deref(),
+                    name_focus: self.project_name_focus.clone(),
+                    path_focus: self.project_path_focus.clone(),
+                    save_focus: self.project_save_focus.clone(),
+                    open_focus: self.project_open_focus.clone(),
+                    replace_focus: self.project_replace_focus.clone(),
+                    keep_focus: self.project_keep_focus.clone(),
+                },
+            ))
             .child(
                 div()
                     .text_xs()
@@ -1989,7 +2234,9 @@ impl Render for Workbench {
         let header = header_bar(
             self.visible_run_id,
             compact,
-            project_name(self.model.as_ref()),
+            self.project_name.clone(),
+            project_dirty,
+            self.project_saved_config.is_some(),
         );
         let sim_bar = simulation_bar(
             cx,
@@ -2098,8 +2345,22 @@ fn main() {
     });
 }
 
-fn header_bar(run_id: Option<u64>, compact: bool, project_name: String) -> AnyElement {
+fn header_bar(
+    run_id: Option<u64>,
+    compact: bool,
+    project_name: String,
+    dirty: bool,
+    saved: bool,
+) -> AnyElement {
     let run_identity = run_id.map_or_else(|| "RUN #—".to_owned(), |id| format!("RUN #{id}"));
+    let project_state = if dirty {
+        "UNSAVED CHANGES"
+    } else if saved {
+        "SAVED PROJECT"
+    } else {
+        "NO PROJECT"
+    };
+    let project_state_color = if dirty || !saved { GOLD } else { GOOD };
     let title = if compact {
         div()
             .flex()
@@ -2110,8 +2371,8 @@ fn header_bar(run_id: Option<u64>, compact: bool, project_name: String) -> AnyEl
             .child(
                 div()
                     .text_xs()
-                    .text_color(rgb(GOLD))
-                    .child("READ-ONLY DEMO"),
+                    .text_color(rgb(project_state_color))
+                    .child(project_state),
             )
             .child(div().text_xs().text_color(rgb(MUTED)).child(run_identity))
     } else {
@@ -2125,8 +2386,8 @@ fn header_bar(run_id: Option<u64>, compact: bool, project_name: String) -> AnyEl
             .child(
                 div()
                     .text_xs()
-                    .text_color(rgb(GOLD))
-                    .child("READ-ONLY DEMO · NO PROJECT FILE"),
+                    .text_color(rgb(project_state_color))
+                    .child(project_state),
             )
             .child(div().text_xs().text_color(rgb(MUTED)).child(run_identity))
     };
@@ -2262,6 +2523,350 @@ fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)
     vec![("SOC cutoff", format!("{:.0}%", battery.cutoff_soc * 100.0))]
 }
 
+struct ProjectPanelOptions<'a> {
+    name: &'a str,
+    path: &'a str,
+    dirty: bool,
+    saved: bool,
+    target_matches_saved: bool,
+    active: bool,
+    confirmation: bool,
+    error: Option<&'a str>,
+    notice: Option<&'a str>,
+    name_focus: FocusHandle,
+    path_focus: FocusHandle,
+    save_focus: FocusHandle,
+    open_focus: FocusHandle,
+    replace_focus: FocusHandle,
+    keep_focus: FocusHandle,
+}
+
+#[derive(Clone, Copy)]
+enum ProjectTextField {
+    Name,
+    Path,
+}
+
+#[derive(Clone, Copy)]
+enum ProjectAction {
+    Save,
+    Open,
+    Replace,
+    Keep,
+}
+
+fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) -> AnyElement {
+    let ProjectPanelOptions {
+        name,
+        path,
+        dirty,
+        saved,
+        target_matches_saved,
+        active,
+        confirmation,
+        error,
+        notice,
+        name_focus,
+        path_focus,
+        save_focus,
+        open_focus,
+        replace_focus,
+        keep_focus,
+    } = options;
+    let state_label = if dirty {
+        "Unsaved changes"
+    } else if saved && !target_matches_saved {
+        "Target differs from saved file"
+    } else if saved {
+        "Saved"
+    } else {
+        "No saved project"
+    };
+    let state_color = if dirty || !saved || !target_matches_saved {
+        GOLD
+    } else {
+        GOOD
+    };
+    let mut panel = div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(section_label("Project"))
+        .child(project_text_field(
+            cx,
+            "Name",
+            "project-name-input",
+            name,
+            ProjectTextField::Name,
+            name_focus,
+            47,
+            !active,
+        ))
+        .child(project_text_field(
+            cx,
+            "File path",
+            "project-path-input",
+            path,
+            ProjectTextField::Path,
+            path_focus,
+            48,
+            !active,
+        ))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .gap_2()
+                .child(project_action_button(
+                    cx,
+                    "Save",
+                    "project-save-button",
+                    "Save the current design inputs as an ElectroCAD JSON project.",
+                    ProjectAction::Save,
+                    save_focus,
+                    49,
+                    !active,
+                ))
+                .child(project_action_button(
+                    cx,
+                    "Open",
+                    "project-open-button",
+                    "Open and validate the ElectroCAD project at the entered path.",
+                    ProjectAction::Open,
+                    open_focus,
+                    50,
+                    !active,
+                )),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(state_color))
+                .child(state_label),
+        );
+
+    if confirmation {
+        panel = panel.child(
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .p_2()
+                .bg(rgb(0x30271d))
+                .border_1()
+                .border_color(rgb(GOLD))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .child("Unsaved design changes will be replaced. Continue?")
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .gap_1()
+                        .child(project_action_button(
+                            cx,
+                            "Replace",
+                            "project-confirm-open-button",
+                            "Discard unsaved design changes and open the selected project.",
+                            ProjectAction::Replace,
+                            replace_focus,
+                            51,
+                            !active,
+                        ))
+                        .child(project_action_button(
+                            cx,
+                            "Keep editing",
+                            "project-cancel-open-button",
+                            "Cancel opening the project and preserve the current design.",
+                            ProjectAction::Keep,
+                            keep_focus,
+                            52,
+                            !active,
+                        )),
+                ),
+        );
+    } else if let Some(error) = error {
+        panel = panel.child(
+            div()
+                .text_xs()
+                .text_color(rgb(ORANGE))
+                .child(error.to_owned()),
+        );
+    } else if dirty {
+        panel = panel.child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("Save to keep these design changes."),
+        );
+    } else if saved && !target_matches_saved {
+        panel = panel.child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("Save or open to use this path."),
+        );
+    } else if let Some(notice) = notice {
+        panel = panel.child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(notice.to_owned()),
+        );
+    }
+
+    panel.into_any_element()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn project_text_field(
+    cx: &mut Context<Workbench>,
+    label: &'static str,
+    id: &'static str,
+    value: &str,
+    field: ProjectTextField,
+    focus: FocusHandle,
+    tab_index: isize,
+    enabled: bool,
+) -> AnyElement {
+    let focus_for_click = focus.clone();
+    let displayed_value = if value.is_empty() {
+        match field {
+            ProjectTextField::Name => "Enter a project name",
+            ProjectTextField::Path => "Enter a file path",
+        }
+        .to_owned()
+    } else {
+        value.to_owned()
+    };
+    let input = div()
+        .w_full()
+        .min_w(px(0.0))
+        .px_2()
+        .py_2()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if enabled { BORDER } else { DIM }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if enabled { TEXT } else { MUTED }))
+        .id(id)
+        .role(gpui::accesskit::Role::TextInput)
+        .aria_label(match field {
+            ProjectTextField::Name => "Project name",
+            ProjectTextField::Path => "ElectroCAD project file path",
+        })
+        .aria_value(value.to_owned())
+        .aria_description(match field {
+            ProjectTextField::Name => "Name stored in the project file. Names must be non-empty and contain no control characters.",
+            ProjectTextField::Path => "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory.",
+        })
+        .when(enabled, |input| {
+            input
+                .tab_index(tab_index)
+                .track_focus(&focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    window.focus(&focus_for_click, cx);
+                }))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if this.update_project_text(field, &event.keystroke) {
+                        cx.notify();
+                        window.prevent_default();
+                    } else if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    } else if event.keystroke.key == "enter" {
+                        match field {
+                            ProjectTextField::Name => window.focus(&this.project_path_focus, cx),
+                            ProjectTextField::Path => this.request_open_project(),
+                        }
+                        cx.notify();
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child(displayed_value);
+    div()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+        .child(input)
+        .into_any_element()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn project_action_button(
+    cx: &mut Context<Workbench>,
+    label: &'static str,
+    id: &'static str,
+    description: &'static str,
+    action: ProjectAction,
+    focus: FocusHandle,
+    tab_index: isize,
+    enabled: bool,
+) -> AnyElement {
+    let focus_for_click = focus.clone();
+    div()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_2()
+        .py_2()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if enabled { ACCENT } else { BORDER }))
+        .bg(rgb(if enabled { 0x163038 } else { PANEL_ALT }))
+        .text_xs()
+        .text_color(rgb(if enabled { ACCENT } else { MUTED }))
+        .id(id)
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(label)
+        .aria_description(description)
+        .when(enabled, |button| {
+            button
+                .tab_index(tab_index)
+                .track_focus(&focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    match action {
+                        ProjectAction::Save => this.save_project(),
+                        ProjectAction::Open => this.request_open_project(),
+                        ProjectAction::Replace => this.open_project_file(),
+                        ProjectAction::Keep => {
+                            this.project_open_confirmation = false;
+                            this.project_notice =
+                                Some("Open canceled · current design preserved".to_owned());
+                        }
+                    }
+                    cx.notify();
+                }))
+                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    window.focus(&focus_for_click, cx);
+                })
+        })
+        .child(label)
+        .into_any_element()
+}
+
+impl Workbench {
+    fn update_project_text(
+        &mut self,
+        field: ProjectTextField,
+        keystroke: &gpui::Keystroke,
+    ) -> bool {
+        match field {
+            ProjectTextField::Name => self.update_project_name(keystroke),
+            ProjectTextField::Path => self.update_project_path(keystroke),
+        }
+    }
+}
+
 fn project_name(model: Option<&SimulationModel>) -> String {
     model.map_or_else(
         || "Discharge bench".to_owned(),
@@ -2272,6 +2877,121 @@ fn project_name(model: Option<&SimulationModel>) -> String {
             )
         },
     )
+}
+
+fn project_design_is_dirty(
+    model: Option<&SimulationModel>,
+    name: &str,
+    saved_config: Option<&electrocad_simulation::SimulationConfig>,
+    saved_name: Option<&str>,
+) -> bool {
+    let Some(model) = model else {
+        return false;
+    };
+    match (saved_config, saved_name) {
+        (Some(saved_config), Some(saved_name)) => {
+            saved_config != model.config() || saved_name != name
+        }
+        _ => true,
+    }
+}
+
+#[cfg(test)]
+mod project_file_tests {
+    use super::*;
+
+    fn temporary_project_path() -> (PathBuf, PathBuf) {
+        static NEXT_TEST_ID: AtomicU64 = AtomicU64::new(0);
+        let directory = std::env::temp_dir().join(format!(
+            "electrocad-workbench-project-test-{}-{}",
+            std::process::id(),
+            NEXT_TEST_ID.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir_all(&directory).unwrap();
+        (directory.join("design.json"), directory)
+    }
+
+    #[test]
+    fn project_file_round_trip_preserves_name_and_every_design_input() {
+        let (path, directory) = temporary_project_path();
+        let model = demonstration_model().unwrap();
+        let project = Project::new("Thermal discharge study", model.config().clone()).unwrap();
+        fs::write(&path, "old project contents").unwrap();
+
+        save_project_file(&path, &project).unwrap();
+        let loaded = load_project_file(&path).unwrap();
+
+        assert_eq!(loaded.name(), "Thermal discharge study");
+        assert_eq!(loaded.model().config(), model.config());
+        let json = fs::read_to_string(&path).unwrap();
+        assert!(json.contains("\"schema_version\": 1"));
+        assert!(!json.contains("simulation_state"));
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn invalid_or_missing_files_return_errors_without_a_partial_project() {
+        let (path, directory) = temporary_project_path();
+        fs::write(&path, "{ not a project }").unwrap();
+        let active_model = demonstration_model().unwrap();
+        let active_config_before_open = active_model.config().clone();
+
+        let error = load_project_file(&path).unwrap_err();
+
+        assert!(error.contains("Could not open"));
+        assert_eq!(active_model.config(), &active_config_before_open);
+        let missing = directory.join("missing.json");
+        assert!(load_project_file(&missing)
+            .unwrap_err()
+            .contains("Could not read"));
+        assert!(load_project_file(FsPath::new("")).is_err());
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn save_failure_does_not_mark_the_design_file_written() {
+        let (path, directory) = temporary_project_path();
+        fs::remove_dir_all(&directory).unwrap();
+        let project = Project::new(
+            "Thermal discharge study",
+            demonstration_model().unwrap().config().clone(),
+        )
+        .unwrap();
+
+        let error = save_project_file(&path, &project).unwrap_err();
+
+        assert!(error.contains("Could not write temporary project file"));
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn dirty_state_tracks_design_and_name_changes_against_saved_baseline() {
+        let base = demonstration_model().unwrap();
+        let same_config = base.config().clone();
+        let mut changed_config = same_config.clone();
+        changed_config.load_resistance = Ohms::new(12.0).unwrap();
+        let changed_model = SimulationModel::new(changed_config).unwrap();
+
+        assert!(project_design_is_dirty(Some(&base), "Study", None, None));
+        assert!(!project_design_is_dirty(
+            Some(&base),
+            "Study",
+            Some(&same_config),
+            Some("Study")
+        ));
+        assert!(project_design_is_dirty(
+            Some(&changed_model),
+            "Study",
+            Some(&same_config),
+            Some("Study")
+        ));
+        assert!(project_design_is_dirty(
+            Some(&base),
+            "Renamed study",
+            Some(&same_config),
+            Some("Study")
+        ));
+    }
 }
 
 fn wire_summary_values(model: &SimulationModel, wire_index: usize) -> Vec<(&'static str, String)> {
@@ -4889,6 +5609,33 @@ fn numeric_tolerance_field(
                 .child(display),
         )
         .into_any_element()
+}
+
+fn update_text_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool {
+    match keystroke.key.as_str() {
+        "backspace" => input.pop().is_some(),
+        "delete" => {
+            input.clear();
+            true
+        }
+        "a" if keystroke.modifiers.control || keystroke.modifiers.platform => {
+            input.clear();
+            true
+        }
+        "space" | " " if !keystroke.modifiers.control && !keystroke.modifiers.alt => {
+            input.push(' ');
+            true
+        }
+        key if key.chars().count() == 1
+            && !keystroke.modifiers.control
+            && !keystroke.modifiers.alt
+            && !keystroke.modifiers.platform =>
+        {
+            input.push_str(key);
+            true
+        }
+        _ => false,
+    }
 }
 
 fn update_numeric_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool {
