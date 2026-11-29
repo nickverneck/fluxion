@@ -26,6 +26,18 @@ Thermal balance for each wire is `C_th dT/dt = I²R(T) - hA_s(T - T_ambient)` fo
 
 Battery SOC update under positive discharge is `SOC_next = SOC - I*dt/(3600*capacity_Ah)`, bounded to physical limits. A constant-voltage / nominal-energy model is an explicit simplification; report how stored chemical energy is defined. Cutoff is an event, not a post-step display clamp. Detect a crossing and return the event time/state without integrating past the cutoff.
 
+Simulation time and requested elapsed intervals are binary64 seconds. Before
+committing a step, the engine compares the represented clock increment with the
+requested interval. The rounding allowance is the smaller of
+`8 ε max(|t|, |t + dt|)` (to account for binary64 endpoint-addition rounding)
+and `1e-9 |dt|` (a one-part-per-billion cap on relative clock error). This
+accepts ordinary endpoint rounding during fractional fixed steps while ensuring
+that a large absolute time cannot make a materially oversized represented step
+acceptable. A step outside that bound returns `TimeStepBelowClockResolution`
+without changing simulation state. A stopped run validates its requested end
+time and step bound, then returns the existing stop event without trying to
+advance time.
+
 ## Energy accounting
 
 Use a documented per-step balance. At minimum distinguish:
@@ -309,6 +321,8 @@ The current headless slice includes these independent checks:
 | Newton cooling | `T(t)=Ta+(T0−Ta)e^(−hA t/C)` with zero generation; a 100 J/K node, 5 W/K conductance, 100 °C initial, 20 °C ambient, and 10 s step | 1e-12 °C endpoint/average and 1e-12 J integrated heat |
 | SOC decrement | Independently expanded AWG area and Copper IACS `R20` resistance equation, with nearly constant current over 1 µs | 1e-8 A and 1e-15 SOC |
 | Fixed-step convergence | One-hour reduced model at 20 s and 5 s maximum steps; comparison is a convergence check, not absolute accuracy | 1e-6 SOC and 1e-4 K endpoint temperature |
+| Clock representation | Repeated 0.2 s steps from zero to 10 s and a 0.2 s step at 1000.1 s; endpoint addition is binary64 and the accepted represented-interval error is capped at 1e-9 relative | Run completes without a clock error and ends at or within one ULP below 10 s; at 1000.1 s the exact 0.2 s request advances; a 1.25 s request at 2^53 s is rejected before state mutation |
+| Long-horizon SOC cutoff | Default demonstration model, 1 s maximum step, Run Until 100000 s; event time is a deterministic implementation baseline, not an independent analytical result | SOC cutoff at 34344.32257497555 s ±1e-8 s; 34345 reports; cutoff, final-state, and final-report times agree |
 | Repeatability | Identical material/configuration, initial state, end time, and fixed step | Exact equality of the resulting Rust state/report values |
 | Energy closure | A step with changing wire temperature and resistance, plus a one-hour run | 1e-8 J one-step residual; 1e-7 J one-hour residual |
 

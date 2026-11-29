@@ -3671,6 +3671,82 @@ mod result_view_tests {
     }
 
     #[test]
+    fn long_chart_envelope_is_bounded_and_retains_endpoints_and_bucket_extrema() {
+        // 4,192 source samples exceed the direct-path budget. At 64 px, the
+        // min/max envelope emits at most four actual samples per occupied
+        // pixel column while keeping the original endpoints and spikes.
+        let count = 4_192;
+        let times: Vec<_> = (0..count).map(|index| index as f64).collect();
+        let mut values = vec![0.0; count];
+        values[1_234] = 1_000.0;
+        values[1_235] = -1_000.0;
+        let range = PlotRange {
+            min_time_s: times[0],
+            max_time_s: times[count - 1],
+            min_value: -1_000.0,
+            max_value: 1_000.0,
+        };
+        let width_px = 64.0;
+
+        let samples = chart_sample_indices(&times, &values, range, width_px);
+        let selected: Vec<_> = samples.into_iter().flatten().collect();
+
+        assert!(selected.len() <= 4 * width_px.ceil() as usize);
+        assert_eq!(selected.first(), Some(&0));
+        assert_eq!(selected.last(), Some(&(count - 1)));
+        assert!(
+            selected.contains(&1_234),
+            "positive bucket extremum was dropped"
+        );
+        assert!(
+            selected.contains(&1_235),
+            "negative bucket extremum was dropped"
+        );
+    }
+
+    #[test]
+    fn long_chart_envelope_keeps_gaps_between_finite_runs() {
+        let count = 4_192;
+        let times: Vec<_> = (0..count).map(|index| index as f64).collect();
+        let mut values = vec![1.0; count];
+        let gap_index = 2_000;
+        values[gap_index] = f64::NAN;
+        let range = PlotRange {
+            min_time_s: times[0],
+            max_time_s: times[count - 1],
+            min_value: 1.0,
+            max_value: 1.0,
+        };
+
+        // One pixel puts the finite runs on either side of the gap into the
+        // same envelope bucket. The sentinel must still prevent a bridge.
+        let samples = chart_sample_indices(&times, &values, range, 1.0);
+        let gap_position = samples
+            .iter()
+            .position(Option::is_none)
+            .expect("the invalid sample must split the rendered path");
+        assert!(samples[..gap_position]
+            .iter()
+            .flatten()
+            .any(|&index| index < gap_index));
+        assert!(samples[gap_position + 1..]
+            .iter()
+            .flatten()
+            .any(|&index| index > gap_index));
+
+        let points: Vec<_> = samples
+            .into_iter()
+            .map(|sample| sample.map(|index| (times[index] as f32, values[index] as f32)))
+            .collect();
+        for ((start_x, _), (end_x, _)) in chart_line_segments(&points, PlotLinePattern::Solid) {
+            assert!(
+                !(start_x < gap_index as f32 && end_x > gap_index as f32),
+                "a rendered segment bridged the invalid sample"
+            );
+        }
+    }
+
+    #[test]
     fn blank_or_invalid_tolerances_never_report_a_pass() {
         let ledger = ledger_with_one_joule_residual();
         assert_eq!(
@@ -3761,6 +3837,13 @@ mod simulation_control_tests {
         let stepped = worker(session(10.0), signal, Some(1));
         WorkerCompletion {
             session: stepped.session,
+            finish: WorkerFinish::SolverError("solver did not converge".to_owned()),
+        }
+    }
+
+    fn first_step_solver_error_completion() -> WorkerCompletion {
+        WorkerCompletion {
+            session: session(10.0),
             finish: WorkerFinish::SolverError("solver did not converge".to_owned()),
         }
     }
@@ -3899,6 +3982,79 @@ mod simulation_control_tests {
         assert_eq!(snapshot.reports, reports);
         assert_eq!(snapshot.header(), header);
         assert!(header.contains("solver did not converge"));
+    }
+
+    #[test]
+    fn first_step_solver_error_without_reports_survives_direct_cancel_and_target_edit() {
+        let completion = first_step_solver_error_completion();
+        assert!(completion.session.reports.is_empty());
+        let mut delivered = completion.deliver(WorkerCommand::Continue);
+
+        // There is no last-good sample from which to build a ResultSnapshot;
+        // the diagnostic must therefore live independently on DeliveredRun.
+        assert!(delivered.result.is_none());
+        assert!(delivered.session.as_ref().unwrap().reports.is_empty());
+        assert_eq!(
+            delivered.solver_diagnostic.as_deref(),
+            Some("solver did not converge")
+        );
+
+        delivered.cancel_retained();
+        assert_eq!(
+            delivered.status,
+            "Canceled at t = 0.000 s · session discarded · simulation error: solver did not converge"
+        );
+        assert_eq!(
+            delivered.solver_diagnostic.as_deref(),
+            Some("solver did not converge")
+        );
+
+        let mut target = "10".to_owned();
+        delivered.status = apply_target_time_keystroke(
+            &mut target,
+            &gpui::Keystroke::parse("0").unwrap(),
+            delivered.session.as_ref(),
+        )
+        .unwrap();
+        assert_eq!(target, "100");
+        assert_eq!(delivered.status, "Target edited · choose Run Until");
+        assert_eq!(
+            delivered.solver_diagnostic.as_deref(),
+            Some("solver did not converge")
+        );
+    }
+
+    #[test]
+    fn first_step_solver_error_is_retained_when_cancel_wins_at_delivery() {
+        let signal = new_signal();
+        let completion = first_step_solver_error_completion();
+        WorkerCommand::Cancel.request(&signal);
+        let mut delivered = completion.deliver(WorkerCommand::pending(&signal));
+
+        assert!(delivered.session.is_none());
+        assert!(delivered.result.is_none());
+        assert_eq!(
+            delivered.status,
+            "Canceled at t = 0.000 s · session discarded · simulation error: solver did not converge"
+        );
+        assert_eq!(
+            delivered.solver_diagnostic.as_deref(),
+            Some("solver did not converge")
+        );
+
+        let mut target = "10".to_owned();
+        delivered.status = apply_target_time_keystroke(
+            &mut target,
+            &gpui::Keystroke::parse("0").unwrap(),
+            delivered.session.as_ref(),
+        )
+        .unwrap();
+        assert_eq!(target, "100");
+        assert_eq!(delivered.status, "Target edited · choose Run Until");
+        assert_eq!(
+            delivered.solver_diagnostic.as_deref(),
+            Some("solver did not converge")
+        );
     }
 
     #[test]

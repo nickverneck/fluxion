@@ -493,7 +493,7 @@ impl fmt::Display for SimError {
             ),
             Self::TimeStepBelowClockResolution { current_time, step } => write!(
                 f,
-                "time step of {step} is too small to advance the simulation clock at {current_time}"
+                "time step of {step} cannot be represented accurately by the simulation clock at {current_time}"
             ),
             Self::AlreadyStopped(event) => write!(f, "simulation already stopped: {event:?}"),
             Self::InvalidEnergyTolerance {
@@ -609,13 +609,7 @@ pub fn step(
     } else {
         (state.state_of_charge - soc_loss).max(config.battery.cutoff_soc)
     };
-    let next_time = Seconds::new(state.time.get() + elapsed_seconds)?;
-    if elapsed_seconds > 0.0 && next_time == state.time {
-        return Err(SimError::TimeStepBelowClockResolution {
-            current_time: state.time,
-            step: elapsed,
-        });
-    }
+    let next_time = advance_simulation_clock(state.time, elapsed)?;
 
     let wire_heat_change = final_solve.wire_thermal_energy_change.iter().sum::<f64>();
     let wire_heat_ambient = final_solve.wire_heat_to_ambient.iter().sum::<f64>();
@@ -672,12 +666,7 @@ pub fn time_step_to_target(
 ) -> Result<Option<Seconds>, SimError> {
     let current = current_time.get();
     let target = target_time.get();
-    if target <= current {
-        return Err(SimError::InvalidEndTime(target));
-    }
-    if !max_step.get().is_finite() || max_step.get() <= 0.0 {
-        return Err(SimError::InvalidTimeStep(max_step.get()));
-    }
+    validate_target_and_max_step(current_time, target_time, max_step)?;
     if current != 0.0 && current.next_up() == target {
         return Ok(None);
     }
@@ -688,10 +677,59 @@ pub fn time_step_to_target(
         dt = dt.next_down();
     }
     let step = Seconds::new(dt)?;
-    if current + dt == current {
+    let endpoint = advance_simulation_clock(current_time, step)?;
+    if endpoint.get() > target {
         return Err(SimError::TimeStepBelowClockResolution { current_time, step });
     }
     Ok(Some(step))
+}
+
+fn validate_target_and_max_step(
+    current_time: Seconds,
+    target_time: Seconds,
+    max_step: Seconds,
+) -> Result<(), SimError> {
+    if target_time.get() <= current_time.get() {
+        return Err(SimError::InvalidEndTime(target_time.get()));
+    }
+    if !max_step.get().is_finite() || max_step.get() <= 0.0 {
+        return Err(SimError::InvalidTimeStep(max_step.get()));
+    }
+    Ok(())
+}
+
+/// Adds a positive elapsed interval while ensuring binary64 clock rounding does
+/// not materially change the requested physical interval. The tolerance scales
+/// with the interval, not with absolute simulation time: a large clock value
+/// cannot make a disproportionately large elapsed-time error appear acceptable.
+fn advance_simulation_clock(current_time: Seconds, elapsed: Seconds) -> Result<Seconds, SimError> {
+    let current = current_time.get();
+    let requested = elapsed.get();
+    if requested == 0.0 {
+        return Ok(current_time);
+    }
+
+    let endpoint = current + requested;
+    let actual = endpoint - current;
+    // Endpoint addition error follows the magnitude of the clock, not the step.
+    // Bound its normal binary64 rounding with a small epsilon-scaled allowance,
+    // but cap that allowance so clock resolution can never distort one step by
+    // more than one part per billion of its requested interval.
+    const MAX_RELATIVE_CLOCK_ERROR: f64 = 1.0e-9;
+    let rounding_tolerance = 8.0 * f64::EPSILON * current.abs().max(endpoint.abs());
+    let relative_tolerance = MAX_RELATIVE_CLOCK_ERROR * requested.abs();
+    let tolerance = rounding_tolerance.min(relative_tolerance);
+    if !endpoint.is_finite()
+        || !actual.is_finite()
+        || actual <= 0.0
+        || (actual - requested).abs() > tolerance
+    {
+        return Err(SimError::TimeStepBelowClockResolution {
+            current_time,
+            step: elapsed,
+        });
+    }
+    Ok(Seconds::new(endpoint)?)
 }
 
 /// Runs in simulation time until `end_time` (within the one-ULP rule of
@@ -702,10 +740,11 @@ pub fn run_until(
     end_time: Seconds,
     max_step: Seconds,
 ) -> Result<RunSummary, SimError> {
-    let mut next_step = time_step_to_target(state.time, end_time, max_step)?;
+    validate_target_and_max_step(state.time, end_time, max_step)?;
     if let Some(event) = state.stopped {
         return Err(SimError::AlreadyStopped(event));
     }
+    let mut next_step = time_step_to_target(state.time, end_time, max_step)?;
 
     let mut reports = Vec::new();
     while let Some(dt) = next_step {
@@ -1582,6 +1621,93 @@ mod tests {
     }
 
     #[test]
+    fn clock_rounding_cannot_materially_exceed_the_requested_step() {
+        // At 2^53 s, binary64 spacing is 2 s. A requested 1.25 s rounds to
+        // a 2 s clock advance and must be rejected; an exactly representable
+        // 2 s increment remains usable. The tolerance is relative to dt, not
+        // to the large absolute clock value.
+        let model = SimulationModel::new(config(Material::Copper)).unwrap();
+        let current_time = Seconds::new(9_007_199_254_740_992.0).unwrap();
+        let target = Seconds::new(current_time.get() + 16.0).unwrap();
+        let requested = Seconds::new(1.25).unwrap();
+        let expected_error = SimError::TimeStepBelowClockResolution {
+            current_time,
+            step: requested,
+        };
+
+        assert_eq!(
+            time_step_to_target(current_time, target, requested),
+            Err(expected_error.clone())
+        );
+
+        let mut state = model.initial_state();
+        state.time = current_time;
+        let before = state.clone();
+        assert_eq!(step(&model, &mut state, requested), Err(expected_error));
+        assert_eq!(state, before);
+
+        let exact_step = Seconds::new(2.0).unwrap();
+        let report = step(&model, &mut state, exact_step).unwrap();
+        assert_eq!(report.elapsed, exact_step);
+        assert_eq!(report.time.get(), current_time.get() + 2.0);
+    }
+
+    #[test]
+    fn ordinary_fractional_clock_rounding_does_not_stop_a_run() {
+        let model = SimulationModel::new(config(Material::Copper)).unwrap();
+        let target = Seconds::new(10.0).unwrap();
+        let step_size = Seconds::new(0.2).unwrap();
+        let summary = run_until(&model, model.initial_state(), target, step_size).unwrap();
+
+        // The rounded 0.2 s increments can leave a small final interval, so
+        // this may require one final partial report in addition to 50 steps.
+        assert!((50..=51).contains(&summary.reports.len()));
+        assert!(summary.final_state.time() <= target);
+        assert!(target.get().next_down() <= summary.final_state.time().get());
+    }
+
+    #[test]
+    fn fractional_step_at_large_but_resolvable_time_uses_endpoint_rounding_allowance() {
+        let model = SimulationModel::new(config(Material::Copper)).unwrap();
+        let current_time = Seconds::new(1_000.1).unwrap();
+        let requested = Seconds::new(0.2).unwrap();
+        let mut state = model.initial_state();
+        state.time = current_time;
+
+        let report = step(&model, &mut state, requested).unwrap();
+        assert_eq!(report.elapsed, requested);
+        assert!(report.time.get() > current_time.get());
+    }
+
+    #[test]
+    fn run_until_reports_cutoff_before_clock_step_resolution() {
+        let model = SimulationModel::new(config(Material::Copper)).unwrap();
+        let current_time = Seconds::new(1.0).unwrap();
+        let end_time = Seconds::new(2.0).unwrap();
+        let tiny_step = Seconds::new(f64::EPSILON / 4.0).unwrap();
+        let cutoff = StopEvent::VoltageCutoff {
+            time: current_time,
+            terminal_voltage: Volts::new(40.0).unwrap(),
+        };
+        let mut state = model.initial_state();
+        state.time = current_time;
+        state.stopped = Some(cutoff);
+
+        assert_eq!(
+            run_until(&model, state.clone(), end_time, tiny_step),
+            Err(SimError::AlreadyStopped(cutoff))
+        );
+        assert_eq!(
+            run_until(&model, state.clone(), current_time, tiny_step),
+            Err(SimError::InvalidEndTime(current_time.get()))
+        );
+        assert_eq!(
+            run_until(&model, state, end_time, Seconds::ZERO),
+            Err(SimError::InvalidTimeStep(0.0))
+        );
+    }
+
+    #[test]
     fn positive_step_below_clock_resolution_returns_error_without_evolving_state() {
         // At 1 s the upward spacing is EPSILON s. A quarter of that spacing
         // rounds away on addition under round-to-nearest, exactly.
@@ -1700,6 +1826,46 @@ mod tests {
         ));
         assert!(final_report.elapsed.get() < 1_000.0);
         assert!((summary.final_state.state_of_charge() - 0.5).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn demonstration_run_localizes_long_horizon_soc_cutoff() {
+        // Regression for a default-model Run Until 100000 s with a 1 s maximum
+        // step. The event time is a deterministic baseline for this reduced
+        // demo model and implementation, not an independent analytical truth;
+        // the 1e-8 s tolerance allows small f64/platform variation while
+        // catching loss of event localization or clock-advance failures.
+        let model = demonstration_model().unwrap();
+        let summary = run_until(
+            &model,
+            model.initial_state(),
+            Seconds::new(100_000.0).unwrap(),
+            Seconds::new(1.0).unwrap(),
+        )
+        .unwrap();
+
+        let final_report = summary.reports.last().expect("run has a final report");
+        let (cutoff_time, cutoff_soc) = match summary.final_state.stop_event().copied() {
+            Some(StopEvent::StateOfChargeCutoff {
+                time,
+                state_of_charge,
+            }) => (time, state_of_charge),
+            stop_event => panic!("expected state-of-charge cutoff, got {stop_event:?}"),
+        };
+
+        // Baseline observed from the headless CLI for the declared demo model.
+        let expected_cutoff_time_s = 34_344.322_574_975_55;
+        assert!((cutoff_time.get() - expected_cutoff_time_s).abs() <= 1.0e-8);
+        assert_eq!(cutoff_time, final_report.time);
+        assert_eq!(cutoff_time, summary.final_state.time());
+        assert_eq!(
+            final_report.stop_event,
+            summary.final_state.stop_event().copied()
+        );
+        assert!(final_report.elapsed.get() > 0.0);
+        assert!(final_report.elapsed.get() < 1.0);
+        assert_eq!(cutoff_soc, model.config.battery.cutoff_soc);
+        assert_eq!(summary.reports.len(), 34_345);
     }
 
     #[test]
