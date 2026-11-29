@@ -20,6 +20,13 @@ const NEWTON_MAX_ITERATIONS: usize = 64;
 const NEWTON_RELATIVE_TOLERANCE: f64 = 1.0e-12;
 const EVENT_RELATIVE_TIME_TOLERANCE: f64 = 1.0e-12;
 
+/// Stable semantic ID for the built-in Copper IACS annealed profile.
+/// Changing the profile data or interpretation requires a new ID.
+pub const COPPER_IACS_PROFILE_ID: &str = "copper_iacs_standard_annealed_v1";
+/// Stable semantic ID for the built-in Aluminum 1350 EC H1x maximum profile.
+/// Changing the profile data or interpretation requires a new ID.
+pub const ALUMINUM_1350_EC_H1X_PROFILE_ID: &str = "aluminum_1350_ec_h1x_maximum_v1";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Material {
     Copper,
@@ -33,6 +40,9 @@ pub enum Material {
 /// certificates for a specific conductor lot.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MaterialProfile {
+    /// Stable semantic ID used by project persistence. A changed profile must
+    /// receive a new ID rather than changing the meaning of an existing one.
+    pub stable_id: &'static str,
     pub profile_name: &'static str,
     pub reference_temperature_c: f64,
     pub resistivity_ohm_m_at_reference_temperature: f64,
@@ -53,6 +63,7 @@ pub struct MaterialProfile {
 }
 
 const COPPER_IACS_PROFILE: MaterialProfile = MaterialProfile {
+    stable_id: COPPER_IACS_PROFILE_ID,
     profile_name: "Copper IACS / standard annealed conductor",
     reference_temperature_c: 20.0,
     resistivity_ohm_m_at_reference_temperature: 1.7241e-8,
@@ -70,6 +81,7 @@ const COPPER_IACS_PROFILE: MaterialProfile = MaterialProfile {
 };
 
 const ALUMINUM_1350_H1X_PROFILE: MaterialProfile = MaterialProfile {
+    stable_id: ALUMINUM_1350_EC_H1X_PROFILE_ID,
     profile_name: "Aluminum 1350 EC H1x maximum",
     reference_temperature_c: 20.0,
     resistivity_ohm_m_at_reference_temperature: 28.2e-9,

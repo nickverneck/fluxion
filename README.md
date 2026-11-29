@@ -22,6 +22,11 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
+The headless `electrocad-project` crate provides strict V1 JSON encode/decode
+for the current design inputs and validates loaded configurations through the
+simulation model. It does not yet provide desktop Save/Open or filesystem
+integration. See the [project format](docs/project-format.md).
+
 See [architecture](docs/architecture.md), [dependency evaluation](docs/dependencies.md), the [viewport feasibility decision](docs/decisions/ui-3d-feasibility.md), the [viewport feasibility UX review](docs/ux-review.md), the [workbench UX review](docs/ux-review-workbench.md), the [direct-wgpu UX review](docs/ux-review-wgpu.md), [roadmap](docs/roadmap.md), and [backlog](docs/backlog.md) for current decisions and next work.
 
 An isolated [desktop workbench prototype](prototypes/workbench-ui/README.md) uses the headless model and a same-device GPUI/wgpu viewport. It remains a read-only, illustrative preview rather than a complete CAD workflow.

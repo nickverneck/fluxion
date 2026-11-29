@@ -4,7 +4,10 @@
 
 ElectroCAD is a desktop engineering environment over an independent simulation engine. The project model owns physical design facts; transient solver state is separate and evolves over simulation time. UI, project persistence, rendering, and physics communicate through typed, versionable data rather than sharing implementation details.
 
-The workspace begins with `electrocad-units` and `electrocad-simulation`. Additional crates should appear when a real dependency boundary exists, not to match a future directory diagram.
+The workspace currently contains `electrocad-units`, `electrocad-simulation`,
+`electrocad-circuit`, `electrocad-electromagnetics`, and
+`electrocad-project`. Additional crates should appear when a real dependency
+boundary exists, not to match a future directory diagram.
 
 ## Initial crate boundaries
 
@@ -12,10 +15,17 @@ The workspace begins with `electrocad-units` and `electrocad-simulation`. Additi
 |---|---|---|
 | `electrocad-units` | SI `f64` quantities and safe constructors/conversions used by the MVP | reusable physical quantity contract |
 | `electrocad-simulation` | validation, lumped circuit/thermal stepping, events, energy report, headless run | domain solver orchestration and adapters |
+| `electrocad-project` | strict V1 JSON DTO, version/model/profile identity checks, typed conversion, and full model validation | future migrations, file operations, and project-library integration |
 | UI prototype | feasibility only; not part of the workspace core | UI crate after renderer decision |
-| project/CLI | initially a demo/export surface if needed | versioned project IO and stable CLI |
 
 Avoid `core`, `materials`, `history`, `renderer`, and `optimization` crates until each has owned code and tests.
+
+Project persistence uses a versioned DTO rather than serializing Rust solver
+structs. It depends on the simulation model and Serde/serde_json, while the
+simulation and units crates stay Serde-free. V1 stores only the current
+lumped-discharge design inputs and always reconstructs a validated
+`SimulationModel`; it does not persist runtime state or support UI Save/Open.
+See [the project format](project-format.md).
 
 ## Core model direction
 

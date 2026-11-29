@@ -5,13 +5,19 @@ members = [
     "crates/simulation",
     "crates/circuit",
     "crates/electromagnetics",
+    "crates/project",
 ]
 default-members = [
     "crates/units",
     "crates/simulation",
     "crates/circuit",
     "crates/electromagnetics",
+    "crates/project",
 ]
+
+[workspace.dependencies]
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
 
 [workspace.package]
 edition = "2021"

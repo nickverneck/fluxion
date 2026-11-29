@@ -1,0 +1,19 @@
+[package]
+name = "electrocad-project"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Versioned headless project-file schema for ElectroCAD"
+
+[dependencies]
+electrocad-simulation = { path = "../simulation" }
+electrocad-units = { path = "../units" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[lints]
+workspace = true

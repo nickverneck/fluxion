@@ -1,6 +1,6 @@
-# Dependency evaluation (2026-11-27)
+# Dependency evaluation (snapshot 2026-11-27; persistence dependencies rechecked 2026-11-29)
 
-These are candidates, not blanket approvals. Verify the selected exact versions, feature graph, licenses, MSRV, platform builds, and integration behavior when a crate is introduced. Current-version metadata was inspected with `cargo info` on 2026-11-27; upstream manifests/docs are linked below.
+These are candidates, not blanket approvals. Verify the selected exact versions, feature graph, licenses, MSRV, platform builds, and integration behavior when a crate is introduced. Most metadata was inspected with `cargo info` on 2026-11-27; the exact Serde and serde_json releases adopted below were rechecked against their crate metadata and upstream manifests on 2026-11-29.
 
 ## Current workspace decision
 
@@ -32,7 +32,8 @@ The platform and integration checks remain required before dependency lock-in.
 | nalgebra-sparse | Apache-2.0, 0.12.0; provides sparse matrix computation alongside nalgebra. Its checked metadata reports unknown MSRV. [Docs](https://www.nalgebra.rs/docs). | Compare its actual factorization capabilities; matrix storage alone is not a sparse solve. |
 | sprs | MIT/Apache-2.0, 0.11.6, Rust 1.88; sparse storage/operations and algorithms; its simple sparse Cholesky is separately gated due to LGPL considerations. [Repository](https://github.com/sparsemat/sprs). | Not the first MNA choice; MNA matrices may be indefinite and need robust LU. Check feature licenses before use. |
 | `uom` | Apache-2.0/MIT, 0.38, Rust 1.68; typed dimensional quantities, SI and conversion support. [Repository](https://github.com/iliekturtles/uom), [docs](https://docs.rs/uom/0.38.0). | Preferred library to evaluate for units crate; verify Serde ergonomics and compile-time/API cost. If it obstructs clear public APIs, a narrow SI newtype layer is acceptable with explicit conversions. |
-| Serde | MIT/Apache-2.0, current 1.0 line, Rust 1.56; serialization framework with independently selected formats. [Project](https://github.com/serde-rs/serde). | Adopt when state/project/export data needs serialization. Avoid making file format equal to Rust struct layout; add explicit schema versioning. |
+| Serde | Exact pin `1.0.229`, MIT/Apache-2.0, upstream declared MSRV 1.56. Derive is enabled only through a workspace dependency for the project DTO. [Versioned crate](https://crates.io/crates/serde/1.0.229). | Adopted by `electrocad-project` only. DTOs are explicit and versioned; simulation and units remain Serde-free. |
+| serde_json | Exact pin `1.0.154`, MIT/Apache-2.0, upstream declared MSRV 1.71. [Versioned crate](https://crates.io/crates/serde_json/1.0.154). | Adopted as the V1 project document format. The current JSON DTO rejects unknown fields, unsupported versions, kinds, revisions, and material IDs. |
 | Rayon | MIT/Apache-2.0, checked 1.12.0, Rust 1.80. Work-stealing parallel iterators. [Project](https://github.com/rayon-rs/rayon). | Add only after profiling independent field sampling/mesh jobs; avoid oversubscribing solver libraries that also parallelize. |
 | crossbeam-channel | MIT/Apache-2.0, 0.5.17, Rust 1.60, MPMC channels. [Project](https://github.com/crossbeam-rs/crossbeam). | Defer until a real worker/UI or producer-consumer need appears. Use bounded channels for snapshots and explicit cancellation. |
 | tracing | MIT, 0.1.44, Rust 1.65; structured spans/events; does not require Tokio. [Project](https://github.com/tokio-rs/tracing). | Adopt when solver jobs and diagnostics are present; keep formatting/subscriber choice in executable crates. |
