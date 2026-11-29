@@ -11,8 +11,8 @@ use std::time::Duration;
 use electrocad_project::Project;
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
-    EnergyAssessment, EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel,
-    SimulationState, StepReport, StopEvent,
+    EnergyAssessment, EnergyLedger, EnergyTolerance, Material, MaterialProfile, SimError,
+    SimulationModel, SimulationState, StepReport, StopEvent,
 };
 use electrocad_units::{
     AmpHours, Celsius, Joules, Meters, Ohms, Seconds, Volts, WattsPerSquareMeterKelvin,
@@ -43,6 +43,79 @@ const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
 
 const ROLE_ORDER: [DischargeRoleId; 4] = DischargeRoleId::ALL;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LeftSidebarTab {
+    Design,
+    Library,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ComponentCatalogKind {
+    Battery,
+    Conductor,
+    ResistiveLoad,
+}
+
+impl ComponentCatalogKind {
+    const ALL: [Self; 3] = [Self::Battery, Self::Conductor, Self::ResistiveLoad];
+
+    const fn title(self) -> &'static str {
+        match self {
+            Self::Battery => "Battery",
+            Self::Conductor => "Conductor",
+            Self::ResistiveLoad => "Resistive load",
+        }
+    }
+
+    const fn description(self) -> &'static str {
+        match self {
+            Self::Battery => "Flat-OCV equivalent circuit",
+            Self::Conductor => "Lumped resistive wire with one thermal node",
+            Self::ResistiveLoad => "Linear resistive load",
+        }
+    }
+
+    const fn roles(self) -> &'static [DischargeRoleId] {
+        const BATTERY: [DischargeRoleId; 1] = [DischargeRoleId::Battery];
+        const CONDUCTORS: [DischargeRoleId; 2] = [
+            DischargeRoleId::OutboundConductor,
+            DischargeRoleId::ReturnConductor,
+        ];
+        const LOAD: [DischargeRoleId; 1] = [DischargeRoleId::ResistiveLoad];
+
+        match self {
+            Self::Battery => &BATTERY,
+            Self::Conductor => &CONDUCTORS,
+            Self::ResistiveLoad => &LOAD,
+        }
+    }
+}
+
+struct MaterialCatalogSummary {
+    profile: &'static MaterialProfile,
+    used_by: Vec<DischargeRoleId>,
+}
+
+fn material_catalog_summary(
+    material: Material,
+    model: Option<&SimulationModel>,
+) -> MaterialCatalogSummary {
+    let used_by = model.map_or_else(Vec::new, |model| {
+        DischargeRoleId::ALL
+            .into_iter()
+            .filter(|role| {
+                role.conductor_index()
+                    .is_some_and(|index| model.config().conductors[index].material == material)
+            })
+            .collect()
+    });
+
+    MaterialCatalogSummary {
+        profile: material.profile(),
+        used_by,
+    }
+}
 
 /// Workbench-only labels and colors for the model's renderer-independent roles.
 trait RolePresentation {
@@ -813,6 +886,7 @@ struct Workbench {
     project_path_expanded: bool,
     project_name_edit: ProjectTextEditState,
     project_path_edit: ProjectTextEditState,
+    left_sidebar_tab: LeftSidebarTab,
     selected: Rc<Cell<DischargeRoleId>>,
     camera: Rc<Cell<viewport::CameraState>>,
     last_pointer: Option<(f32, f32)>,
@@ -833,6 +907,8 @@ struct Workbench {
     project_replace_focus: FocusHandle,
     project_keep_focus: FocusHandle,
     hierarchy_focus: [FocusHandle; 4],
+    design_tab_focus: FocusHandle,
+    library_tab_focus: FocusHandle,
     hierarchy_scroll: ScrollHandle,
     inspector_scroll: ScrollHandle,
     fit_focus: FocusHandle,
@@ -917,6 +993,7 @@ impl Workbench {
                 project_path_expanded: false,
                 project_name_edit: ProjectTextEditState::default(),
                 project_path_edit: ProjectTextEditState::default(),
+                left_sidebar_tab: LeftSidebarTab::Design,
                 load_resistance_input: model.config().load_resistance.get().to_string(),
                 battery_capacity_input: model.config().battery.capacity.get().to_string(),
                 battery_resistance_input: model
@@ -960,72 +1037,74 @@ impl Workbench {
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
                 root_focus: cx.focus_handle(),
-                command_palette_focus: cx.focus_handle().tab_index(55).tab_stop(true),
-                command_palette_button_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                command_palette_focus: cx.focus_handle().tab_index(57).tab_stop(true),
+                command_palette_button_focus: cx.focus_handle().tab_index(56).tab_stop(true),
                 command_palette_open: false,
                 command_palette_query: String::new(),
                 command_palette_selected: 0,
-                project_name_focus: cx.focus_handle().tab_index(47).tab_stop(true),
-                project_path_focus: cx.focus_handle().tab_index(48).tab_stop(true),
-                project_save_focus: cx.focus_handle().tab_index(49).tab_stop(true),
-                project_open_focus: cx.focus_handle().tab_index(50).tab_stop(true),
-                project_path_toggle_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                project_replace_focus: cx.focus_handle().tab_index(52).tab_stop(true),
-                project_keep_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                project_name_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                project_path_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                project_save_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                project_open_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                project_path_toggle_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                project_replace_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                project_keep_focus: cx.focus_handle().tab_index(55).tab_stop(true),
                 hierarchy_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
-                        .tab_index(index as isize + 1)
+                        .tab_index(index as isize + 3)
                         .tab_stop(true)
                 }),
+                design_tab_focus: cx.focus_handle().tab_index(1).tab_stop(true),
+                library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
                 hierarchy_scroll: ScrollHandle::new(),
                 inspector_scroll: ScrollHandle::new(),
-                fit_focus: cx.focus_handle().tab_index(5).tab_stop(true),
-                reset_focus: cx.focus_handle().tab_index(6).tab_stop(true),
+                fit_focus: cx.focus_handle().tab_index(7).tab_stop(true),
+                reset_focus: cx.focus_handle().tab_index(8).tab_stop(true),
                 gizmo_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
-                        .tab_index(index as isize + 7)
+                        .tab_index(index as isize + 9)
                         .tab_stop(true)
                 }),
-                run_focus: cx.focus_handle().tab_index(13).tab_stop(true),
-                target_focus: cx.focus_handle().tab_index(14).tab_stop(true),
-                run_until_focus: cx.focus_handle().tab_index(15).tab_stop(true),
-                pause_focus: cx.focus_handle().tab_index(16).tab_stop(true),
-                resume_focus: cx.focus_handle().tab_index(17).tab_stop(true),
-                single_step_focus: cx.focus_handle().tab_index(18).tab_stop(true),
-                cancel_focus: cx.focus_handle().tab_index(19).tab_stop(true),
-                load_resistance_focus: cx.focus_handle().tab_index(25).tab_stop(true),
-                load_apply_focus: cx.focus_handle().tab_index(26).tab_stop(true),
+                run_focus: cx.focus_handle().tab_index(15).tab_stop(true),
+                target_focus: cx.focus_handle().tab_index(16).tab_stop(true),
+                run_until_focus: cx.focus_handle().tab_index(17).tab_stop(true),
+                pause_focus: cx.focus_handle().tab_index(18).tab_stop(true),
+                resume_focus: cx.focus_handle().tab_index(19).tab_stop(true),
+                single_step_focus: cx.focus_handle().tab_index(20).tab_stop(true),
+                cancel_focus: cx.focus_handle().tab_index(21).tab_stop(true),
+                load_resistance_focus: cx.focus_handle().tab_index(27).tab_stop(true),
+                load_apply_focus: cx.focus_handle().tab_index(28).tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(27).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(28).tab_stop(true),
+                battery_capacity_focus: cx.focus_handle().tab_index(29).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
+                battery_resistance_focus: cx.focus_handle().tab_index(31).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(32).tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(31).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(33).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(33).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(35).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(35).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(36).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(37).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(38).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(39).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(40).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(41).tab_stop(true),
+                wire_copper_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(41).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(42).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(43).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
-                    .focus_handle()
-                    .tab_index(42)
-                    .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(43).tab_stop(true),
-                wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
                     .tab_index(44)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                wire_ambient_temperature_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(46)
+                    .tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -1039,11 +1118,11 @@ impl Workbench {
                 absolute_tolerance_input: String::new(),
                 relative_tolerance_input: String::new(),
                 tolerance_applied: false,
-                absolute_tolerance_focus: cx.focus_handle().tab_index(20).tab_stop(true),
-                relative_tolerance_focus: cx.focus_handle().tab_index(21).tab_stop(true),
-                assess_tolerance_focus: cx.focus_handle().tab_index(22).tab_stop(true),
-                viewport_tab_focus: cx.focus_handle().tab_index(23).tab_stop(true),
-                results_tab_focus: cx.focus_handle().tab_index(24).tab_stop(true),
+                absolute_tolerance_focus: cx.focus_handle().tab_index(22).tab_stop(true),
+                relative_tolerance_focus: cx.focus_handle().tab_index(23).tab_stop(true),
+                assess_tolerance_focus: cx.focus_handle().tab_index(24).tab_stop(true),
+                viewport_tab_focus: cx.focus_handle().tab_index(25).tab_stop(true),
+                results_tab_focus: cx.focus_handle().tab_index(26).tab_stop(true),
                 results_scroll: ScrollHandle::new(),
             },
             Err(error) => Self {
@@ -1059,6 +1138,7 @@ impl Workbench {
                 project_path_expanded: false,
                 project_name_edit: ProjectTextEditState::default(),
                 project_path_edit: ProjectTextEditState::default(),
+                left_sidebar_tab: LeftSidebarTab::Design,
                 load_resistance_input: String::new(),
                 battery_capacity_input: String::new(),
                 battery_resistance_input: String::new(),
@@ -1078,72 +1158,74 @@ impl Workbench {
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
                 root_focus: cx.focus_handle(),
-                command_palette_focus: cx.focus_handle().tab_index(55).tab_stop(true),
-                command_palette_button_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                command_palette_focus: cx.focus_handle().tab_index(57).tab_stop(true),
+                command_palette_button_focus: cx.focus_handle().tab_index(56).tab_stop(true),
                 command_palette_open: false,
                 command_palette_query: String::new(),
                 command_palette_selected: 0,
-                project_name_focus: cx.focus_handle().tab_index(47).tab_stop(true),
-                project_path_focus: cx.focus_handle().tab_index(48).tab_stop(true),
-                project_save_focus: cx.focus_handle().tab_index(49).tab_stop(true),
-                project_open_focus: cx.focus_handle().tab_index(50).tab_stop(true),
-                project_path_toggle_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                project_replace_focus: cx.focus_handle().tab_index(52).tab_stop(true),
-                project_keep_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                project_name_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                project_path_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                project_save_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                project_open_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                project_path_toggle_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                project_replace_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                project_keep_focus: cx.focus_handle().tab_index(55).tab_stop(true),
                 hierarchy_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
-                        .tab_index(index as isize + 1)
+                        .tab_index(index as isize + 3)
                         .tab_stop(true)
                 }),
+                design_tab_focus: cx.focus_handle().tab_index(1).tab_stop(true),
+                library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
                 hierarchy_scroll: ScrollHandle::new(),
                 inspector_scroll: ScrollHandle::new(),
-                fit_focus: cx.focus_handle().tab_index(5).tab_stop(true),
-                reset_focus: cx.focus_handle().tab_index(6).tab_stop(true),
+                fit_focus: cx.focus_handle().tab_index(7).tab_stop(true),
+                reset_focus: cx.focus_handle().tab_index(8).tab_stop(true),
                 gizmo_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
-                        .tab_index(index as isize + 7)
+                        .tab_index(index as isize + 9)
                         .tab_stop(true)
                 }),
-                run_focus: cx.focus_handle().tab_index(13).tab_stop(true),
-                target_focus: cx.focus_handle().tab_index(14).tab_stop(true),
-                run_until_focus: cx.focus_handle().tab_index(15).tab_stop(true),
-                pause_focus: cx.focus_handle().tab_index(16).tab_stop(true),
-                resume_focus: cx.focus_handle().tab_index(17).tab_stop(true),
-                single_step_focus: cx.focus_handle().tab_index(18).tab_stop(true),
-                cancel_focus: cx.focus_handle().tab_index(19).tab_stop(true),
-                load_resistance_focus: cx.focus_handle().tab_index(25).tab_stop(true),
-                load_apply_focus: cx.focus_handle().tab_index(26).tab_stop(true),
+                run_focus: cx.focus_handle().tab_index(15).tab_stop(true),
+                target_focus: cx.focus_handle().tab_index(16).tab_stop(true),
+                run_until_focus: cx.focus_handle().tab_index(17).tab_stop(true),
+                pause_focus: cx.focus_handle().tab_index(18).tab_stop(true),
+                resume_focus: cx.focus_handle().tab_index(19).tab_stop(true),
+                single_step_focus: cx.focus_handle().tab_index(20).tab_stop(true),
+                cancel_focus: cx.focus_handle().tab_index(21).tab_stop(true),
+                load_resistance_focus: cx.focus_handle().tab_index(27).tab_stop(true),
+                load_apply_focus: cx.focus_handle().tab_index(28).tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(27).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(28).tab_stop(true),
+                battery_capacity_focus: cx.focus_handle().tab_index(29).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
+                battery_resistance_focus: cx.focus_handle().tab_index(31).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(32).tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(31).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(33).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(33).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(35).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(35).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(36).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(37).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(38).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(39).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(40).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(41).tab_stop(true),
+                wire_copper_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(41).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(42).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(43).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
-                    .focus_handle()
-                    .tab_index(42)
-                    .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(43).tab_stop(true),
-                wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
                     .tab_index(44)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                wire_ambient_temperature_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(46)
+                    .tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -1157,11 +1239,11 @@ impl Workbench {
                 absolute_tolerance_input: String::new(),
                 relative_tolerance_input: String::new(),
                 tolerance_applied: false,
-                absolute_tolerance_focus: cx.focus_handle().tab_index(20).tab_stop(true),
-                relative_tolerance_focus: cx.focus_handle().tab_index(21).tab_stop(true),
-                assess_tolerance_focus: cx.focus_handle().tab_index(22).tab_stop(true),
-                viewport_tab_focus: cx.focus_handle().tab_index(23).tab_stop(true),
-                results_tab_focus: cx.focus_handle().tab_index(24).tab_stop(true),
+                absolute_tolerance_focus: cx.focus_handle().tab_index(22).tab_stop(true),
+                relative_tolerance_focus: cx.focus_handle().tab_index(23).tab_stop(true),
+                assess_tolerance_focus: cx.focus_handle().tab_index(24).tab_stop(true),
+                viewport_tab_focus: cx.focus_handle().tab_index(25).tab_stop(true),
+                results_tab_focus: cx.focus_handle().tab_index(26).tab_stop(true),
                 results_scroll: ScrollHandle::new(),
             },
         };
@@ -2484,6 +2566,69 @@ impl Render for Workbench {
             })
             .collect();
 
+        let design_content = div()
+            .flex()
+            .flex_col()
+            .gap(px(if compact { 6.0 } else { 12.0 }))
+            .when(!compact, |panel| {
+                panel.child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(MUTED))
+                        .child("4 physical entities"),
+                )
+            })
+            .child(section_label(if compact {
+                "Hierarchy · scroll for more"
+            } else {
+                "Hierarchy"
+            }))
+            .child(
+                div()
+                    .id("physical-hierarchy")
+                    .role(gpui::accesskit::Role::Tree)
+                    .aria_label("Physical component hierarchy")
+                    .children(tree_rows),
+            )
+            .when(!compact, |panel| {
+                panel.child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(DIM))
+                        .child("Tab · ↑/↓ · Enter/Space"),
+                )
+            })
+            .when(!compact, |panel| panel.child(div().flex_1()))
+            .when(!compact, |panel| {
+                panel.child(
+                    div()
+                        .p_2()
+                        .bg(rgb(0x19251f))
+                        .border_1()
+                        .border_color(rgb(0x2e5641))
+                        .rounded_md()
+                        .text_xs()
+                        .text_color(rgb(GOOD))
+                        .child("Closed series loop"),
+                )
+            })
+            .into_any_element();
+        let sidebar_content = match self.left_sidebar_tab {
+            LeftSidebarTab::Design => design_content,
+            LeftSidebarTab::Library => library_panel(
+                cx,
+                self.model.as_ref(),
+                self.selected.clone(),
+                self.hierarchy_focus.clone(),
+            ),
+        };
+        let sidebar_tabs = left_sidebar_tabs(
+            cx,
+            self.left_sidebar_tab,
+            self.design_tab_focus.clone(),
+            self.library_tab_focus.clone(),
+        );
+
         let left = div()
             .w(px(left_width))
             .flex_none()
@@ -2492,7 +2637,7 @@ impl Render for Workbench {
             .flex_col()
             .gap(px(if compact { 6.0 } else { 12.0 }))
             .p(px(if compact { 8.0 } else { 12.0 }))
-            .id("hierarchy-scroll")
+            .id("left-sidebar-scroll")
             .overflow_y_scroll()
             .track_scroll(&self.hierarchy_scroll)
             .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.stop_propagation()))
@@ -2530,49 +2675,9 @@ impl Render for Workbench {
                     keep_focus: self.project_keep_focus.clone(),
                 },
             ))
-            .when(!compact, |panel| {
-                panel.child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(MUTED))
-                        .child("4 physical entities"),
-                )
-            })
             .child(separator())
-            .child(section_label(if compact {
-                "Hierarchy · scroll for more"
-            } else {
-                "Hierarchy"
-            }))
-            .child(
-                div()
-                    .id("physical-hierarchy")
-                    .role(gpui::accesskit::Role::Tree)
-                    .aria_label("Physical component hierarchy")
-                    .children(tree_rows),
-            )
-            .when(!compact, |panel| {
-                panel.child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(DIM))
-                        .child("Tab · ↑/↓ · Enter/Space"),
-                )
-            })
-            .when(!compact, |panel| panel.child(div().flex_1()))
-            .when(!compact, |panel| {
-                panel.child(
-                    div()
-                        .p_2()
-                        .bg(rgb(0x19251f))
-                        .border_1()
-                        .border_color(rgb(0x2e5641))
-                        .rounded_md()
-                        .text_xs()
-                        .text_color(rgb(GOOD))
-                        .child("Closed series loop"),
-                )
-            });
+            .child(sidebar_tabs)
+            .child(sidebar_content);
 
         let mut viewport_content = || {
             viewport_panel(
@@ -2793,6 +2898,281 @@ impl Render for Workbench {
             .child(sim_bar)
             .children(command_palette)
     }
+}
+
+fn left_sidebar_tabs(
+    cx: &mut Context<Workbench>,
+    selected: LeftSidebarTab,
+    design_focus: FocusHandle,
+    library_focus: FocusHandle,
+) -> AnyElement {
+    div()
+        .w_full()
+        .flex()
+        .gap_1()
+        .child(sidebar_tab_button(
+            cx,
+            "Design",
+            LeftSidebarTab::Design,
+            selected == LeftSidebarTab::Design,
+            1,
+            design_focus,
+        ))
+        .child(sidebar_tab_button(
+            cx,
+            "Library",
+            LeftSidebarTab::Library,
+            selected == LeftSidebarTab::Library,
+            2,
+            library_focus,
+        ))
+        .into_any_element()
+}
+
+fn sidebar_tab_button(
+    cx: &mut Context<Workbench>,
+    label: &'static str,
+    tab: LeftSidebarTab,
+    selected: bool,
+    tab_index: isize,
+    focus: FocusHandle,
+) -> AnyElement {
+    div()
+        .id(format!("sidebar-tab-{label}"))
+        .flex_1()
+        .min_w(px(0.0))
+        .px_2()
+        .py_1()
+        .bg(rgb(if selected { 0x23303c } else { PANEL }))
+        .border_1()
+        .border_color(rgb(if selected { ACCENT } else { BORDER }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if selected { TEXT } else { MUTED }))
+        .tab_index(tab_index)
+        .track_focus(&focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(format!("Show {label} panel"))
+        .aria_selected(selected)
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.left_sidebar_tab = tab;
+            cx.notify();
+        }))
+        .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "tab" {
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev(cx);
+                } else {
+                    window.focus_next(cx);
+                }
+                window.prevent_default();
+            }
+        }))
+        .child(label)
+        .into_any_element()
+}
+
+fn library_panel(
+    cx: &mut Context<Workbench>,
+    model: Option<&SimulationModel>,
+    selected: Rc<Cell<DischargeRoleId>>,
+    hierarchy_focus: [FocusHandle; 4],
+) -> AnyElement {
+    let component_cards = ComponentCatalogKind::ALL
+        .into_iter()
+        .map(|kind| component_catalog_card(cx, kind, model, selected.clone(), &hierarchy_focus));
+    let materials = [Material::Copper, Material::Aluminum]
+        .into_iter()
+        .map(|material| material_catalog_card(material, model));
+
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(section_label("Components"))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("Supported built-in models · browse only"),
+        )
+        .children(component_cards)
+        .child(separator())
+        .child(section_label("Materials"))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("Source-backed profiles used by the lumped wire model"),
+        )
+        .children(materials)
+        .into_any_element()
+}
+
+fn component_catalog_card(
+    cx: &mut Context<Workbench>,
+    kind: ComponentCatalogKind,
+    model: Option<&SimulationModel>,
+    selected: Rc<Cell<DischargeRoleId>>,
+    hierarchy_focus: &[FocusHandle; 4],
+) -> AnyElement {
+    let links = kind.roles().iter().map(|role| {
+        let role = *role;
+        let focus = hierarchy_focus[role.order_index()].clone();
+        let row_selected = selected.get() == role;
+        div()
+            .w_full()
+            .min_h(px(36.0))
+            .px_2()
+            .py_1()
+            .bg(rgb(if row_selected { PANEL_ALT } else { 0x111923 }))
+            .border_1()
+            .border_color(rgb(if row_selected { ACCENT } else { BORDER }))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(if row_selected { ACCENT } else { BODY }))
+            .id(format!("library-role-{}", role.stable_key()))
+            .tab_index(role.order_index() as isize + 3)
+            .track_focus(&focus)
+            .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .role(gpui::accesskit::Role::Button)
+            .aria_label(format!("Show {} in design view", role.title()))
+            .aria_description(format!("{} · {}", role.title(), role.subtitle(model)))
+            .aria_selected(row_selected)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.selected.set(role);
+                this.left_sidebar_tab = LeftSidebarTab::Design;
+                cx.notify();
+            }))
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "tab" {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                }
+            }))
+            .child(div().text_color(rgb(TEXT)).child(role.title()))
+            .child(div().text_color(rgb(DIM)).child(role.subtitle(model)))
+    });
+
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .p_2()
+        .bg(rgb(0x101720))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .child(div().text_sm().text_color(rgb(TEXT)).child(kind.title()))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(kind.description()),
+        )
+        .children(links)
+        .into_any_element()
+}
+
+fn material_catalog_card(material: Material, model: Option<&SimulationModel>) -> AnyElement {
+    let summary = material_catalog_summary(material, model);
+    let profile = summary.profile;
+    let used_by = if model.is_none() {
+        "Model unavailable".to_owned()
+    } else if summary.used_by.is_empty() {
+        "Not used in current design".to_owned()
+    } else {
+        summary
+            .used_by
+            .iter()
+            .map(|role| role.title())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let sources = profile.sources.iter().map(|source| {
+        div()
+            .text_xs()
+            .text_color(rgb(BODY))
+            .child((*source).to_owned())
+    });
+
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .p_2()
+        .bg(rgb(0x101720))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .child(
+            div()
+                .text_sm()
+                .text_color(rgb(TEXT))
+                .child(profile.profile_name),
+        )
+        .child(catalog_detail("Stable profile ID", profile.stable_id))
+        .child(catalog_detail("Used by", used_by))
+        .child(catalog_detail(
+            "Reference temperature",
+            format!("{:.1} °C", profile.reference_temperature_c),
+        ))
+        .child(catalog_detail(
+            "Resistivity at reference",
+            format!(
+                "{:.4e} Ω·m",
+                profile.resistivity_ohm_m_at_reference_temperature
+            ),
+        ))
+        .child(catalog_detail(
+            "Resistance temp. coefficient",
+            format!(
+                "{:.5} K⁻¹",
+                profile.resistance_temperature_coefficient_per_k
+            ),
+        ))
+        .child(catalog_detail(
+            "Density",
+            format!("{:.1} kg/m³", profile.density_kg_per_m3),
+        ))
+        .child(catalog_detail(
+            "Specific heat",
+            format!("{:.1} J/(kg·K)", profile.specific_heat_j_per_kg_k),
+        ))
+        .child(catalog_detail(
+            "Valid temperature range",
+            format!(
+                "{:.1}–{:.1} °C",
+                profile.valid_temperature_min_c, profile.valid_temperature_max_c
+            ),
+        ))
+        .child(catalog_detail("Provenance", profile.provenance))
+        .child(catalog_detail(
+            "Uncertainty / limitations",
+            profile.uncertainty_note,
+        ))
+        .child(div().text_xs().text_color(rgb(MUTED)).child("Sources"))
+        .children(sources)
+        .into_any_element()
+}
+
+fn catalog_detail(label: &'static str, value: impl Into<String>) -> AnyElement {
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(1.0))
+        .child(div().text_xs().text_color(rgb(DIM)).child(label))
+        .child(div().text_xs().text_color(rgb(BODY)).child(value.into()))
+        .into_any_element()
 }
 
 fn command_palette(cx: &mut Context<Workbench>, workbench: &Workbench) -> AnyElement {
@@ -3086,7 +3466,7 @@ fn header_bar(
         .text_xs()
         .text_color(rgb(ACCENT))
         .id("open-command-palette")
-        .tab_index(54)
+        .tab_index(56)
         .track_focus(&workbench.command_palette_button_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
@@ -3149,7 +3529,7 @@ fn tree_row(
         .border_1()
         .border_color(rgb(if selected { ACCENT } else { PANEL }))
         .id(part.title())
-        .tab_index(part.order_index() as isize + 1)
+        .tab_index(part.order_index() as isize + 3)
         .track_focus(&focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::TreeItem)
@@ -4639,8 +5019,8 @@ fn inspector_panel(
                     enabled: battery_editor.enabled,
                     input_focus: battery_editor.capacity_input_focus,
                     apply_focus: battery_editor.capacity_apply_focus,
-                    input_tab_index: 27,
-                    apply_tab_index: 28,
+                    input_tab_index: 29,
+                    apply_tab_index: 30,
                 },
             ))
             .child(battery_parameter_editor(
@@ -4652,8 +5032,8 @@ fn inspector_panel(
                     enabled: battery_editor.enabled,
                     input_focus: battery_editor.resistance_input_focus,
                     apply_focus: battery_editor.resistance_apply_focus,
-                    input_tab_index: 29,
-                    apply_tab_index: 30,
+                    input_tab_index: 31,
+                    apply_tab_index: 32,
                 },
             ))
             .child(battery_parameter_editor(
@@ -4665,8 +5045,8 @@ fn inspector_panel(
                     enabled: battery_editor.enabled,
                     input_focus: battery_editor.nominal_voltage_input_focus,
                     apply_focus: battery_editor.nominal_voltage_apply_focus,
-                    input_tab_index: 31,
-                    apply_tab_index: 32,
+                    input_tab_index: 33,
+                    apply_tab_index: 34,
                 },
             ))
             .child(battery_parameter_editor(
@@ -4678,8 +5058,8 @@ fn inspector_panel(
                     enabled: battery_editor.enabled,
                     input_focus: battery_editor.cutoff_voltage_input_focus,
                     apply_focus: battery_editor.cutoff_voltage_apply_focus,
-                    input_tab_index: 33,
-                    apply_tab_index: 34,
+                    input_tab_index: 35,
+                    apply_tab_index: 36,
                 },
             ));
     } else if let Some(wire_index) = selected.conductor_index() {
@@ -5353,7 +5733,7 @@ fn load_resistance_editor(
         ))
         .when(enabled, |input| {
             input
-                .tab_index(25)
+                .tab_index(27)
                 .track_focus(&input_focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(move |_, _, window, cx| {
@@ -5397,7 +5777,7 @@ fn load_resistance_editor(
         .aria_description("Validate and apply the load resistance in ohms.")
         .when(enabled, |button| {
             button
-                .tab_index(26)
+                .tab_index(28)
                 .track_focus(&apply_focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(|this, _, _, cx| this.apply_load_resistance(cx)))
@@ -5688,7 +6068,7 @@ fn viewport_panel(
                         .text_xs()
                         .text_color(rgb(ACCENT))
                         .id("fit-camera")
-                        .tab_index(5)
+                        .tab_index(7)
                         .track_focus(&options.fit_focus)
                         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                         .role(gpui::accesskit::Role::Button)
@@ -5722,7 +6102,7 @@ fn viewport_panel(
                         .text_xs()
                         .text_color(rgb(ACCENT))
                         .id("reset-camera")
-                        .tab_index(6)
+                        .tab_index(8)
                         .track_focus(&options.reset_focus)
                         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                         .role(gpui::accesskit::Role::Button)
@@ -5951,7 +6331,7 @@ fn view_gizmo(
                 .text_xs()
                 .text_color(rgb(side.axis_color()))
                 .id(format!("view-snap-{}", index))
-                .tab_index(index as isize + 7)
+                .tab_index(index as isize + 9)
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(TEXT)))
                 .role(gpui::accesskit::Role::Button)
@@ -6434,7 +6814,7 @@ fn view_tab(
         .text_xs()
         .text_color(rgb(if selected { TEXT } else { MUTED }))
         .id(label)
-        .tab_index(if show_results { 24 } else { 23 })
+        .tab_index(if show_results { 26 } else { 25 })
         .track_focus(&focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
@@ -7003,7 +7383,7 @@ fn tolerance_panel(
         .text_xs()
         .text_color(rgb(ACCENT))
         .id("assess-energy-tolerance")
-        .tab_index(22)
+        .tab_index(24)
         .track_focus(&assess_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
@@ -7451,12 +7831,12 @@ fn simulation_action_button(
 
 fn simulation_action_tab_index(action: SimulationAction) -> isize {
     match action {
-        SimulationAction::RunOneHour => 13,
-        SimulationAction::RunUntil => 15,
-        SimulationAction::Pause => 16,
-        SimulationAction::Resume => 17,
-        SimulationAction::SingleStep => 18,
-        SimulationAction::Cancel => 19,
+        SimulationAction::RunOneHour => 15,
+        SimulationAction::RunUntil => 17,
+        SimulationAction::Pause => 18,
+        SimulationAction::Resume => 19,
+        SimulationAction::SingleStep => 20,
+        SimulationAction::Cancel => 21,
     }
 }
 
@@ -7495,7 +7875,7 @@ fn absolute_time_field(
                 .aria_value(value.to_owned())
                 .aria_description(validation_error.unwrap_or("Enter a finite absolute simulation time in seconds, later than the current simulation time.").to_owned())
                 .when(enabled, |input| input
-                .tab_index(14)
+                .tab_index(16)
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(move |_, _, window, cx| window.focus(&focus, cx)))
@@ -7653,6 +8033,73 @@ mod wire_summary_values_tests {
             DischargeRoleId::ReturnConductor.subtitle(Some(&model)),
             "Al · AWG 14 · 7.00 m"
         );
+    }
+}
+
+#[cfg(test)]
+mod library_catalog_tests {
+    use super::*;
+
+    #[test]
+    fn component_catalog_entries_link_only_to_supported_fixed_roles() {
+        assert_eq!(
+            ComponentCatalogKind::Battery.roles(),
+            &[DischargeRoleId::Battery]
+        );
+        assert_eq!(
+            ComponentCatalogKind::Conductor.roles(),
+            &[
+                DischargeRoleId::OutboundConductor,
+                DischargeRoleId::ReturnConductor,
+            ]
+        );
+        assert_eq!(
+            ComponentCatalogKind::ResistiveLoad.roles(),
+            &[DischargeRoleId::ResistiveLoad]
+        );
+        assert_eq!(ComponentCatalogKind::ALL.len(), 3);
+    }
+
+    #[test]
+    fn material_catalog_uses_profiles_and_conductor_assignments_without_mutation() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[0] = electrocad_simulation::WireConfig::from_awg(
+            Material::Copper,
+            12,
+            Meters::new(2.0).unwrap(),
+        );
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            14,
+            Meters::new(3.0).unwrap(),
+        );
+        let model = SimulationModel::new(config).unwrap();
+        let original_config = model.config().clone();
+
+        let copper = material_catalog_summary(Material::Copper, Some(&model));
+        let aluminum = material_catalog_summary(Material::Aluminum, Some(&model));
+
+        assert!(std::ptr::eq(copper.profile, Material::Copper.profile()));
+        assert!(std::ptr::eq(aluminum.profile, Material::Aluminum.profile()));
+        assert_eq!(copper.used_by, [DischargeRoleId::OutboundConductor]);
+        assert_eq!(aluminum.used_by, [DischargeRoleId::ReturnConductor]);
+        assert_eq!(copper.profile.stable_id, "copper_iacs_standard_annealed_v1");
+        assert_eq!(copper.profile.reference_temperature_c, 20.0);
+        assert_eq!(copper.profile.valid_temperature_min_c, 0.0);
+        assert_eq!(copper.profile.valid_temperature_max_c, 200.0);
+        assert!(!copper.profile.provenance.is_empty());
+        assert!(!copper.profile.uncertainty_note.is_empty());
+        assert!(!copper.profile.sources.is_empty());
+        assert_eq!(aluminum.profile.valid_temperature_min_c, 20.0);
+        assert_eq!(aluminum.profile.valid_temperature_max_c, 100.0);
+        assert_eq!(model.config(), &original_config);
+
+        let unavailable = material_catalog_summary(Material::Copper, None);
+        assert!(unavailable.used_by.is_empty());
+        assert!(std::ptr::eq(
+            unavailable.profile,
+            Material::Copper.profile()
+        ));
     }
 }
 
