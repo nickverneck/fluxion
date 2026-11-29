@@ -396,6 +396,25 @@ fn filtered_palette_commands(query: &str) -> Vec<PaletteCommand> {
         .collect()
 }
 
+fn palette_accessible_label(command: PaletteCommand, unavailable: bool) -> String {
+    if unavailable {
+        format!("{} unavailable", command.label())
+    } else {
+        command.label().to_owned()
+    }
+}
+
+fn palette_accessible_description(unavailable_reason: Option<&str>) -> String {
+    unavailable_reason.map_or_else(
+        || "Available. Press Enter to run this workbench command".to_owned(),
+        str::to_owned,
+    )
+}
+
+fn is_palette_button_activation_key(key: &str) -> bool {
+    matches!(key, "enter" | "space")
+}
+
 fn palette_command_unavailable_reason(
     command: PaletteCommand,
     model_available: bool,
@@ -487,6 +506,35 @@ fn palette_command_unavailable_reason(
 mod command_palette_tests {
     use super::*;
 
+    #[derive(Clone, Copy)]
+    struct PaletteScenario {
+        name: &'static str,
+        worker_command: Option<WorkerCommand>,
+        has_session: bool,
+        cutoff_occurred: bool,
+        target_complete: bool,
+    }
+
+    const PALETTE_ACTIONS: [PaletteCommand; 5] = [
+        PaletteCommand::SaveProject,
+        PaletteCommand::OpenProject,
+        PaletteCommand::Pause,
+        PaletteCommand::Resume,
+        PaletteCommand::Cancel,
+    ];
+
+    fn unavailable_reason(command: PaletteCommand, scenario: PaletteScenario) -> Option<String> {
+        palette_command_unavailable_reason(
+            command,
+            true,
+            scenario.worker_command,
+            scenario.has_session,
+            scenario.cutoff_occurred,
+            scenario.target_complete,
+            None,
+        )
+    }
+
     #[test]
     fn palette_filters_case_insensitive_name_and_keyword_terms() {
         assert_eq!(filtered_palette_commands("").len(), PALETTE_COMMANDS.len());
@@ -548,6 +596,151 @@ mod command_palette_tests {
             invalid_target.as_deref(),
             Some("Unavailable · target must be later than current simulation time")
         );
+    }
+
+    #[test]
+    fn palette_availability_reasons_cover_session_and_worker_transitions() {
+        let scenarios = [
+            PaletteScenario {
+                name: "no session",
+                worker_command: None,
+                has_session: false,
+                cutoff_occurred: false,
+                target_complete: false,
+            },
+            PaletteScenario {
+                name: "active worker continuing",
+                worker_command: Some(WorkerCommand::Continue),
+                has_session: false,
+                cutoff_occurred: false,
+                target_complete: false,
+            },
+            PaletteScenario {
+                name: "pause request pending",
+                worker_command: Some(WorkerCommand::Pause),
+                has_session: false,
+                cutoff_occurred: false,
+                target_complete: false,
+            },
+            PaletteScenario {
+                name: "paused session",
+                worker_command: None,
+                has_session: true,
+                cutoff_occurred: false,
+                target_complete: false,
+            },
+            PaletteScenario {
+                name: "cancel request pending",
+                worker_command: Some(WorkerCommand::Cancel),
+                has_session: false,
+                cutoff_occurred: false,
+                target_complete: false,
+            },
+            PaletteScenario {
+                name: "battery cutoff",
+                worker_command: None,
+                has_session: true,
+                cutoff_occurred: true,
+                target_complete: true,
+            },
+            PaletteScenario {
+                name: "target completed",
+                worker_command: None,
+                has_session: true,
+                cutoff_occurred: false,
+                target_complete: true,
+            },
+        ];
+
+        let expected: [[Option<&str>; PALETTE_ACTIONS.len()]; 7] = [
+            [
+                None,
+                None,
+                Some("Available only while simulation is running"),
+                Some("Available only when a resumable simulation session exists"),
+                Some("No active or paused simulation to cancel"),
+            ],
+            [
+                Some("Unavailable while simulation is running"),
+                Some("Unavailable while simulation is running"),
+                None,
+                Some("Unavailable while simulation is running"),
+                None,
+            ],
+            [
+                Some("Unavailable while simulation is running"),
+                Some("Unavailable while simulation is running"),
+                Some("A pause or cancel request is already pending"),
+                Some("Unavailable while simulation is running"),
+                None,
+            ],
+            [
+                None,
+                None,
+                Some("Available only while simulation is running"),
+                None,
+                None,
+            ],
+            [
+                Some("Unavailable while simulation is running"),
+                Some("Unavailable while simulation is running"),
+                Some("A pause or cancel request is already pending"),
+                Some("Unavailable while simulation is running"),
+                Some("Cancellation is already pending"),
+            ],
+            [
+                None,
+                None,
+                Some("Available only while simulation is running"),
+                Some("Unavailable after the battery cutoff event"),
+                None,
+            ],
+            [
+                None,
+                None,
+                Some("Available only while simulation is running"),
+                Some("Set a later target time before resuming"),
+                None,
+            ],
+        ];
+
+        for (scenario, expected_reasons) in scenarios.into_iter().zip(expected) {
+            for (command, expected_reason) in PALETTE_ACTIONS.into_iter().zip(expected_reasons) {
+                assert_eq!(
+                    unavailable_reason(command, scenario).as_deref(),
+                    expected_reason,
+                    "unexpected availability for {} in {}",
+                    command.label(),
+                    scenario.name,
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn palette_accessibility_names_selection_and_unavailability_without_fake_disabled_state() {
+        let reason = "Unavailable while simulation is running";
+        assert_eq!(
+            palette_accessible_label(PaletteCommand::SaveProject, true),
+            "Save project unavailable"
+        );
+        assert_eq!(palette_accessible_description(Some(reason)), reason);
+        assert_eq!(
+            palette_accessible_label(PaletteCommand::Pause, false),
+            "Pause simulation"
+        );
+        assert_eq!(
+            palette_accessible_description(None),
+            "Available. Press Enter to run this workbench command"
+        );
+    }
+
+    #[test]
+    fn command_button_supports_standard_keyboard_activation_keys() {
+        assert!(is_palette_button_activation_key("enter"));
+        assert!(is_palette_button_activation_key("space"));
+        assert!(!is_palette_button_activation_key("escape"));
+        assert!(!is_palette_button_activation_key("tab"));
     }
 }
 
@@ -912,6 +1105,7 @@ struct Workbench {
     root_focus: FocusHandle,
     command_palette_focus: FocusHandle,
     command_palette_button_focus: FocusHandle,
+    command_palette_return_focus: Option<FocusHandle>,
     command_palette_open: bool,
     command_palette_query: String,
     command_palette_selected: usize,
@@ -1058,6 +1252,7 @@ impl Workbench {
                 root_focus: cx.focus_handle(),
                 command_palette_focus: cx.focus_handle().tab_index(61).tab_stop(true),
                 command_palette_button_focus: cx.focus_handle().tab_index(60).tab_stop(true),
+                command_palette_return_focus: None,
                 command_palette_open: false,
                 command_palette_query: String::new(),
                 command_palette_selected: 0,
@@ -1207,6 +1402,7 @@ impl Workbench {
                 root_focus: cx.focus_handle(),
                 command_palette_focus: cx.focus_handle().tab_index(61).tab_stop(true),
                 command_palette_button_focus: cx.focus_handle().tab_index(60).tab_stop(true),
+                command_palette_return_focus: None,
                 command_palette_open: false,
                 command_palette_query: String::new(),
                 command_palette_selected: 0,
@@ -1377,6 +1573,31 @@ impl Workbench {
         )
     }
 
+    fn open_command_palette(
+        &mut self,
+        return_focus: FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.command_palette_return_focus = Some(return_focus);
+        self.command_palette_open = true;
+        self.command_palette_query.clear();
+        self.command_palette_selected = 0;
+        window.focus(&self.command_palette_focus, cx);
+        cx.notify();
+    }
+
+    fn close_command_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.command_palette_open = false;
+        self.command_palette_query.clear();
+        self.command_palette_selected = 0;
+        let return_focus = self
+            .command_palette_return_focus
+            .take()
+            .unwrap_or_else(|| self.command_palette_button_focus.clone());
+        window.focus(&return_focus, cx);
+    }
+
     fn execute_palette_command(
         &mut self,
         command: PaletteCommand,
@@ -1386,9 +1607,7 @@ impl Workbench {
         if self.palette_unavailable_reason(command).is_some() {
             return;
         }
-        self.command_palette_open = false;
-        self.command_palette_query.clear();
-        self.command_palette_selected = 0;
+        self.close_command_palette(window, cx);
         match command {
             PaletteCommand::SaveProject => self.save_project(),
             PaletteCommand::OpenProject => self.request_open_project(),
@@ -1404,7 +1623,6 @@ impl Workbench {
                 }
             }
         }
-        window.focus(&self.root_focus, cx);
         cx.notify();
     }
 
@@ -1417,13 +1635,13 @@ impl Workbench {
         let key = keystroke.key.as_str();
         let command_modifier = keystroke.modifiers.control || keystroke.modifiers.platform;
         if command_modifier && keystroke.modifiers.shift && key.eq_ignore_ascii_case("p") {
-            self.command_palette_open = !self.command_palette_open;
-            self.command_palette_query.clear();
-            self.command_palette_selected = 0;
             if self.command_palette_open {
-                window.focus(&self.command_palette_focus, cx);
+                self.close_command_palette(window, cx);
             } else {
-                window.focus(&self.root_focus, cx);
+                let return_focus = window
+                    .focused(cx)
+                    .unwrap_or_else(|| self.command_palette_button_focus.clone());
+                self.open_command_palette(return_focus, window, cx);
             }
             cx.notify();
             return true;
@@ -1435,10 +1653,7 @@ impl Workbench {
 
         match key {
             "escape" => {
-                self.command_palette_open = false;
-                self.command_palette_query.clear();
-                self.command_palette_selected = 0;
-                window.focus(&self.root_focus, cx);
+                self.close_command_palette(window, cx);
             }
             "tab" => {
                 // Keep keyboard focus inside the palette; Escape returns to the workbench.
@@ -3468,9 +3683,7 @@ fn command_palette(cx: &mut Context<Workbench>, workbench: &Workbench) -> AnyEle
         let unavailable = workbench.palette_unavailable_reason(command);
         let enabled = unavailable.is_none();
         let selected = index == selected;
-        let reason_for_accessibility = unavailable
-            .clone()
-            .unwrap_or_else(|| "Press Enter to run this workbench command".to_owned());
+        let reason_for_accessibility = palette_accessible_description(unavailable.as_deref());
         let row = div()
             .w_full()
             .min_h(px(40.0))
@@ -3486,7 +3699,7 @@ fn command_palette(cx: &mut Context<Workbench>, workbench: &Workbench) -> AnyEle
             .border_color(rgb(if selected { ACCENT } else { PANEL }))
             .id(format!("command-option-{index}"))
             .role(gpui::accesskit::Role::ListBoxOption)
-            .aria_label(format!("{} · {reason_for_accessibility}", command.label()))
+            .aria_label(palette_accessible_label(command, !enabled))
             .aria_selected(selected)
             .aria_description(reason_for_accessibility)
             .child(
@@ -3556,7 +3769,7 @@ fn command_palette(cx: &mut Context<Workbench>, workbench: &Workbench) -> AnyEle
             .flex_col()
             .gap_1()
             .role(gpui::accesskit::Role::ListBox)
-            .aria_label("Available workbench commands")
+            .aria_label("Workbench commands")
             .child(
                 div()
                     .px_2()
@@ -3573,7 +3786,7 @@ fn command_palette(cx: &mut Context<Workbench>, workbench: &Workbench) -> AnyEle
             .flex_col()
             .gap_1()
             .role(gpui::accesskit::Role::ListBox)
-            .aria_label("Available workbench commands")
+            .aria_label("Workbench commands")
             .children(rows)
     };
 
@@ -3737,7 +3950,7 @@ fn header_bar(
                     .child("independent of rendering"),
             )
     };
-    let command_palette_input_focus_for_click = workbench.command_palette_focus.clone();
+    let command_palette_button_focus = workbench.command_palette_button_focus.clone();
     let command_button = div()
         .px_2()
         .py_1()
@@ -3754,12 +3967,24 @@ fn header_bar(
         .role(gpui::accesskit::Role::Button)
         .aria_label("Open command palette")
         .aria_description("Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.")
+        .aria_keyshortcuts("Control+Shift+P")
         .on_click(cx.listener(move |this, _, window, cx| {
-            this.command_palette_open = true;
-            this.command_palette_query.clear();
-            this.command_palette_selected = 0;
-            window.focus(&command_palette_input_focus_for_click, cx);
-            cx.notify();
+            this.open_command_palette(
+                this.command_palette_button_focus.clone(),
+                window,
+                cx,
+            );
+        }))
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            if is_palette_button_activation_key(&event.keystroke.key) {
+                this.open_command_palette(
+                    command_palette_button_focus.clone(),
+                    window,
+                    cx,
+                );
+                window.prevent_default();
+                cx.stop_propagation();
+            }
         }))
         .child(if compact {
             "Commands"
