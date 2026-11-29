@@ -116,12 +116,31 @@ impl CscMatrix {
     }
 }
 
+/// Numerical diagnostics calculated by KLU from one successful LU
+/// factorization.
+#[cfg(feature = "klu")]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KluDiagnostics {
+    /// Hager/Higham-Tisseur estimate of the matrix 1-norm condition number.
+    /// This is an estimate, not an exact condition number or a formal bound.
+    pub condition_number_1_norm_estimate: f64,
+    /// KLU `klu_rcond`: `min(abs(diag(U))) / max(abs(diag(U)))`.
+    /// This diagonal ratio is a cheap proxy, not a norm-based condition
+    /// estimate and not the reciprocal of `condition_number_1_norm_estimate`.
+    /// It reflects KLU's scaling and pivoting choices for this factorization.
+    pub reciprocal_u_diagonal_ratio_rcond: f64,
+    /// KLU's minimum reciprocal pivot-growth value across diagonal blocks.
+    /// It reflects the scaling, permutations, and pivoting used for this
+    /// factorization; it is not a normwise backward-error bound.
+    pub reciprocal_pivot_growth: f64,
+}
+
 /// One KLU symbolic/numeric factorization. Methods are deliberately split so
 /// benchmark callers can time analysis, factorization and solve separately.
 #[cfg(feature = "klu")]
 #[allow(unsafe_code)]
 mod ffi_adapter {
-    use super::{c_int, CscMatrix, KluError};
+    use super::{c_int, CscMatrix, KluDiagnostics, KluError};
     use std::ptr;
     use std::time::{Duration, Instant};
     use suitesparse_sys as ffi;
@@ -133,6 +152,7 @@ mod ffi_adapter {
         numeric: *mut ffi::klu_numeric,
         analyzed_column_pointers: Vec<c_int>,
         analyzed_row_indices: Vec<c_int>,
+        factored_values: Vec<f64>,
     }
 
     impl KluSession {
@@ -158,6 +178,7 @@ mod ffi_adapter {
                 numeric: ptr::null_mut(),
                 analyzed_column_pointers: Vec::new(),
                 analyzed_row_indices: Vec::new(),
+                factored_values: Vec::new(),
             })
         }
 
@@ -233,7 +254,92 @@ mod ffi_adapter {
                     self.common.status
                 )));
             }
+            self.factored_values.clone_from(&matrix.values);
             Ok(elapsed)
+        }
+
+        /// Computes KLU's post-factorization diagnostics for the exact matrix
+        /// values and CSC pattern used to create these numeric factors.
+        ///
+        /// The 1-norm condition number is estimated by KLU using Hager's method
+        /// with the Higham-Tisseur extension. `klu_rcond` is reported by its
+        /// actual meaning: the minimum-to-maximum absolute diagonal ratio of
+        /// U. Reciprocal pivot growth is KLU's pivot-growth diagnostic; a small
+        /// value can indicate an inaccurate factorization. The latter two
+        /// diagnostics reflect KLU's scaling, permutations, and pivoting
+        /// choices for this factorization. These results do not perform formal
+        /// rank detection and are not mathematical bounds.
+        pub fn diagnostics(&mut self, matrix: &CscMatrix) -> Result<KluDiagnostics, KluError> {
+            self.ensure_matrix(matrix)?;
+            if self.symbolic.is_null() || self.numeric.is_null() {
+                return Err(KluError::new(
+                    "KLU diagnostics require successful numeric factorization",
+                ));
+            }
+            self.ensure_factored_matrix(matrix)?;
+
+            // The generated C ABI uses mutable pointers even though KLU's
+            // diagnostics document these arrays as input-only. Give FFI private
+            // copies so the ABI cannot alias shared Rust matrix data.
+            let mut condest_column_pointers = matrix.column_pointers.clone();
+            let mut condest_values = matrix.values.clone();
+            // SAFETY: these owned arrays use KLU's checked 32-bit/f64 ABI, and
+            // symbolic, numeric, and common are live objects from this session.
+            let condition_returned = unsafe {
+                ffi::klu_condest(
+                    condest_column_pointers.as_mut_ptr(),
+                    condest_values.as_mut_ptr(),
+                    self.symbolic,
+                    self.numeric,
+                    &mut self.common,
+                )
+            };
+            ensure_klu_success("klu_condest", condition_returned, self.common.status)?;
+            let condition_number_1_norm_estimate = self.common.condest;
+
+            // SAFETY: symbolic and numeric are live KLU objects from the same
+            // analyzed and factored matrix and `common` remains initialized.
+            let rcond_returned =
+                unsafe { ffi::klu_rcond(self.symbolic, self.numeric, &mut self.common) };
+            ensure_klu_success("klu_rcond", rcond_returned, self.common.status)?;
+            let reciprocal_u_diagonal_ratio_rcond = self.common.rcond;
+
+            // KLU's C ABI likewise exposes mutable arrays for reciprocal pivot
+            // growth, so pass fresh owned copies matching the factored matrix.
+            let mut growth_column_pointers = matrix.column_pointers.clone();
+            let mut growth_row_indices = matrix.row_indices.clone();
+            let mut growth_values = matrix.values.clone();
+            // SAFETY: the copies use KLU's checked 32-bit/f64 ABI, and
+            // `ensure_factored_matrix` verifies they match the factor inputs.
+            let growth_returned = unsafe {
+                ffi::klu_rgrowth(
+                    growth_column_pointers.as_mut_ptr(),
+                    growth_row_indices.as_mut_ptr(),
+                    growth_values.as_mut_ptr(),
+                    self.symbolic,
+                    self.numeric,
+                    &mut self.common,
+                )
+            };
+            ensure_klu_success("klu_rgrowth", growth_returned, self.common.status)?;
+            let reciprocal_pivot_growth = self.common.rgrowth;
+
+            let diagnostics = KluDiagnostics {
+                condition_number_1_norm_estimate,
+                reciprocal_u_diagonal_ratio_rcond,
+                reciprocal_pivot_growth,
+            };
+            if [
+                diagnostics.condition_number_1_norm_estimate,
+                diagnostics.reciprocal_u_diagonal_ratio_rcond,
+                diagnostics.reciprocal_pivot_growth,
+            ]
+            .iter()
+            .any(|value| !value.is_finite())
+            {
+                return Err(KluError::new("KLU returned a non-finite diagnostic value"));
+            }
+            Ok(diagnostics)
         }
 
         pub fn solve(&mut self, rhs: &[f64]) -> Result<Vec<f64>, KluError> {
@@ -288,6 +394,31 @@ mod ffi_adapter {
             }
             Ok(())
         }
+
+        fn ensure_factored_matrix(&self, matrix: &CscMatrix) -> Result<(), KluError> {
+            if self.analyzed_column_pointers != matrix.column_pointers
+                || self.analyzed_row_indices != matrix.row_indices
+            {
+                return Err(KluError::new(
+                    "KLU diagnostics CSC pattern differs from numeric factorization",
+                ));
+            }
+            if self.factored_values != matrix.values {
+                return Err(KluError::new(
+                    "KLU diagnostics coefficients differ from numeric factorization",
+                ));
+            }
+            Ok(())
+        }
+    }
+
+    fn ensure_klu_success(operation: &str, returned: c_int, status: c_int) -> Result<(), KluError> {
+        if returned != 1 || status != 0 {
+            return Err(KluError::new(format!(
+                "{operation} failed with return {returned} and status {status}"
+            )));
+        }
+        Ok(())
     }
 
     impl Drop for KluSession {
@@ -311,6 +442,20 @@ mod ffi_adapter {
         unsafe { ffi::klu_version(version.as_mut_ptr()) };
         version
     }
+
+    #[cfg(test)]
+    mod status_tests {
+        use super::ensure_klu_success;
+
+        #[test]
+        fn checks_both_klu_return_value_and_common_status() {
+            assert!(ensure_klu_success("diagnostic", 1, 0).is_ok());
+            let failed_return = ensure_klu_success("diagnostic", 0, 0).unwrap_err();
+            assert!(failed_return.to_string().contains("return 0 and status 0"));
+            let failed_status = ensure_klu_success("diagnostic", 1, -3).unwrap_err();
+            assert!(failed_status.to_string().contains("return 1 and status -3"));
+        }
+    }
 }
 
 #[cfg(feature = "klu")]
@@ -330,6 +475,75 @@ mod tests {
         let solution = session.solve(&[1.0, 1.0]).unwrap();
         assert!((solution[0] - 1.0).abs() < 1.0e-14);
         assert!((solution[1] - 1.0).abs() < 1.0e-14);
+    }
+
+    #[test]
+    fn reports_two_by_two_analytical_diagnostics() {
+        // For A = diag(2, 4), ||A||_1 = 4 and ||A^-1||_1 = 1/2,
+        // so cond_1(A) = 2. KLU's default row scaling makes the U diagonal
+        // (1, 1), giving its min/max diagonal ratio 1; diagonal factorization
+        // has reciprocal pivot growth 1. The exact values avoid permutation
+        // ambiguity; 1e-12 allows f64 roundoff and estimator operations.
+        let matrix = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[2.0, 4.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&matrix).unwrap();
+        session.factor(&matrix).unwrap();
+
+        let diagnostics = session.diagnostics(&matrix).unwrap();
+        assert!((diagnostics.condition_number_1_norm_estimate - 2.0).abs() < 1.0e-12);
+        assert!((diagnostics.reciprocal_u_diagonal_ratio_rcond - 1.0).abs() < 1.0e-12);
+        assert!((diagnostics.reciprocal_pivot_growth - 1.0).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn estimates_nondiagonal_condition_and_preserves_inputs_repeatably() {
+        // A = [[1, 1], [1, 2]] has ||A||_1 = 3 and
+        // A^-1 = [[2, -1], [-1, 1]], with ||A^-1||_1 = 3, so cond_1(A) = 9.
+        // Tolerance 1e-12 allows f64 roundoff in KLU's estimator operations.
+        let matrix = CscMatrix::new(2, &[0, 2, 4], &[0, 1, 0, 1], &[1.0, 1.0, 1.0, 2.0]).unwrap();
+        let original = matrix.clone();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&matrix).unwrap();
+        session.factor(&matrix).unwrap();
+
+        let first = session.diagnostics(&matrix).unwrap();
+        let second = session.diagnostics(&matrix).unwrap();
+        assert!((first.condition_number_1_norm_estimate - 9.0).abs() < 1.0e-12);
+        assert_eq!(first, second);
+        assert_eq!(matrix.dimension, original.dimension);
+        assert_eq!(matrix.column_pointers, original.column_pointers);
+        assert_eq!(matrix.row_indices, original.row_indices);
+        assert_eq!(matrix.values, original.values);
+    }
+
+    #[test]
+    fn diagnostics_require_successful_factorization_and_matching_matrix() {
+        let matrix = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[2.0, 4.0]).unwrap();
+        let changed_values = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[2.0, 5.0]).unwrap();
+        let changed_pattern = CscMatrix::new(2, &[0, 2, 3], &[0, 1, 1], &[2.0, 1.0, 4.0]).unwrap();
+        let other_dimension = CscMatrix::new(1, &[0, 1], &[0], &[1.0]).unwrap();
+
+        let mut analyzed_only = KluSession::new(2).unwrap();
+        analyzed_only.analyze(&matrix).unwrap();
+        assert!(analyzed_only.diagnostics(&matrix).is_err());
+
+        let mut factored = KluSession::new(2).unwrap();
+        factored.analyze(&matrix).unwrap();
+        factored.factor(&matrix).unwrap();
+        assert!(factored.diagnostics(&changed_values).is_err());
+        assert!(factored.diagnostics(&changed_pattern).is_err());
+        assert!(factored.diagnostics(&other_dimension).is_err());
+    }
+
+    #[test]
+    fn diagnostics_reject_factorization_failure_status() {
+        // A zero diagonal entry makes this matrix singular. KLU reports the
+        // factorization failure; diagnostics must not use absent/invalid factors.
+        let singular = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[1.0, 0.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&singular).unwrap();
+        assert!(session.factor(&singular).is_err());
+        assert!(session.diagnostics(&singular).is_err());
     }
 
     #[test]
