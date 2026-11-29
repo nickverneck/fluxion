@@ -27,9 +27,13 @@ The Xlib window-tree probe reported the app window as exactly 1000×700 and, on 
 - At 1256×756, the screenshot showed the workbench through the fidelity banner, followed by an empty lower area of roughly 184 px where the simulation section and controls should appear. The same empty area appeared on a fresh app window at this size; at 1000×700 the controls were visible and clickable. This reproduction used an unmanaged Xvfb surface and needs confirmation on a normal X11 session before it is treated as a desktop regression.
 - The hierarchy exposes a useful `Tab · ↑/↓ · Enter/Space` hint. Simulation controls have readable labels and source-defined focus-visible styles, but the empty lower area at 1256×756 prevented interaction testing there. Screen-reader and accessibility-tree behavior were not tested.
 
+## Managed Xvfb/i3 follow-up
+
+A coordinator follow-up used the already installed i3 4.25.1 window manager on a separate Xvfb server, with no repository edits or package installation. The app surface geometry was verified as exactly 1000×700, 1000×756, 1256×700, and 1256×756. The missing simulation bar tracks the 1180 px compact-width breakpoint: it is visible at both 1000 px widths and blank at both 1256 px widths. A hierarchy selection redraw did not restore it. Running the model at 1000×700 and then resizing to 1256×756 made the bar visible; a resize-only transition did not. This confirms a real no-results/noncompact rendering regression under a managed X11 window manager. The noncompact simulation-bar layout needs a code fix and fresh UX validation.
+
 ## Follow-up tasks
 
-1. **Verify larger-window control layout on managed X11.** Repeat at a real 1256×756 client size. If the 184 px simulation area is still blank, fix the vertical flex/overflow layout so the run controls, status, and summary remain visible and operable. Current evidence is limited to Xvfb without a window manager.
+1. **Fix the noncompact simulation-bar layout.** Under managed i3 on Xvfb, the bar is blank at 1256×700 and 1256×756, but visible at 1000×700 and 1000×756. A completed run followed by resize reveals it, while resize-only does not. Inspect the `compact=false` simulation-bar branch, add a regression for initial render/resize, and rerun a task-based UX check after the fix.
 2. **Review the compact results viewport.** At 1000×700 the ledger is below the plot cards and requires scrolling. Check that users can discover and reach the ledger and tolerance controls without losing the time-series context.
 3. **Complete native interaction review.** Check visible keyboard focus, mid-run Pause/Resume responsiveness, and the larger-window control layout in managed X11; then repeat on Wayland and a high-DPI display when an appropriate session is available.
 
@@ -41,4 +45,5 @@ The Xlib window-tree probe reported the app window as exactly 1000×700 and, on 
 - `/tmp/electrocad-resume-attempt.png` — resumed 3600 s run.
 - `/tmp/electrocad-cancel-attempt.png` — canceled run retains its 6017-report snapshot.
 - `/tmp/electrocad-run-until-3610-result.png` — absolute target completion at 3610 s.
+- `/tmp/electrocad-i3-1000x700.png`, `/tmp/electrocad-i3-1000x756.png`, `/tmp/electrocad-i3-1256x700.png`, `/tmp/electrocad-i3-1256x756.png`, and `/tmp/electrocad-i3-1256-after-run.png` — managed i3 follow-up showing the width-dependent blank bar and its appearance after a compact-width run.
 

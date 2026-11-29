@@ -11,7 +11,7 @@ use electrocad_simulation::{
     EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
     StepReport, StopEvent,
 };
-use electrocad_units::{Joules, Seconds};
+use electrocad_units::{Joules, Ohms, Seconds};
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
     FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -233,6 +233,14 @@ struct SimulationBarLayout {
     dense: bool,
 }
 
+struct LoadEditorOptions<'a> {
+    value: &'a str,
+    error: Option<&'a str>,
+    enabled: bool,
+    input_focus: FocusHandle,
+    apply_focus: FocusHandle,
+}
+
 struct Workbench {
     model: Option<SimulationModel>,
     model_error: Option<String>,
@@ -256,7 +264,12 @@ struct Workbench {
     resume_focus: FocusHandle,
     single_step_focus: FocusHandle,
     cancel_focus: FocusHandle,
-    run_id: u64,
+    load_resistance_focus: FocusHandle,
+    load_apply_focus: FocusHandle,
+    load_resistance_input: String,
+    load_resistance_error: Option<String>,
+    run_counter: u64,
+    visible_run_id: Option<u64>,
     worker_generation: u64,
     worker_command: Option<Arc<AtomicU8>>,
     run: DeliveredRun,
@@ -278,6 +291,7 @@ impl Workbench {
         let model_result = demonstration_model();
         let workbench = match model_result {
             Ok(model) => Self {
+                load_resistance_input: model.config().load_resistance.get().to_string(),
                 model: Some(model),
                 model_error: None,
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -308,7 +322,11 @@ impl Workbench {
                 resume_focus: cx.focus_handle().tab_index(17).tab_stop(true),
                 single_step_focus: cx.focus_handle().tab_index(18).tab_stop(true),
                 cancel_focus: cx.focus_handle().tab_index(19).tab_stop(true),
-                run_id: 0,
+                load_resistance_focus: cx.focus_handle().tab_index(25).tab_stop(true),
+                load_apply_focus: cx.focus_handle().tab_index(26).tab_stop(true),
+                load_resistance_error: None,
+                run_counter: 0,
+                visible_run_id: None,
                 worker_generation: 0,
                 worker_command: None,
                 run: DeliveredRun {
@@ -328,6 +346,7 @@ impl Workbench {
                 results_scroll: ScrollHandle::new(),
             },
             Err(error) => Self {
+                load_resistance_input: String::new(),
                 model: None,
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -358,7 +377,11 @@ impl Workbench {
                 resume_focus: cx.focus_handle().tab_index(17).tab_stop(true),
                 single_step_focus: cx.focus_handle().tab_index(18).tab_stop(true),
                 cancel_focus: cx.focus_handle().tab_index(19).tab_stop(true),
-                run_id: 0,
+                load_resistance_focus: cx.focus_handle().tab_index(25).tab_stop(true),
+                load_apply_focus: cx.focus_handle().tab_index(26).tab_stop(true),
+                load_resistance_error: None,
+                run_counter: 0,
+                visible_run_id: None,
                 worker_generation: 0,
                 worker_command: None,
                 run: DeliveredRun {
@@ -537,7 +560,8 @@ impl Workbench {
     }
 
     fn begin_new_session(&mut self, model: SimulationModel, target_time_s: f64) {
-        self.run_id = self.run_id.saturating_add(1);
+        self.run_counter = self.run_counter.saturating_add(1);
+        self.visible_run_id = Some(self.run_counter);
         self.run = DeliveredRun::new_session(RunSession {
             state: model.initial_state(),
             model,
@@ -603,6 +627,81 @@ impl Workbench {
         self.run.update(delivery);
         self.show_results = self.run.result.is_some();
     }
+
+    fn apply_load_resistance(&mut self, cx: &mut Context<Self>) {
+        let result = apply_load_resistance_edit(
+            &mut self.model,
+            &mut self.run,
+            &mut self.show_results,
+            &mut self.absolute_tolerance_input,
+            &mut self.relative_tolerance_input,
+            &mut self.tolerance_applied,
+            &mut self.visible_run_id,
+            &self.load_resistance_input,
+            self.worker_command.is_some(),
+        );
+        self.load_resistance_error = result.as_ref().err().cloned();
+        cx.notify();
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LoadApplyOutcome {
+    Changed,
+    Unchanged,
+}
+
+/// Applies a validated load edit and invalidates only results produced from a
+/// different design. All validation completes before any authoritative state
+/// or run history is replaced.
+#[allow(clippy::too_many_arguments)]
+fn apply_load_resistance_edit(
+    model: &mut Option<SimulationModel>,
+    run: &mut DeliveredRun,
+    show_results: &mut bool,
+    absolute_tolerance_input: &mut String,
+    relative_tolerance_input: &mut String,
+    tolerance_applied: &mut bool,
+    visible_run_id: &mut Option<u64>,
+    draft: &str,
+    worker_active: bool,
+) -> Result<LoadApplyOutcome, String> {
+    if worker_active {
+        return Err("Load editing is unavailable while simulation is running".to_owned());
+    }
+    let current_model = model
+        .as_ref()
+        .ok_or_else(|| "No valid simulation model is available".to_owned())?;
+    let value = draft
+        .trim()
+        .parse::<f64>()
+        .map_err(|_| "Enter a finite, positive load resistance in ohms".to_owned())?;
+    if !value.is_finite() || value <= 0.0 {
+        return Err("Load resistance must be finite and greater than zero".to_owned());
+    }
+    let resistance =
+        Ohms::new(value).map_err(|error| format!("Invalid load resistance: {error}"))?;
+    if resistance == current_model.config().load_resistance {
+        return Ok(LoadApplyOutcome::Unchanged);
+    }
+
+    let mut config = current_model.config().clone();
+    config.load_resistance = resistance;
+    let candidate = SimulationModel::new(config)
+        .map_err(|error| format!("Load configuration is invalid: {error}"))?;
+
+    // Commit all state changes only after the candidate model validates.
+    *model = Some(candidate);
+    *run = DeliveredRun {
+        status: "Load updated · next run starts at t = 0 s".to_owned(),
+        ..Default::default()
+    };
+    *show_results = false;
+    absolute_tolerance_input.clear();
+    relative_tolerance_input.clear();
+    *tolerance_applied = false;
+    *visible_run_id = None;
+    Ok(LoadApplyOutcome::Changed)
 }
 
 #[derive(Default)]
@@ -991,9 +1090,16 @@ impl Render for Workbench {
             self.model_error.as_deref(),
             right_width,
             &self.inspector_scroll,
+            LoadEditorOptions {
+                value: &self.load_resistance_input,
+                error: self.load_resistance_error.as_deref(),
+                enabled: self.worker_command.is_none(),
+                input_focus: self.load_resistance_focus.clone(),
+                apply_focus: self.load_apply_focus.clone(),
+            },
         );
 
-        let header = header_bar(self.run_id, compact);
+        let header = header_bar(self.visible_run_id, compact);
         let sim_bar = simulation_bar(
             cx,
             self.worker_command.as_deref().map(WorkerCommand::pending),
@@ -1101,12 +1207,8 @@ fn main() {
     });
 }
 
-fn header_bar(run_id: u64, compact: bool) -> AnyElement {
-    let run_identity = if run_id == 0 {
-        "RUN #—".to_owned()
-    } else {
-        format!("RUN #{run_id}")
-    };
+fn header_bar(run_id: Option<u64>, compact: bool) -> AnyElement {
+    let run_identity = run_id.map_or_else(|| "RUN #—".to_owned(), |id| format!("RUN #{id}"));
     let title = if compact {
         div()
             .flex()
@@ -1276,6 +1378,7 @@ fn inspector_panel(
     error: Option<&str>,
     width: f32,
     scroll_handle: &ScrollHandle,
+    load_editor: LoadEditorOptions<'_>,
 ) -> AnyElement {
     let Some(model) = model else {
         return side_panel(
@@ -1341,10 +1444,7 @@ fn inspector_panel(
                 ),
             ]
         }
-        Part::Load => vec![
-            ("Load type", "Resistive".to_owned()),
-            ("Resistance", format!("{} Ω", config.load_resistance.get())),
-        ],
+        Part::Load => vec![("Load type", "Resistive".to_owned())],
     };
     let property_rows = values
         .into_iter()
@@ -1366,7 +1466,11 @@ fn inspector_panel(
             div()
                 .text_xs()
                 .text_color(rgb(MUTED))
-                .child("Read-only prototype inspector"),
+                .child(if selected == Part::Load {
+                    "Load resistance editable · other properties read-only"
+                } else {
+                    "Read-only prototype inspector"
+                }),
         );
 
     let mut content = div()
@@ -1378,6 +1482,9 @@ fn inspector_panel(
         .child(section_label("Parameters"));
     for row in property_rows {
         content = content.child(row);
+    }
+    if selected == Part::Load {
+        content = content.child(load_resistance_editor(cx, load_editor));
     }
     content = content
         .child(separator())
@@ -1402,6 +1509,129 @@ fn inspector_panel(
         width,
         scroll_handle,
     )
+}
+
+fn load_resistance_editor(
+    cx: &mut Context<Workbench>,
+    options: LoadEditorOptions<'_>,
+) -> AnyElement {
+    let LoadEditorOptions {
+        value,
+        error,
+        enabled,
+        input_focus,
+        apply_focus,
+    } = options;
+    let displayed_value = if value.is_empty() {
+        "Enter value".to_owned()
+    } else {
+        value.to_owned()
+    };
+    let input = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_2()
+        .py_2()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if error.is_some() {
+            ORANGE
+        } else if enabled {
+            BORDER
+        } else {
+            DIM
+        }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if enabled { TEXT } else { MUTED }))
+        .id("load-resistance-input")
+        .role(gpui::accesskit::Role::TextInput)
+        .aria_label(if enabled {
+            "Load resistance in ohms"
+        } else {
+            "Load resistance in ohms, unavailable while simulation is running"
+        })
+        .aria_value(value.to_owned())
+        .aria_description(error.unwrap_or(
+            "Enter a finite positive resistance in ohms, then apply it to the design model.",
+        ))
+        .when(enabled, |input| {
+            input
+                .tab_index(25)
+                .track_focus(&input_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    window.focus(&input_focus, cx);
+                }))
+                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if update_numeric_input(&mut this.load_resistance_input, &event.keystroke) {
+                        this.load_resistance_error = None;
+                        cx.notify();
+                        window.prevent_default();
+                    } else if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    } else if event.keystroke.key == "enter" {
+                        this.apply_load_resistance(cx);
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child(displayed_value);
+    let apply = div()
+        .px_2()
+        .py_2()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if enabled { ACCENT } else { BORDER }))
+        .bg(rgb(if enabled { 0x163038 } else { PANEL_ALT }))
+        .text_xs()
+        .text_color(rgb(if enabled { ACCENT } else { MUTED }))
+        .id("load-resistance-apply")
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(if enabled {
+            "Apply load resistance"
+        } else {
+            "Apply load resistance, unavailable while simulation is running"
+        })
+        .aria_description("Validate and apply the load resistance in ohms.")
+        .when(enabled, |button| {
+            button
+                .tab_index(26)
+                .track_focus(&apply_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(|this, _, _, cx| this.apply_load_resistance(cx)))
+        })
+        .child("Apply");
+    let row = div()
+        .flex()
+        .w_full()
+        .items_center()
+        .gap_2()
+        .child(input)
+        .child(div().text_sm().text_color(rgb(MUTED)).child("Ω"))
+        .child(apply);
+    let mut editor = div()
+        .flex()
+        .w_full()
+        .min_w(px(0.0))
+        .flex_col()
+        .gap_1()
+        .child(div().text_xs().text_color(rgb(MUTED)).child("Resistance"))
+        .child(row);
+    if let Some(error) = error {
+        editor = editor.child(
+            div()
+                .text_xs()
+                .text_color(rgb(ORANGE))
+                .child(error.to_owned()),
+        );
+    }
+    editor.into_any_element()
 }
 
 fn side_panel(
@@ -3846,6 +4076,257 @@ mod simulation_control_tests {
             session: session(10.0),
             finish: WorkerFinish::SolverError("solver did not converge".to_owned()),
         }
+    }
+
+    fn load_edit_state_with_results() -> (
+        Option<SimulationModel>,
+        DeliveredRun,
+        bool,
+        String,
+        String,
+        bool,
+        Option<u64>,
+    ) {
+        let run = solver_error_completion(&new_signal()).deliver(WorkerCommand::Continue);
+        (
+            Some(demonstration_model().unwrap()),
+            run,
+            true,
+            "0.01".to_owned(),
+            "0.001".to_owned(),
+            true,
+            Some(4),
+        )
+    }
+
+    #[test]
+    fn unchanged_load_edit_preserves_session_results_and_tolerance() {
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            load_edit_state_with_results();
+        let original_config = model.as_ref().unwrap().config().clone();
+        let original_status = run.status.clone();
+        let original_header = run.result.as_ref().unwrap().header();
+        let original_reports = run.result.as_ref().unwrap().reports.clone();
+        let original_session_reports = run.session.as_ref().unwrap().reports.clone();
+        let original_diagnostic = run.solver_diagnostic.clone();
+
+        let outcome = apply_load_resistance_edit(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            "24.0",
+            false,
+        )
+        .unwrap();
+
+        assert_eq!(outcome, LoadApplyOutcome::Unchanged);
+        assert_eq!(model.as_ref().unwrap().config(), &original_config);
+        assert_eq!(run.status, original_status);
+        assert_eq!(run.result.as_ref().unwrap().header(), original_header);
+        assert_eq!(run.result.as_ref().unwrap().reports, original_reports);
+        assert_eq!(
+            run.session.as_ref().unwrap().reports,
+            original_session_reports
+        );
+        assert_eq!(run.solver_diagnostic, original_diagnostic);
+        assert!(show_results);
+        assert_eq!(absolute, "0.01");
+        assert_eq!(relative, "0.001");
+        assert!(applied);
+        assert_eq!(id, Some(4));
+    }
+
+    #[test]
+    fn changed_load_edit_replaces_design_and_invalidates_old_run_state() {
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            load_edit_state_with_results();
+        let original_current = run.result.as_ref().unwrap().current_a;
+
+        let outcome = apply_load_resistance_edit(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            "12",
+            false,
+        )
+        .unwrap();
+
+        assert_eq!(outcome, LoadApplyOutcome::Changed);
+        let updated_model = model.unwrap();
+        assert_eq!(
+            updated_model.config().load_resistance,
+            Ohms::new(12.0).unwrap()
+        );
+        assert!(run.session.is_none());
+        assert!(run.result.is_none());
+        assert!(run.solver_diagnostic.is_none());
+        assert_eq!(run.status, "Load updated · next run starts at t = 0 s");
+        assert!(!show_results);
+        assert!(absolute.is_empty());
+        assert!(relative.is_empty());
+        assert!(!applied);
+        assert_eq!(id, None);
+
+        let next_session = RunSession {
+            state: updated_model.initial_state(),
+            model: updated_model,
+            reports: Vec::new(),
+            target_time_s: 1.0,
+        };
+        assert_eq!(next_session.state.time(), Seconds::ZERO);
+        let next = worker(next_session, &new_signal(), None).deliver(WorkerCommand::Continue);
+        let next_result = next.result.unwrap();
+        assert_ne!(next_result.current_a, original_current);
+        assert_eq!(next_result.reports[0].time, Seconds::new(1.0).unwrap());
+    }
+
+    #[test]
+    fn invalid_load_drafts_preserve_model_history_and_energy_assessment_inputs() {
+        for draft in ["", "bad", "NaN", "inf", "0", "-1"] {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = load_edit_state_with_results();
+            let original_config = model.as_ref().unwrap().config().clone();
+            let original_status = run.status.clone();
+            let original_header = run.result.as_ref().unwrap().header();
+            let original_reports = run.result.as_ref().unwrap().reports.clone();
+            let original_session_reports = run.session.as_ref().unwrap().reports.clone();
+            let original_diagnostic = run.solver_diagnostic.clone();
+
+            assert!(apply_load_resistance_edit(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                draft,
+                false,
+            )
+            .is_err());
+
+            assert_eq!(
+                model.as_ref().unwrap().config(),
+                &original_config,
+                "draft={draft:?}"
+            );
+            assert_eq!(run.status, original_status, "draft={draft:?}");
+            assert_eq!(run.result.as_ref().unwrap().header(), original_header);
+            assert_eq!(run.result.as_ref().unwrap().reports, original_reports);
+            assert_eq!(
+                run.session.as_ref().unwrap().reports,
+                original_session_reports
+            );
+            assert_eq!(run.solver_diagnostic, original_diagnostic);
+            assert!(show_results);
+            assert_eq!(absolute, "0.01");
+            assert_eq!(relative, "0.001");
+            assert!(applied);
+            assert_eq!(id, Some(4));
+        }
+    }
+
+    #[test]
+    fn candidate_validation_failure_and_active_worker_preserve_state() {
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            load_edit_state_with_results();
+        let original_config = model.as_ref().unwrap().config().clone();
+        let original_status = run.status.clone();
+        assert!(apply_load_resistance_edit(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            "12",
+            true,
+        )
+        .is_err());
+        assert_eq!(model.as_ref().unwrap().config(), &original_config);
+        assert_eq!(run.status, original_status);
+        assert!(run.result.is_some());
+        assert_eq!(run.session.as_ref().unwrap().reports.len(), 1);
+        assert_eq!(
+            run.solver_diagnostic.as_deref(),
+            Some("solver did not converge")
+        );
+        assert!(show_results);
+        assert_eq!(absolute, "0.01");
+        assert_eq!(relative, "0.001");
+        assert!(applied);
+        assert_eq!(id, Some(4));
+
+        let mut extreme_config = demonstration_model().unwrap().config().clone();
+        extreme_config.battery.internal_resistance = Ohms::new(8.0e307).unwrap();
+        extreme_config.load_resistance = Ohms::new(8.0e307).unwrap();
+        let extreme_model = SimulationModel::new(extreme_config).unwrap();
+        let extreme_session = RunSession {
+            state: extreme_model.initial_state(),
+            model: extreme_model.clone(),
+            reports: Vec::new(),
+            target_time_s: 10.0,
+        };
+        let before_session_config = extreme_session.model.config().clone();
+        let mut extreme_run = DeliveredRun::new_session(extreme_session.clone());
+        extreme_run.status = "Paused · retained history".to_owned();
+        extreme_run.solver_diagnostic = Some("older diagnostic".to_owned());
+        let mut extreme_model_slot = Some(extreme_model);
+        let mut extreme_visible_id = Some(9);
+        let mut extreme_show_results = true;
+        let mut extreme_absolute = "1".to_owned();
+        let mut extreme_relative = "0.1".to_owned();
+        let mut extreme_applied = true;
+
+        let error = apply_load_resistance_edit(
+            &mut extreme_model_slot,
+            &mut extreme_run,
+            &mut extreme_show_results,
+            &mut extreme_absolute,
+            &mut extreme_relative,
+            &mut extreme_applied,
+            &mut extreme_visible_id,
+            "1e308",
+            false,
+        )
+        .expect_err("overflowing loop resistance should reject the candidate model");
+
+        assert!(error.contains("configuration is invalid"));
+        assert_eq!(
+            extreme_model_slot.as_ref().unwrap().config(),
+            &before_session_config
+        );
+        assert_eq!(
+            extreme_run.session.as_ref().unwrap().model.config(),
+            &before_session_config
+        );
+        assert_eq!(extreme_run.status, "Paused · retained history");
+        assert_eq!(
+            extreme_run.solver_diagnostic.as_deref(),
+            Some("older diagnostic")
+        );
+        assert!(extreme_show_results);
+        assert_eq!(extreme_absolute, "1");
+        assert_eq!(extreme_relative, "0.1");
+        assert!(extreme_applied);
+        assert_eq!(extreme_visible_id, Some(9));
+        assert!(extreme_run.session.as_ref().unwrap().reports.is_empty());
     }
 
     #[test]
