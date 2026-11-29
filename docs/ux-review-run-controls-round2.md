@@ -1,0 +1,17 @@
+# Run controls: live UX review, round 2
+
+Linux X11 with i3; current uncommitted prototype launched with `run.sh`. X11 client geometry measured 1000×700 and 1256×756 pixels. This is an interaction and visual review, not independent physics validation. Screen readers, Wayland, and high-DPI transitions were not tested.
+
+## Finding and task
+
+1. **Long result histories are visually truncated despite full-range axes.** At 1256×756, the paused 4192.000 s / 4192-report snapshot showed the wire-temperature traces only at the far left of the 1–4192 s plot and no discernible current or voltage traces; waiting three seconds did not change it. The canceled 10995.000 s / 10995-report result and the 34344.323 s / 34345-report cutoff result showed the same symptom. At 1472, 1473, and 1600 s / reports, all three plots visibly spanned their axes. At 1800, 2000, and 3600 s / reports, the traces were truncated or absent. These captures bracket the onset between 1600 and 1800 reports for this setup; they do not establish a universal threshold. Preserve the full time series visibly across the stated domain at larger report counts; verify the fix at and beyond the cutoff history as well as with coincident wire traces. Source inspection shows each produced report is pushed into the session vector, the snapshot clones that vector, the heading reports its length, and chart values iterate the reports. Each series is sent to GPUI as one stroked path built from individual segments. The UI counts and source path support investigating rendering, but do not independently verify every retained sample or establish whether the failure is path construction, draw-call limits, or display clipping.
+
+## Observed tasks
+
+- At 1000×700, all six signed viewport snap controls were visible inside the viewport. A first Single Step produced 1.000 s / 1 report, a single-step outcome, and visible marks on all plots, including distinguishable coincident wire marks. Run Until 2 s produced 2.000 s / 2 reports with a target-completion heading and status. Single Step exactly at that target advanced to 3.000 s / 3 reports and updated the target field to 3 s; its heading and status described a single step.
+- A fresh one-hour run paused at 1493.000 s / 1493 reports. Resume followed by Cancel produced a cancellation snapshot at 3600.000 s / 3600 reports; the session was discarded. This timing can also include completion immediately before the cancellation request.
+- Run Until 100000 s reached battery SOC cutoff at 34344.323 s / 34345 reports, with 5.00% SOC. Its result heading included the cutoff diagnostic; Run Until, Resume, and Single Step were unavailable. The status also named the cutoff.
+- At 1256×756, all six snap controls were visible. A fresh one-hour run paused at 1472.000 s / 1472 reports. Editing its target to 100000 left that pause snapshot and outcome visible while the status said to choose Run Until. From the target field, Tab focused Run Until, then skipped unavailable Pause and focused Resume.
+- Run Until with the edited target, followed by Pause, retained a 4192.000 s / 4192-report pause snapshot. Resume showed “Running asynchronously toward t = 100000.000 s” while that snapshot and its pause outcome remained visible. Cancel during this continuation produced a cancellation snapshot at 10995.000 s / 10995 reports and discarded the session. These timing observations cover the exercised interactions, not all worker races.
+
+Screenshots used for this review were kept in `/dev/shm`; the prototype was stopped at handoff.

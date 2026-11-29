@@ -1,11 +1,12 @@
 //! Reproducible one-shot sparse direct-solver comparison for resistor-grid MNA.
 //!
 //! The benchmark is intentionally a dev target. `rsparse` is not a production
-//! dependency and its result is always checked against the original COO
-//! coefficients, not its success status alone.
+//! dependency. Both backends are checked against the original unfactored CSC
+//! coefficients and RHS outside the timers, including every timed solve.
 
 use std::collections::BTreeMap;
 use std::hint::black_box;
+use std::io::{self, Write};
 use std::time::{Duration, Instant};
 
 use faer::col::Col;
@@ -13,6 +14,8 @@ use faer::linalg::solvers::Solve;
 use faer::sparse::{SparseColMat, Triplet};
 use rsparse::data::Sprs;
 
+const FAER_NAME: &str = "faer-0.24.4";
+const RSPARSE_NAME: &str = "rsparse-1.2.1";
 const RSPARSE_PIVOT_PREFERENCE: f64 = 1.0e-6;
 const BACKWARD_ERROR_LIMIT: f64 = 1.0e-12;
 // The manufactured reference state is O(1 V) with a 0.25 A source current.
@@ -22,19 +25,33 @@ const BACKWARD_ERROR_LIMIT: f64 = 1.0e-12;
 const MAX_REFERENCE_ERROR_VOLTS: f64 = 1.0e-10;
 const MAX_REFERENCE_ERROR_AMPS: f64 = 1.0e-10;
 
+const EDGE_CONDUCTANCE_SIEMENS: f64 = 1.0;
+// I = G(V_from - V_to): both endpoint errors contribute to the edge tolerance.
+const MAX_EDGE_ERROR_AMPS: f64 = 2.0 * EDGE_CONDUCTANCE_SIEMENS * MAX_REFERENCE_ERROR_VOLTS;
+
 #[derive(Debug)]
 struct System {
-    width: usize,
-    conductance_contrast: f64,
-    dimension: usize,
     entries: Vec<(usize, usize, f64)>,
     rhs: Vec<f64>,
-    reference: Vec<f64>,
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let options = Options::parse(std::env::args().skip(1))?;
-    println!("backend,grid_width,dimension,nnz,conductance_contrast,repetitions,convert_ms,solve_ms,backward_error,max_voltage_error_v,source_current_error_a");
+    run(std::env::args().skip(1), io::stdout().lock())
+}
+
+fn run(
+    args: impl Iterator<Item = String>,
+    mut output: impl Write,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let options = Options::parse(args)?;
+    check_divider()?;
+    eprintln!(
+        "Checked 12 V divider on both backends (1e-12 V, 1e-15 A). Each grid solve requires backward error <= 1e-12, node error <= 1e-10 V, source error <= 1e-10 A and signed 1 S edge error <= 2e-10 A. Contrast is edge/shunt conductance."
+    );
+    writeln!(
+        output,
+        "backend,grid_width,dimension,nnz,conductance_contrast,repetitions,convert_ms,solve_ms,backward_error,max_voltage_error_v,source_current_error_a"
+    )?;
 
     for &width in &options.widths {
         for &contrast in &options.contrasts {
@@ -45,38 +62,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 || rsparse_matrix(&system),
             )?;
 
-            let faer_quality = checked_quality(
-                "faer-0.24.4",
-                &system,
-                &solve_faer(&faer_matrix, &system.rhs)?,
-            )?;
-            let rsparse_quality = checked_quality(
-                "rsparse-1.2.1",
-                &system,
-                &solve_rsparse(&rsparse_matrix, &system.rhs)?,
-            )?;
+            let check = |name: &str, solution: &[f64]| {
+                checked_grid_quality(name, width, &faer_matrix, &system.rhs, solution).map_err(
+                    |error| format!("grid width {width}, edge/shunt {contrast:e}: {error}"),
+                )
+            };
+            let faer_quality = check(FAER_NAME, &solve_faer(&faer_matrix, &system.rhs)?)?;
+            let rsparse_quality =
+                check(RSPARSE_NAME, &solve_rsparse(&rsparse_matrix, &system.rhs)?)?;
             let (faer_solve, rsparse_solve) = time_paired_solves(
                 options.repetitions,
                 || solve_faer(&faer_matrix, &system.rhs),
                 || solve_rsparse(&rsparse_matrix, &system.rhs),
+                check,
             )?;
 
-            report_row(
-                "faer-0.24.4",
-                &system,
-                options.repetitions,
-                faer_convert,
-                faer_solve,
-                faer_quality,
-            );
-            report_row(
-                "rsparse-1.2.1",
-                &system,
-                options.repetitions,
-                rsparse_convert,
-                rsparse_solve,
-                rsparse_quality,
-            );
+            for (name, convert_time, solve_time, quality) in [
+                (FAER_NAME, faer_convert, faer_solve, faer_quality),
+                (
+                    RSPARSE_NAME,
+                    rsparse_convert,
+                    rsparse_solve,
+                    rsparse_quality,
+                ),
+            ] {
+                writeln!(
+                    output,
+                    "{name},{width},{},{},{contrast:e},{},{:.3},{:.3},{:.3e},{:.3e},{:.3e}",
+                    system.rhs.len(),
+                    system.entries.len(),
+                    options.repetitions,
+                    convert_time.as_secs_f64() * 1.0e3,
+                    solve_time.as_secs_f64() * 1.0e3,
+                    quality.backward_error,
+                    quality.voltage_error,
+                    quality.current_error,
+                )?;
+            }
         }
     }
     Ok(())
@@ -148,8 +170,14 @@ fn make_system(width: usize, conductance_contrast: f64) -> Result<System, String
     let node_count = width.checked_mul(width).ok_or("grid node count overflow")?;
     let dimension = node_count.checked_add(1).ok_or("MNA order overflow")?;
     let source_row = node_count;
-    let edge_g = 1.0;
+    // Contrast is edge-to-shunt conductance; it is not a condition number.
+    let edge_g = EDGE_CONDUCTANCE_SIEMENS;
     let shunt_g = edge_g / conductance_contrast;
+    if !shunt_g.is_finite() || shunt_g <= 0.0 {
+        return Err(format!(
+            "grid width {width}, edge/shunt {conductance_contrast:e}: shunt conductance must be finite and positive, got {shunt_g:e} S"
+        ));
+    }
 
     let mut coefficients = BTreeMap::<(usize, usize), f64>::new();
     for node in 0..node_count {
@@ -161,6 +189,21 @@ fn make_system(width: usize, conductance_contrast: f64) -> Result<System, String
         }
         if y + 1 < width {
             stamp_conductance(&mut coefficients, Some(node), Some(node + width), edge_g);
+        }
+    }
+
+    for node in 0..node_count {
+        let x = node % width;
+        let y = node / width;
+        let degree = usize::from(x > 0)
+            + usize::from(x + 1 < width)
+            + usize::from(y > 0)
+            + usize::from(y + 1 < width);
+        let diagonal = coefficients[&(node, node)];
+        if diagonal <= degree as f64 * edge_g {
+            return Err(format!(
+                "grid width {width}, edge/shunt {conductance_contrast:e}: shunt conductance {shunt_g:e} S rounded away in node {node} diagonal ({diagonal:e} S)"
+            ));
         }
     }
 
@@ -197,14 +240,7 @@ fn make_system(width: usize, conductance_contrast: f64) -> Result<System, String
         return Err("non-finite generated fixture".into());
     }
 
-    Ok(System {
-        width,
-        conductance_contrast,
-        dimension,
-        entries,
-        rhs,
-        reference,
-    })
+    Ok(System { entries, rhs })
 }
 
 fn stamp_conductance(
@@ -235,20 +271,20 @@ fn faer_matrix(system: &System) -> Result<SparseColMat<usize, f64>, String> {
         .iter()
         .map(|&(row, col, value)| Triplet::new(row, col, value))
         .collect();
-    SparseColMat::try_new_from_triplets(system.dimension, system.dimension, &triplets)
+    SparseColMat::try_new_from_triplets(system.rhs.len(), system.rhs.len(), &triplets)
         .map_err(|error| error.to_string())
 }
 
 fn rsparse_matrix(system: &System) -> Result<Sprs<f64>, String> {
-    let mut columns = vec![Vec::<(usize, f64)>::new(); system.dimension];
+    let mut columns = vec![Vec::<(usize, f64)>::new(); system.rhs.len()];
     for &(row, col, value) in &system.entries {
         columns[col].push((row, value));
     }
     let mut matrix = Sprs {
         nzmax: system.entries.len(),
-        m: system.dimension,
-        n: system.dimension,
-        p: Vec::with_capacity(system.dimension + 1),
+        m: system.rhs.len(),
+        n: system.rhs.len(),
+        p: Vec::with_capacity(system.rhs.len() + 1),
         i: Vec::with_capacity(system.entries.len()),
         x: Vec::with_capacity(system.entries.len()),
     };
@@ -270,7 +306,7 @@ fn solve_faer(matrix: &SparseColMat<usize, f64>, rhs: &[f64]) -> Result<Vec<f64>
     let factorization = matrix.sp_lu().map_err(|error| format!("{error:?}"))?;
     let b = Col::from_fn(rhs.len(), |index| rhs[index]);
     let x = factorization.solve(&b);
-    Ok((0..rhs.len()).map(|index| x[index]).collect())
+    Ok(x.iter().copied().collect())
 }
 
 fn solve_rsparse(matrix: &Sprs<f64>, rhs: &[f64]) -> Result<Vec<f64>, String> {
@@ -290,8 +326,8 @@ fn time_conversions<F, R>(
     mut convert_faer: impl FnMut() -> Result<F, String>,
     mut convert_rsparse: impl FnMut() -> Result<R, String>,
 ) -> Result<(F, Duration, R, Duration), String> {
-    let mut faer_samples = Vec::with_capacity(repetitions);
-    let mut rsparse_samples = Vec::with_capacity(repetitions);
+    let mut faer_samples = timing_samples(repetitions)?;
+    let mut rsparse_samples = timing_samples(repetitions)?;
     let mut faer_last = None;
     let mut rsparse_last = None;
     for iteration in 0..repetitions {
@@ -333,114 +369,196 @@ fn time_paired_solves(
     repetitions: usize,
     mut solve_faer: impl FnMut() -> Result<Vec<f64>, String>,
     mut solve_rsparse: impl FnMut() -> Result<Vec<f64>, String>,
+    check: impl Fn(&str, &[f64]) -> Result<Quality, String>,
 ) -> Result<(Duration, Duration), String> {
-    let mut faer_samples = Vec::with_capacity(repetitions);
-    let mut rsparse_samples = Vec::with_capacity(repetitions);
+    let mut faer_samples = timing_samples(repetitions)?;
+    let mut rsparse_samples = timing_samples(repetitions)?;
     for iteration in 0..repetitions {
-        if iteration % 2 == 0 {
-            let start = Instant::now();
-            drop(black_box(solve_faer()?));
-            faer_samples.push(start.elapsed());
-
-            let start = Instant::now();
-            drop(black_box(solve_rsparse()?));
-            rsparse_samples.push(start.elapsed());
-        } else {
-            let start = Instant::now();
-            drop(black_box(solve_rsparse()?));
-            rsparse_samples.push(start.elapsed());
-
-            let start = Instant::now();
-            drop(black_box(solve_faer()?));
-            faer_samples.push(start.elapsed());
-        }
+        let ((faer_elapsed, faer_solution), (rsparse_elapsed, rsparse_solution)) =
+            if iteration % 2 == 0 {
+                (
+                    time_solve(&mut solve_faer)?,
+                    time_solve(&mut solve_rsparse)?,
+                )
+            } else {
+                let rsparse_result = time_solve(&mut solve_rsparse)?;
+                (time_solve(&mut solve_faer)?, rsparse_result)
+            };
+        check(FAER_NAME, &faer_solution)?;
+        check(RSPARSE_NAME, &rsparse_solution)?;
+        faer_samples.push(faer_elapsed);
+        rsparse_samples.push(rsparse_elapsed);
     }
     Ok((median(faer_samples), median(rsparse_samples)))
 }
 
-#[derive(Clone, Copy)]
+fn timing_samples(repetitions: usize) -> Result<Vec<Duration>, String> {
+    let mut samples = Vec::new();
+    samples
+        .try_reserve_exact(repetitions)
+        .map_err(|error| format!("could not reserve {repetitions} timing samples: {error}"))?;
+    Ok(samples)
+}
+
+fn time_solve(
+    solve: impl FnOnce() -> Result<Vec<f64>, String>,
+) -> Result<(Duration, Vec<f64>), String> {
+    let start = Instant::now();
+    let solution = solve()?;
+    let elapsed = start.elapsed();
+    Ok((elapsed, black_box(solution)))
+}
+
+#[derive(Clone, Copy, Debug)]
 struct Quality {
     backward_error: f64,
     voltage_error: f64,
     current_error: f64,
 }
 
-fn checked_quality(name: &str, system: &System, solution: &[f64]) -> Result<Quality, String> {
-    let error = componentwise_backward_error(system, solution);
-    let (voltage_error, current_error) = reference_error(system, solution);
-    if !error.is_finite() || error > BACKWARD_ERROR_LIMIT {
-        return Err(format!(
-            "{name} backward error {error:e} exceeds {BACKWARD_ERROR_LIMIT:e}"
-        ));
+fn checked_grid_quality(
+    name: &str,
+    width: usize,
+    matrix: &SparseColMat<usize, f64>,
+    rhs: &[f64],
+    solution: &[f64],
+) -> Result<Quality, String> {
+    let backward_error = checked_backward_error(name, matrix, rhs, solution)?;
+    let intervals = (width - 1) as f64;
+    let expected_right_amps = -0.2 / intervals;
+    let expected_down_amps = -0.1 / intervals;
+    let mut voltage_error = 0.0_f64;
+    let mut edge_error = 0.0_f64;
+    for row in 0..width {
+        for col in 0..width {
+            let node = row * width + col;
+            let voltage = solution[node];
+            let expected = 1.0 + (0.1 * row as f64 + 0.2 * col as f64) / intervals;
+            voltage_error = voltage_error.max((voltage - expected).abs());
+            if col + 1 < width {
+                let right = EDGE_CONDUCTANCE_SIEMENS * (voltage - solution[node + 1]);
+                edge_error = edge_error.max((right - expected_right_amps).abs());
+            }
+            if row + 1 < width {
+                let down = EDGE_CONDUCTANCE_SIEMENS * (voltage - solution[node + width]);
+                edge_error = edge_error.max((down - expected_down_amps).abs());
+            }
+        }
     }
-    if voltage_error > MAX_REFERENCE_ERROR_VOLTS || current_error > MAX_REFERENCE_ERROR_AMPS {
+    let current_error = (solution[width * width] - 0.25).abs();
+    if voltage_error > MAX_REFERENCE_ERROR_VOLTS
+        || current_error > MAX_REFERENCE_ERROR_AMPS
+        || edge_error > MAX_EDGE_ERROR_AMPS
+    {
         return Err(format!(
-            "{name} manufactured-state error exceeds limits: {voltage_error:e} V, {current_error:e} A"
+            "{name} grid width {width}: maximum node error {voltage_error:e} V, source error {current_error:e} A, maximum edge error {edge_error:e} A"
         ));
     }
     Ok(Quality {
-        backward_error: error,
+        backward_error,
         voltage_error,
         current_error,
     })
 }
 
-fn report_row(
+fn checked_backward_error(
     name: &str,
-    system: &System,
-    repetitions: usize,
-    conversion_time: Duration,
-    solve_time: Duration,
-    quality: Quality,
-) {
-    println!(
-        "{name},{},{},{},{:e},{repetitions},{:.3},{:.3},{:.3e},{:.3e},{:.3e}",
-        system.width,
-        system.dimension,
-        system.entries.len(),
-        system.conductance_contrast,
-        conversion_time.as_secs_f64() * 1.0e3,
-        solve_time.as_secs_f64() * 1.0e3,
-        quality.backward_error,
-        quality.voltage_error,
-        quality.current_error,
-    );
-}
+    matrix: &SparseColMat<usize, f64>,
+    rhs: &[f64],
+    solution: &[f64],
+) -> Result<f64, String> {
+    if solution.len() != rhs.len() {
+        return Err(format!(
+            "{name} returned {} unknowns, expected {}",
+            solution.len(),
+            rhs.len()
+        ));
+    }
+    if let Some(index) = solution.iter().position(|value| !value.is_finite()) {
+        return Err(format!("{name} returned a non-finite unknown at {index}"));
+    }
 
-fn componentwise_backward_error(system: &System, solution: &[f64]) -> f64 {
-    let mut product = vec![0.0; system.dimension];
-    let mut magnitude = vec![0.0; system.dimension];
-    for &(row, col, value) in &system.entries {
-        let term = value * solution[col];
+    // eta = max_i |b_i - (Ax)_i| / (|b_i| + (|A||x|)_i), using the preserved
+    // CSC and RHS for both solvers. Test each row before reducing the maximum
+    // because f64::max can silently discard NaN, and finite / infinity is zero.
+    let mut product = vec![0.0; rhs.len()];
+    let mut magnitude = vec![0.0; rhs.len()];
+    for Triplet { row, col, val } in matrix.triplet_iter() {
+        let term = val * solution[col];
         product[row] += term;
         magnitude[row] += term.abs();
     }
-    (0..system.dimension)
-        .map(|row| {
-            let residual = (system.rhs[row] - product[row]).abs();
-            let denominator = system.rhs[row].abs() + magnitude[row];
-            if denominator == 0.0 {
-                if residual == 0.0 {
-                    0.0
-                } else {
-                    f64::INFINITY
-                }
-            } else {
-                residual / denominator
-            }
-        })
-        .fold(0.0_f64, f64::max)
+    let mut error = 0.0_f64;
+    for row in 0..rhs.len() {
+        let residual = (rhs[row] - product[row]).abs();
+        let denominator = rhs[row].abs() + magnitude[row];
+        if !residual.is_finite() || !denominator.is_finite() {
+            return Err(format!(
+                "{name} non-finite residual or denominator in row {row}"
+            ));
+        }
+        if residual == 0.0 && denominator == 0.0 {
+            continue;
+        }
+        let ratio = residual / denominator;
+        if !ratio.is_finite() || ratio > BACKWARD_ERROR_LIMIT {
+            return Err(format!(
+                "{name} row {row} backward error {ratio:e} exceeds {BACKWARD_ERROR_LIMIT:e}"
+            ));
+        }
+        error = error.max(ratio);
+    }
+    Ok(error)
 }
 
-fn reference_error(system: &System, solution: &[f64]) -> (f64, f64) {
-    let voltage_error = solution[..system.dimension - 1]
-        .iter()
-        .zip(&system.reference[..system.dimension - 1])
-        .map(|(actual, expected)| (actual - expected).abs())
-        .fold(0.0_f64, f64::max);
-    let current_error =
-        (solution[system.dimension - 1] - system.reference[system.dimension - 1]).abs();
-    (voltage_error, current_error)
+fn check_divider() -> Result<(), String> {
+    // Unknowns are supply voltage, output voltage and source current (+ to -).
+    // Stamp 1 kΩ from supply to output, 2 kΩ from output to ground and a 12 V
+    // source. The two KCL rows have zero external current injection, so this
+    // RHS is independent of both the solver and the manufactured grid state.
+    let upper = 1.0 / 1_000.0;
+    let lower = 1.0 / 2_000.0;
+    let system = System {
+        entries: vec![
+            (0, 0, upper),
+            (0, 1, -upper),
+            (0, 2, 1.0),
+            (1, 0, -upper),
+            (1, 1, upper + lower),
+            (2, 0, 1.0),
+        ],
+        rhs: vec![0.0, 0.0, 12.0],
+    };
+    let matrix = faer_matrix(&system)?;
+    for (name, solution) in [
+        (FAER_NAME, solve_faer(&matrix, &system.rhs)?),
+        (
+            RSPARSE_NAME,
+            solve_rsparse(&rsparse_matrix(&system)?, &system.rhs)?,
+        ),
+    ] {
+        checked_backward_error(name, &matrix, &system.rhs, &solution)?;
+        // An ideal DC series divider gives 12/3000 = 4 mA toward ground and
+        // 8 V at the junction. Match the existing well-scaled DC fixture gates.
+        for (quantity, actual, expected, tolerance) in [
+            ("output voltage (V)", solution[1], 8.0, 1.0e-12),
+            (
+                "upper current (A)",
+                (solution[0] - solution[1]) * upper,
+                0.004,
+                1.0e-15,
+            ),
+            ("lower current (A)", solution[1] * lower, 0.004, 1.0e-15),
+            ("source current (A)", solution[2], -0.004, 1.0e-15),
+        ] {
+            if (actual - expected).abs() > tolerance {
+                return Err(format!(
+                    "{name} divider {quantity}: got {actual:e}, expected {expected:e} within {tolerance:e}"
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn median(mut samples: Vec<Duration>) -> Duration {
@@ -460,30 +578,122 @@ mod tests {
         // condition-based forward-error guarantees.
         for contrast in [1.0, 1.0e3, 1.0e6] {
             let system = make_system(8, contrast).expect("valid fixture");
-            let faer_solution = solve_faer(&faer_matrix(&system).unwrap(), &system.rhs).unwrap();
+            let matrix = faer_matrix(&system).unwrap();
+            let faer_solution = solve_faer(&matrix, &system.rhs).unwrap();
             let rsparse_solution =
                 solve_rsparse(&rsparse_matrix(&system).unwrap(), &system.rhs).unwrap();
-
             for solution in [&faer_solution, &rsparse_solution] {
-                assert!(componentwise_backward_error(&system, solution) <= BACKWARD_ERROR_LIMIT);
-                let (voltage_error, current_error) = reference_error(&system, solution);
-                assert!(
-                    voltage_error <= MAX_REFERENCE_ERROR_VOLTS,
-                    "{voltage_error:e} V"
-                );
-                assert!(
-                    current_error <= MAX_REFERENCE_ERROR_AMPS,
-                    "{current_error:e} A"
-                );
+                checked_grid_quality("test", 8, &matrix, &system.rhs, solution).unwrap();
             }
         }
     }
 
     #[test]
+    fn both_backends_recover_independent_divider() {
+        check_divider().unwrap();
+    }
+
+    #[test]
+    fn rejects_grid_when_shunt_rounds_away() {
+        // Every node of a width-2 grid has two 1 S edges. Adding 1 S or
+        // 1e-6 S keeps its diagonal strictly above the exact 2 S edge sum.
+        // A 1e-16 S shunt is below half an f64 ULP at 2 S and disappears.
+        for contrast in [1.0, 1.0e6] {
+            make_system(2, contrast).expect("shunt survives assembly");
+        }
+        let error = make_system(2, 1.0e16).unwrap_err();
+        assert!(error.contains("shunt conductance 1e-16 S rounded away"));
+        assert!(error.contains("node 0 diagonal (2e0 S)"));
+    }
+
+    #[test]
+    fn oversized_repetitions_return_error_without_timing_rows() {
+        let repetitions = usize::MAX;
+        let args = [
+            "--widths".into(),
+            "2".into(),
+            "--repetitions".into(),
+            repetitions.to_string(),
+        ];
+        let mut output = Vec::new();
+        let error = run(args.into_iter(), &mut output).unwrap_err().to_string();
+        assert!(error.contains(&format!("could not reserve {repetitions} timing samples")));
+        let output = String::from_utf8(output).unwrap();
+        assert!(output.starts_with("backend,grid_width,"));
+        assert_eq!(output.lines().count(), 1);
+    }
+
+    #[test]
+    fn rejects_malformed_and_non_finite_solutions_before_residual_evaluation() {
+        let system = make_system(2, 1.0).unwrap();
+        let matrix = faer_matrix(&system).unwrap();
+        for len in [system.rhs.len() - 1, system.rhs.len() + 1] {
+            let error =
+                checked_backward_error("test", &matrix, &system.rhs, &vec![0.0; len]).unwrap_err();
+            assert!(error.contains("unknowns, expected"));
+        }
+        for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let mut solution = vec![0.0; system.rhs.len()];
+            *solution.last_mut().unwrap() = invalid;
+            let error =
+                checked_backward_error("test", &matrix, &system.rhs, &solution).unwrap_err();
+            assert!(error.contains("non-finite unknown"));
+        }
+    }
+
+    #[test]
+    fn each_timed_sample_is_validated() {
+        let system = make_system(2, 1.0).unwrap();
+        let matrix = faer_matrix(&system).unwrap();
+        let valid = solve_faer(&matrix, &system.rhs).unwrap();
+        // Reproduce a backend that returns a finite result initially and a
+        // malformed one when the second pair runs in reversed order.
+        let mut samples = [valid.clone(), vec![f64::NAN; valid.len()]].into_iter();
+        let error = time_paired_solves(
+            2,
+            || Ok(valid.clone()),
+            || Ok(samples.next().unwrap()),
+            |name, solution| checked_grid_quality(name, 2, &matrix, &system.rhs, solution),
+        )
+        .unwrap_err();
+        assert!(error.contains(RSPARSE_NAME) && error.contains("non-finite unknown"));
+    }
+
+    #[test]
+    fn backward_error_checks_each_row_at_its_own_scale() {
+        // Diagonal [1, 1, 0] with x = b has zero residual, including the
+        // empty row's 0/0 convention. Changing x[1] to zero gives row error
+        // 1, above 1e-12 even though the 1e15-scale row is solved exactly.
+        let system = System {
+            entries: vec![(0, 0, 1.0), (1, 1, 1.0)],
+            rhs: vec![1.0e15, 1.0, 0.0],
+        };
+        let matrix = faer_matrix(&system).unwrap();
+        assert_eq!(
+            checked_backward_error("test", &matrix, &system.rhs, &system.rhs).unwrap(),
+            0.0
+        );
+        let error =
+            checked_backward_error("test", &matrix, &system.rhs, &[1.0e15, 0.0, 0.0]).unwrap_err();
+        assert!(error.contains("row 1 backward error"));
+    }
+
+    #[test]
+    fn overflowing_residual_arithmetic_is_rejected() {
+        // A = [1], x = b = MAX gives zero residual but |b| + |A||x| overflows.
+        let system = System {
+            entries: vec![(0, 0, 1.0)],
+            rhs: vec![f64::MAX],
+        };
+        let matrix = faer_matrix(&system).unwrap();
+        assert!(checked_backward_error("test", &matrix, &system.rhs, &[f64::MAX]).is_err());
+    }
+
+    #[test]
     fn resistor_grid_system_is_symmetric_indefinite_and_sparse() {
         let system = make_system(4, 1.0).expect("valid fixture");
-        assert_eq!(system.dimension, 17);
-        assert!(system.entries.len() < system.dimension * system.dimension / 2);
+        assert_eq!(system.rhs.len(), 17);
+        assert!(system.entries.len() < system.rhs.len() * system.rhs.len() / 2);
         for &(row, col, value) in &system.entries {
             let transpose = system
                 .entries
@@ -492,7 +702,7 @@ mod tests {
                 .expect("symmetric MNA coefficient");
             assert_eq!(value, transpose.2);
         }
-        let source_row = system.dimension - 1;
+        let source_row = system.rhs.len() - 1;
         let source_diagonal = system
             .entries
             .iter()

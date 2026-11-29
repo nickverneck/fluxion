@@ -2,12 +2,14 @@ mod viewport;
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use electrocad_simulation::{
-    demonstration_model, run_until, EnergyAccountingScope, EnergyAssessment, EnergyLedger,
-    EnergyTolerance, Material, SimulationModel, StepReport, StopEvent,
+    demonstration_model, step, time_step_to_target, EnergyAccountingScope, EnergyAssessment,
+    EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
+    StepReport, StopEvent,
 };
 use electrocad_units::{Joules, Seconds};
 use gpui::{
@@ -98,17 +100,117 @@ impl Part {
 
 #[derive(Clone, Debug)]
 struct ResultSnapshot {
+    finish: WorkerFinish,
+    // A pending Cancel can discard the session after the worker has already finished.
+    canceled: bool,
     time_s: f64,
     soc: f64,
     current_a: f64,
     terminal_v: f64,
-    load_v: f64,
     wire_temperatures_c: [f64; 2],
     ledger: EnergyLedger,
     residual_j: f64,
     scope: EnergyAccountingScope,
     reports: Vec<StepReport>,
     stop: Option<StopEvent>,
+}
+
+#[derive(Clone, Debug)]
+struct RunSession {
+    model: SimulationModel,
+    state: SimulationState,
+    reports: Vec<StepReport>,
+    /// Absolute simulation time in seconds, not a duration from the current state.
+    target_time_s: f64,
+}
+
+impl RunSession {
+    fn next_step(&self) -> Result<Option<Seconds>, SimError> {
+        time_step_to_target(
+            self.state.time(),
+            Seconds::new(self.target_time_s)?,
+            Seconds::new(1.0).expect("one second is finite"),
+        )
+    }
+
+    fn target_complete(&self) -> bool {
+        self.state.time().get() >= self.target_time_s || matches!(self.next_step(), Ok(None))
+    }
+
+    fn cancellation_status(&self, solver_error: Option<&str>) -> String {
+        let time_s = self.state.time().get();
+        let mut status = format!("Canceled at t = {time_s:.3} s · session discarded");
+        if let Some(event) = self.state.stop_event() {
+            status.push_str(&format!(" · {event}"));
+        }
+        if let Some(error) = solver_error {
+            status.push_str(&format!(" · simulation error: {error}"));
+        }
+        status
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+enum WorkerCommand {
+    Continue = 0,
+    Pause = 1,
+    Cancel = 2,
+}
+
+impl WorkerCommand {
+    fn from_atomic(value: u8) -> Self {
+        match value {
+            1 => Self::Pause,
+            2 => Self::Cancel,
+            _ => Self::Continue,
+        }
+    }
+
+    // Requests for this worker can only progress from Continue to Pause to Cancel.
+    fn request(self, signal: &AtomicU8) {
+        signal.fetch_max(self as u8, Ordering::AcqRel);
+    }
+
+    fn pending(signal: &AtomicU8) -> Self {
+        Self::from_atomic(signal.load(Ordering::Acquire))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum WorkerFinish {
+    ReachedTarget,
+    ReachedTargetWithinResolution,
+    Paused,
+    Canceled,
+    SingleStep,
+    Cutoff,
+    SolverError(String),
+}
+
+impl WorkerFinish {
+    fn solver_error(&self) -> Option<&str> {
+        match self {
+            Self::SolverError(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug)]
+struct WorkerCompletion {
+    session: RunSession,
+    finish: WorkerFinish,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SimulationAction {
+    RunOneHour,
+    Pause,
+    Resume,
+    SingleStep,
+    RunUntil,
+    Cancel,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -148,14 +250,21 @@ struct Workbench {
     reset_focus: FocusHandle,
     gizmo_focus: [FocusHandle; 6],
     run_focus: FocusHandle,
-    running: bool,
+    target_focus: FocusHandle,
+    run_until_focus: FocusHandle,
+    pause_focus: FocusHandle,
+    resume_focus: FocusHandle,
+    single_step_focus: FocusHandle,
+    cancel_focus: FocusHandle,
     run_id: u64,
-    status: String,
-    result: Option<ResultSnapshot>,
+    worker_generation: u64,
+    worker_command: Option<Arc<AtomicU8>>,
+    run: DeliveredRun,
+    target_time_input: String,
     show_results: bool,
     absolute_tolerance_input: String,
     relative_tolerance_input: String,
-    tolerance_display: ToleranceDisplay,
+    tolerance_applied: bool,
     absolute_tolerance_focus: FocusHandle,
     relative_tolerance_focus: FocusHandle,
     assess_tolerance_focus: FocusHandle,
@@ -193,19 +302,29 @@ impl Workbench {
                         .tab_stop(true)
                 }),
                 run_focus: cx.focus_handle().tab_index(13).tab_stop(true),
-                running: false,
+                target_focus: cx.focus_handle().tab_index(14).tab_stop(true),
+                run_until_focus: cx.focus_handle().tab_index(15).tab_stop(true),
+                pause_focus: cx.focus_handle().tab_index(16).tab_stop(true),
+                resume_focus: cx.focus_handle().tab_index(17).tab_stop(true),
+                single_step_focus: cx.focus_handle().tab_index(18).tab_stop(true),
+                cancel_focus: cx.focus_handle().tab_index(19).tab_stop(true),
                 run_id: 0,
-                status: "Ready · 1 s fixed steps · 1 h run".to_owned(),
-                result: None,
+                worker_generation: 0,
+                worker_command: None,
+                run: DeliveredRun {
+                    status: "Ready · 1 s fixed steps · 1 h run".to_owned(),
+                    ..Default::default()
+                },
+                target_time_input: "3600".to_owned(),
                 show_results: false,
                 absolute_tolerance_input: String::new(),
                 relative_tolerance_input: String::new(),
-                tolerance_display: ToleranceDisplay::NoLimit,
-                absolute_tolerance_focus: cx.focus_handle().tab_index(14).tab_stop(true),
-                relative_tolerance_focus: cx.focus_handle().tab_index(15).tab_stop(true),
-                assess_tolerance_focus: cx.focus_handle().tab_index(16).tab_stop(true),
-                viewport_tab_focus: cx.focus_handle().tab_index(17).tab_stop(true),
-                results_tab_focus: cx.focus_handle().tab_index(18).tab_stop(true),
+                tolerance_applied: false,
+                absolute_tolerance_focus: cx.focus_handle().tab_index(20).tab_stop(true),
+                relative_tolerance_focus: cx.focus_handle().tab_index(21).tab_stop(true),
+                assess_tolerance_focus: cx.focus_handle().tab_index(22).tab_stop(true),
+                viewport_tab_focus: cx.focus_handle().tab_index(23).tab_stop(true),
+                results_tab_focus: cx.focus_handle().tab_index(24).tab_stop(true),
                 results_scroll: ScrollHandle::new(),
             },
             Err(error) => Self {
@@ -233,19 +352,29 @@ impl Workbench {
                         .tab_stop(true)
                 }),
                 run_focus: cx.focus_handle().tab_index(13).tab_stop(true),
-                running: false,
+                target_focus: cx.focus_handle().tab_index(14).tab_stop(true),
+                run_until_focus: cx.focus_handle().tab_index(15).tab_stop(true),
+                pause_focus: cx.focus_handle().tab_index(16).tab_stop(true),
+                resume_focus: cx.focus_handle().tab_index(17).tab_stop(true),
+                single_step_focus: cx.focus_handle().tab_index(18).tab_stop(true),
+                cancel_focus: cx.focus_handle().tab_index(19).tab_stop(true),
                 run_id: 0,
-                status: "Example model could not be created".to_owned(),
-                result: None,
+                worker_generation: 0,
+                worker_command: None,
+                run: DeliveredRun {
+                    status: "Example model could not be created".to_owned(),
+                    ..Default::default()
+                },
+                target_time_input: "3600".to_owned(),
                 show_results: false,
                 absolute_tolerance_input: String::new(),
                 relative_tolerance_input: String::new(),
-                tolerance_display: ToleranceDisplay::NoLimit,
-                absolute_tolerance_focus: cx.focus_handle().tab_index(14).tab_stop(true),
-                relative_tolerance_focus: cx.focus_handle().tab_index(15).tab_stop(true),
-                assess_tolerance_focus: cx.focus_handle().tab_index(16).tab_stop(true),
-                viewport_tab_focus: cx.focus_handle().tab_index(17).tab_stop(true),
-                results_tab_focus: cx.focus_handle().tab_index(18).tab_stop(true),
+                tolerance_applied: false,
+                absolute_tolerance_focus: cx.focus_handle().tab_index(20).tab_stop(true),
+                relative_tolerance_focus: cx.focus_handle().tab_index(21).tab_stop(true),
+                assess_tolerance_focus: cx.focus_handle().tab_index(22).tab_stop(true),
+                viewport_tab_focus: cx.focus_handle().tab_index(23).tab_stop(true),
+                results_tab_focus: cx.focus_handle().tab_index(24).tab_stop(true),
                 results_scroll: ScrollHandle::new(),
             },
         };
@@ -273,84 +402,426 @@ impl Workbench {
         workbench
     }
 
-    fn run_one_hour(&mut self, cx: &mut Context<Self>) {
-        if self.running {
-            return;
-        }
-        let Some(model) = self.model.clone() else {
-            self.status = self
-                .model_error
-                .clone()
-                .unwrap_or_else(|| "No valid model".to_owned());
+    fn simulation_action(&mut self, action: SimulationAction, cx: &mut Context<Self>) {
+        if let Some(signal) = &self.worker_command {
+            match action {
+                SimulationAction::Pause => WorkerCommand::Pause.request(signal),
+                SimulationAction::Cancel => WorkerCommand::Cancel.request(signal),
+                _ => return,
+            }
+            self.run.status = match WorkerCommand::pending(signal) {
+                WorkerCommand::Cancel => "Canceling after the current fixed step…",
+                _ => "Pausing after the current fixed step…",
+            }
+            .to_owned();
             cx.notify();
             return;
-        };
+        }
 
-        self.running = true;
+        match action {
+            SimulationAction::RunOneHour => {
+                let Some(model) = self.model.clone() else {
+                    self.run.status = self
+                        .model_error
+                        .clone()
+                        .unwrap_or_else(|| "No valid model".to_owned());
+                    cx.notify();
+                    return;
+                };
+                let target_time_s = 3_600.0;
+                self.target_time_input = "3600".to_owned();
+                self.begin_new_session(model, target_time_s);
+                self.reset_result_view();
+                self.launch_worker(None, cx);
+            }
+            SimulationAction::RunUntil => {
+                let Some(model) = self.model.clone() else {
+                    self.run.status = self
+                        .model_error
+                        .clone()
+                        .unwrap_or_else(|| "No valid model".to_owned());
+                    cx.notify();
+                    return;
+                };
+                let current_time_s = self
+                    .run
+                    .session
+                    .as_ref()
+                    .map_or(0.0, |session| session.state.time().get());
+                let target_time_s =
+                    match parse_absolute_target(&self.target_time_input, current_time_s) {
+                        Ok(target) => target,
+                        Err(error) => {
+                            self.run.status = format!("Run Until unavailable · {error}");
+                            cx.notify();
+                            return;
+                        }
+                    };
+                let mut session = if let Some(mut session) = self.run.session.take() {
+                    if let Some(event) = session.state.stop_event() {
+                        self.run.status =
+                            format!("Cannot resume · battery cutoff already occurred: {event}");
+                        self.run.session = Some(session);
+                        cx.notify();
+                        return;
+                    }
+                    session.target_time_s = target_time_s;
+                    session
+                } else {
+                    self.begin_new_session(model, target_time_s);
+                    self.reset_result_view();
+                    self.run
+                        .session
+                        .take()
+                        .expect("new session was just installed")
+                };
+                // Retain the exact session state and report history when extending a run.
+                session.target_time_s = target_time_s;
+                self.run.session = Some(session);
+                self.launch_worker(None, cx);
+            }
+            SimulationAction::Resume => {
+                let Some(session) = self.run.session.as_ref() else {
+                    self.run.status = "Resume unavailable · no paused simulation".to_owned();
+                    cx.notify();
+                    return;
+                };
+                if let Some(event) = session.state.stop_event() {
+                    self.run.status =
+                        format!("Cannot resume · battery cutoff already occurred: {event}");
+                    cx.notify();
+                    return;
+                }
+                if session.target_complete() {
+                    self.run.status = "Run Until a later absolute time before resuming".to_owned();
+                    cx.notify();
+                    return;
+                }
+                self.launch_worker(None, cx);
+            }
+            SimulationAction::SingleStep => {
+                if self.run.session.is_none() {
+                    let Some(model) = self.model.clone() else {
+                        self.run.status = self
+                            .model_error
+                            .clone()
+                            .unwrap_or_else(|| "No valid model".to_owned());
+                        cx.notify();
+                        return;
+                    };
+                    self.begin_new_session(model, 3_600.0);
+                    self.target_time_input = "3600".to_owned();
+                    self.reset_result_view();
+                }
+                let session = self.run.session.as_mut().expect("session exists");
+                if let Some(event) = session.state.stop_event() {
+                    self.run.status =
+                        format!("Single Step unavailable · cutoff already occurred: {event}");
+                    cx.notify();
+                    return;
+                }
+                // A single step is still permitted after the former target; move the
+                // absolute target one second ahead so the session remains resumable.
+                if session.target_complete() {
+                    session.target_time_s = session.state.time().get() + 1.0;
+                    self.target_time_input = format_target_time(session.target_time_s);
+                }
+                self.launch_worker(Some(1), cx);
+            }
+            SimulationAction::Pause => {}
+            SimulationAction::Cancel => {
+                self.run.cancel_retained();
+                cx.notify();
+            }
+        }
+    }
+
+    fn begin_new_session(&mut self, model: SimulationModel, target_time_s: f64) {
         self.run_id = self.run_id.saturating_add(1);
-        self.result = None;
+        self.run = DeliveredRun::new_session(RunSession {
+            state: model.initial_state(),
+            model,
+            reports: Vec::new(),
+            target_time_s,
+        });
+    }
+
+    fn reset_result_view(&mut self) {
         self.show_results = false;
         self.absolute_tolerance_input.clear();
         self.relative_tolerance_input.clear();
-        self.tolerance_display = ToleranceDisplay::NoLimit;
-        self.status = "Running · solver time is independent of the viewport".to_owned();
+        self.tolerance_applied = false;
+    }
+
+    fn launch_worker(&mut self, max_steps: Option<usize>, cx: &mut Context<Self>) {
+        let Some(session) = self.run.session.take() else {
+            self.run.status = "Simulation session is unavailable".to_owned();
+            cx.notify();
+            return;
+        };
+        let signal = Arc::new(AtomicU8::new(WorkerCommand::Continue as u8));
+        self.worker_command = Some(signal.clone());
+        self.worker_generation = self.worker_generation.saturating_add(1);
+        let generation = self.worker_generation;
+        self.run.status = if max_steps == Some(1) {
+            format!(
+                "Advancing one fixed step from t = {:.3} s",
+                session.state.time().get()
+            )
+        } else {
+            format!(
+                "Running asynchronously toward t = {:.3} s",
+                session.target_time_s
+            )
+        };
         cx.notify();
 
+        let executor = cx.background_executor().clone();
         cx.spawn(async move |this, cx| {
-            let result = cx
+            let completion = cx
                 .background_executor()
-                .spawn(async move {
-                    let initial = model.initial_state();
-                    run_until(
-                        &model,
-                        initial,
-                        Seconds::new(3_600.0).expect("finite one-hour duration"),
-                        Seconds::new(1.0).expect("finite one-second maximum step"),
-                    )
-                })
+                .spawn(run_session_worker(
+                    session,
+                    signal.clone(),
+                    max_steps,
+                    move || executor.timer(Duration::from_millis(1)),
+                ))
                 .await;
-
             let _ = this.update(cx, |view, cx| {
-                view.running = false;
-                match result {
-                    Ok(summary) => {
-                        let final_state = &summary.final_state;
-                        let last = summary.reports.last();
-                        match last {
-                            Some(report) => {
-                                view.result = Some(ResultSnapshot {
-                                    time_s: final_state.time().get(),
-                                    soc: final_state.state_of_charge(),
-                                    current_a: report.current.get(),
-                                    terminal_v: report.battery_terminal_voltage.get(),
-                                    load_v: report.load_voltage.get(),
-                                    wire_temperatures_c: report
-                                        .conductor_temperatures
-                                        .map(|temperature| temperature.get()),
-                                    ledger: *final_state.energy(),
-                                    residual_j: report.energy_residual.get(),
-                                    scope: report.energy_accounting_scope,
-                                    reports: summary.reports,
-                                    stop: final_state.stop_event().copied(),
-                                });
-                                view.show_results = true;
-                                view.status = if let Some(event) = final_state.stop_event() {
-                                    format!("Stopped · {event}")
-                                } else {
-                                    "Complete".to_owned()
-                                };
-                            }
-                            _ => view.status = "Run produced no result samples".to_owned(),
-                        }
-                    }
-                    Err(error) => {
-                        view.status = format!("Simulation error · {error}");
-                    }
+                if view.worker_generation != generation {
+                    return;
                 }
+                view.worker_command = None;
+                view.apply_delivery(completion.deliver(WorkerCommand::pending(&signal)));
                 cx.notify();
             });
         })
         .detach();
+    }
+
+    fn apply_delivery(&mut self, delivery: DeliveredRun) {
+        self.run.update(delivery);
+        self.show_results = self.run.result.is_some();
+    }
+}
+
+#[derive(Default)]
+struct DeliveredRun {
+    solver_diagnostic: Option<String>,
+    result: Option<ResultSnapshot>,
+    session: Option<RunSession>,
+    status: String,
+}
+
+impl DeliveredRun {
+    fn new_session(session: RunSession) -> Self {
+        Self {
+            session: Some(session),
+            ..Default::default()
+        }
+    }
+
+    fn update(&mut self, mut delivery: Self) {
+        if delivery.solver_diagnostic.is_none() {
+            delivery.solver_diagnostic = self.solver_diagnostic.take();
+        }
+        *self = delivery;
+    }
+
+    fn cancel_retained(&mut self) {
+        self.status = match self.session.take() {
+            Some(session) => session.cancellation_status(self.solver_diagnostic.as_deref()),
+            None => "No active simulation to cancel".to_owned(),
+        };
+    }
+}
+
+impl WorkerCompletion {
+    fn deliver(self, pending: WorkerCommand) -> DeliveredRun {
+        let Self { session, finish } = self;
+        let canceled = pending == WorkerCommand::Cancel || finish == WorkerFinish::Canceled;
+        let time_s = session.state.time().get();
+        let status = if canceled {
+            session.cancellation_status(finish.solver_error())
+        } else {
+            match &finish {
+                WorkerFinish::Paused => format!(
+                    "Paused at t = {time_s:.3} s · Resume target = {:.3} s",
+                    session.target_time_s
+                ),
+                WorkerFinish::SingleStep => format!("Single step complete · t = {time_s:.3} s"),
+                WorkerFinish::ReachedTarget => format!("Complete · reached t = {time_s:.3} s"),
+                WorkerFinish::ReachedTargetWithinResolution => format!(
+                    "Complete within clock resolution · target {} s · last sample {time_s} s",
+                    session.target_time_s
+                ),
+                WorkerFinish::Cutoff => format!(
+                    "Stopped · {}",
+                    session
+                        .state
+                        .stop_event()
+                        .expect("cutoff carries an engine event")
+                ),
+                WorkerFinish::SolverError(error) => format!("Simulation error · {error}"),
+                WorkerFinish::Canceled => unreachable!(),
+            }
+        };
+        DeliveredRun {
+            solver_diagnostic: finish.solver_error().map(str::to_owned),
+            result: ResultSnapshot::from_session(&session, finish, canceled),
+            session: (!canceled).then_some(session),
+            status,
+        }
+    }
+}
+
+impl ResultSnapshot {
+    fn from_session(session: &RunSession, finish: WorkerFinish, canceled: bool) -> Option<Self> {
+        let report = session.reports.last()?;
+        Some(Self {
+            finish,
+            canceled,
+            time_s: session.state.time().get(),
+            soc: session.state.state_of_charge(),
+            current_a: report.current.get(),
+            terminal_v: report.battery_terminal_voltage.get(),
+            wire_temperatures_c: report
+                .conductor_temperatures
+                .map(|temperature| temperature.get()),
+            ledger: *session.state.energy(),
+            residual_j: report.energy_residual.get(),
+            scope: report.energy_accounting_scope,
+            reports: session.reports.clone(),
+            stop: session.state.stop_event().copied(),
+        })
+    }
+
+    fn header(&self) -> String {
+        let outcome = match (&self.finish, self.canceled) {
+            (_, true) | (WorkerFinish::Canceled, _) => "cancellation",
+            (WorkerFinish::ReachedTarget, false) => "target completion",
+            (WorkerFinish::ReachedTargetWithinResolution, false) => {
+                "target completion within clock resolution"
+            }
+            (WorkerFinish::Paused, false) => "a pause",
+            (WorkerFinish::SingleStep, false) => "a single step",
+            (WorkerFinish::Cutoff, false) => "a battery cutoff",
+            (WorkerFinish::SolverError(_), false) => "a solver error",
+        };
+        let mut detail = String::new();
+        if let Some(event) = self.stop {
+            detail.push_str(&format!(" · {event}"));
+        }
+        if let Some(error) = self.finish.solver_error() {
+            detail.push_str(&format!(" · {error}"));
+        }
+        format!(
+            "Last sample · {:.3} s · {} report{} · Snapshot captured after {outcome}{detail} · scroll for ledger/tolerance",
+            self.time_s,
+            self.reports.len(),
+            if self.reports.len() == 1 { "" } else { "s" },
+        )
+    }
+}
+
+async fn run_session_worker<F: std::future::Future<Output = ()>>(
+    mut session: RunSession,
+    command: Arc<AtomicU8>,
+    max_steps: Option<usize>,
+    yield_batch: impl Fn() -> F,
+) -> WorkerCompletion {
+    let mut steps_completed = 0;
+    loop {
+        if let Some(finish) = session_finish_if_ready(
+            &session,
+            WorkerCommand::pending(&command),
+            max_steps,
+            steps_completed,
+        ) {
+            return WorkerCompletion { session, finish };
+        }
+
+        let step_size = match session.next_step() {
+            Ok(Some(step_size)) => step_size,
+            Ok(None) => {
+                return WorkerCompletion {
+                    session,
+                    finish: WorkerFinish::ReachedTargetWithinResolution,
+                }
+            }
+            Err(error) => {
+                return WorkerCompletion {
+                    session,
+                    finish: WorkerFinish::SolverError(error.to_string()),
+                };
+            }
+        };
+        match step(&session.model, &mut session.state, step_size) {
+            Ok(report) => {
+                session.reports.push(report);
+                steps_completed += 1;
+            }
+            Err(error) => {
+                return WorkerCompletion {
+                    session,
+                    finish: WorkerFinish::SolverError(error.to_string()),
+                };
+            }
+        }
+
+        // Yield regularly so GPUI can service pause/cancel input. This affects
+        // wall-clock scheduling only; every physics update remains a fixed
+        // simulation step and is independent of render cadence.
+        if steps_completed % 32 == 0 {
+            yield_batch().await;
+        }
+    }
+}
+
+fn session_finish_if_ready(
+    session: &RunSession,
+    command: WorkerCommand,
+    max_steps: Option<usize>,
+    steps_completed: usize,
+) -> Option<WorkerFinish> {
+    if session.state.stop_event().is_some() {
+        return Some(WorkerFinish::Cutoff);
+    }
+    match command {
+        WorkerCommand::Pause => return Some(WorkerFinish::Paused),
+        WorkerCommand::Cancel => return Some(WorkerFinish::Canceled),
+        WorkerCommand::Continue => {}
+    }
+    if max_steps.is_some_and(|limit| steps_completed >= limit) {
+        return Some(WorkerFinish::SingleStep);
+    }
+    if session.state.time().get() >= session.target_time_s {
+        return Some(WorkerFinish::ReachedTarget);
+    }
+    None
+}
+
+fn parse_absolute_target(input: &str, current_time_s: f64) -> Result<f64, &'static str> {
+    let target = input
+        .trim()
+        .parse::<f64>()
+        .map_err(|_| "enter a finite absolute time in seconds")?;
+    if !target.is_finite() {
+        return Err("enter a finite absolute time in seconds");
+    }
+    if target <= current_time_s {
+        return Err("target must be later than current simulation time");
+    }
+    Seconds::new(target)
+        .map(|seconds| seconds.get())
+        .map_err(|_| "target is outside the supported time range")
+}
+
+fn format_target_time(time_s: f64) -> String {
+    if time_s.fract() == 0.0 {
+        format!("{time_s:.0}")
+    } else {
+        format!("{time_s}")
     }
 }
 
@@ -456,14 +927,20 @@ impl Render for Workbench {
                 },
             )
         };
-        let center = if let Some(result) = self.result.as_ref() {
+        let tolerance_display = display_for_snapshot(
+            self.run.result.as_ref(),
+            self.tolerance_applied,
+            &self.absolute_tolerance_input,
+            &self.relative_tolerance_input,
+        );
+        let center = if let Some(result) = self.run.result.as_ref() {
             let content = if self.show_results {
                 results_panel(
                     cx,
                     result,
                     &self.absolute_tolerance_input,
                     &self.relative_tolerance_input,
-                    &self.tolerance_display,
+                    &tolerance_display,
                     self.model.as_ref(),
                     self.absolute_tolerance_focus.clone(),
                     self.relative_tolerance_focus.clone(),
@@ -519,12 +996,20 @@ impl Render for Workbench {
         let header = header_bar(self.run_id, compact);
         let sim_bar = simulation_bar(
             cx,
-            self.running,
-            &self.status,
-            self.result.as_ref(),
+            self.worker_command.as_deref().map(WorkerCommand::pending),
+            &self.run.status,
+            self.run.result.as_ref(),
             self.model_error.as_deref(),
             self.run_focus.clone(),
-            &self.tolerance_display,
+            &self.target_time_input,
+            self.target_focus.clone(),
+            self.run_until_focus.clone(),
+            self.pause_focus.clone(),
+            self.resume_focus.clone(),
+            self.single_step_focus.clone(),
+            self.cancel_focus.clone(),
+            self.run.session.as_ref(),
+            &tolerance_display,
             SimulationBarLayout { compact, dense },
         );
 
@@ -571,6 +1056,21 @@ impl Render for Workbench {
             .child(header)
             .child(work_area)
             .child(fidelity)
+            .when_some(
+                self.run.solver_diagnostic.as_ref(),
+                |workbench, diagnostic| {
+                    workbench.child(
+                        div()
+                            .flex_none()
+                            .px_2()
+                            .py_1()
+                            .text_xs()
+                            .bg(rgb(PANEL_ALT))
+                            .text_color(rgb(ORANGE))
+                            .child(format!("Last simulation error · {diagnostic}")),
+                    )
+                },
+            )
             .child(sim_bar)
     }
 }
@@ -1014,7 +1514,7 @@ fn viewport_panel(
         .relative()
         .flex_1()
         .min_w(px(options.min_width))
-        .min_h(px(300.0))
+        .min_h(px(0.0))
         .overflow_hidden()
         .bg(rgb(0x0b121a))
         .border_1()
@@ -1665,6 +2165,108 @@ fn wire_temperature_plot_lines(reports: &[StepReport], labels: [String; 2]) -> V
     .collect()
 }
 
+// Short histories use every sample. Longer histories retain the first, minimum,
+// maximum and last actual sample in each occupied horizontal pixel column.
+const DIRECT_SAMPLE_LIMIT: usize = 512;
+// Each independent straight segment tessellates into a quad. Limit each GPUI
+// path separately, including after dashed strokes have been split.
+const SEGMENTS_PER_PATH: usize = 128;
+
+#[derive(Clone, Copy)]
+struct ColumnSample {
+    index: usize,
+    run: usize,
+}
+
+struct ChartColumn {
+    x: usize,
+    first: ColumnSample,
+    minimum: ColumnSample,
+    maximum: ColumnSample,
+    last: ColumnSample,
+}
+
+impl ChartColumn {
+    fn emit(self, indices: &mut Vec<Option<usize>>, previous_run: &mut Option<usize>) {
+        let mut samples = [self.first, self.minimum, self.maximum, self.last];
+        samples.sort_unstable_by_key(|sample| sample.index);
+        let mut previous_index = None;
+        for sample in samples {
+            if previous_index == Some(sample.index) {
+                continue;
+            }
+            if previous_run.is_some_and(|run| run != sample.run) {
+                indices.push(None);
+            }
+            indices.push(Some(sample.index));
+            previous_index = Some(sample.index);
+            *previous_run = Some(sample.run);
+        }
+    }
+}
+
+fn chart_sample_indices(
+    times: &[f64],
+    values: &[f64],
+    range: PlotRange,
+    width: f32,
+) -> Vec<Option<usize>> {
+    let samples = times.iter().zip(values).enumerate();
+    if times.len() <= DIRECT_SAMPLE_LIMIT {
+        return samples
+            .map(|(i, (time, value))| (time.is_finite() && value.is_finite()).then_some(i))
+            .collect();
+    }
+
+    let mut indices = Vec::new();
+    let mut previous_run = None;
+    let mut column: Option<ChartColumn> = None;
+    let mut run = 0;
+    for (index, (&time, &value)) in samples {
+        if !value.is_finite() || !time.is_finite() {
+            // Even multiple disjoint runs inside one column must never be joined.
+            run = index + 1;
+            continue;
+        }
+        let fraction = (time - range.min_time_s) / (range.max_time_s - range.min_time_s);
+        let x = ((fraction * f64::from(width)) as usize).min(width.ceil() as usize - 1);
+        let sample = ColumnSample { index, run };
+        if let Some(active) = column.as_mut().filter(|column| column.x == x) {
+            if value < values[active.minimum.index] {
+                active.minimum = sample;
+            }
+            if value > values[active.maximum.index] {
+                active.maximum = sample;
+            }
+            active.last = sample;
+        } else {
+            let next = ChartColumn {
+                x,
+                first: sample,
+                minimum: sample,
+                maximum: sample,
+                last: sample,
+            };
+            if let Some(completed) = column.replace(next) {
+                completed.emit(&mut indices, &mut previous_run);
+            }
+        }
+    }
+    if let Some(last) = column {
+        last.emit(&mut indices, &mut previous_run);
+    }
+    indices
+}
+
+fn chart_path(segments: &[ChartSegment], width: f32) -> anyhow::Result<Path<Pixels>> {
+    let mut builder = gpui::PathBuilder::stroke(px(width));
+    for &((x1, y1), (x2, y2)) in segments {
+        builder.move_to(point(px(x1), px(y1)));
+        builder.line_to(point(px(x2), px(y2)));
+    }
+    builder.build()
+}
+
 fn chart_line_segments(
     points: &[Option<ChartPoint>],
     pattern: PlotLinePattern,
@@ -1732,6 +2334,18 @@ fn append_chart_segment(
     }
 }
 
+fn display_for_snapshot(
+    result: Option<&ResultSnapshot>,
+    applied: bool,
+    absolute: &str,
+    relative: &str,
+) -> ToleranceDisplay {
+    match result {
+        Some(result) if applied => assess_energy_tolerance(result.ledger, absolute, relative),
+        _ => ToleranceDisplay::NoLimit,
+    }
+}
+
 fn assess_energy_tolerance(
     ledger: EnergyLedger,
     absolute_input: &str,
@@ -1794,7 +2408,7 @@ fn view_tab(
         .text_xs()
         .text_color(rgb(if selected { TEXT } else { MUTED }))
         .id(label)
-        .tab_index(if show_results { 18 } else { 17 })
+        .tab_index(if show_results { 24 } else { 23 })
         .track_focus(&focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
@@ -1912,15 +2526,15 @@ fn results_panel(
                 .flex_none()
                 .text_xs()
                 .text_color(rgb(MUTED))
-                .child(format!(
-                    "Final sample · {:.3} s · {} reports · {} · scroll for ledger/tolerance",
-                    result.time_s,
-                    result.reports.len(),
-                    result
-                        .stop
-                        .map_or("one-hour end".to_owned(), |event| event.to_string())
-                )),
+                .child(result.header()),
         )
+        .when(result.reports.len() > DIRECT_SAMPLE_LIMIT, |panel| {
+            panel.child(
+                div().flex_none().text_xs().text_color(rgb(BODY)).child(
+                    "Charts show a min/max envelope of actual samples. All reports retained.",
+                ),
+            )
+        })
         .child(charts)
         .child(ledger)
         .child(tolerance)
@@ -2028,7 +2642,7 @@ fn plot_panel(
             let origin_x = bounds.origin.x.0 + inset_x;
             let origin_y = bounds.origin.y.0 + inset_y;
             for division in 0..=2 {
-                let y = inset_y + height * division as f32 / 2.0;
+                let y = height * division as f32 / 2.0;
                 paint_chart_line(
                     window,
                     origin_x,
@@ -2040,7 +2654,7 @@ fn plot_panel(
                 );
             }
             for division in 0..=1 {
-                let x = inset_x + width * division as f32;
+                let x = width * division as f32;
                 paint_chart_line(
                     window,
                     origin_x + x,
@@ -2052,28 +2666,46 @@ fn plot_panel(
                 );
             }
             for line in &lines {
-                let points: Vec<Option<ChartPoint>> = times
-                    .iter()
-                    .zip(&line.values)
-                    .map(|(time_s, value)| {
-                        range
-                            .map(*time_s, *value, width, height)
-                            .map(|(x, y)| (origin_x + x, origin_y + y))
+                let points: Vec<_> = chart_sample_indices(&times, &line.values, range, width)
+                    .into_iter()
+                    .map(|sample| {
+                        sample.and_then(|i| {
+                            range
+                                .map(times[i], line.values[i], width, height)
+                                .map(|(x, y)| (origin_x + x, origin_y + y))
+                        })
                     })
                     .collect();
+                for run in points.split(Option::is_none) {
+                    if let [Some((x, y))] = run {
+                        // Concentric markers keep coincident isolated samples visible.
+                        let radius = if line.pattern == PlotLinePattern::Dashed {
+                            2.0
+                        } else {
+                            4.0
+                        };
+                        window.paint_quad(
+                            gpui::fill(
+                                Bounds::new(
+                                    point(px(x - radius), px(y - radius)),
+                                    size(px(2.0 * radius), px(2.0 * radius)),
+                                ),
+                                rgb(line.color),
+                            )
+                            .corner_radii(px(radius)),
+                        );
+                    }
+                }
                 let segments = chart_line_segments(&points, line.pattern);
                 let line_width = if line.pattern == PlotLinePattern::Dashed {
                     2.0
                 } else {
                     1.5
                 };
-                let mut builder = gpui::PathBuilder::stroke(px(line_width));
-                for ((x1, y1), (x2, y2)) in segments {
-                    builder.move_to(point(px(x1), px(y1)));
-                    builder.line_to(point(px(x2), px(y2)));
-                }
-                if let Ok(path) = builder.build() {
-                    window.paint_path(path, rgb(line.color));
+                for batch in segments.chunks(SEGMENTS_PER_PATH) {
+                    if let Ok(path) = chart_path(batch, line_width) {
+                        window.paint_path(path, rgb(line.color));
+                    }
                 }
             }
         },
@@ -2345,22 +2977,13 @@ fn tolerance_panel(
         .text_xs()
         .text_color(rgb(ACCENT))
         .id("assess-energy-tolerance")
-        .tab_index(16)
+        .tab_index(22)
         .track_focus(&assess_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
         .aria_label("Apply energy residual tolerance and assess ledger")
         .on_click(cx.listener(move |this, _, _, cx| {
-            this.tolerance_display =
-                this.result
-                    .as_ref()
-                    .map_or(ToleranceDisplay::NoLimit, |result| {
-                        assess_energy_tolerance(
-                            result.ledger,
-                            &this.absolute_tolerance_input,
-                            &this.relative_tolerance_input,
-                        )
-                    });
+            this.tolerance_applied = true;
             cx.notify();
         }))
         .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
@@ -2460,8 +3083,8 @@ fn numeric_tolerance_field(
                     ToleranceField::Relative => "relative-tolerance-input",
                 })
                 .tab_index(match field {
-                    ToleranceField::Absolute => 14,
-                    ToleranceField::Relative => 15,
+                    ToleranceField::Absolute => 20,
+                    ToleranceField::Relative => 21,
                 })
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
@@ -2477,7 +3100,7 @@ fn numeric_tolerance_field(
                         ToleranceField::Relative => &mut this.relative_tolerance_input,
                     };
                     if update_numeric_input(input, &event.keystroke) {
-                        this.tolerance_display = ToleranceDisplay::NoLimit;
+                        this.tolerance_applied = false;
                         cx.notify();
                         window.prevent_default();
                     } else if event.keystroke.key == "tab" {
@@ -2488,13 +3111,7 @@ fn numeric_tolerance_field(
                         }
                         window.prevent_default();
                     } else if event.keystroke.key == "enter" {
-                        this.tolerance_display = this.result.as_ref().map_or(ToleranceDisplay::NoLimit, |result| {
-                            assess_energy_tolerance(
-                                result.ledger,
-                                &this.absolute_tolerance_input,
-                                &this.relative_tolerance_input,
-                            )
-                        });
+                        this.tolerance_applied = true;
                         cx.notify();
                         window.prevent_default();
                     }
@@ -2529,67 +3146,122 @@ fn update_numeric_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool
     }
 }
 
+fn apply_target_time_keystroke(
+    input: &mut String,
+    keystroke: &gpui::Keystroke,
+    session: Option<&RunSession>,
+) -> Option<String> {
+    if !update_numeric_input(input, keystroke) {
+        return None;
+    }
+    let current_time_s = session.map_or(0.0, |session| session.state.time().get());
+    Some(match parse_absolute_target(input, current_time_s) {
+        Ok(_) => "Target edited · choose Run Until".to_owned(),
+        Err(error) => format!("Run Until unavailable · {error}"),
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn simulation_bar(
     cx: &mut Context<Workbench>,
-    running: bool,
+    command: Option<WorkerCommand>,
     status: &str,
     result: Option<&ResultSnapshot>,
     model_error: Option<&str>,
     run_focus: FocusHandle,
+    target_time_input: &str,
+    target_focus: FocusHandle,
+    run_until_focus: FocusHandle,
+    pause_focus: FocusHandle,
+    resume_focus: FocusHandle,
+    single_step_focus: FocusHandle,
+    cancel_focus: FocusHandle,
+    session: Option<&RunSession>,
     tolerance_display: &ToleranceDisplay,
     layout: SimulationBarLayout,
 ) -> AnyElement {
     let compact = layout.compact;
     let dense = layout.dense;
-    let run_label = if running { "Running…" } else { "Run 1 hour" };
+    let running = command.is_some();
     let run_disabled = running || model_error.is_some();
-    let run_accessible_label = if running {
-        "Simulation running; run unavailable".to_owned()
-    } else if model_error.is_some() {
-        "Run unavailable because the model is invalid".to_owned()
-    } else {
-        "Run simulation for one simulated hour".to_owned()
-    };
-    let run_accessible_description = if running {
-        "The current one-hour simulation is still running."
-    } else if model_error.is_some() {
-        "Correct the model error before starting a simulation."
-    } else {
-        "Runs the read-only demonstration model for one simulated hour."
-    };
-    let run_button = div()
-        .px_3()
-        .py_2()
-        .rounded_md()
-        .border_1()
-        .border_color(rgb(if run_disabled { BORDER } else { ACCENT }))
-        .bg(rgb(if run_disabled { PANEL_ALT } else { 0x163038 }))
-        .text_sm()
-        .text_color(rgb(if run_disabled { MUTED } else { ACCENT }))
-        .id("run-one-hour")
-        .tab_index(13)
-        .track_focus(&run_focus)
-        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
-        .role(gpui::accesskit::Role::Button)
-        .aria_label(run_accessible_label)
-        .aria_description(run_accessible_description)
-        .on_click(cx.listener(move |this, _, _, cx| {
-            if !run_disabled {
-                this.run_one_hour(cx);
-            }
-        }))
-        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
-            if event.keystroke.key == "tab" {
-                if event.keystroke.modifiers.shift {
-                    window.focus_prev(cx);
-                } else {
-                    window.focus_next(cx);
-                }
-                window.prevent_default();
-            }
-        }))
-        .child(run_label);
+    let current_time_s = session.map_or(0.0, |session| session.state.time().get());
+    let session_stopped = session.is_some_and(|session| session.state.stop_event().is_some());
+    let can_resume = !running
+        && session.is_some_and(|session| {
+            session.state.stop_event().is_none() && !session.target_complete()
+        });
+    let can_step = !running && model_error.is_none() && !session_stopped;
+    let can_run_until = !running && model_error.is_none() && !session_stopped;
+    let can_cancel = command != Some(WorkerCommand::Cancel) && (running || session.is_some());
+    let target_parse = parse_absolute_target(target_time_input, current_time_s);
+    let target_input = absolute_time_field(
+        cx,
+        target_time_input,
+        target_focus,
+        can_run_until,
+        target_parse.as_ref().err().copied(),
+    );
+    let controls = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap_2()
+        .child(simulation_action_button(
+            cx,
+            "Run 1 hour",
+            "run-one-hour",
+            "Run the read-only demonstration model for one simulated hour from its initial state.",
+            run_disabled,
+            run_focus,
+            SimulationAction::RunOneHour,
+        ))
+        .child(target_input)
+        .child(simulation_action_button(
+            cx,
+            "Run Until",
+            "run-until-time",
+            "Run toward the finite absolute simulation time entered in seconds.",
+            !can_run_until || target_parse.is_err(),
+            run_until_focus,
+            SimulationAction::RunUntil,
+        ))
+        .child(simulation_action_button(
+            cx,
+            "Pause",
+            "pause-simulation",
+            "Pause after the current fixed simulation step completes.",
+            command != Some(WorkerCommand::Continue),
+            pause_focus,
+            SimulationAction::Pause,
+        ))
+        .child(simulation_action_button(
+            cx,
+            "Resume",
+            "resume-simulation",
+            "Continue the paused simulation from its retained physical state and toward its stored target.",
+            !can_resume,
+            resume_focus,
+            SimulationAction::Resume,
+        ))
+        .child(simulation_action_button(
+            cx,
+            "Single Step",
+            "single-step-simulation",
+            "Advance exactly one fixed simulation step, then pause.",
+            !can_step,
+            single_step_focus,
+            SimulationAction::SingleStep,
+        ))
+        .child(simulation_action_button(
+            cx,
+            "Cancel",
+            "cancel-simulation",
+            "Discard the active or paused session after preserving its last results for inspection.",
+            !can_cancel,
+            cancel_focus,
+            SimulationAction::Cancel,
+        ));
 
     let residual_label = match tolerance_display {
         ToleranceDisplay::NoLimit => "RESIDUAL · NO LIMIT",
@@ -2652,21 +3324,6 @@ fn simulation_bar(
             .into_any_element()
     });
 
-    let run_info = match result {
-        Some(result) => match result.stop {
-            Some(_) if compact => format!("Stopped · {:.0} s", result.time_s),
-            Some(event) => format!("Stopped · {event} · {:.0} s", result.time_s),
-            None if compact => format!("Complete · {:.0} s", result.time_s),
-            None => format!(
-                "Complete · {:.0} s · load {:.2} V",
-                result.time_s, result.load_v
-            ),
-        },
-        None if dense && running => "Running…".to_owned(),
-        None if dense && model_error.is_some() => "Model unavailable".to_owned(),
-        None if dense => "Ready".to_owned(),
-        None => status.to_owned(),
-    };
     let tolerance_info = match tolerance_display {
         ToleranceDisplay::NoLimit => "Residual tolerance: NO LIMIT".to_owned(),
         ToleranceDisplay::Invalid(_) => "Tolerance invalid · NO LIMIT".to_owned(),
@@ -2701,7 +3358,7 @@ fn simulation_bar(
     };
 
     div()
-        .h(px(144.0))
+        .h(px(184.0))
         .flex_none()
         .flex()
         .flex_col()
@@ -2717,29 +3374,135 @@ fn simulation_bar(
                 .flex()
                 .items_center()
                 .justify_between()
+                .gap_2()
+                .child(section_label("Simulation"))
                 .child(
                     div()
-                        .flex()
                         .flex_1()
                         .min_w(px(0.0))
-                        .flex_row()
-                        .items_center()
-                        .gap_3()
-                        .child(section_label("Simulation"))
-                        .child(run_button)
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w(px(0.0))
-                                .overflow_hidden()
-                                .text_xs()
-                                .text_color(rgb(if running { GOLD } else { MUTED }))
-                                .child(run_info),
-                        ),
+                        .overflow_hidden()
+                        .text_xs()
+                        .text_color(rgb(if running { GOLD } else { MUTED }))
+                        .child(status.to_owned()),
                 )
                 .child(summary),
         )
+        .child(controls)
         .child(div().flex().flex_row().gap_2().children(metric_tiles))
+        .into_any_element()
+}
+
+fn simulation_action_button(
+    cx: &mut Context<Workbench>,
+    label: &'static str,
+    id: &'static str,
+    description: &'static str,
+    disabled: bool,
+    focus: FocusHandle,
+    action: SimulationAction,
+) -> AnyElement {
+    div()
+        .px_2()
+        .py_2()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if disabled { BORDER } else { ACCENT }))
+        .bg(rgb(if disabled { PANEL_ALT } else { 0x163038 }))
+        .text_xs()
+        .text_color(rgb(if disabled { MUTED } else { ACCENT }))
+        .id(id)
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(if disabled {
+            format!("{label}, unavailable")
+        } else {
+            label.to_owned()
+        })
+        .aria_description(description)
+        .when(!disabled, |button| {
+            button
+                .tab_index(simulation_action_tab_index(action))
+                .track_focus(&focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |this, _, _, cx| this.simulation_action(action, cx)))
+        })
+        .child(label)
+        .into_any_element()
+}
+
+fn simulation_action_tab_index(action: SimulationAction) -> isize {
+    match action {
+        SimulationAction::RunOneHour => 13,
+        SimulationAction::RunUntil => 15,
+        SimulationAction::Pause => 16,
+        SimulationAction::Resume => 17,
+        SimulationAction::SingleStep => 18,
+        SimulationAction::Cancel => 19,
+    }
+}
+
+fn absolute_time_field(
+    cx: &mut Context<Workbench>,
+    value: &str,
+    focus: FocusHandle,
+    enabled: bool,
+    validation_error: Option<&str>,
+) -> AnyElement {
+    let display = if value.is_empty() {
+        "seconds".to_owned()
+    } else {
+        value.to_owned()
+    };
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_1()
+        .child(div().text_xs().text_color(rgb(MUTED)).child("t ≤"))
+        .child(
+            div()
+                .w(px(84.0))
+                .px_2()
+                .py_2()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(if validation_error.is_some() { ORANGE } else { BORDER }))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(if value.is_empty() { DIM } else { TEXT }))
+                .id("absolute-time-input")
+                .role(gpui::accesskit::Role::TextInput)
+                .aria_label(if enabled { "Absolute simulation target time in seconds" } else { "Absolute simulation target time in seconds, unavailable" })
+                .aria_value(value.to_owned())
+                .aria_description(validation_error.unwrap_or("Enter a finite absolute simulation time in seconds, later than the current simulation time.").to_owned())
+                .when(enabled, |input| input
+                .tab_index(14)
+                .track_focus(&focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |_, _, window, cx| window.focus(&focus, cx)))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if let Some(status) = apply_target_time_keystroke(
+                        &mut this.target_time_input,
+                        &event.keystroke,
+                        this.run.session.as_ref(),
+                    ) {
+                        this.run.status = status;
+                        cx.notify();
+                        window.prevent_default();
+                    } else if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    } else if event.keystroke.key == "enter" {
+                        this.simulation_action(SimulationAction::RunUntil, cx);
+                        window.prevent_default();
+                    }
+                })))
+                .child(display),
+        )
+        .child(div().text_xs().text_color(rgb(MUTED)).child("s"))
         .into_any_element()
 }
 
@@ -2947,5 +3710,332 @@ mod result_view_tests {
         };
         assert_eq!(exceeded.allowed_residual.get(), 0.898);
         assert!(!exceeded.within_tolerance);
+    }
+}
+
+#[cfg(test)]
+mod simulation_control_tests {
+    use super::*;
+    use electrocad_units::Volts;
+    use std::{future::Future, task::Waker};
+
+    fn session(target_time_s: f64) -> RunSession {
+        let model = demonstration_model().unwrap();
+        RunSession {
+            state: model.initial_state(),
+            model,
+            reports: Vec::new(),
+            target_time_s,
+        }
+    }
+
+    #[test]
+    fn absolute_target_requires_finite_time_later_than_current_time() {
+        assert_eq!(parse_absolute_target("3600", 0.0), Ok(3600.0));
+        assert_eq!(parse_absolute_target(" 2.5e1 ", 20.0), Ok(25.0));
+        assert!(parse_absolute_target("NaN", 0.0).is_err());
+        assert!(parse_absolute_target("inf", 0.0).is_err());
+        assert!(parse_absolute_target("not a time", 0.0).is_err());
+        assert!(parse_absolute_target("20", 20.0).is_err());
+        assert!(parse_absolute_target("19", 20.0).is_err());
+    }
+
+    fn worker(
+        session: RunSession,
+        signal: &Arc<AtomicU8>,
+        max_steps: Option<usize>,
+    ) -> WorkerCompletion {
+        gpui::block_on(run_session_worker(
+            session,
+            signal.clone(),
+            max_steps,
+            || std::future::ready(()),
+        ))
+    }
+
+    fn new_signal() -> Arc<AtomicU8> {
+        Arc::new(AtomicU8::new(WorkerCommand::Continue as u8))
+    }
+
+    fn solver_error_completion(signal: &Arc<AtomicU8>) -> WorkerCompletion {
+        let stepped = worker(session(10.0), signal, Some(1));
+        WorkerCompletion {
+            session: stepped.session,
+            finish: WorkerFinish::SolverError("solver did not converge".to_owned()),
+        }
+    }
+
+    #[test]
+    fn single_step_completes_independently_of_its_absolute_target() {
+        // With no cutoff, two fixed 1 s steps land exactly at t=2 s.
+        // The integral seconds are exactly representable and need no tolerance.
+        let signal = new_signal();
+        let reached = worker(session(1.0), &signal, None);
+        assert_eq!(reached.finish, WorkerFinish::ReachedTarget);
+        let delivered = reached.deliver(WorkerCommand::Continue);
+        assert_eq!(
+            delivered.result.unwrap().header(),
+            "Last sample · 1.000 s · 1 report · Snapshot captured after target completion · scroll for ledger/tolerance"
+        );
+
+        let mut retained = delivered.session.unwrap();
+        retained.target_time_s = retained.state.time().get() + 1.0;
+        let stepped = worker(retained, &signal, Some(1));
+        assert_eq!(stepped.finish, WorkerFinish::SingleStep);
+        assert_eq!(stepped.session.state.time().get(), 2.0);
+        for (command, finish) in [
+            (WorkerCommand::Pause, WorkerFinish::Paused),
+            (WorkerCommand::Cancel, WorkerFinish::Canceled),
+        ] {
+            assert_eq!(
+                session_finish_if_ready(&stepped.session, command, Some(1), 1),
+                Some(finish)
+            );
+        }
+        let delivered = stepped.deliver(WorkerCommand::Continue);
+        assert_eq!(delivered.status, "Single step complete · t = 2.000 s");
+        let snapshot = delivered.result.unwrap();
+        assert_eq!(snapshot.reports.len(), 2);
+        assert_eq!(snapshot.reports[1].elapsed.get(), 1.0);
+        assert_eq!(
+            snapshot.header(),
+            "Last sample · 2.000 s · 2 reports · Snapshot captured after a single step · scroll for ledger/tolerance"
+        );
+    }
+
+    #[test]
+    fn paused_snapshot_survives_target_edit_and_pending_continuation() {
+        let signal = new_signal();
+        let stepped = worker(session(10.0), &signal, Some(1));
+        WorkerCommand::Pause.request(&signal);
+        let paused = worker(stepped.session, &signal, None).deliver(WorkerCommand::Pause);
+        let snapshot = paused.result.unwrap();
+        let header = "Last sample · 1.000 s · 1 report · Snapshot captured after a pause · scroll for ledger/tolerance";
+        assert_eq!(snapshot.header(), header);
+
+        let mut target_input = "10".to_owned();
+        assert!(update_numeric_input(
+            &mut target_input,
+            &gpui::Keystroke::parse("0").unwrap()
+        ));
+        assert_eq!(snapshot.header(), header);
+
+        let mut session = paused.session.unwrap();
+        session.target_time_s =
+            parse_absolute_target(&target_input, session.state.time().get()).unwrap();
+        let mut resumed = std::pin::pin!(run_session_worker(
+            session,
+            new_signal(),
+            None,
+            std::future::pending::<()>,
+        ));
+        let mut context = std::task::Context::from_waker(Waker::noop());
+        assert!(resumed.as_mut().poll(&mut context).is_pending());
+        assert_eq!(snapshot.header(), header);
+    }
+
+    #[test]
+    fn solver_error_snapshot_keeps_the_last_valid_report_and_diagnostic() {
+        let completion = solver_error_completion(&new_signal());
+        let reports = completion.session.reports.clone();
+        let delivered = completion.deliver(WorkerCommand::Continue);
+        assert_eq!(
+            delivered.status,
+            "Simulation error · solver did not converge"
+        );
+        let snapshot = delivered.result.unwrap();
+        assert_eq!(snapshot.reports, reports);
+        assert_eq!(
+            snapshot.header(),
+            "Last sample · 1.000 s · 1 report · Snapshot captured after a solver error · solver did not converge · scroll for ledger/tolerance"
+        );
+    }
+
+    fn edit_target_after_cancel(delivery: &mut DeliveredRun) {
+        assert!(delivery.session.is_none());
+        assert_eq!(
+            delivery.status,
+            "Canceled at t = 1.000 s · session discarded · simulation error: solver did not converge"
+        );
+        let mut target = "10".to_owned();
+        delivery.status = apply_target_time_keystroke(
+            &mut target,
+            &gpui::Keystroke::parse("0").unwrap(),
+            delivery.session.as_ref(),
+        )
+        .unwrap();
+        assert_eq!(target, "100");
+        assert_eq!(delivery.status, "Target edited · choose Run Until");
+    }
+
+    #[test]
+    fn cancel_at_solver_error_delivery_keeps_the_diagnostic_after_target_edit() {
+        let signal = new_signal();
+        let completion = solver_error_completion(&signal);
+        let reports = completion.session.reports.clone();
+        WorkerCommand::Cancel.request(&signal);
+        let mut delivered = completion.deliver(WorkerCommand::pending(&signal));
+        edit_target_after_cancel(&mut delivered);
+
+        let snapshot = delivered.result.unwrap();
+        assert_eq!(snapshot.reports, reports);
+        assert_eq!(
+            snapshot.header(),
+            "Last sample · 1.000 s · 1 report · Snapshot captured after cancellation · solver did not converge · scroll for ledger/tolerance"
+        );
+    }
+
+    #[test]
+    fn cancel_after_solver_error_delivery_keeps_the_snapshot_after_target_edit() {
+        let completion = solver_error_completion(&new_signal());
+        let reports = completion.session.reports.clone();
+        let delivered = completion.deliver(WorkerCommand::Continue);
+        let header = delivered.result.as_ref().unwrap().header();
+        let mut canceled = delivered;
+        canceled.cancel_retained();
+        edit_target_after_cancel(&mut canceled);
+
+        let snapshot = canceled.result.unwrap();
+        assert_eq!(snapshot.reports, reports);
+        assert_eq!(snapshot.header(), header);
+        assert!(header.contains("solver did not converge"));
+    }
+
+    #[test]
+    fn applied_tolerance_follows_the_displayed_ledger_after_stepping() {
+        // Regression fixture: the demo's fixed 1 s reports straddle the chosen
+        // 2.5e-14 J absolute bound between t=2 and t=3, with zero relative allowance.
+        // Compare decisions for the engine's actual ledger without rounding or extra slack.
+        let signal = new_signal();
+        let reached = worker(session(2.0), &signal, None).deliver(WorkerCommand::Continue);
+        let check = |snapshot: &ResultSnapshot, expected: bool| {
+            let ToleranceDisplay::Assessed(assessment) =
+                display_for_snapshot(Some(snapshot), true, "2.5e-14", "0")
+            else {
+                panic!("applied inputs must yield an assessment");
+            };
+            assert_eq!(assessment.residual.get(), snapshot.residual_j);
+            assert_eq!(assessment.within_tolerance, expected);
+        };
+        let first = reached.result.unwrap();
+        assert_eq!((first.time_s, first.reports.len()), (2.0, 2));
+        check(&first, true);
+        let mut session = reached.session.unwrap();
+        session.target_time_s = 3.0;
+        let stepped = worker(session, &signal, Some(1)).deliver(WorkerCommand::Continue);
+        let next = stepped.result.unwrap();
+        assert_eq!((next.time_s, next.reports.len()), (3.0, 3));
+        check(&next, false);
+        assert_eq!(
+            display_for_snapshot(Some(&next), false, "2.5e-14", "0"),
+            ToleranceDisplay::NoLimit
+        );
+    }
+
+    #[test]
+    fn queued_target_and_pause_completions_honor_cancel_at_delivery() {
+        for finish in [
+            WorkerFinish::ReachedTarget,
+            WorkerFinish::Paused,
+            WorkerFinish::SingleStep,
+        ] {
+            let signal = new_signal();
+            let mut retained = worker(session(1.0), &signal, None).session;
+            if finish != WorkerFinish::ReachedTarget {
+                retained.target_time_s = 10.0;
+            }
+            if finish == WorkerFinish::Paused {
+                WorkerCommand::Pause.request(&signal);
+            }
+            let queued = worker(retained, &signal, Some(1));
+            assert_eq!(queued.finish, finish);
+            let count = queued.session.reports.len();
+            let last_time = queued.session.reports.last().unwrap().time;
+            WorkerCommand::Cancel.request(&signal);
+            WorkerCommand::Pause.request(&signal);
+            assert_eq!(WorkerCommand::pending(&signal), WorkerCommand::Cancel);
+            let delivered = queued.deliver(WorkerCommand::pending(&signal));
+            assert!(delivered.session.is_none());
+            assert!(delivered.status.contains("Canceled"));
+            let snapshot = delivered.result.unwrap();
+            assert!(snapshot.canceled);
+            assert!(snapshot
+                .header()
+                .contains("Snapshot captured after cancellation"));
+            assert_eq!(snapshot.reports.len(), count);
+            assert_eq!(snapshot.reports.last().unwrap().time, last_time);
+        }
+    }
+
+    #[test]
+    fn pause_then_resume_uses_the_same_physical_state_and_history() {
+        let signal = new_signal();
+        let stepped = worker(session(3.0), &signal, Some(1));
+        assert_eq!(stepped.finish, WorkerFinish::SingleStep);
+        let first_current = stepped.session.reports[0].current;
+        WorkerCommand::Pause.request(&signal);
+        let queued = worker(stepped.session, &signal, None);
+        assert_eq!(queued.finish, WorkerFinish::Paused);
+        let paused = queued
+            .deliver(WorkerCommand::pending(&signal))
+            .session
+            .unwrap();
+        assert_eq!(paused.state.time().get(), 1.0);
+        let resumed = worker(paused, &new_signal(), None);
+        assert_eq!(resumed.finish, WorkerFinish::ReachedTarget);
+        assert_eq!(resumed.session.reports.len(), 3);
+        assert_eq!(resumed.session.reports[0].current, first_current);
+        assert_eq!(resumed.session.state.time().get(), 3.0);
+    }
+
+    #[test]
+    fn active_cancel_cannot_be_overwritten_by_pause() {
+        let signal = new_signal();
+        let stepped = worker(session(10.0), &signal, Some(1));
+        WorkerCommand::Cancel.request(&signal);
+        WorkerCommand::Pause.request(&signal);
+        let queued = worker(stepped.session, &signal, None);
+        assert_eq!(queued.finish, WorkerFinish::Canceled);
+        let delivery = queued.deliver(WorkerCommand::pending(&signal));
+        assert!(delivery.session.is_none());
+        assert_eq!(delivery.result.unwrap().reports.len(), 1);
+    }
+
+    #[test]
+    fn late_cancel_preserves_the_engine_cutoff_event_and_report() {
+        // This cutoff exceeds loaded terminal voltage at t=0, so the engine
+        // returns exactly one terminal report at t=0 without advancing time.
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.battery.cutoff_voltage = Volts::new(47.9).unwrap();
+        let model = SimulationModel::new(config).unwrap();
+        let session = RunSession {
+            state: model.initial_state(),
+            model,
+            reports: Vec::new(),
+            target_time_s: 10.0,
+        };
+        let signal = new_signal();
+        let queued = worker(session, &signal, Some(1));
+        assert_eq!(queued.finish, WorkerFinish::Cutoff);
+        let event = *queued.session.state.stop_event().unwrap();
+        let stopped = queued.deliver(WorkerCommand::Continue);
+        assert_eq!(
+            stopped.result.unwrap().header(),
+            format!("Last sample · 0.000 s · 1 report · Snapshot captured after a battery cutoff · {event} · scroll for ledger/tolerance")
+        );
+        let queued = worker(stopped.session.unwrap(), &signal, Some(1));
+        WorkerCommand::Cancel.request(&signal);
+        let delivery = queued.deliver(WorkerCommand::pending(&signal));
+        assert!(delivery.session.is_none());
+        assert!(delivery.status.contains(&event.to_string()));
+        let snapshot = delivery.result.unwrap();
+        assert_eq!(
+            snapshot.header(),
+            format!("Last sample · 0.000 s · 1 report · Snapshot captured after cancellation · {event} · scroll for ledger/tolerance")
+        );
+        assert_eq!(snapshot.stop, Some(event));
+        assert_eq!(snapshot.time_s, 0.0);
+        assert_eq!(snapshot.reports.len(), 1);
+        assert_eq!(snapshot.reports[0].stop_event, Some(event));
     }
 }

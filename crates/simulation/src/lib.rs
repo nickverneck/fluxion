@@ -463,6 +463,10 @@ pub enum SimError {
     InvalidConfiguration(&'static str),
     InvalidTimeStep(f64),
     InvalidEndTime(f64),
+    TimeStepBelowClockResolution {
+        current_time: Seconds,
+        step: Seconds,
+    },
     AlreadyStopped(StopEvent),
     InvalidEnergyTolerance {
         absolute_j: f64,
@@ -486,6 +490,10 @@ impl fmt::Display for SimError {
             Self::InvalidEndTime(time) => write!(
                 f,
                 "end time must be finite and greater than current time, got {time}"
+            ),
+            Self::TimeStepBelowClockResolution { current_time, step } => write!(
+                f,
+                "time step of {step} is too small to advance the simulation clock at {current_time}"
             ),
             Self::AlreadyStopped(event) => write!(f, "simulation already stopped: {event:?}"),
             Self::InvalidEnergyTolerance {
@@ -602,6 +610,12 @@ pub fn step(
         (state.state_of_charge - soc_loss).max(config.battery.cutoff_soc)
     };
     let next_time = Seconds::new(state.time.get() + elapsed_seconds)?;
+    if elapsed_seconds > 0.0 && next_time == state.time {
+        return Err(SimError::TimeStepBelowClockResolution {
+            current_time: state.time,
+            step: elapsed,
+        });
+    }
 
     let wire_heat_change = final_solve.wire_thermal_energy_change.iter().sum::<f64>();
     let wire_heat_ambient = final_solve.wire_heat_to_ambient.iter().sum::<f64>();
@@ -644,33 +658,64 @@ pub fn step(
     Ok(report)
 }
 
-/// Runs in simulation time until `end_time` or a battery cutoff event.
+/// Selects a positive step no larger than `max_step` whose rounded endpoint is at
+/// or before `target_time`. The target must be strictly later than the current time.
+///
+/// At a nonzero current time, returns `None` if the target is the next representable
+/// time. Rounding a previous step can leave this one-ULP gap. Treating it as
+/// complete avoids integrating a separate physical step solely to correct the clock.
+/// At zero, even the smallest representable positive target receives a step.
+pub fn time_step_to_target(
+    current_time: Seconds,
+    target_time: Seconds,
+    max_step: Seconds,
+) -> Result<Option<Seconds>, SimError> {
+    let current = current_time.get();
+    let target = target_time.get();
+    if target <= current {
+        return Err(SimError::InvalidEndTime(target));
+    }
+    if !max_step.get().is_finite() || max_step.get() <= 0.0 {
+        return Err(SimError::InvalidTimeStep(max_step.get()));
+    }
+    if current != 0.0 && current.next_up() == target {
+        return Ok(None);
+    }
+
+    let mut dt = (target - current).min(max_step.get());
+    // Subtracting to form the interval and adding it back can both round.
+    while current + dt > target {
+        dt = dt.next_down();
+    }
+    let step = Seconds::new(dt)?;
+    if current + dt == current {
+        return Err(SimError::TimeStepBelowClockResolution { current_time, step });
+    }
+    Ok(Some(step))
+}
+
+/// Runs in simulation time until `end_time` (within the one-ULP rule of
+/// [`time_step_to_target`]) or a battery cutoff event.
 pub fn run_until(
     model: &SimulationModel,
     mut state: SimulationState,
     end_time: Seconds,
     max_step: Seconds,
 ) -> Result<RunSummary, SimError> {
-    if !end_time.get().is_finite() || end_time.get() <= state.time.get() {
-        return Err(SimError::InvalidEndTime(end_time.get()));
-    }
-    if !max_step.get().is_finite() || max_step.get() <= 0.0 {
-        return Err(SimError::InvalidTimeStep(max_step.get()));
-    }
+    let mut next_step = time_step_to_target(state.time, end_time, max_step)?;
     if let Some(event) = state.stopped {
         return Err(SimError::AlreadyStopped(event));
     }
 
     let mut reports = Vec::new();
-    while state.time.get() < end_time.get() {
-        let remaining = end_time.get() - state.time.get();
-        let dt = Seconds::new(remaining.min(max_step.get()))?;
+    while let Some(dt) = next_step {
         let report = step(model, &mut state, dt)?;
         let stopped = report.stop_event.is_some();
         reports.push(report);
-        if stopped {
+        if stopped || state.time == end_time {
             break;
         }
+        next_step = time_step_to_target(state.time, end_time, max_step)?;
     }
     Ok(RunSummary {
         final_state: state,
@@ -1473,6 +1518,94 @@ mod tests {
         assert!((end_c - expected_end_c).abs() < 1.0e-12);
         assert!((average_c - expected_average_c).abs() < 1.0e-12);
         assert!((ambient_heat_j - expected_heat_j).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn run_until_limits_each_step_and_reaches_an_exact_binary_target() {
+        // With no cutoff, 2.5 s consists of two 1 s steps and a final 0.5 s.
+        // All values are exactly representable in binary64, so equality is exact.
+        let model = SimulationModel::new(config(Material::Copper)).unwrap();
+        let target = Seconds::new(2.5).unwrap();
+        let max_step = Seconds::new(1.0).unwrap();
+        let summary = run_until(&model, model.initial_state(), target, max_step).unwrap();
+        let elapsed: Vec<_> = summary.reports.iter().map(|r| r.elapsed.get()).collect();
+        assert_eq!(elapsed, [1.0, 1.0, 0.5]);
+        assert_eq!(summary.final_state.time(), target);
+    }
+
+    #[test]
+    fn sequential_decimal_targets_finish_in_one_report_without_overshoot() {
+        // With no cutoff and a 1 s cap, each interval fits in one step. The
+        // binary64 sum start + (target - start) rounds below the target for
+        // the first pair and above it for the second. Allow exactly one ULP
+        // below the target to account for a rounded endpoint.
+        let model = SimulationModel::new(config(Material::Copper)).unwrap();
+        let max_step = Seconds::new(1.0).unwrap();
+        for (start, target) in [(0.05, 0.21), (0.03, 0.29)] {
+            let start = Seconds::new(start).unwrap();
+            let target = Seconds::new(target).unwrap();
+            let first = run_until(&model, model.initial_state(), start, max_step).unwrap();
+            assert_eq!(first.reports.len(), 1);
+            assert_eq!(first.final_state.time(), start);
+            let second = run_until(&model, first.final_state, target, max_step).unwrap();
+            assert_eq!(second.reports.len(), 1);
+            let end = second.reports[0].time.get();
+            assert_eq!(second.final_state.time().get(), end);
+            assert!(target.get().next_down() <= end && end <= target.get());
+        }
+    }
+
+    #[test]
+    fn adjacent_targets_need_no_step_except_at_the_clock_origin() {
+        // Adjacent binary64 values are one ULP apart by construction. The
+        // first positive subnormal must still be reachable from zero.
+        let cap = Seconds::new(1.0).unwrap();
+        let adjacent = Seconds::new(1.0_f64.next_up()).unwrap();
+        assert_eq!(time_step_to_target(cap, adjacent, cap).unwrap(), None);
+        let smallest = Seconds::new(0.0_f64.next_up()).unwrap();
+        assert_eq!(
+            time_step_to_target(Seconds::ZERO, smallest, cap).unwrap(),
+            Some(smallest)
+        );
+        for invalid_target in [cap, Seconds::ZERO] {
+            assert!(matches!(
+                time_step_to_target(cap, invalid_target, cap),
+                Err(SimError::InvalidEndTime(_))
+            ));
+        }
+        for invalid_cap in [Seconds::ZERO, Seconds::new(-1.0).unwrap()] {
+            assert!(matches!(
+                time_step_to_target(cap, adjacent, invalid_cap),
+                Err(SimError::InvalidTimeStep(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn positive_step_below_clock_resolution_returns_error_without_evolving_state() {
+        // At 1 s the upward spacing is EPSILON s. A quarter of that spacing
+        // rounds away on addition under round-to-nearest, exactly.
+        let model = SimulationModel::new(config(Material::Copper)).unwrap();
+        let current_time = Seconds::new(1.0).unwrap();
+        let target = Seconds::new(2.0).unwrap();
+        let dt = Seconds::new(f64::EPSILON / 4.0).unwrap();
+        let expected_error = SimError::TimeStepBelowClockResolution {
+            current_time,
+            step: dt,
+        };
+        assert_eq!(
+            time_step_to_target(current_time, target, dt),
+            Err(expected_error.clone())
+        );
+        let mut state = model.initial_state();
+        step(&model, &mut state, current_time).unwrap();
+        let before = state.clone();
+        assert_eq!(
+            run_until(&model, state.clone(), target, dt),
+            Err(expected_error.clone())
+        );
+        assert_eq!(step(&model, &mut state, dt), Err(expected_error));
+        assert_eq!(state, before);
     }
 
     #[test]
