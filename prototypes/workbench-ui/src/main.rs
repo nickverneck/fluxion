@@ -377,6 +377,81 @@ enum WireEdit {
     Length,
 }
 
+fn wire_material_for_arrow(current: Material, key: &str) -> Option<Material> {
+    match (current, key) {
+        (Material::Copper, "left" | "arrowleft" | "right" | "arrowright") => {
+            Some(Material::Aluminum)
+        }
+        (Material::Aluminum, "left" | "arrowleft" | "right" | "arrowright") => {
+            Some(Material::Copper)
+        }
+        _ => None,
+    }
+}
+
+fn material_to_focus_after_arrow(
+    current: Material,
+    key: &str,
+    apply_edit: impl FnOnce(Material) -> bool,
+) -> Option<Material> {
+    let next_material = wire_material_for_arrow(current, key)?;
+    apply_edit(next_material).then_some(next_material)
+}
+
+#[cfg(test)]
+mod wire_material_navigation_tests {
+    use super::{material_to_focus_after_arrow, wire_material_for_arrow, Material};
+
+    #[test]
+    fn horizontal_arrows_cycle_the_two_material_choices_in_both_directions() {
+        for key in ["left", "arrowleft", "right", "arrowright"] {
+            assert_eq!(
+                wire_material_for_arrow(Material::Copper, key),
+                Some(Material::Aluminum)
+            );
+            assert_eq!(
+                wire_material_for_arrow(Material::Aluminum, key),
+                Some(Material::Copper)
+            );
+        }
+    }
+
+    #[test]
+    fn non_horizontal_arrow_keys_leave_the_material_unchanged() {
+        for key in [
+            "tab",
+            "enter",
+            "space",
+            "up",
+            "arrowup",
+            "down",
+            "arrowdown",
+        ] {
+            assert_eq!(wire_material_for_arrow(Material::Copper, key), None);
+            assert_eq!(wire_material_for_arrow(Material::Aluminum, key), None);
+        }
+    }
+
+    #[test]
+    fn rejected_material_edit_does_not_move_focus_to_the_unselected_choice() {
+        let mut attempted_material = None;
+        let next_focus = material_to_focus_after_arrow(Material::Copper, "right", |material| {
+            attempted_material = Some(material);
+            false
+        });
+
+        assert_eq!(attempted_material, Some(Material::Aluminum));
+        assert_eq!(next_focus, None);
+    }
+
+    #[test]
+    fn accepted_material_edit_moves_focus_to_the_new_choice() {
+        let next_focus = material_to_focus_after_arrow(Material::Copper, "right", |_| true);
+
+        assert_eq!(next_focus, Some(Material::Aluminum));
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct WireDraft {
     awg_input: String,
@@ -935,7 +1010,12 @@ impl Workbench {
         changed
     }
 
-    fn apply_wire_edit(&mut self, wire_index: usize, edit: WireEdit, cx: &mut Context<Self>) {
+    fn apply_wire_edit(
+        &mut self,
+        wire_index: usize,
+        edit: WireEdit,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let draft = match edit {
             WireEdit::Material(_) => "",
             WireEdit::Awg => self
@@ -969,6 +1049,7 @@ impl Workbench {
             }
         }
         cx.notify();
+        result.is_ok()
     }
 }
 
@@ -2251,6 +2332,10 @@ fn wire_parameter_editor(
                 )
             };
             let focus_for_click = focus.clone();
+            let sibling_focus_for_key = match material {
+                Material::Copper => options.aluminum_focus.clone(),
+                Material::Aluminum => options.copper_focus.clone(),
+            };
             div()
                 .flex_1()
                 .min_w(px(0.0))
@@ -2279,14 +2364,28 @@ fn wire_parameter_editor(
                         .track_focus(&focus)
                         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                         .on_click(cx.listener(move |this, _, _, cx| {
-                            this.apply_wire_edit(wire_index, WireEdit::Material(material), cx)
+                            this.apply_wire_edit(wire_index, WireEdit::Material(material), cx);
                         }))
-                        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
-                            if event.keystroke.key == "tab" {
+                        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                            let key = event.keystroke.key.as_str();
+                            if key == "tab" {
                                 if event.keystroke.modifiers.shift {
                                     window.focus_prev(cx);
                                 } else {
                                     window.focus_next(cx);
+                                }
+                                window.prevent_default();
+                            } else if wire_material_for_arrow(material, key).is_some() {
+                                if material_to_focus_after_arrow(material, key, |next_material| {
+                                    this.apply_wire_edit(
+                                        wire_index,
+                                        WireEdit::Material(next_material),
+                                        cx,
+                                    )
+                                })
+                                .is_some()
+                                {
+                                    window.focus(&sibling_focus_for_key, cx);
                                 }
                                 window.prevent_default();
                             }
@@ -2301,6 +2400,9 @@ fn wire_parameter_editor(
         .flex()
         .w_full()
         .gap_2()
+        .id("wire-material-selector")
+        .role(gpui::accesskit::Role::RadioGroup)
+        .aria_label(format!("Material for {}", part.title()))
         .child(material_button(
             cx,
             Material::Copper,
