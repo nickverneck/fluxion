@@ -11,7 +11,9 @@ use electrocad_simulation::{
     EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
     StepReport, StopEvent,
 };
-use electrocad_units::{AmpHours, Celsius, Joules, Meters, Ohms, Seconds, Volts};
+use electrocad_units::{
+    AmpHours, Celsius, Joules, Meters, Ohms, Seconds, Volts, WattsPerSquareMeterKelvin,
+};
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
     FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -416,6 +418,7 @@ enum WireField {
     Length,
     InitialTemperature,
     AmbientTemperature,
+    Convection,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -425,6 +428,7 @@ enum WireEdit {
     Length,
     InitialTemperature,
     AmbientTemperature,
+    Convection,
 }
 
 fn wire_material_for_arrow(current: Material, key: &str) -> Option<Material> {
@@ -531,6 +535,8 @@ struct WireEditorOptions<'a> {
     drafts: &'a [WireDraft; 2],
     ambient_temperature_value: &'a str,
     ambient_temperature_error: Option<&'a str>,
+    convection_value: &'a str,
+    convection_error: Option<&'a str>,
     enabled: bool,
     copper_focus: FocusHandle,
     aluminum_focus: FocusHandle,
@@ -542,6 +548,8 @@ struct WireEditorOptions<'a> {
     initial_temperature_apply_focus: FocusHandle,
     ambient_temperature_focus: FocusHandle,
     ambient_temperature_apply_focus: FocusHandle,
+    convection_focus: FocusHandle,
+    convection_apply_focus: FocusHandle,
 }
 
 struct InspectorEditors<'a> {
@@ -596,6 +604,8 @@ struct Workbench {
     wire_drafts: [WireDraft; 2],
     ambient_temperature_input: String,
     ambient_temperature_error: Option<String>,
+    convection_input: String,
+    convection_error: Option<String>,
     wire_copper_focus: FocusHandle,
     wire_aluminum_focus: FocusHandle,
     wire_awg_focus: FocusHandle,
@@ -606,6 +616,8 @@ struct Workbench {
     wire_initial_temperature_apply_focus: FocusHandle,
     wire_ambient_temperature_focus: FocusHandle,
     wire_ambient_temperature_apply_focus: FocusHandle,
+    wire_convection_focus: FocusHandle,
+    wire_convection_apply_focus: FocusHandle,
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
@@ -661,6 +673,8 @@ impl Workbench {
                 ],
                 ambient_temperature_input: model.config().ambient_temperature.get().to_string(),
                 ambient_temperature_error: None,
+                convection_input: model.config().convection_coefficient.get().to_string(),
+                convection_error: None,
                 model: Some(model),
                 model_error: None,
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -722,6 +736,8 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(44)
                     .tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -751,6 +767,8 @@ impl Workbench {
                 wire_drafts: [WireDraft::default(), WireDraft::default()],
                 ambient_temperature_input: String::new(),
                 ambient_temperature_error: None,
+                convection_input: String::new(),
+                convection_error: None,
                 model: None,
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -812,6 +830,8 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(44)
                     .tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -1140,10 +1160,18 @@ impl Workbench {
         field: WireField,
         keystroke: &gpui::Keystroke,
     ) -> bool {
-        if field == WireField::AmbientTemperature {
-            let changed = update_numeric_input(&mut self.ambient_temperature_input, keystroke);
+        if matches!(field, WireField::AmbientTemperature | WireField::Convection) {
+            let (input, error) = match field {
+                WireField::AmbientTemperature => (
+                    &mut self.ambient_temperature_input,
+                    &mut self.ambient_temperature_error,
+                ),
+                WireField::Convection => (&mut self.convection_input, &mut self.convection_error),
+                _ => unreachable!("only shared fields reach this branch"),
+            };
+            let changed = update_numeric_input(input, keystroke);
             if changed {
-                self.ambient_temperature_error = None;
+                *error = None;
             }
             return changed;
         }
@@ -1157,7 +1185,9 @@ impl Workbench {
                 &mut draft.initial_temperature_input,
                 &mut draft.initial_temperature_error,
             ),
-            WireField::AmbientTemperature => unreachable!("ambient draft handled above"),
+            WireField::AmbientTemperature | WireField::Convection => {
+                unreachable!("shared draft handled above")
+            }
         };
         let changed = update_numeric_input(input, keystroke);
         if changed {
@@ -1187,6 +1217,7 @@ impl Workbench {
                 .get(wire_index)
                 .map_or("", |draft| draft.initial_temperature_input.as_str()),
             WireEdit::AmbientTemperature => self.ambient_temperature_input.as_str(),
+            WireEdit::Convection => self.convection_input.as_str(),
         };
         let result = apply_wire_edit_to_model(
             &mut self.model,
@@ -1202,15 +1233,21 @@ impl Workbench {
             self.worker_command.is_some(),
         );
         let error = result.as_ref().err().cloned();
-        if edit == WireEdit::AmbientTemperature {
-            self.ambient_temperature_error = error;
+        if matches!(edit, WireEdit::AmbientTemperature | WireEdit::Convection) {
+            match edit {
+                WireEdit::AmbientTemperature => self.ambient_temperature_error = error,
+                WireEdit::Convection => self.convection_error = error,
+                _ => unreachable!("only shared edits reach this branch"),
+            }
         } else if let Some(draft) = self.wire_drafts.get_mut(wire_index) {
             match edit {
                 WireEdit::Material(_) => draft.material_error = error,
                 WireEdit::Awg => draft.awg_error = error,
                 WireEdit::Length => draft.length_error = error,
                 WireEdit::InitialTemperature => draft.initial_temperature_error = error,
-                WireEdit::AmbientTemperature => unreachable!("ambient error handled above"),
+                WireEdit::AmbientTemperature | WireEdit::Convection => {
+                    unreachable!("shared error handled above")
+                }
             }
         }
         cx.notify();
@@ -1379,9 +1416,10 @@ fn apply_battery_parameter_edit(
     Ok(ModelEditOutcome::Changed)
 }
 
-/// Applies a conductor edit only after its typed input and complete candidate
-/// model have both validated. The current lumped wire model supports Copper
-/// and Aluminum with AWG 0–40, plus a positive physical conductor length.
+/// Applies a wire-local or shared thermal edit only after its typed input and
+/// complete candidate model have both validated. The current lumped wire
+/// model supports Copper and Aluminum with AWG 0–40, positive physical length,
+/// a shared ambient temperature, and a shared nonnegative convection coefficient.
 #[allow(clippy::too_many_arguments)]
 fn apply_wire_edit_to_model(
     model: &mut Option<SimulationModel>,
@@ -1407,6 +1445,7 @@ fn apply_wire_edit_to_model(
         WireEdit::Length => format!("{wire_name} conductor length"),
         WireEdit::InitialTemperature => format!("{wire_name} initial temperature"),
         WireEdit::AmbientTemperature => "Shared ambient temperature".to_owned(),
+        WireEdit::Convection => "Shared convection coefficient".to_owned(),
     };
     if worker_active {
         return Err(format!(
@@ -1466,6 +1505,23 @@ fn apply_wire_edit_to_model(
                 .map_err(|error| format!("Invalid shared ambient temperature: {error}"))?;
             let unchanged = config.ambient_temperature == temperature;
             config.ambient_temperature = temperature;
+            unchanged
+        }
+        WireEdit::Convection => {
+            let value = draft.trim().parse::<f64>().map_err(|_| {
+                "Shared convection coefficient must be finite and non-negative in W/(m²·K)"
+                    .to_owned()
+            })?;
+            if !value.is_finite() || value < 0.0 {
+                return Err(
+                    "Shared convection coefficient must be finite and non-negative in W/(m²·K)"
+                        .to_owned(),
+                );
+            }
+            let coefficient = WattsPerSquareMeterKelvin::new(value)
+                .map_err(|error| format!("Invalid shared convection coefficient: {error}"))?;
+            let unchanged = config.convection_coefficient == coefficient;
+            config.convection_coefficient = coefficient;
             unchanged
         }
     };
@@ -1907,6 +1963,8 @@ impl Render for Workbench {
                     drafts: &self.wire_drafts,
                     ambient_temperature_value: &self.ambient_temperature_input,
                     ambient_temperature_error: self.ambient_temperature_error.as_deref(),
+                    convection_value: &self.convection_input,
+                    convection_error: self.convection_error.as_deref(),
                     enabled: self.worker_command.is_none(),
                     copper_focus: self.wire_copper_focus.clone(),
                     aluminum_focus: self.wire_aluminum_focus.clone(),
@@ -1922,6 +1980,8 @@ impl Render for Workbench {
                     ambient_temperature_apply_focus: self
                         .wire_ambient_temperature_apply_focus
                         .clone(),
+                    convection_focus: self.wire_convection_focus.clone(),
+                    convection_apply_focus: self.wire_convection_apply_focus.clone(),
                 },
             },
         );
@@ -2231,10 +2291,6 @@ fn wire_summary_values(model: &SimulationModel, wire_index: usize) -> Vec<(&'sta
             "Bare area",
             area.map_or_else(|_| "invalid".to_owned(), |area| format!("{area:.3} mm²")),
         ),
-        (
-            "Convection",
-            format!("{} W/(m²·K)", config.convection_coefficient.get()),
-        ),
     ]
 }
 
@@ -2299,7 +2355,7 @@ fn inspector_panel(
                 }
                 Part::Load => "Load resistance editable · other properties read-only",
                 Part::Outbound | Part::Return => {
-                    "Material, size, length, initial temperature, and shared ambient editable · derived values and convection read-only"
+                    "Material, size, length, initial temperature, shared ambient, and convection editable · derived values read-only"
                 }
             }),
         );
@@ -2741,6 +2797,19 @@ fn wire_parameter_editor(
                 input_focus: options.ambient_temperature_focus,
                 apply_focus: options.ambient_temperature_apply_focus,
             },
+        ))
+        .child(wire_numeric_editor(
+            cx,
+            WireNumericEditorOptions {
+                part,
+                wire_index,
+                field: WireField::Convection,
+                value: options.convection_value,
+                error: options.convection_error,
+                enabled,
+                input_focus: options.convection_focus,
+                apply_focus: options.convection_apply_focus,
+            },
         ));
     editor.into_any_element()
 }
@@ -2797,9 +2866,18 @@ fn wire_numeric_editor(
                 44,
                 "One ambient temperature is shared by both conductors and must be within both material profile ranges.",
             ),
+            WireField::Convection => (
+                "Shared convection coefficient",
+                "W/(m²·K)",
+                "wire-convection-coefficient-input",
+                "wire-convection-coefficient-apply",
+                45,
+                46,
+                "One finite, non-negative coefficient is applied from the fixed shared ambient temperature to both lumped wire thermal nodes; zero means no convective exchange.",
+            ),
         };
-    let is_shared_ambient = field == WireField::AmbientTemperature;
-    let input_accessible_name = if is_shared_ambient {
+    let is_shared_field = matches!(field, WireField::AmbientTemperature | WireField::Convection);
+    let input_accessible_name = if is_shared_field {
         format!(
             "{label} in {unit}{}",
             if enabled {
@@ -2874,6 +2952,7 @@ fn wire_numeric_editor(
                             WireField::Length => WireEdit::Length,
                             WireField::InitialTemperature => WireEdit::InitialTemperature,
                             WireField::AmbientTemperature => WireEdit::AmbientTemperature,
+                            WireField::Convection => WireEdit::Convection,
                         };
                         this.apply_wire_edit(wire_index, edit, cx);
                         window.prevent_default();
@@ -2894,7 +2973,7 @@ fn wire_numeric_editor(
         .role(gpui::accesskit::Role::Button)
         .aria_label(format!(
             "Apply {}{}{}",
-            if is_shared_ambient {
+            if is_shared_field {
                 String::new()
             } else {
                 format!("{} ", part.title())
@@ -2906,14 +2985,19 @@ fn wire_numeric_editor(
                 ", unavailable while simulation is running"
             }
         ))
-        .aria_description(if is_shared_ambient {
-            "Validate and apply the shared ambient temperature to both conductors.".to_owned()
-        } else {
-            format!(
+        .aria_description(match field {
+            WireField::AmbientTemperature => {
+                "Validate and apply the shared ambient temperature to both conductors.".to_owned()
+            }
+            WireField::Convection => {
+                "Validate and apply one convection coefficient to both lumped wire thermal nodes."
+                    .to_owned()
+            }
+            _ => format!(
                 "Validate and apply the {} for {} to the design model.",
                 label.to_lowercase(),
                 part.title()
-            )
+            ),
         })
         .when(enabled, |button| {
             button
@@ -2926,6 +3010,7 @@ fn wire_numeric_editor(
                         WireField::Length => WireEdit::Length,
                         WireField::InitialTemperature => WireEdit::InitialTemperature,
                         WireField::AmbientTemperature => WireEdit::AmbientTemperature,
+                        WireField::Convection => WireEdit::Convection,
                     };
                     this.apply_wire_edit(wire_index, edit, cx);
                 }))
@@ -2953,6 +3038,14 @@ fn wire_numeric_editor(
                 .text_xs()
                 .text_color(rgb(ORANGE))
                 .child(error.to_owned()),
+        );
+    }
+    if field == WireField::Convection {
+        editor = editor.child(
+            div()
+                .text_xs()
+                .text_color(rgb(DIM))
+                .child("Applied to both lumped wire thermal nodes; zero means no convection."),
         );
     }
     editor.into_any_element()
@@ -5267,11 +5360,9 @@ mod wire_summary_values_tests {
         for wire_index in 0..2 {
             let values = wire_summary_values(&model, wire_index);
             let labels: Vec<_> = values.iter().map(|(label, _)| *label).collect();
-            assert_eq!(
-                labels,
-                ["Profile temperature range", "Bare area", "Convection"]
-            );
+            assert_eq!(labels, ["Profile temperature range", "Bare area"]);
             assert!(!labels.contains(&"Shared ambient temperature"));
+            assert!(!labels.contains(&"Convection"));
         }
     }
 }
@@ -5690,6 +5781,7 @@ mod simulation_control_tests {
                 (WireEdit::Length, "2.0"),
                 (WireEdit::InitialTemperature, "25.0"),
                 (WireEdit::AmbientTemperature, "25.0"),
+                (WireEdit::Convection, "10.0"),
             ] {
                 let (
                     mut model,
@@ -5795,7 +5887,7 @@ mod simulation_control_tests {
                         updated_model.config().initial_wire_temperatures[wire_index],
                         Celsius::new(50.0).unwrap()
                     ),
-                    WireEdit::AmbientTemperature => unreachable!(),
+                    WireEdit::AmbientTemperature | WireEdit::Convection => unreachable!(),
                 }
                 if edit == WireEdit::InitialTemperature {
                     assert_eq!(
@@ -5833,6 +5925,7 @@ mod simulation_control_tests {
                     WireEdit::AmbientTemperature,
                     vec!["", "bad", "NaN", "inf", "-1", "201"],
                 ),
+                (WireEdit::Convection, vec!["", "bad", "NaN", "inf", "-1"]),
             ] {
                 for draft in drafts {
                     let (
@@ -5984,6 +6077,156 @@ mod simulation_control_tests {
     }
 
     #[test]
+    fn shared_convection_edits_apply_from_either_wire_and_change_cooling() {
+        for wire_index in 0..2 {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = wire_edit_state_with_results();
+            let original = model.as_ref().unwrap().config().clone();
+            assert_eq!(
+                apply_wire_edit_to_model(
+                    &mut model,
+                    &mut run,
+                    &mut show_results,
+                    &mut absolute,
+                    &mut relative,
+                    &mut applied,
+                    &mut id,
+                    wire_index,
+                    WireEdit::Convection,
+                    "0",
+                    false,
+                )
+                .unwrap(),
+                ModelEditOutcome::Changed
+            );
+            let updated_model = model.unwrap();
+            assert_eq!(
+                updated_model.config().convection_coefficient,
+                WattsPerSquareMeterKelvin::new(0.0).unwrap()
+            );
+            assert_eq!(updated_model.config().conductors, original.conductors);
+            assert_eq!(
+                updated_model.config().initial_wire_temperatures,
+                original.initial_wire_temperatures
+            );
+            assert_eq!(
+                updated_model.config().ambient_temperature,
+                original.ambient_temperature
+            );
+            assert!(run.session.is_none());
+            assert!(run.result.is_none());
+            assert!(!show_results);
+            assert!(absolute.is_empty());
+            assert!(relative.is_empty());
+            assert!(!applied);
+            assert_eq!(id, None);
+            assert_eq!(updated_model.initial_state().time(), Seconds::ZERO);
+        }
+
+        // Qualitative coupling reference: with a fixed ambient and an initially
+        // ambient-temperature wire, the lumped balance is
+        // C_th * dT/dt = P_joule - h*A*(T - T_ambient). For equal nonnegative
+        // Joule input, h=0 cannot remove heat while h=10 can, so the expected
+        // result is an ordering (adiabatic temperature > cooled temperature),
+        // not a particular numeric delta. This checks that the edited model
+        // changes thermal evolution; quantitative thermal accuracy is covered
+        // by the simulation crate's analytic reference tests.
+        let base_model = demonstration_model().unwrap();
+        let mut no_convection_config = base_model.config().clone();
+        no_convection_config.convection_coefficient = WattsPerSquareMeterKelvin::new(0.0).unwrap();
+        let no_convection_model = SimulationModel::new(no_convection_config).unwrap();
+        let dt = Seconds::new(300.0).unwrap();
+        let mut base_state = base_model.initial_state();
+        let mut no_convection_state = no_convection_model.initial_state();
+        step(&base_model, &mut base_state, dt).unwrap();
+        step(&no_convection_model, &mut no_convection_state, dt).unwrap();
+        for index in 0..2 {
+            assert!(
+                no_convection_state.wire_temperatures()[index]
+                    > base_state.wire_temperatures()[index],
+                "adiabatic lumped wire should be warmer at index {index}"
+            );
+        }
+    }
+
+    #[test]
+    fn invalid_shared_convection_preserves_results_and_rejects_derived_overflow() {
+        for (wire_index, draft) in [(0, ""), (1, "bad"), (0, "NaN"), (1, "inf"), (0, "-1")] {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = wire_edit_state_with_results();
+            let original = model.as_ref().unwrap().config().clone();
+            assert!(apply_wire_edit_to_model(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                wire_index,
+                WireEdit::Convection,
+                draft,
+                false,
+            )
+            .is_err());
+            assert_eq!(model.as_ref().unwrap().config(), &original);
+            assert!(run.result.is_some());
+            assert!(show_results);
+            assert_eq!(absolute, "0.01");
+            assert_eq!(relative, "0.001");
+            assert!(applied);
+            assert_eq!(id, Some(4));
+        }
+
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors = config.conductors.map(|mut wire| {
+            wire.length = Meters::new(1_000.0).unwrap();
+            wire
+        });
+        let long_wire_model = SimulationModel::new(config).unwrap();
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            wire_edit_state_with_results();
+        *model.as_mut().unwrap() = long_wire_model;
+        let original = model.as_ref().unwrap().config().clone();
+        let error = apply_wire_edit_to_model(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            1,
+            WireEdit::Convection,
+            "1.7976931348623157e308",
+            false,
+        )
+        .unwrap_err();
+        assert!(error.contains("Shared convection coefficient configuration is invalid"));
+        assert_eq!(model.as_ref().unwrap().config(), &original);
+        assert!(run.result.is_some());
+        assert!(show_results);
+        assert_eq!(absolute, "0.01");
+        assert_eq!(relative, "0.001");
+        assert!(applied);
+        assert_eq!(id, Some(4));
+    }
+
+    #[test]
     fn initial_temperature_edits_respect_selected_material_ranges() {
         let mut config = demonstration_model().unwrap().config().clone();
         config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
@@ -6065,6 +6308,7 @@ mod simulation_control_tests {
             (WireEdit::Length, "3"),
             (WireEdit::InitialTemperature, "50"),
             (WireEdit::AmbientTemperature, "30"),
+            (WireEdit::Convection, "0"),
         ] {
             let (
                 mut model,
