@@ -11,7 +11,7 @@ use electrocad_simulation::{
     EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
     StepReport, StopEvent,
 };
-use electrocad_units::{AmpHours, Joules, Ohms, Seconds};
+use electrocad_units::{AmpHours, Joules, Meters, Ohms, Seconds};
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
     FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -62,6 +62,14 @@ impl Part {
             Self::Outbound => "Outbound wire",
             Self::Return => "Return wire",
             Self::Load => "Load",
+        }
+    }
+
+    fn wire_index(self) -> Option<usize> {
+        match self {
+            Self::Outbound => Some(0),
+            Self::Return => Some(1),
+            Self::Battery | Self::Load => None,
         }
     }
 
@@ -356,9 +364,53 @@ struct BatteryEditorOptions<'a> {
     resistance_apply_focus: FocusHandle,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WireField {
+    Awg,
+    Length,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WireEdit {
+    Material(Material),
+    Awg,
+    Length,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct WireDraft {
+    awg_input: String,
+    awg_error: Option<String>,
+    length_input: String,
+    length_error: Option<String>,
+    material_error: Option<String>,
+}
+
+impl WireDraft {
+    fn from_config(config: electrocad_simulation::WireConfig) -> Self {
+        Self {
+            awg_input: config.awg.to_string(),
+            length_input: config.length.get().to_string(),
+            ..Default::default()
+        }
+    }
+}
+
+struct WireEditorOptions<'a> {
+    drafts: &'a [WireDraft; 2],
+    enabled: bool,
+    copper_focus: FocusHandle,
+    aluminum_focus: FocusHandle,
+    awg_focus: FocusHandle,
+    awg_apply_focus: FocusHandle,
+    length_focus: FocusHandle,
+    length_apply_focus: FocusHandle,
+}
+
 struct InspectorEditors<'a> {
     load: LoadEditorOptions<'a>,
     battery: BatteryEditorOptions<'a>,
+    wire: WireEditorOptions<'a>,
 }
 
 struct Workbench {
@@ -396,6 +448,13 @@ struct Workbench {
     battery_resistance_apply_focus: FocusHandle,
     battery_resistance_input: String,
     battery_resistance_error: Option<String>,
+    wire_drafts: [WireDraft; 2],
+    wire_copper_focus: FocusHandle,
+    wire_aluminum_focus: FocusHandle,
+    wire_awg_focus: FocusHandle,
+    wire_awg_apply_focus: FocusHandle,
+    wire_length_focus: FocusHandle,
+    wire_length_apply_focus: FocusHandle,
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
@@ -427,6 +486,10 @@ impl Workbench {
                     .internal_resistance
                     .get()
                     .to_string(),
+                wire_drafts: [
+                    WireDraft::from_config(model.config().conductors[0]),
+                    WireDraft::from_config(model.config().conductors[1]),
+                ],
                 model: Some(model),
                 model_error: None,
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -466,6 +529,12 @@ impl Workbench {
                 battery_resistance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
                 battery_resistance_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
                 battery_resistance_error: None,
+                wire_copper_focus: cx.focus_handle().tab_index(31).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(33).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(35).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -490,6 +559,7 @@ impl Workbench {
                 load_resistance_input: String::new(),
                 battery_capacity_input: String::new(),
                 battery_resistance_input: String::new(),
+                wire_drafts: [WireDraft::default(), WireDraft::default()],
                 model: None,
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -529,6 +599,12 @@ impl Workbench {
                 battery_resistance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
                 battery_resistance_apply_focus: cx.focus_handle().tab_index(30).tab_stop(true),
                 battery_resistance_error: None,
+                wire_copper_focus: cx.focus_handle().tab_index(31).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(33).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(35).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -838,6 +914,62 @@ impl Workbench {
         }
         cx.notify();
     }
+
+    fn update_wire_draft(
+        &mut self,
+        wire_index: usize,
+        field: WireField,
+        keystroke: &gpui::Keystroke,
+    ) -> bool {
+        let Some(draft) = self.wire_drafts.get_mut(wire_index) else {
+            return false;
+        };
+        let (input, error) = match field {
+            WireField::Awg => (&mut draft.awg_input, &mut draft.awg_error),
+            WireField::Length => (&mut draft.length_input, &mut draft.length_error),
+        };
+        let changed = update_numeric_input(input, keystroke);
+        if changed {
+            *error = None;
+        }
+        changed
+    }
+
+    fn apply_wire_edit(&mut self, wire_index: usize, edit: WireEdit, cx: &mut Context<Self>) {
+        let draft = match edit {
+            WireEdit::Material(_) => "",
+            WireEdit::Awg => self
+                .wire_drafts
+                .get(wire_index)
+                .map_or("", |draft| draft.awg_input.as_str()),
+            WireEdit::Length => self
+                .wire_drafts
+                .get(wire_index)
+                .map_or("", |draft| draft.length_input.as_str()),
+        };
+        let result = apply_wire_edit_to_model(
+            &mut self.model,
+            &mut self.run,
+            &mut self.show_results,
+            &mut self.absolute_tolerance_input,
+            &mut self.relative_tolerance_input,
+            &mut self.tolerance_applied,
+            &mut self.visible_run_id,
+            wire_index,
+            edit,
+            draft,
+            self.worker_command.is_some(),
+        );
+        let error = result.as_ref().err().cloned();
+        if let Some(draft) = self.wire_drafts.get_mut(wire_index) {
+            match edit {
+                WireEdit::Material(_) => draft.material_error = error,
+                WireEdit::Awg => draft.awg_error = error,
+                WireEdit::Length => draft.length_error = error,
+            }
+        }
+        cx.notify();
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -967,6 +1099,90 @@ fn apply_battery_parameter_edit(
     *model = Some(candidate);
     *run = DeliveredRun {
         status: format!("{} updated · next run starts at t = 0 s", parameter.label()),
+        ..Default::default()
+    };
+    *show_results = false;
+    absolute_tolerance_input.clear();
+    relative_tolerance_input.clear();
+    *tolerance_applied = false;
+    *visible_run_id = None;
+    Ok(ModelEditOutcome::Changed)
+}
+
+/// Applies a conductor edit only after its typed input and complete candidate
+/// model have both validated. The current lumped wire model supports Copper
+/// and Aluminum with AWG 0–40, plus a positive physical conductor length.
+#[allow(clippy::too_many_arguments)]
+fn apply_wire_edit_to_model(
+    model: &mut Option<SimulationModel>,
+    run: &mut DeliveredRun,
+    show_results: &mut bool,
+    absolute_tolerance_input: &mut String,
+    relative_tolerance_input: &mut String,
+    tolerance_applied: &mut bool,
+    visible_run_id: &mut Option<u64>,
+    wire_index: usize,
+    edit: WireEdit,
+    draft: &str,
+    worker_active: bool,
+) -> Result<ModelEditOutcome, String> {
+    let wire_name = match wire_index {
+        0 => "Outbound wire",
+        1 => "Return wire",
+        _ => return Err("Select an outbound or return wire to edit".to_owned()),
+    };
+    if worker_active {
+        return Err(format!(
+            "{wire_name} editing is unavailable while simulation is running"
+        ));
+    }
+    let current_model = model
+        .as_ref()
+        .ok_or_else(|| "No valid simulation model is available".to_owned())?;
+    let mut config = current_model.config().clone();
+    let wire = &mut config.conductors[wire_index];
+    let unchanged = match edit {
+        WireEdit::Material(material) => {
+            let unchanged = wire.material == material;
+            wire.material = material;
+            unchanged
+        }
+        WireEdit::Awg => {
+            let awg = draft.trim().parse::<u8>().map_err(|_| {
+                "AWG must be a whole number in the supported range 0 through 40".to_owned()
+            })?;
+            if awg > 40 {
+                return Err("AWG must be in the supported range 0 through 40".to_owned());
+            }
+            let unchanged = wire.awg == awg;
+            wire.awg = awg;
+            unchanged
+        }
+        WireEdit::Length => {
+            let value = draft.trim().parse::<f64>().map_err(|_| {
+                "Wire length must be finite and greater than zero metres".to_owned()
+            })?;
+            if !value.is_finite() || value <= 0.0 {
+                return Err("Wire length must be finite and greater than zero metres".to_owned());
+            }
+            let length =
+                Meters::new(value).map_err(|error| format!("Invalid wire length: {error}"))?;
+            let unchanged = wire.length == length;
+            wire.length = length;
+            unchanged
+        }
+    };
+    if unchanged {
+        return Ok(ModelEditOutcome::Unchanged);
+    }
+    let candidate = SimulationModel::new(config)
+        .map_err(|error| format!("{wire_name} configuration is invalid: {error}"))?;
+
+    // Preserve the visible run counter; only invalidate results belonging to
+    // the prior conductor design after the candidate has validated.
+    *model = Some(candidate);
+    *run = DeliveredRun {
+        status: format!("{wire_name} updated · next run starts at t = 0 s"),
         ..Default::default()
     };
     *show_results = false;
@@ -1382,6 +1598,16 @@ impl Render for Workbench {
                     resistance_input_focus: self.battery_resistance_focus.clone(),
                     resistance_apply_focus: self.battery_resistance_apply_focus.clone(),
                 },
+                wire: WireEditorOptions {
+                    drafts: &self.wire_drafts,
+                    enabled: self.worker_command.is_none(),
+                    copper_focus: self.wire_copper_focus.clone(),
+                    aluminum_focus: self.wire_aluminum_focus.clone(),
+                    awg_focus: self.wire_awg_focus.clone(),
+                    awg_apply_focus: self.wire_awg_apply_focus.clone(),
+                    length_focus: self.wire_length_focus.clone(),
+                    length_apply_focus: self.wire_length_apply_focus.clone(),
+                },
             },
         );
 
@@ -1672,6 +1898,34 @@ fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)
     ]
 }
 
+fn wire_summary_values(model: &SimulationModel, wire_index: usize) -> Vec<(&'static str, String)> {
+    let config = model.config();
+    let wire = config.conductors[wire_index];
+    let profile = wire.material.profile();
+    let area = wire.cross_section_area().map(|area| area.get() * 1.0e6);
+    vec![
+        (
+            "Profile temperature range",
+            format!(
+                "{:.0}–{:.0} °C",
+                profile.valid_temperature_min_c, profile.valid_temperature_max_c
+            ),
+        ),
+        (
+            "Bare area",
+            area.map_or_else(|_| "invalid".to_owned(), |area| format!("{area:.3} mm²")),
+        ),
+        (
+            "Ambient",
+            format!("{} °C", config.ambient_temperature.get()),
+        ),
+        (
+            "Convection",
+            format!("{} W/(m²·K)", config.convection_coefficient.get()),
+        ),
+    ]
+}
+
 fn inspector_panel(
     cx: &mut Context<Workbench>,
     selected: Part,
@@ -1684,6 +1938,7 @@ fn inspector_panel(
     let InspectorEditors {
         load: load_editor,
         battery: battery_editor,
+        wire: wire_editor,
     } = editors;
     let Some(model) = model else {
         return side_panel(
@@ -1702,34 +1957,7 @@ fn inspector_panel(
     let values = match selected {
         Part::Battery => battery_summary_values(model),
         Part::Outbound | Part::Return => {
-            let index = if selected == Part::Outbound { 0 } else { 1 };
-            let wire = config.conductors[index];
-            let profile = wire.material.profile();
-            let area = wire.cross_section_area().map(|area| area.get() * 1.0e6);
-            vec![
-                ("Material profile", material_name(wire.material).to_owned()),
-                ("Conductor size", format!("AWG {}", wire.awg)),
-                ("Length", format!("{} m", wire.length.get())),
-                (
-                    "Profile range",
-                    format!(
-                        "{:.0}–{:.0} °C",
-                        profile.valid_temperature_min_c, profile.valid_temperature_max_c
-                    ),
-                ),
-                (
-                    "Bare area",
-                    area.map_or_else(|_| "invalid".to_owned(), |area| format!("{area:.3} mm²")),
-                ),
-                (
-                    "Ambient",
-                    format!("{} °C", config.ambient_temperature.get()),
-                ),
-                (
-                    "Convection",
-                    format!("{} W/(m²·K)", config.convection_coefficient.get()),
-                ),
-            ]
+            wire_summary_values(model, selected.wire_index().expect("wire has an index"))
         }
         Part::Load => vec![("Load type", "Resistive".to_owned())],
     };
@@ -1758,7 +1986,9 @@ fn inspector_panel(
                     "Capacity and internal resistance editable · other battery properties read-only"
                 }
                 Part::Load => "Load resistance editable · other properties read-only",
-                Part::Outbound | Part::Return => "Read-only prototype inspector",
+                Part::Outbound | Part::Return => {
+                    "Material, AWG, and length editable · derived values and thermal settings read-only"
+                }
             }),
         );
 
@@ -1802,6 +2032,13 @@ fn inspector_panel(
                     apply_tab_index: 30,
                 },
             ));
+    } else if let Some(wire_index) = selected.wire_index() {
+        content = content.child(wire_parameter_editor(
+            cx,
+            selected,
+            config.conductors[wire_index],
+            wire_editor,
+        ));
     }
     content = content
         .child(separator())
@@ -1954,6 +2191,330 @@ fn battery_parameter_editor(
         .flex_col()
         .gap_1()
         .child(div().text_xs().text_color(rgb(MUTED)).child(field_label))
+        .child(row);
+    if let Some(error) = error {
+        editor = editor.child(
+            div()
+                .text_xs()
+                .text_color(rgb(ORANGE))
+                .child(error.to_owned()),
+        );
+    }
+    editor.into_any_element()
+}
+
+struct WireNumericEditorOptions<'a> {
+    part: Part,
+    wire_index: usize,
+    field: WireField,
+    value: &'a str,
+    error: Option<&'a str>,
+    enabled: bool,
+    input_focus: FocusHandle,
+    apply_focus: FocusHandle,
+}
+
+fn wire_parameter_editor(
+    cx: &mut Context<Workbench>,
+    part: Part,
+    wire: electrocad_simulation::WireConfig,
+    options: WireEditorOptions<'_>,
+) -> AnyElement {
+    let Some(wire_index) = part.wire_index() else {
+        return div().into_any_element();
+    };
+    let draft = &options.drafts[wire_index];
+    let enabled = options.enabled;
+    let material_name = |material| match material {
+        Material::Copper => "Copper",
+        Material::Aluminum => "Aluminum",
+    };
+    let material_button =
+        |cx: &mut Context<Workbench>, material: Material, focus: FocusHandle, tab_index: isize| {
+            let selected = wire.material == material;
+            let available = if enabled {
+                ""
+            } else {
+                ", unavailable while simulation is running"
+            };
+            let accessible_name = if selected {
+                format!(
+                    "{} selected for {}{available}",
+                    material_name(material),
+                    part.title()
+                )
+            } else {
+                format!(
+                    "Select {} for {}{available}",
+                    material_name(material),
+                    part.title()
+                )
+            };
+            let focus_for_click = focus.clone();
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .px_2()
+                .py_2()
+                .rounded_md()
+                .border_1()
+                .border_color(rgb(if selected { ACCENT } else { BORDER }))
+                .bg(rgb(if selected { 0x163038 } else { PANEL_ALT }))
+                .text_xs()
+                .text_color(rgb(if selected { ACCENT } else { BODY }))
+                .id(match material {
+                    Material::Copper => "wire-material-copper",
+                    Material::Aluminum => "wire-material-aluminum",
+                })
+                .role(gpui::accesskit::Role::RadioButton)
+                .aria_label(accessible_name)
+                .aria_selected(selected)
+                .aria_description(format!(
+                    "{} material profile for the lumped wire model.",
+                    material.profile().profile_name
+                ))
+                .when(enabled, |button| {
+                    button
+                        .tab_index(tab_index)
+                        .track_focus(&focus)
+                        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.apply_wire_edit(wire_index, WireEdit::Material(material), cx)
+                        }))
+                        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+                            if event.keystroke.key == "tab" {
+                                if event.keystroke.modifiers.shift {
+                                    window.focus_prev(cx);
+                                } else {
+                                    window.focus_next(cx);
+                                }
+                                window.prevent_default();
+                            }
+                        }))
+                        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                            window.focus(&focus_for_click, cx);
+                        })
+                })
+                .child(material_name(material))
+        };
+    let material_selector = div()
+        .flex()
+        .w_full()
+        .gap_2()
+        .child(material_button(
+            cx,
+            Material::Copper,
+            options.copper_focus.clone(),
+            31,
+        ))
+        .child(material_button(
+            cx,
+            Material::Aluminum,
+            options.aluminum_focus.clone(),
+            32,
+        ));
+    let mut editor = div()
+        .flex()
+        .flex_col()
+        .gap_3()
+        .child(div().text_xs().text_color(rgb(MUTED)).child("Material"))
+        .child(material_selector);
+    if let Some(error) = draft.material_error.as_deref() {
+        editor = editor.child(
+            div()
+                .text_xs()
+                .text_color(rgb(ORANGE))
+                .child(error.to_owned()),
+        );
+    }
+    editor = editor
+        .child(wire_numeric_editor(
+            cx,
+            WireNumericEditorOptions {
+                part,
+                wire_index,
+                field: WireField::Awg,
+                value: &draft.awg_input,
+                error: draft.awg_error.as_deref(),
+                enabled,
+                input_focus: options.awg_focus,
+                apply_focus: options.awg_apply_focus,
+            },
+        ))
+        .child(wire_numeric_editor(
+            cx,
+            WireNumericEditorOptions {
+                part,
+                wire_index,
+                field: WireField::Length,
+                value: &draft.length_input,
+                error: draft.length_error.as_deref(),
+                enabled,
+                input_focus: options.length_focus,
+                apply_focus: options.length_apply_focus,
+            },
+        ));
+    editor.into_any_element()
+}
+
+fn wire_numeric_editor(
+    cx: &mut Context<Workbench>,
+    options: WireNumericEditorOptions<'_>,
+) -> AnyElement {
+    let WireNumericEditorOptions {
+        part,
+        wire_index,
+        field,
+        value,
+        error,
+        enabled,
+        input_focus,
+        apply_focus,
+    } = options;
+    let (label, unit, input_id, apply_id, input_tab_index, apply_tab_index, description) =
+        match field {
+            WireField::Awg => (
+                "Conductor size",
+                "AWG",
+                "wire-awg-input",
+                "wire-awg-apply",
+                33,
+                34,
+                "Enter a whole AWG size from 0 through 40.",
+            ),
+            WireField::Length => (
+                "Conductor length",
+                "m",
+                "wire-length-input",
+                "wire-length-apply",
+                35,
+                36,
+                "Enter a finite, positive conductor length in metres.",
+            ),
+        };
+    let displayed_value = if value.is_empty() {
+        "Enter value".to_owned()
+    } else {
+        value.to_owned()
+    };
+    let input_focus_for_click = input_focus.clone();
+    let input = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_2()
+        .py_2()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if error.is_some() {
+            ORANGE
+        } else if enabled {
+            BORDER
+        } else {
+            DIM
+        }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if enabled { TEXT } else { MUTED }))
+        .id(input_id)
+        .role(gpui::accesskit::Role::TextInput)
+        .aria_label(format!(
+            "{} {} in {}{}",
+            part.title(),
+            label.to_lowercase(),
+            unit,
+            if enabled {
+                ""
+            } else {
+                ", unavailable while simulation is running"
+            }
+        ))
+        .aria_value(value.to_owned())
+        .aria_description(error.unwrap_or(description))
+        .when(enabled, |input| {
+            input
+                .tab_index(input_tab_index)
+                .track_focus(&input_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    window.focus(&input_focus_for_click, cx);
+                }))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if this.update_wire_draft(wire_index, field, &event.keystroke) {
+                        cx.notify();
+                        window.prevent_default();
+                    } else if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    } else if event.keystroke.key == "enter" {
+                        let edit = match field {
+                            WireField::Awg => WireEdit::Awg,
+                            WireField::Length => WireEdit::Length,
+                        };
+                        this.apply_wire_edit(wire_index, edit, cx);
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child(displayed_value);
+    let apply = div()
+        .px_2()
+        .py_2()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if enabled { ACCENT } else { BORDER }))
+        .bg(rgb(if enabled { 0x163038 } else { PANEL_ALT }))
+        .text_xs()
+        .text_color(rgb(if enabled { ACCENT } else { MUTED }))
+        .id(apply_id)
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(format!(
+            "Apply {} {}{}",
+            part.title(),
+            label.to_lowercase(),
+            if enabled {
+                ""
+            } else {
+                ", unavailable while simulation is running"
+            }
+        ))
+        .aria_description(format!(
+            "Validate and apply the {} for {} to the design model.",
+            label.to_lowercase(),
+            part.title()
+        ))
+        .when(enabled, |button| {
+            button
+                .tab_index(apply_tab_index)
+                .track_focus(&apply_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let edit = match field {
+                        WireField::Awg => WireEdit::Awg,
+                        WireField::Length => WireEdit::Length,
+                    };
+                    this.apply_wire_edit(wire_index, edit, cx);
+                }))
+        })
+        .child("Apply");
+    let row = div()
+        .flex()
+        .w_full()
+        .items_center()
+        .gap_2()
+        .child(input)
+        .child(div().text_sm().text_color(rgb(MUTED)).child(unit))
+        .child(apply);
+    let mut editor = div()
+        .flex()
+        .w_full()
+        .min_w(px(0.0))
+        .flex_col()
+        .gap_1()
+        .child(div().text_xs().text_color(rgb(MUTED)).child(label))
         .child(row);
     if let Some(error) = error {
         editor = editor.child(
@@ -4202,10 +4763,6 @@ fn separator() -> AnyElement {
         .into_any_element()
 }
 
-fn material_name(material: Material) -> &'static str {
-    material.display_name()
-}
-
 #[cfg(test)]
 mod simulation_summary_layout_tests {
     use super::*;
@@ -4250,6 +4807,36 @@ mod battery_summary_values_tests {
         );
         assert!(!labels.contains(&"Capacity"));
         assert!(!labels.contains(&"Internal resistance"));
+    }
+}
+
+#[cfg(test)]
+mod wire_summary_values_tests {
+    use super::*;
+
+    #[test]
+    fn editable_wire_parameters_are_not_duplicated_as_summary_rows() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            14,
+            Meters::new(3.0).unwrap(),
+        );
+        let model = SimulationModel::new(config).unwrap();
+
+        for wire_index in 0..2 {
+            let values = wire_summary_values(&model, wire_index);
+            let labels: Vec<_> = values.iter().map(|(label, _)| *label).collect();
+            assert_eq!(
+                labels,
+                [
+                    "Profile temperature range",
+                    "Bare area",
+                    "Ambient",
+                    "Convection"
+                ]
+            );
+        }
     }
 }
 
@@ -4518,7 +5105,7 @@ mod result_view_tests {
 #[cfg(test)]
 mod simulation_control_tests {
     use super::*;
-    use electrocad_units::Volts;
+    use electrocad_units::{Celsius, Volts};
     use std::{future::Future, task::Waker};
 
     fn session(target_time_s: f64) -> RunSession {
@@ -4605,6 +5192,322 @@ mod simulation_control_tests {
         Option<u64>,
     ) {
         load_edit_state_with_results()
+    }
+
+    fn wire_edit_state_with_results() -> (
+        Option<SimulationModel>,
+        DeliveredRun,
+        bool,
+        String,
+        String,
+        bool,
+        Option<u64>,
+    ) {
+        load_edit_state_with_results()
+    }
+
+    #[test]
+    fn wire_drafts_are_initialized_and_isolated_per_conductor() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            14,
+            Meters::new(3.0).unwrap(),
+        );
+        let model = SimulationModel::new(config).unwrap();
+        let mut drafts = [
+            WireDraft::from_config(model.config().conductors[0]),
+            WireDraft::from_config(model.config().conductors[1]),
+        ];
+
+        assert_eq!(drafts[0].awg_input, "12");
+        assert_eq!(drafts[0].length_input, "2");
+        assert_eq!(drafts[1].awg_input, "14");
+        assert_eq!(drafts[1].length_input, "3");
+        drafts[0].awg_input = "10".to_owned();
+        drafts[1].length_input = "4.5".to_owned();
+        assert_eq!(drafts[0].length_input, "2");
+        assert_eq!(drafts[1].awg_input, "14");
+    }
+
+    #[test]
+    fn unchanged_wire_edits_preserve_results_tolerance_and_run_identity() {
+        for wire_index in 0..2 {
+            for (edit, draft) in [
+                (WireEdit::Material(Material::Copper), ""),
+                (WireEdit::Awg, "12"),
+                (WireEdit::Length, "2.0"),
+            ] {
+                let (
+                    mut model,
+                    mut run,
+                    mut show_results,
+                    mut absolute,
+                    mut relative,
+                    mut applied,
+                    mut id,
+                ) = wire_edit_state_with_results();
+                let original = model.as_ref().unwrap().config().clone();
+                let original_status = run.status.clone();
+                let original_reports = run.result.as_ref().unwrap().reports.clone();
+
+                let outcome = apply_wire_edit_to_model(
+                    &mut model,
+                    &mut run,
+                    &mut show_results,
+                    &mut absolute,
+                    &mut relative,
+                    &mut applied,
+                    &mut id,
+                    wire_index,
+                    edit,
+                    draft,
+                    false,
+                )
+                .unwrap();
+
+                assert_eq!(outcome, ModelEditOutcome::Unchanged);
+                assert_eq!(model.as_ref().unwrap().config(), &original);
+                assert_eq!(run.status, original_status);
+                assert_eq!(run.result.as_ref().unwrap().reports, original_reports);
+                assert!(show_results);
+                assert_eq!(absolute, "0.01");
+                assert_eq!(relative, "0.001");
+                assert!(applied);
+                assert_eq!(id, Some(4));
+            }
+        }
+    }
+
+    #[test]
+    fn changed_wire_edits_update_only_the_selected_conductor_and_restart_at_zero() {
+        let edits = [
+            (WireEdit::Material(Material::Aluminum), ""),
+            (WireEdit::Awg, "10"),
+            (WireEdit::Length, "3.5"),
+        ];
+        for wire_index in 0..2 {
+            for (edit, draft) in edits {
+                let (
+                    mut model,
+                    mut run,
+                    mut show_results,
+                    mut absolute,
+                    mut relative,
+                    mut applied,
+                    mut id,
+                ) = wire_edit_state_with_results();
+                let original = model.as_ref().unwrap().config().clone();
+                let outcome = apply_wire_edit_to_model(
+                    &mut model,
+                    &mut run,
+                    &mut show_results,
+                    &mut absolute,
+                    &mut relative,
+                    &mut applied,
+                    &mut id,
+                    wire_index,
+                    edit,
+                    draft,
+                    false,
+                )
+                .unwrap();
+                assert_eq!(outcome, ModelEditOutcome::Changed);
+
+                let updated_model = model.unwrap();
+                let changed_wire = updated_model.config().conductors[wire_index];
+                match edit {
+                    WireEdit::Material(material) => assert_eq!(changed_wire.material, material),
+                    WireEdit::Awg => assert_eq!(changed_wire.awg, 10),
+                    WireEdit::Length => assert_eq!(changed_wire.length, Meters::new(3.5).unwrap()),
+                }
+                assert_eq!(
+                    updated_model.config().conductors[1 - wire_index],
+                    original.conductors[1 - wire_index]
+                );
+                assert!(run.session.is_none());
+                assert!(run.result.is_none());
+                assert!(!show_results);
+                assert!(absolute.is_empty());
+                assert!(relative.is_empty());
+                assert!(!applied);
+                assert_eq!(id, None);
+                assert_eq!(updated_model.initial_state().time(), Seconds::ZERO);
+            }
+        }
+    }
+
+    #[test]
+    fn invalid_wire_edits_preserve_results_and_candidate_material_failure_is_atomic() {
+        for wire_index in 0..2 {
+            for (edit, drafts) in [
+                (WireEdit::Awg, vec!["", "bad", "-1", "1.5", "41", "255"]),
+                (WireEdit::Length, vec!["", "bad", "NaN", "inf", "0", "-1"]),
+            ] {
+                for draft in drafts {
+                    let (
+                        mut model,
+                        mut run,
+                        mut show_results,
+                        mut absolute,
+                        mut relative,
+                        mut applied,
+                        mut id,
+                    ) = wire_edit_state_with_results();
+                    let original = model.as_ref().unwrap().config().clone();
+                    assert!(apply_wire_edit_to_model(
+                        &mut model,
+                        &mut run,
+                        &mut show_results,
+                        &mut absolute,
+                        &mut relative,
+                        &mut applied,
+                        &mut id,
+                        wire_index,
+                        edit,
+                        draft,
+                        false,
+                    )
+                    .is_err());
+                    assert_eq!(model.as_ref().unwrap().config(), &original);
+                    assert!(run.result.is_some());
+                    assert!(show_results);
+                    assert_eq!(absolute, "0.01");
+                    assert_eq!(relative, "0.001");
+                    assert!(applied);
+                    assert_eq!(id, Some(4));
+                }
+            }
+        }
+
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.ambient_temperature = Celsius::new(15.0).unwrap();
+        config.initial_wire_temperatures = [Celsius::new(15.0).unwrap(); 2];
+        let cold_model = SimulationModel::new(config).unwrap();
+        let run = solver_error_completion(&new_signal()).deliver(WorkerCommand::Continue);
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) = (
+            Some(cold_model),
+            run,
+            true,
+            "0.01".to_owned(),
+            "0.001".to_owned(),
+            true,
+            Some(4),
+        );
+        let original = model.as_ref().unwrap().config().clone();
+        assert!(apply_wire_edit_to_model(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            0,
+            WireEdit::Material(Material::Aluminum),
+            "",
+            false,
+        )
+        .is_err());
+        assert_eq!(model.as_ref().unwrap().config(), &original);
+        assert!(run.result.is_some());
+        assert!(show_results);
+        assert_eq!(id, Some(4));
+    }
+
+    #[test]
+    fn active_wire_edit_and_invalid_entity_index_are_rejected_without_mutation() {
+        for (edit, draft) in [
+            (WireEdit::Material(Material::Aluminum), ""),
+            (WireEdit::Awg, "10"),
+            (WireEdit::Length, "3"),
+        ] {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = wire_edit_state_with_results();
+            let original = model.as_ref().unwrap().config().clone();
+            assert!(apply_wire_edit_to_model(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                0,
+                edit,
+                draft,
+                true,
+            )
+            .is_err());
+            assert_eq!(model.as_ref().unwrap().config(), &original);
+            assert!(run.result.is_some());
+            assert!(show_results);
+            assert_eq!(id, Some(4));
+        }
+
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            wire_edit_state_with_results();
+        let original = model.as_ref().unwrap().config().clone();
+        assert!(apply_wire_edit_to_model(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            2,
+            WireEdit::Length,
+            "3",
+            false,
+        )
+        .is_err());
+        assert_eq!(model.as_ref().unwrap().config(), &original);
+        assert!(run.result.is_some());
+        assert_eq!(id, Some(4));
+    }
+
+    #[test]
+    fn awg_boundaries_zero_and_forty_are_supported() {
+        for awg in ["0", "40"] {
+            let (
+                mut model,
+                mut run,
+                mut show_results,
+                mut absolute,
+                mut relative,
+                mut applied,
+                mut id,
+            ) = wire_edit_state_with_results();
+            assert_eq!(
+                apply_wire_edit_to_model(
+                    &mut model,
+                    &mut run,
+                    &mut show_results,
+                    &mut absolute,
+                    &mut relative,
+                    &mut applied,
+                    &mut id,
+                    0,
+                    WireEdit::Awg,
+                    awg,
+                    false,
+                )
+                .unwrap(),
+                ModelEditOutcome::Changed
+            );
+            assert_eq!(
+                model.unwrap().config().conductors[0].awg,
+                awg.parse::<u8>().unwrap()
+            );
+        }
     }
 
     #[test]
