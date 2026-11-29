@@ -90,8 +90,9 @@ and exposed by the built-in profile.
 ## API and boundaries
 
 The crate exposes `Project::new`, `Project::from_json`,
-`Project::to_json_pretty`, and access to the validated model. There is no file
-chooser, filesystem API, UI integration, or project library in this slice.
-Those parts remain under P1 #5; desktop file-dialog integration needs a
-separate Linux Wayland/XDG review. This codec is a tested persistence boundary,
-not a claim that the workbench supports Save/Open yet.
+`Project::to_json_pretty`, and access to the validated model. The crate itself
+does not provide filesystem APIs, a file chooser, or a project library. The
+separate GPUI prototype uses this codec for typed-path Save/Open; native file
+selection and the project library remain open under P1 #5. Keep a typed-path
+fallback while Linux Wayland/XDG portal behavior is evaluated. This codec is a
+headless persistence boundary, not part of the UI layer.
