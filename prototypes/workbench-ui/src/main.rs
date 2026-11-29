@@ -11,7 +11,7 @@ use electrocad_simulation::{
     EnergyLedger, EnergyTolerance, Material, SimError, SimulationModel, SimulationState,
     StepReport, StopEvent,
 };
-use electrocad_units::{AmpHours, Joules, Meters, Ohms, Seconds};
+use electrocad_units::{AmpHours, Celsius, Joules, Meters, Ohms, Seconds};
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds, Context,
     FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
@@ -368,6 +368,8 @@ struct BatteryEditorOptions<'a> {
 enum WireField {
     Awg,
     Length,
+    InitialTemperature,
+    AmbientTemperature,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -375,6 +377,8 @@ enum WireEdit {
     Material(Material),
     Awg,
     Length,
+    InitialTemperature,
+    AmbientTemperature,
 }
 
 fn wire_material_for_arrow(current: Material, key: &str) -> Option<Material> {
@@ -458,14 +462,20 @@ struct WireDraft {
     awg_error: Option<String>,
     length_input: String,
     length_error: Option<String>,
+    initial_temperature_input: String,
+    initial_temperature_error: Option<String>,
     material_error: Option<String>,
 }
 
 impl WireDraft {
-    fn from_config(config: electrocad_simulation::WireConfig) -> Self {
+    fn from_config(
+        config: electrocad_simulation::WireConfig,
+        initial_temperature: Celsius,
+    ) -> Self {
         Self {
             awg_input: config.awg.to_string(),
             length_input: config.length.get().to_string(),
+            initial_temperature_input: initial_temperature.get().to_string(),
             ..Default::default()
         }
     }
@@ -473,6 +483,8 @@ impl WireDraft {
 
 struct WireEditorOptions<'a> {
     drafts: &'a [WireDraft; 2],
+    ambient_temperature_value: &'a str,
+    ambient_temperature_error: Option<&'a str>,
     enabled: bool,
     copper_focus: FocusHandle,
     aluminum_focus: FocusHandle,
@@ -480,6 +492,10 @@ struct WireEditorOptions<'a> {
     awg_apply_focus: FocusHandle,
     length_focus: FocusHandle,
     length_apply_focus: FocusHandle,
+    initial_temperature_focus: FocusHandle,
+    initial_temperature_apply_focus: FocusHandle,
+    ambient_temperature_focus: FocusHandle,
+    ambient_temperature_apply_focus: FocusHandle,
 }
 
 struct InspectorEditors<'a> {
@@ -524,12 +540,18 @@ struct Workbench {
     battery_resistance_input: String,
     battery_resistance_error: Option<String>,
     wire_drafts: [WireDraft; 2],
+    ambient_temperature_input: String,
+    ambient_temperature_error: Option<String>,
     wire_copper_focus: FocusHandle,
     wire_aluminum_focus: FocusHandle,
     wire_awg_focus: FocusHandle,
     wire_awg_apply_focus: FocusHandle,
     wire_length_focus: FocusHandle,
     wire_length_apply_focus: FocusHandle,
+    wire_initial_temperature_focus: FocusHandle,
+    wire_initial_temperature_apply_focus: FocusHandle,
+    wire_ambient_temperature_focus: FocusHandle,
+    wire_ambient_temperature_apply_focus: FocusHandle,
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
@@ -562,9 +584,17 @@ impl Workbench {
                     .get()
                     .to_string(),
                 wire_drafts: [
-                    WireDraft::from_config(model.config().conductors[0]),
-                    WireDraft::from_config(model.config().conductors[1]),
+                    WireDraft::from_config(
+                        model.config().conductors[0],
+                        model.config().initial_wire_temperatures[0],
+                    ),
+                    WireDraft::from_config(
+                        model.config().conductors[1],
+                        model.config().initial_wire_temperatures[1],
+                    ),
                 ],
+                ambient_temperature_input: model.config().ambient_temperature.get().to_string(),
+                ambient_temperature_error: None,
                 model: Some(model),
                 model_error: None,
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -610,6 +640,16 @@ impl Workbench {
                 wire_awg_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
                 wire_length_focus: cx.focus_handle().tab_index(35).tab_stop(true),
                 wire_length_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                wire_initial_temperature_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(38)
+                    .tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                wire_ambient_temperature_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(40)
+                    .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -635,6 +675,8 @@ impl Workbench {
                 battery_capacity_input: String::new(),
                 battery_resistance_input: String::new(),
                 wire_drafts: [WireDraft::default(), WireDraft::default()],
+                ambient_temperature_input: String::new(),
+                ambient_temperature_error: None,
                 model: None,
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(Part::Battery)),
@@ -680,6 +722,16 @@ impl Workbench {
                 wire_awg_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
                 wire_length_focus: cx.focus_handle().tab_index(35).tab_stop(true),
                 wire_length_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                wire_initial_temperature_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(38)
+                    .tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                wire_ambient_temperature_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(40)
+                    .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -996,12 +1048,24 @@ impl Workbench {
         field: WireField,
         keystroke: &gpui::Keystroke,
     ) -> bool {
+        if field == WireField::AmbientTemperature {
+            let changed = update_numeric_input(&mut self.ambient_temperature_input, keystroke);
+            if changed {
+                self.ambient_temperature_error = None;
+            }
+            return changed;
+        }
         let Some(draft) = self.wire_drafts.get_mut(wire_index) else {
             return false;
         };
         let (input, error) = match field {
             WireField::Awg => (&mut draft.awg_input, &mut draft.awg_error),
             WireField::Length => (&mut draft.length_input, &mut draft.length_error),
+            WireField::InitialTemperature => (
+                &mut draft.initial_temperature_input,
+                &mut draft.initial_temperature_error,
+            ),
+            WireField::AmbientTemperature => unreachable!("ambient draft handled above"),
         };
         let changed = update_numeric_input(input, keystroke);
         if changed {
@@ -1026,6 +1090,11 @@ impl Workbench {
                 .wire_drafts
                 .get(wire_index)
                 .map_or("", |draft| draft.length_input.as_str()),
+            WireEdit::InitialTemperature => self
+                .wire_drafts
+                .get(wire_index)
+                .map_or("", |draft| draft.initial_temperature_input.as_str()),
+            WireEdit::AmbientTemperature => self.ambient_temperature_input.as_str(),
         };
         let result = apply_wire_edit_to_model(
             &mut self.model,
@@ -1041,11 +1110,15 @@ impl Workbench {
             self.worker_command.is_some(),
         );
         let error = result.as_ref().err().cloned();
-        if let Some(draft) = self.wire_drafts.get_mut(wire_index) {
+        if edit == WireEdit::AmbientTemperature {
+            self.ambient_temperature_error = error;
+        } else if let Some(draft) = self.wire_drafts.get_mut(wire_index) {
             match edit {
                 WireEdit::Material(_) => draft.material_error = error,
                 WireEdit::Awg => draft.awg_error = error,
                 WireEdit::Length => draft.length_error = error,
+                WireEdit::InitialTemperature => draft.initial_temperature_error = error,
+                WireEdit::AmbientTemperature => unreachable!("ambient error handled above"),
             }
         }
         cx.notify();
@@ -1212,9 +1285,16 @@ fn apply_wire_edit_to_model(
         1 => "Return wire",
         _ => return Err("Select an outbound or return wire to edit".to_owned()),
     };
+    let edit_name = match edit {
+        WireEdit::Material(_) => wire_name.to_owned(),
+        WireEdit::Awg => format!("{wire_name} conductor size"),
+        WireEdit::Length => format!("{wire_name} conductor length"),
+        WireEdit::InitialTemperature => format!("{wire_name} initial temperature"),
+        WireEdit::AmbientTemperature => "Shared ambient temperature".to_owned(),
+    };
     if worker_active {
         return Err(format!(
-            "{wire_name} editing is unavailable while simulation is running"
+            "{edit_name} editing is unavailable while simulation is running"
         ));
     }
     let current_model = model
@@ -1252,18 +1332,38 @@ fn apply_wire_edit_to_model(
             wire.length = length;
             unchanged
         }
+        WireEdit::InitialTemperature => {
+            let value = draft.trim().parse::<f64>().map_err(|_| {
+                "Initial wire temperature must be finite and within the material profile range in °C".to_owned()
+            })?;
+            let temperature = Celsius::new(value)
+                .map_err(|error| format!("Invalid initial wire temperature: {error}"))?;
+            let unchanged = config.initial_wire_temperatures[wire_index] == temperature;
+            config.initial_wire_temperatures[wire_index] = temperature;
+            unchanged
+        }
+        WireEdit::AmbientTemperature => {
+            let value = draft.trim().parse::<f64>().map_err(|_| {
+                "Shared ambient temperature must be finite and within both material profile ranges in °C".to_owned()
+            })?;
+            let temperature = Celsius::new(value)
+                .map_err(|error| format!("Invalid shared ambient temperature: {error}"))?;
+            let unchanged = config.ambient_temperature == temperature;
+            config.ambient_temperature = temperature;
+            unchanged
+        }
     };
     if unchanged {
         return Ok(ModelEditOutcome::Unchanged);
     }
     let candidate = SimulationModel::new(config)
-        .map_err(|error| format!("{wire_name} configuration is invalid: {error}"))?;
+        .map_err(|error| format!("{edit_name} configuration is invalid: {error}"))?;
 
     // Preserve the visible run counter; only invalidate results belonging to
     // the prior conductor design after the candidate has validated.
     *model = Some(candidate);
     *run = DeliveredRun {
-        status: format!("{wire_name} updated · next run starts at t = 0 s"),
+        status: format!("{edit_name} updated · next run starts at t = 0 s"),
         ..Default::default()
     };
     *show_results = false;
@@ -1681,6 +1781,8 @@ impl Render for Workbench {
                 },
                 wire: WireEditorOptions {
                     drafts: &self.wire_drafts,
+                    ambient_temperature_value: &self.ambient_temperature_input,
+                    ambient_temperature_error: self.ambient_temperature_error.as_deref(),
                     enabled: self.worker_command.is_none(),
                     copper_focus: self.wire_copper_focus.clone(),
                     aluminum_focus: self.wire_aluminum_focus.clone(),
@@ -1688,6 +1790,14 @@ impl Render for Workbench {
                     awg_apply_focus: self.wire_awg_apply_focus.clone(),
                     length_focus: self.wire_length_focus.clone(),
                     length_apply_focus: self.wire_length_apply_focus.clone(),
+                    initial_temperature_focus: self.wire_initial_temperature_focus.clone(),
+                    initial_temperature_apply_focus: self
+                        .wire_initial_temperature_apply_focus
+                        .clone(),
+                    ambient_temperature_focus: self.wire_ambient_temperature_focus.clone(),
+                    ambient_temperature_apply_focus: self
+                        .wire_ambient_temperature_apply_focus
+                        .clone(),
                 },
             },
         );
@@ -1997,10 +2107,6 @@ fn wire_summary_values(model: &SimulationModel, wire_index: usize) -> Vec<(&'sta
             area.map_or_else(|_| "invalid".to_owned(), |area| format!("{area:.3} mm²")),
         ),
         (
-            "Ambient",
-            format!("{} °C", config.ambient_temperature.get()),
-        ),
-        (
             "Convection",
             format!("{} W/(m²·K)", config.convection_coefficient.get()),
         ),
@@ -2068,7 +2174,7 @@ fn inspector_panel(
                 }
                 Part::Load => "Load resistance editable · other properties read-only",
                 Part::Outbound | Part::Return => {
-                    "Material, AWG, and length editable · derived values and thermal settings read-only"
+                    "Material, size, length, initial temperature, and shared ambient editable · derived values and convection read-only"
                 }
             }),
         );
@@ -2455,6 +2561,32 @@ fn wire_parameter_editor(
                 input_focus: options.length_focus,
                 apply_focus: options.length_apply_focus,
             },
+        ))
+        .child(wire_numeric_editor(
+            cx,
+            WireNumericEditorOptions {
+                part,
+                wire_index,
+                field: WireField::InitialTemperature,
+                value: &draft.initial_temperature_input,
+                error: draft.initial_temperature_error.as_deref(),
+                enabled,
+                input_focus: options.initial_temperature_focus,
+                apply_focus: options.initial_temperature_apply_focus,
+            },
+        ))
+        .child(wire_numeric_editor(
+            cx,
+            WireNumericEditorOptions {
+                part,
+                wire_index,
+                field: WireField::AmbientTemperature,
+                value: options.ambient_temperature_value,
+                error: options.ambient_temperature_error,
+                enabled,
+                input_focus: options.ambient_temperature_focus,
+                apply_focus: options.ambient_temperature_apply_focus,
+            },
         ));
     editor.into_any_element()
 }
@@ -2493,7 +2625,48 @@ fn wire_numeric_editor(
                 36,
                 "Enter a finite, positive conductor length in metres.",
             ),
+            WireField::InitialTemperature => (
+                "Initial temperature",
+                "°C",
+                "wire-initial-temperature-input",
+                "wire-initial-temperature-apply",
+                37,
+                38,
+                "Enter the selected conductor's initial temperature within its material profile range.",
+            ),
+            WireField::AmbientTemperature => (
+                "Shared ambient temperature",
+                "°C",
+                "wire-ambient-temperature-input",
+                "wire-ambient-temperature-apply",
+                39,
+                40,
+                "One ambient temperature is shared by both conductors and must be within both material profile ranges.",
+            ),
         };
+    let is_shared_ambient = field == WireField::AmbientTemperature;
+    let input_accessible_name = if is_shared_ambient {
+        format!(
+            "{label} in {unit}{}",
+            if enabled {
+                ""
+            } else {
+                ", unavailable while simulation is running"
+            }
+        )
+    } else {
+        format!(
+            "{} {} in {}{}",
+            part.title(),
+            label.to_lowercase(),
+            unit,
+            if enabled {
+                ""
+            } else {
+                ", unavailable while simulation is running"
+            }
+        )
+    };
     let displayed_value = if value.is_empty() {
         "Enter value".to_owned()
     } else {
@@ -2519,17 +2692,7 @@ fn wire_numeric_editor(
         .text_color(rgb(if enabled { TEXT } else { MUTED }))
         .id(input_id)
         .role(gpui::accesskit::Role::TextInput)
-        .aria_label(format!(
-            "{} {} in {}{}",
-            part.title(),
-            label.to_lowercase(),
-            unit,
-            if enabled {
-                ""
-            } else {
-                ", unavailable while simulation is running"
-            }
-        ))
+        .aria_label(input_accessible_name)
         .aria_value(value.to_owned())
         .aria_description(error.unwrap_or(description))
         .when(enabled, |input| {
@@ -2555,6 +2718,8 @@ fn wire_numeric_editor(
                         let edit = match field {
                             WireField::Awg => WireEdit::Awg,
                             WireField::Length => WireEdit::Length,
+                            WireField::InitialTemperature => WireEdit::InitialTemperature,
+                            WireField::AmbientTemperature => WireEdit::AmbientTemperature,
                         };
                         this.apply_wire_edit(wire_index, edit, cx);
                         window.prevent_default();
@@ -2574,8 +2739,12 @@ fn wire_numeric_editor(
         .id(apply_id)
         .role(gpui::accesskit::Role::Button)
         .aria_label(format!(
-            "Apply {} {}{}",
-            part.title(),
+            "Apply {}{}{}",
+            if is_shared_ambient {
+                String::new()
+            } else {
+                format!("{} ", part.title())
+            },
             label.to_lowercase(),
             if enabled {
                 ""
@@ -2583,11 +2752,15 @@ fn wire_numeric_editor(
                 ", unavailable while simulation is running"
             }
         ))
-        .aria_description(format!(
-            "Validate and apply the {} for {} to the design model.",
-            label.to_lowercase(),
-            part.title()
-        ))
+        .aria_description(if is_shared_ambient {
+            "Validate and apply the shared ambient temperature to both conductors.".to_owned()
+        } else {
+            format!(
+                "Validate and apply the {} for {} to the design model.",
+                label.to_lowercase(),
+                part.title()
+            )
+        })
         .when(enabled, |button| {
             button
                 .tab_index(apply_tab_index)
@@ -2597,6 +2770,8 @@ fn wire_numeric_editor(
                     let edit = match field {
                         WireField::Awg => WireEdit::Awg,
                         WireField::Length => WireEdit::Length,
+                        WireField::InitialTemperature => WireEdit::InitialTemperature,
+                        WireField::AmbientTemperature => WireEdit::AmbientTemperature,
                     };
                     this.apply_wire_edit(wire_index, edit, cx);
                 }))
@@ -4931,13 +5106,9 @@ mod wire_summary_values_tests {
             let labels: Vec<_> = values.iter().map(|(label, _)| *label).collect();
             assert_eq!(
                 labels,
-                [
-                    "Profile temperature range",
-                    "Bare area",
-                    "Ambient",
-                    "Convection"
-                ]
+                ["Profile temperature range", "Bare area", "Convection"]
             );
+            assert!(!labels.contains(&"Shared ambient temperature"));
         }
     }
 }
@@ -5316,20 +5487,35 @@ mod simulation_control_tests {
             14,
             Meters::new(3.0).unwrap(),
         );
+        config.initial_wire_temperatures =
+            [Celsius::new(40.0).unwrap(), Celsius::new(30.0).unwrap()];
         let model = SimulationModel::new(config).unwrap();
         let mut drafts = [
-            WireDraft::from_config(model.config().conductors[0]),
-            WireDraft::from_config(model.config().conductors[1]),
+            WireDraft::from_config(
+                model.config().conductors[0],
+                model.config().initial_wire_temperatures[0],
+            ),
+            WireDraft::from_config(
+                model.config().conductors[1],
+                model.config().initial_wire_temperatures[1],
+            ),
         ];
 
         assert_eq!(drafts[0].awg_input, "12");
         assert_eq!(drafts[0].length_input, "2");
         assert_eq!(drafts[1].awg_input, "14");
         assert_eq!(drafts[1].length_input, "3");
+        assert_eq!(drafts[0].initial_temperature_input, "40");
+        assert_eq!(drafts[1].initial_temperature_input, "30");
         drafts[0].awg_input = "10".to_owned();
         drafts[1].length_input = "4.5".to_owned();
+        drafts[0].initial_temperature_input = "50".to_owned();
+        let shared_ambient_draft = model.config().ambient_temperature.get().to_string();
         assert_eq!(drafts[0].length_input, "2");
         assert_eq!(drafts[1].awg_input, "14");
+        assert_eq!(drafts[0].initial_temperature_input, "50");
+        assert_eq!(drafts[1].initial_temperature_input, "30");
+        assert_eq!(shared_ambient_draft, "25");
     }
 
     #[test]
@@ -5339,6 +5525,8 @@ mod simulation_control_tests {
                 (WireEdit::Material(Material::Copper), ""),
                 (WireEdit::Awg, "12"),
                 (WireEdit::Length, "2.0"),
+                (WireEdit::InitialTemperature, "25.0"),
+                (WireEdit::AmbientTemperature, "25.0"),
             ] {
                 let (
                     mut model,
@@ -5352,6 +5540,13 @@ mod simulation_control_tests {
                 let original = model.as_ref().unwrap().config().clone();
                 let original_status = run.status.clone();
                 let original_reports = run.result.as_ref().unwrap().reports.clone();
+                let original_session = run.session.as_ref().map(|session| {
+                    (
+                        session.state.time(),
+                        session.target_time_s,
+                        session.reports.len(),
+                    )
+                });
 
                 let outcome = apply_wire_edit_to_model(
                     &mut model,
@@ -5372,6 +5567,16 @@ mod simulation_control_tests {
                 assert_eq!(model.as_ref().unwrap().config(), &original);
                 assert_eq!(run.status, original_status);
                 assert_eq!(run.result.as_ref().unwrap().reports, original_reports);
+                assert_eq!(
+                    run.session.as_ref().map(|session| {
+                        (
+                            session.state.time(),
+                            session.target_time_s,
+                            session.reports.len(),
+                        )
+                    }),
+                    original_session
+                );
                 assert!(show_results);
                 assert_eq!(absolute, "0.01");
                 assert_eq!(relative, "0.001");
@@ -5387,6 +5592,7 @@ mod simulation_control_tests {
             (WireEdit::Material(Material::Aluminum), ""),
             (WireEdit::Awg, "10"),
             (WireEdit::Length, "3.5"),
+            (WireEdit::InitialTemperature, "50"),
         ];
         for wire_index in 0..2 {
             for (edit, draft) in edits {
@@ -5422,6 +5628,17 @@ mod simulation_control_tests {
                     WireEdit::Material(material) => assert_eq!(changed_wire.material, material),
                     WireEdit::Awg => assert_eq!(changed_wire.awg, 10),
                     WireEdit::Length => assert_eq!(changed_wire.length, Meters::new(3.5).unwrap()),
+                    WireEdit::InitialTemperature => assert_eq!(
+                        updated_model.config().initial_wire_temperatures[wire_index],
+                        Celsius::new(50.0).unwrap()
+                    ),
+                    WireEdit::AmbientTemperature => unreachable!(),
+                }
+                if edit == WireEdit::InitialTemperature {
+                    assert_eq!(
+                        updated_model.initial_state().wire_temperatures()[wire_index],
+                        Celsius::new(50.0).unwrap()
+                    );
                 }
                 assert_eq!(
                     updated_model.config().conductors[1 - wire_index],
@@ -5445,6 +5662,14 @@ mod simulation_control_tests {
             for (edit, drafts) in [
                 (WireEdit::Awg, vec!["", "bad", "-1", "1.5", "41", "255"]),
                 (WireEdit::Length, vec!["", "bad", "NaN", "inf", "0", "-1"]),
+                (
+                    WireEdit::InitialTemperature,
+                    vec!["", "bad", "NaN", "inf", "-1", "201"],
+                ),
+                (
+                    WireEdit::AmbientTemperature,
+                    vec!["", "bad", "NaN", "inf", "-1", "201"],
+                ),
             ] {
                 for draft in drafts {
                     let (
@@ -5518,11 +5743,165 @@ mod simulation_control_tests {
     }
 
     #[test]
+    fn shared_ambient_updates_both_conductors_and_validates_every_profile() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            14,
+            Meters::new(3.0).unwrap(),
+        );
+        let (mut model, mut run, mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            wire_edit_state_with_results();
+        *model.as_mut().unwrap() = SimulationModel::new(config).unwrap();
+        let original_initial = model.as_ref().unwrap().config().initial_wire_temperatures;
+
+        assert_eq!(
+            apply_wire_edit_to_model(
+                &mut model,
+                &mut run,
+                &mut show_results,
+                &mut absolute,
+                &mut relative,
+                &mut applied,
+                &mut id,
+                0,
+                WireEdit::AmbientTemperature,
+                "30",
+                false,
+            )
+            .unwrap(),
+            ModelEditOutcome::Changed
+        );
+        let updated = model.as_ref().unwrap().config();
+        assert_eq!(updated.ambient_temperature, Celsius::new(30.0).unwrap());
+        assert_eq!(updated.initial_wire_temperatures, original_initial);
+        assert_eq!(updated.conductors[0].material, Material::Copper);
+        assert_eq!(updated.conductors[1].material, Material::Aluminum);
+        assert!(run.result.is_none());
+        assert!(!show_results);
+        assert!(absolute.is_empty());
+        assert!(relative.is_empty());
+        assert!(!applied);
+        assert_eq!(id, None);
+        assert_eq!(model.unwrap().initial_state().time(), Seconds::ZERO);
+
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            14,
+            Meters::new(3.0).unwrap(),
+        );
+        let mut model = Some(SimulationModel::new(config).unwrap());
+        let mut run = solver_error_completion(&new_signal()).deliver(WorkerCommand::Continue);
+        let original = model.as_ref().unwrap().config().clone();
+        let (mut show_results, mut absolute, mut relative, mut applied, mut id) =
+            (true, "0.01".to_owned(), "0.001".to_owned(), true, Some(4));
+        let error = apply_wire_edit_to_model(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            1,
+            WireEdit::AmbientTemperature,
+            "19",
+            false,
+        )
+        .unwrap_err();
+        assert!(error.contains("Shared ambient temperature configuration is invalid"));
+        assert_eq!(model.as_ref().unwrap().config(), &original);
+        assert!(run.result.is_some());
+        assert!(show_results);
+        assert_eq!(absolute, "0.01");
+        assert_eq!(relative, "0.001");
+        assert!(applied);
+        assert_eq!(id, Some(4));
+    }
+
+    #[test]
+    fn initial_temperature_edits_respect_selected_material_ranges() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            14,
+            Meters::new(3.0).unwrap(),
+        );
+        let mut model = Some(SimulationModel::new(config).unwrap());
+        let mut run = DeliveredRun::default();
+        let mut show_results = false;
+        let mut absolute = String::new();
+        let mut relative = String::new();
+        let mut applied = false;
+        let mut id = None;
+
+        for (wire_index, value) in [(0, "50"), (1, "30")] {
+            assert_eq!(
+                apply_wire_edit_to_model(
+                    &mut model,
+                    &mut run,
+                    &mut show_results,
+                    &mut absolute,
+                    &mut relative,
+                    &mut applied,
+                    &mut id,
+                    wire_index,
+                    WireEdit::InitialTemperature,
+                    value,
+                    false,
+                )
+                .unwrap(),
+                ModelEditOutcome::Changed
+            );
+            assert_eq!(
+                model.as_ref().unwrap().config().initial_wire_temperatures[wire_index],
+                Celsius::new(value.parse().unwrap()).unwrap()
+            );
+        }
+        assert_eq!(
+            model.as_ref().unwrap().config().initial_wire_temperatures[0],
+            Celsius::new(50.0).unwrap()
+        );
+        assert_eq!(
+            model.as_ref().unwrap().config().initial_wire_temperatures[1],
+            Celsius::new(30.0).unwrap()
+        );
+
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            14,
+            Meters::new(3.0).unwrap(),
+        );
+        let mut model = Some(SimulationModel::new(config).unwrap());
+        let original = model.as_ref().unwrap().config().clone();
+        let error = apply_wire_edit_to_model(
+            &mut model,
+            &mut run,
+            &mut show_results,
+            &mut absolute,
+            &mut relative,
+            &mut applied,
+            &mut id,
+            1,
+            WireEdit::InitialTemperature,
+            "101",
+            false,
+        )
+        .unwrap_err();
+        assert!(error.contains("Return wire initial temperature configuration is invalid"));
+        assert_eq!(model.as_ref().unwrap().config(), &original);
+    }
+
+    #[test]
     fn active_wire_edit_and_invalid_entity_index_are_rejected_without_mutation() {
         for (edit, draft) in [
             (WireEdit::Material(Material::Aluminum), ""),
             (WireEdit::Awg, "10"),
             (WireEdit::Length, "3"),
+            (WireEdit::InitialTemperature, "50"),
+            (WireEdit::AmbientTemperature, "30"),
         ] {
             let (
                 mut model,
