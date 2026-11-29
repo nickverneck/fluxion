@@ -18,7 +18,7 @@ use electrocad_units::{
     AmpHours, Celsius, Joules, Meters, Ohms, Seconds, Volts, WattsPerSquareMeterKelvin,
 };
 use gpui::{
-    canvas, div, gpu_canvas, point, prelude::*, px, rgb, size, AnyElement, App, Bounds,
+    canvas, div, gpu_canvas, point, prelude::*, px, rgb, rgba, size, AnyElement, App, Bounds,
     ClipboardItem, Context, CursorStyle, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Path, Pixels, Render,
     ScrollDelta, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement, Window, WindowBounds,
@@ -225,6 +225,246 @@ enum SimulationAction {
     SingleStep,
     RunUntil,
     Cancel,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PaletteCommand {
+    SaveProject,
+    OpenProject,
+    RunOneHour,
+    RunUntil,
+    Pause,
+    Resume,
+    SingleStep,
+    Cancel,
+    FitScene,
+    ResetView,
+}
+
+const PALETTE_COMMANDS: [PaletteCommand; 10] = [
+    PaletteCommand::SaveProject,
+    PaletteCommand::OpenProject,
+    PaletteCommand::RunOneHour,
+    PaletteCommand::RunUntil,
+    PaletteCommand::Pause,
+    PaletteCommand::Resume,
+    PaletteCommand::SingleStep,
+    PaletteCommand::Cancel,
+    PaletteCommand::FitScene,
+    PaletteCommand::ResetView,
+];
+
+impl PaletteCommand {
+    fn label(self) -> &'static str {
+        match self {
+            Self::SaveProject => "Save project",
+            Self::OpenProject => "Open project",
+            Self::RunOneHour => "Run 1 hour",
+            Self::RunUntil => "Run until target time",
+            Self::Pause => "Pause simulation",
+            Self::Resume => "Resume simulation",
+            Self::SingleStep => "Advance one simulation step",
+            Self::Cancel => "Cancel simulation",
+            Self::FitScene => "Fit scene",
+            Self::ResetView => "Reset view",
+        }
+    }
+
+    fn search_terms(self) -> &'static str {
+        match self {
+            Self::SaveProject => "project file json write",
+            Self::OpenProject => "project file json load",
+            Self::RunOneHour => "simulation execute start one hour",
+            Self::RunUntil => "simulation execute target time seconds",
+            Self::Pause => "simulation stop pause",
+            Self::Resume => "simulation continue",
+            Self::SingleStep => "simulation step advance",
+            Self::Cancel => "simulation stop discard",
+            Self::FitScene => "camera viewport fit zoom",
+            Self::ResetView => "camera viewport reset default",
+        }
+    }
+
+    fn simulation_action(self) -> Option<SimulationAction> {
+        match self {
+            Self::RunOneHour => Some(SimulationAction::RunOneHour),
+            Self::RunUntil => Some(SimulationAction::RunUntil),
+            Self::Pause => Some(SimulationAction::Pause),
+            Self::Resume => Some(SimulationAction::Resume),
+            Self::SingleStep => Some(SimulationAction::SingleStep),
+            Self::Cancel => Some(SimulationAction::Cancel),
+            Self::SaveProject | Self::OpenProject | Self::FitScene | Self::ResetView => None,
+        }
+    }
+}
+
+fn palette_command_matches(command: PaletteCommand, query: &str) -> bool {
+    let searchable = format!("{} {}", command.label(), command.search_terms()).to_lowercase();
+    query
+        .split_whitespace()
+        .all(|term| searchable.contains(&term.to_lowercase()))
+}
+
+fn filtered_palette_commands(query: &str) -> Vec<PaletteCommand> {
+    PALETTE_COMMANDS
+        .into_iter()
+        .filter(|command| palette_command_matches(*command, query))
+        .collect()
+}
+
+fn palette_command_unavailable_reason(
+    command: PaletteCommand,
+    model_available: bool,
+    worker_command: Option<WorkerCommand>,
+    has_session: bool,
+    cutoff_occurred: bool,
+    target_complete: bool,
+    target_error: Option<&str>,
+) -> Option<String> {
+    let running = worker_command.is_some();
+    match command {
+        PaletteCommand::SaveProject => {
+            if running {
+                Some("Unavailable while simulation is running".to_owned())
+            } else if !model_available {
+                Some("Unavailable because no valid design is loaded".to_owned())
+            } else {
+                None
+            }
+        }
+        PaletteCommand::OpenProject => {
+            running.then(|| "Unavailable while simulation is running".to_owned())
+        }
+        PaletteCommand::RunOneHour => {
+            if running {
+                Some("Unavailable while simulation is running".to_owned())
+            } else if !model_available {
+                Some("Unavailable because no valid design is loaded".to_owned())
+            } else {
+                None
+            }
+        }
+        PaletteCommand::RunUntil => {
+            if running {
+                Some("Unavailable while simulation is running".to_owned())
+            } else if !model_available {
+                Some("Unavailable because no valid design is loaded".to_owned())
+            } else if cutoff_occurred {
+                Some("Unavailable after the battery cutoff event".to_owned())
+            } else {
+                target_error.map(|error| format!("Unavailable · {error}"))
+            }
+        }
+        PaletteCommand::Pause => match worker_command {
+            None => Some("Available only while simulation is running".to_owned()),
+            Some(WorkerCommand::Continue) => None,
+            Some(WorkerCommand::Pause | WorkerCommand::Cancel) => {
+                Some("A pause or cancel request is already pending".to_owned())
+            }
+        },
+        PaletteCommand::Resume => {
+            if running {
+                Some("Unavailable while simulation is running".to_owned())
+            } else if !has_session {
+                Some("Available only when a resumable simulation session exists".to_owned())
+            } else if cutoff_occurred {
+                Some("Unavailable after the battery cutoff event".to_owned())
+            } else if target_complete {
+                Some("Set a later target time before resuming".to_owned())
+            } else {
+                None
+            }
+        }
+        PaletteCommand::SingleStep => {
+            if running {
+                Some("Unavailable while simulation is running".to_owned())
+            } else if !model_available {
+                Some("Unavailable because no valid design is loaded".to_owned())
+            } else if cutoff_occurred {
+                Some("Unavailable after the battery cutoff event".to_owned())
+            } else {
+                None
+            }
+        }
+        PaletteCommand::Cancel => {
+            if worker_command == Some(WorkerCommand::Cancel) {
+                Some("Cancellation is already pending".to_owned())
+            } else if !running && !has_session {
+                Some("No active or paused simulation to cancel".to_owned())
+            } else {
+                None
+            }
+        }
+        PaletteCommand::FitScene | PaletteCommand::ResetView => None,
+    }
+}
+
+#[cfg(test)]
+mod command_palette_tests {
+    use super::*;
+
+    #[test]
+    fn palette_filters_case_insensitive_name_and_keyword_terms() {
+        assert_eq!(filtered_palette_commands("").len(), PALETTE_COMMANDS.len());
+        assert_eq!(
+            filtered_palette_commands("project save"),
+            [PaletteCommand::SaveProject]
+        );
+        assert_eq!(
+            filtered_palette_commands("CAMERA default"),
+            [PaletteCommand::ResetView]
+        );
+        assert_eq!(
+            filtered_palette_commands("simulation step"),
+            [PaletteCommand::SingleStep]
+        );
+        assert!(filtered_palette_commands("no-such-command").is_empty());
+    }
+
+    #[test]
+    fn palette_explains_context_sensitive_simulation_commands() {
+        let resume_without_session = palette_command_unavailable_reason(
+            PaletteCommand::Resume,
+            true,
+            None,
+            false,
+            false,
+            false,
+            None,
+        );
+        assert_eq!(
+            resume_without_session.as_deref(),
+            Some("Available only when a resumable simulation session exists")
+        );
+
+        let cutoff = palette_command_unavailable_reason(
+            PaletteCommand::SingleStep,
+            true,
+            None,
+            true,
+            true,
+            false,
+            None,
+        );
+        assert_eq!(
+            cutoff.as_deref(),
+            Some("Unavailable after the battery cutoff event")
+        );
+
+        let invalid_target = palette_command_unavailable_reason(
+            PaletteCommand::RunUntil,
+            true,
+            None,
+            false,
+            false,
+            false,
+            Some("target must be later than current simulation time"),
+        );
+        assert_eq!(
+            invalid_target.as_deref(),
+            Some("Unavailable · target must be later than current simulation time")
+        );
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -584,6 +824,11 @@ struct Workbench {
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
     observed_viewport_error: Option<String>,
     root_focus: FocusHandle,
+    command_palette_focus: FocusHandle,
+    command_palette_button_focus: FocusHandle,
+    command_palette_open: bool,
+    command_palette_query: String,
+    command_palette_selected: usize,
     project_name_focus: FocusHandle,
     project_path_focus: FocusHandle,
     project_path_toggle_focus: FocusHandle,
@@ -719,6 +964,11 @@ impl Workbench {
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
                 root_focus: cx.focus_handle(),
+                command_palette_focus: cx.focus_handle().tab_index(55).tab_stop(true),
+                command_palette_button_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                command_palette_open: false,
+                command_palette_query: String::new(),
+                command_palette_selected: 0,
                 project_name_focus: cx.focus_handle().tab_index(47).tab_stop(true),
                 project_path_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 project_save_focus: cx.focus_handle().tab_index(49).tab_stop(true),
@@ -832,6 +1082,11 @@ impl Workbench {
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
                 root_focus: cx.focus_handle(),
+                command_palette_focus: cx.focus_handle().tab_index(55).tab_stop(true),
+                command_palette_button_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                command_palette_open: false,
+                command_palette_query: String::new(),
+                command_palette_selected: 0,
                 project_name_focus: cx.focus_handle().tab_index(47).tab_stop(true),
                 project_path_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 project_save_focus: cx.focus_handle().tab_index(49).tab_stop(true),
@@ -945,6 +1200,141 @@ impl Workbench {
             self.project_saved_config.as_ref(),
             self.project_saved_name.as_deref(),
         )
+    }
+
+    fn palette_unavailable_reason(&self, command: PaletteCommand) -> Option<String> {
+        let current_time_s = self
+            .run
+            .session
+            .as_ref()
+            .map_or(0.0, |session| session.state.time().get());
+        let session = self.run.session.as_ref();
+        let target_error = (command == PaletteCommand::RunUntil)
+            .then(|| parse_absolute_target(&self.target_time_input, current_time_s).err())
+            .flatten();
+        palette_command_unavailable_reason(
+            command,
+            self.model.is_some(),
+            self.worker_command.as_deref().map(WorkerCommand::pending),
+            session.is_some(),
+            session
+                .and_then(|session| session.state.stop_event())
+                .is_some(),
+            session.is_some_and(RunSession::target_complete),
+            target_error,
+        )
+    }
+
+    fn execute_palette_command(
+        &mut self,
+        command: PaletteCommand,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.palette_unavailable_reason(command).is_some() {
+            return;
+        }
+        self.command_palette_open = false;
+        self.command_palette_query.clear();
+        self.command_palette_selected = 0;
+        match command {
+            PaletteCommand::SaveProject => self.save_project(),
+            PaletteCommand::OpenProject => self.request_open_project(),
+            PaletteCommand::FitScene => {
+                let mut camera = self.camera.get();
+                camera.fit_scene();
+                self.camera.set(camera);
+            }
+            PaletteCommand::ResetView => self.camera.set(viewport::CameraState::default()),
+            simulation_command => {
+                if let Some(action) = simulation_command.simulation_action() {
+                    self.simulation_action(action, cx);
+                }
+            }
+        }
+        window.focus(&self.root_focus, cx);
+        cx.notify();
+    }
+
+    fn handle_command_palette_key(
+        &mut self,
+        keystroke: &gpui::Keystroke,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let key = keystroke.key.as_str();
+        let command_modifier = keystroke.modifiers.control || keystroke.modifiers.platform;
+        if command_modifier && keystroke.modifiers.shift && key.eq_ignore_ascii_case("p") {
+            self.command_palette_open = !self.command_palette_open;
+            self.command_palette_query.clear();
+            self.command_palette_selected = 0;
+            if self.command_palette_open {
+                window.focus(&self.command_palette_focus, cx);
+            } else {
+                window.focus(&self.root_focus, cx);
+            }
+            cx.notify();
+            return true;
+        }
+
+        if !self.command_palette_open {
+            return false;
+        }
+
+        match key {
+            "escape" => {
+                self.command_palette_open = false;
+                self.command_palette_query.clear();
+                self.command_palette_selected = 0;
+                window.focus(&self.root_focus, cx);
+            }
+            "tab" => {
+                // Keep keyboard focus inside the palette; Escape returns to the workbench.
+            }
+            "up" | "arrowup" | "down" | "arrowdown" => {
+                let count = filtered_palette_commands(&self.command_palette_query).len();
+                if count > 0 {
+                    if key == "up" || key == "arrowup" {
+                        self.command_palette_selected =
+                            (self.command_palette_selected + count - 1) % count;
+                    } else {
+                        self.command_palette_selected = (self.command_palette_selected + 1) % count;
+                    }
+                }
+            }
+            "enter" => {
+                let commands = filtered_palette_commands(&self.command_palette_query);
+                if let Some(command) = commands.get(self.command_palette_selected).copied() {
+                    if self.palette_unavailable_reason(command).is_none() {
+                        self.execute_palette_command(command, window, cx);
+                    }
+                }
+            }
+            "backspace" => {
+                self.command_palette_query.pop();
+                self.command_palette_selected = 0;
+            }
+            "a" if command_modifier => {
+                self.command_palette_query.clear();
+                self.command_palette_selected = 0;
+            }
+            _ if !command_modifier && !keystroke.modifiers.alt => {
+                let text = if key == "space" {
+                    Some(" ")
+                } else {
+                    keystroke.key_char.as_deref()
+                };
+                if let Some(text) = text.filter(|text| !text.chars().any(char::is_control)) {
+                    self.command_palette_query.push_str(text);
+                    self.command_palette_selected = 0;
+                } else {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+        cx.notify();
+        true
     }
 
     fn update_project_text(
@@ -2322,13 +2712,7 @@ impl Render for Workbench {
             },
         );
 
-        let header = header_bar(
-            self.visible_run_id,
-            compact,
-            self.project_name.clone(),
-            project_dirty,
-            self.project_saved_config.is_some(),
-        );
+        let header = header_bar(cx, self, compact, project_dirty);
         let sim_bar = simulation_bar(
             cx,
             self.worker_command.as_deref().map(WorkerCommand::pending),
@@ -2371,12 +2755,16 @@ impl Render for Workbench {
             .text_color(rgb(0xe4c5ef))
             .child("REDUCED-ORDER · SOURCE-BACKED MATERIAL PROFILES · APPROXIMATE");
 
+        let command_palette = self.command_palette_open.then(|| command_palette(cx, self));
+
         div()
             .size_full()
             .id("electrocad-workbench")
             .track_focus(&self.root_focus)
-            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
-                if event.keystroke.key == "tab" && !window.default_prevented() {
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if this.handle_command_palette_key(&event.keystroke, window, cx) {
+                    window.prevent_default();
+                } else if event.keystroke.key == "tab" && !window.default_prevented() {
                     if event.keystroke.modifiers.shift {
                         window.focus_prev(cx);
                     } else {
@@ -2407,7 +2795,182 @@ impl Render for Workbench {
                 },
             )
             .child(sim_bar)
+            .children(command_palette)
     }
+}
+
+fn command_palette(cx: &mut Context<Workbench>, workbench: &Workbench) -> AnyElement {
+    let commands = filtered_palette_commands(&workbench.command_palette_query);
+    let selected = if commands.is_empty() {
+        0
+    } else {
+        workbench.command_palette_selected.min(commands.len() - 1)
+    };
+    let rows = commands.into_iter().enumerate().map(|(index, command)| {
+        let unavailable = workbench.palette_unavailable_reason(command);
+        let enabled = unavailable.is_none();
+        let selected = index == selected;
+        let reason_for_accessibility = unavailable
+            .clone()
+            .unwrap_or_else(|| "Press Enter to run this workbench command".to_owned());
+        let row = div()
+            .w_full()
+            .min_h(px(40.0))
+            .flex()
+            .flex_col()
+            .justify_center()
+            .gap(px(2.0))
+            .px_2()
+            .py_1()
+            .rounded_md()
+            .bg(rgb(if selected { 0x263548 } else { PANEL }))
+            .border_1()
+            .border_color(rgb(if selected { ACCENT } else { PANEL }))
+            .id(format!("command-option-{index}"))
+            .role(gpui::accesskit::Role::ListBoxOption)
+            .aria_label(format!("{} · {reason_for_accessibility}", command.label()))
+            .aria_selected(selected)
+            .aria_description(reason_for_accessibility)
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(if enabled { TEXT } else { MUTED }))
+                    .child(command.label()),
+            );
+        let row = if let Some(reason) = unavailable.as_deref() {
+            row.child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(ORANGE))
+                    .child(reason.to_owned()),
+            )
+        } else {
+            row
+        };
+        if enabled {
+            row.on_click(cx.listener(move |this, _, window, cx| {
+                this.execute_palette_command(command, window, cx);
+            }))
+            .into_any_element()
+        } else {
+            row.into_any_element()
+        }
+    });
+
+    let query = workbench.command_palette_query.clone();
+    let search_value = query.clone();
+    let search = div()
+        .id("command-palette-query")
+        .w_full()
+        .h(px(40.0))
+        .flex()
+        .items_center()
+        .px_2()
+        .bg(rgb(BG))
+        .border_1()
+        .border_color(rgb(ACCENT))
+        .rounded_md()
+        .role(gpui::accesskit::Role::TextInput)
+        .aria_label("Search workbench commands")
+        .aria_value(search_value)
+        .aria_description(
+            "Type to filter commands. Use Up and Down to select, Enter to run, and Escape to close.",
+        )
+        .track_focus(&workbench.command_palette_focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(TEXT)))
+        .on_click(cx.listener(|this, _, window, cx| {
+            window.focus(&this.command_palette_focus, cx);
+        }))
+        .child(if query.is_empty() {
+            div()
+                .text_sm()
+                .text_color(rgb(DIM))
+                .child("Type a command name or keyword")
+        } else {
+            div().text_sm().text_color(rgb(TEXT)).child(query)
+        });
+
+    let list = if commands_are_empty(&workbench.command_palette_query) {
+        div()
+            .id("command-palette-command-list")
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .role(gpui::accesskit::Role::ListBox)
+            .aria_label("Available workbench commands")
+            .child(
+                div()
+                    .px_2()
+                    .py_3()
+                    .text_sm()
+                    .text_color(rgb(MUTED))
+                    .child("No matching commands"),
+            )
+    } else {
+        div()
+            .id("command-palette-command-list")
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .role(gpui::accesskit::Role::ListBox)
+            .aria_label("Available workbench commands")
+            .children(rows)
+    };
+
+    div()
+        .absolute()
+        .left(px(0.0))
+        .top(px(0.0))
+        .right(px(0.0))
+        .bottom(px(0.0))
+        .flex()
+        .justify_center()
+        .items_start()
+        .pt(px(48.0))
+        .bg(rgba(0x050810cc))
+        .child(
+            div()
+                .w(px(560.0))
+                .flex()
+                .flex_col()
+                .gap_2()
+                .p_3()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_lg()
+                .id("command-palette-dialog")
+                .role(gpui::accesskit::Role::Dialog)
+                .aria_label("Workbench command palette")
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(rgb(TEXT))
+                                .child("COMMAND PALETTE"),
+                        )
+                        .child(div().text_xs().text_color(rgb(MUTED)).child("Ctrl+Shift+P")),
+                )
+                .child(search)
+                .child(list)
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(MUTED))
+                        .child("↑/↓ select · Enter run · Esc close"),
+                ),
+        )
+        .into_any_element()
+}
+
+fn commands_are_empty(query: &str) -> bool {
+    filtered_palette_commands(query).is_empty()
 }
 
 fn main() {
@@ -2437,21 +3000,26 @@ fn main() {
 }
 
 fn header_bar(
-    run_id: Option<u64>,
+    cx: &mut Context<Workbench>,
+    workbench: &Workbench,
     compact: bool,
-    project_name: String,
     dirty: bool,
-    saved: bool,
 ) -> AnyElement {
-    let run_identity = run_id.map_or_else(|| "RUN #—".to_owned(), |id| format!("RUN #{id}"));
+    let run_identity = workbench
+        .visible_run_id
+        .map_or_else(|| "RUN #—".to_owned(), |id| format!("RUN #{id}"));
     let project_state = if dirty {
         "UNSAVED CHANGES"
-    } else if saved {
+    } else if workbench.project_saved_config.is_some() {
         "SAVED PROJECT"
     } else {
         "NO PROJECT"
     };
-    let project_state_color = if dirty || !saved { GOLD } else { GOOD };
+    let project_state_color = if dirty || workbench.project_saved_config.is_none() {
+        GOLD
+    } else {
+        GOOD
+    };
     let title = if compact {
         div()
             .flex()
@@ -2473,7 +3041,12 @@ fn header_bar(
             .items_center()
             .gap_3()
             .child(div().text_lg().text_color(rgb(ACCENT)).child("ElectroCAD"))
-            .child(div().text_sm().text_color(rgb(TEXT)).child(project_name))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(TEXT))
+                    .child(workbench.project_name.clone()),
+            )
             .child(
                 div()
                     .text_xs()
@@ -2506,6 +3079,36 @@ fn header_bar(
                     .child("independent of rendering"),
             )
     };
+    let command_palette_input_focus_for_click = workbench.command_palette_focus.clone();
+    let command_button = div()
+        .px_2()
+        .py_1()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(BORDER))
+        .bg(rgb(PANEL_ALT))
+        .text_xs()
+        .text_color(rgb(ACCENT))
+        .id("open-command-palette")
+        .tab_index(54)
+        .track_focus(&workbench.command_palette_button_focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label("Open command palette")
+        .aria_description("Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.")
+        .on_click(cx.listener(move |this, _, window, cx| {
+            this.command_palette_open = true;
+            this.command_palette_query.clear();
+            this.command_palette_selected = 0;
+            window.focus(&command_palette_input_focus_for_click, cx);
+            cx.notify();
+        }))
+        .child(if compact {
+            "Commands"
+        } else {
+            "Commands · Ctrl+Shift+P"
+        });
+
     div()
         .h(px(56.0))
         .flex_none()
@@ -2519,6 +3122,7 @@ fn header_bar(
         .border_color(rgb(BORDER))
         .child(title)
         .child(simulation_time)
+        .child(command_button)
         .into_any_element()
 }
 
