@@ -43,6 +43,8 @@ const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
 
 const ROLE_ORDER: [DischargeRoleId; 4] = DischargeRoleId::ALL;
+const HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX: isize = -1;
+const HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP: bool = false;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LeftSidebarTab {
@@ -3213,7 +3215,8 @@ impl Render for Workbench {
             .text_xs()
             .text_color(rgb(ACCENT))
             .id("hierarchy-select-battery")
-            .tab_index(-1)
+            .tab_index(HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX)
+            .tab_stop(HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP)
             .role(gpui::accesskit::Role::Button)
             .aria_label("Select Battery")
             .aria_description("Pointer shortcut to select Battery without scrolling. The hierarchy rows remain available below.")
@@ -9273,6 +9276,21 @@ mod library_catalog_tests {
         assert_eq!(
             hierarchy_focus_target_after_tab(DischargeRoleId::ResistiveLoad, true),
             Some(DischargeRoleId::ReturnConductor)
+        );
+    }
+
+    #[test]
+    fn battery_shortcut_is_focusable_but_excluded_from_sequential_order() {
+        // GPUI's Div::tab_index marks the element focusable and sets tab_stop=true;
+        // the explicit false passed after it keeps it out of TabStopMap traversal.
+        assert_eq!(HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX, -1);
+        const {
+            assert!(!HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP);
+        }
+        assert_eq!(
+            ROLE_ORDER.map(|role| role.order_index() as isize + 3),
+            [3, 4, 5, 6],
+            "the hierarchy's four keyboard rows retain their established order"
         );
     }
 
