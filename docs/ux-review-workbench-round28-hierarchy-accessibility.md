@@ -22,6 +22,12 @@ The rebuilt app ran under Hyprland on native Wayland (`xwayland=false`) at 1000�
 
 The shortcut remains visibly available in the pinned header while the Battery row remains reachable through the hierarchy. The earlier round-27 one-Tab observation after clicking the Battery action is not evidence of stop exclusion: it only showed which element followed that click-focused node. A longer automated scan exceeded the app process lifetime before a reliable native wrap-boundary observation could be captured, so the start/wrap exclusion conclusion here is based on the pinned `TabStopMap` implementation plus the stop metadata test, rather than a claimed visual capture of an invisible focus state.
 
+### Follow-up boundary retest
+
+A second native Wayland key check on workspace 3 confirmed the hierarchy entry and exit boundaries. The app was tiled across the 3840×2160 Hyprland output during this pass. Starting on the Battery TreeItem, Shift+Tab moved focus to the Library tab. Tab from Library returned to Battery, and the established tree order remained Battery → Outbound → Return → Load. Tab from Load moved to Fit scene; Shift+Tab from Fit scene returned to Load. Captures for the reverse entry, Library-to-Battery, and both scene-boundary transitions are in the evidence directory under `shift-tab-battery-to-library.png`, `tab-library-to-battery.png`, `tab-load-to-fit.png`, and `shift-tab-fit-to-load.png`.
+
+The app exited before a full application-wide Tab wrap could be observed. A bounded detached relaunch attempt did not create a new workspace-3 client. The Battery shortcut was not pointer-activated in this pass, so Tab-after-pointer behavior also remains untested. The existing GPUI `TabStopMap` implementation and metadata test support exclusion at initial traversal and wrap, but this report does not claim those two live paths were observed. Workspace 2 was restored, and clients on workspaces 1 and 2 were left in place.
+
 Screenshots of the post-fix initial focus and Tab sequence are in [round-28 evidence](ux-evidence/workbench-p1-11-hierarchy-accessibility/).
 
 ## Accessibility validation limits
@@ -37,6 +43,7 @@ Screenshots of the post-fix initial focus and Tab sequence are in [round-28 evid
 - `cargo fmt --manifest-path prototypes/workbench-ui/Cargo.toml -- --check` — passed.
 - `cargo test --manifest-path prototypes/workbench-ui/Cargo.toml battery_shortcut_is_focusable_but_excluded_from_sequential_order` — 1 passed.
 - `cargo build --manifest-path prototypes/workbench-ui/Cargo.toml` — passed.
+- Follow-up focus-boundary retest reran `cargo +1.97.1 test --manifest-path prototypes/workbench-ui/Cargo.toml --quiet` — 94 passed.
 - Native Wayland real-key Tab sequence — Battery → Outbound → Return → Load → Fit scene.
 - Orca/Accerciser and live AT-SPI tree/action validation — unavailable in this environment.
 
@@ -44,4 +51,4 @@ Screenshots of the post-fix initial focus and Tab sequence are in [round-28 evid
 
 The fresh independent code review passed with one non-blocking test-scope note: the new test checks the policy constants and row order but does not construct a rendered Div/TabStopMap. The reviewer confirmed the fix against the exact GPUI source and its TabStopMap tests.
 
-The separate [Wayland UX check](ux-review-workbench-round28-focus-critic.md) independently observed the Battery→Outbound→Return→Load→Fit scene sequence and reverse traversal to Return without a Battery shortcut focus ring. It did not test Shift+Tab from Battery or a full Tab-cycle wrap; those remain open alongside real screen-reader discovery and Focus/Click action validation under P1 #11.
+The separate [Wayland UX check](ux-review-workbench-round28-focus-critic.md) independently observed the Battery→Outbound→Return→Load→Fit scene sequence and reverse traversal to Return without a Battery shortcut focus ring. The follow-up above verifies Shift+Tab from Battery to Library and both directions across the Load/Fit scene boundary. A fresh [independent retest](ux-review-workbench-round28-p1-11-independent-retest.md), rebuilt from current source, reproduced those boundaries and found that selected and keyboard-focused hierarchy rows share a teal outline with only a one-pixel thickness difference; a stronger second focus cue is added to P1 #11. Full Tab-cycle wrap, Tab after pointer-activating the shortcut, and real screen-reader discovery and Focus/Click action validation remain open under P1 #11.

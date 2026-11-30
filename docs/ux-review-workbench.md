@@ -99,6 +99,8 @@ provide explicit keyboard selection/run bindings or accessible names.
   relevant; essential actions work without a pointer.
 - A keyboard-only smoke test is recorded on the actual GPUI window.
 
+**Round-28 status:** The Battery hierarchy shortcut uses `.tab_stop(false)` and the tree's sequential order remains Battery → Outbound → Return → Load. The native Wayland follow-up verified Shift+Tab from Battery to the Library tab, Tab from Library back to Battery, Tab from Load to Fit scene, and Shift+Tab back to Load. Full-cycle wrap and Tab after pointer-activating the shortcut remain unverified; screen-reader discovery and action delivery also remain unverified because Orca is unavailable and AT-SPI is disabled. An independent critic found the selected-row and keyboard-focus outlines differ mainly in one-pixel border thickness; a second, more distinct focus cue remains an accessibility follow-up. See the [round-28 accessibility report](ux-review-workbench-round28-hierarchy-accessibility.md) and [independent boundary retest](ux-review-workbench-round28-p1-11-independent-retest.md).
+
 ### P1 — Adapt panel and preview layout to window shape
 
 The screenshot shows the fixed-width side panels and a very tall preview area
