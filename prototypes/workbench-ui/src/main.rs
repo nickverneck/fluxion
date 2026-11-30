@@ -36,6 +36,8 @@ const DIM: u32 = 0x667487;
 const ACCENT: u32 = 0x62d6d0;
 const GOLD: u32 = 0xf3c969;
 const BLUE: u32 = 0x55b9ea;
+const HIERARCHY_FOCUS_BACKGROUND: u32 = 0x1b2f40;
+const HIERARCHY_FOCUS_MARKER: u32 = GOLD;
 const ORANGE: u32 = 0xf0a365;
 const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
@@ -4531,6 +4533,36 @@ struct HierarchyRowOptions<'a> {
     is_focused: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct HierarchyRowAppearance {
+    background: u32,
+    border: u32,
+    show_focus_marker: bool,
+}
+
+const fn hierarchy_row_appearance(selected: bool, focused: bool) -> HierarchyRowAppearance {
+    let background = if selected {
+        PANEL_ALT
+    } else if focused {
+        HIERARCHY_FOCUS_BACKGROUND
+    } else {
+        PANEL
+    };
+    let border = if selected {
+        ACCENT
+    } else if focused {
+        BLUE
+    } else {
+        PANEL
+    };
+
+    HierarchyRowAppearance {
+        background,
+        border,
+        show_focus_marker: focused,
+    }
+}
+
 fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyElement {
     let HierarchyRowOptions {
         part,
@@ -4542,7 +4574,7 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
         scroll_anchor,
         is_focused,
     } = row;
-    let background = if selected { PANEL_ALT } else { PANEL };
+    let appearance = hierarchy_row_appearance(selected, is_focused);
     let selected_for_click = selected_part.clone();
     let selected_for_key = selected_part;
     div()
@@ -4554,17 +4586,18 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
         .p_2()
         .min_h(px(52.0))
         .flex_none()
-        .bg(rgb(background))
+        .bg(rgb(appearance.background))
         .rounded_md()
         .border_1()
-        .border_color(rgb(if selected { ACCENT } else { PANEL }))
+        .border_color(rgb(appearance.border))
         .id(part.title())
         .tab_index(part.order_index() as isize + 3)
         .track_focus(&focus)
-        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .focus_visible(|style| style.border_2().border_color(rgb(BLUE)))
         .when(is_focused, |style| {
-            style.border_2().border_color(rgb(ACCENT))
+            style.border_2().border_color(rgb(appearance.border))
         })
+        .relative()
         .role(gpui::accesskit::Role::TreeItem)
         .aria_selected(selected)
         .aria_label(format!("{}: {}", part.title(), part.subtitle(model)))
@@ -4613,6 +4646,18 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
             }
         }))
         .anchor_scroll(Some(scroll_anchor))
+        .when(appearance.show_focus_marker, |element| {
+            element.child(
+                div()
+                    .absolute()
+                    .left(px(4.0))
+                    .top(px(8.0))
+                    .bottom(px(8.0))
+                    .w(px(3.0))
+                    .rounded_full()
+                    .bg(rgb(HIERARCHY_FOCUS_MARKER)),
+            )
+        })
         .child(
             div()
                 .w(px(8.0))
@@ -9291,6 +9336,45 @@ mod library_catalog_tests {
             ROLE_ORDER.map(|role| role.order_index() as isize + 3),
             [3, 4, 5, 6],
             "the hierarchy's four keyboard rows retain their established order"
+        );
+    }
+
+    #[test]
+    fn hierarchy_row_style_keeps_selection_and_keyboard_focus_distinct() {
+        assert_eq!(
+            hierarchy_row_appearance(false, false),
+            HierarchyRowAppearance {
+                background: PANEL,
+                border: PANEL,
+                show_focus_marker: false,
+            }
+        );
+        assert_eq!(
+            hierarchy_row_appearance(true, false),
+            HierarchyRowAppearance {
+                background: PANEL_ALT,
+                border: ACCENT,
+                show_focus_marker: false,
+            },
+            "pointer selection retains its teal row treatment without a keyboard marker"
+        );
+        assert_eq!(
+            hierarchy_row_appearance(false, true),
+            HierarchyRowAppearance {
+                background: HIERARCHY_FOCUS_BACKGROUND,
+                border: BLUE,
+                show_focus_marker: true,
+            },
+            "keyboard focus on another row uses its own tint, border, and marker"
+        );
+        assert_eq!(
+            hierarchy_row_appearance(true, true),
+            HierarchyRowAppearance {
+                background: PANEL_ALT,
+                border: ACCENT,
+                show_focus_marker: true,
+            },
+            "a selected and focused row keeps selection styling while exposing the focus marker"
         );
     }
 
