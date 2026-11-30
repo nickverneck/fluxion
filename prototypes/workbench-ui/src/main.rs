@@ -983,6 +983,90 @@ enum WireField {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WireFocusStop {
+    Copper,
+    Aluminum,
+    AwgInput,
+    AwgApply,
+    LengthInput,
+    LengthApply,
+    InitialTemperatureInput,
+    InitialTemperatureApply,
+    AmbientTemperatureInput,
+    AmbientTemperatureApply,
+    ConvectionInput,
+    ConvectionApply,
+}
+
+impl WireFocusStop {
+    const ALL: [Self; 12] = [
+        Self::Copper,
+        Self::Aluminum,
+        Self::AwgInput,
+        Self::AwgApply,
+        Self::LengthInput,
+        Self::LengthApply,
+        Self::InitialTemperatureInput,
+        Self::InitialTemperatureApply,
+        Self::AmbientTemperatureInput,
+        Self::AmbientTemperatureApply,
+        Self::ConvectionInput,
+        Self::ConvectionApply,
+    ];
+
+    const fn material(material: Material) -> Self {
+        match material {
+            Material::Copper => Self::Copper,
+            Material::Aluminum => Self::Aluminum,
+        }
+    }
+
+    const fn field(field: WireField, apply: bool) -> Self {
+        match (field, apply) {
+            (WireField::Awg, false) => Self::AwgInput,
+            (WireField::Awg, true) => Self::AwgApply,
+            (WireField::Length, false) => Self::LengthInput,
+            (WireField::Length, true) => Self::LengthApply,
+            (WireField::InitialTemperature, false) => Self::InitialTemperatureInput,
+            (WireField::InitialTemperature, true) => Self::InitialTemperatureApply,
+            (WireField::AmbientTemperature, false) => Self::AmbientTemperatureInput,
+            (WireField::AmbientTemperature, true) => Self::AmbientTemperatureApply,
+            (WireField::Convection, false) => Self::ConvectionInput,
+            (WireField::Convection, true) => Self::ConvectionApply,
+        }
+    }
+
+    const fn row(self) -> usize {
+        match self {
+            Self::Copper | Self::Aluminum => 0,
+            Self::AwgInput | Self::AwgApply => 1,
+            Self::LengthInput | Self::LengthApply => 2,
+            Self::InitialTemperatureInput | Self::InitialTemperatureApply => 3,
+            Self::AmbientTemperatureInput | Self::AmbientTemperatureApply => 4,
+            Self::ConvectionInput | Self::ConvectionApply => 5,
+        }
+    }
+}
+
+fn wire_focus_target_after_tab(stop: WireFocusStop, reverse: bool) -> Option<WireFocusStop> {
+    let index = WireFocusStop::ALL
+        .iter()
+        .position(|candidate| *candidate == stop)?;
+    if reverse {
+        index
+            .checked_sub(1)
+            .map(|previous| WireFocusStop::ALL[previous])
+    } else {
+        WireFocusStop::ALL.get(index + 1).copied()
+    }
+}
+
+fn wire_focus_scroll_row_after_tab(stop: WireFocusStop, reverse: bool) -> Option<usize> {
+    let target = wire_focus_target_after_tab(stop, reverse)?;
+    (target.row() != stop.row()).then_some(target.row())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WireEdit {
     Material(Material),
     Awg,
@@ -1111,6 +1195,7 @@ struct WireEditorOptions<'a> {
     ambient_temperature_apply_focus: FocusHandle,
     convection_focus: FocusHandle,
     convection_apply_focus: FocusHandle,
+    scroll_anchors: &'a [ScrollAnchor; 6],
 }
 
 struct InspectorEditors<'a> {
@@ -1165,6 +1250,7 @@ struct Workbench {
     hierarchy_scroll: ScrollHandle,
     library_scroll: ScrollHandle,
     inspector_scroll: ScrollHandle,
+    wire_inspector_scroll_anchors: [ScrollAnchor; 6],
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
     gizmo_focus: [FocusHandle; 6],
@@ -1254,10 +1340,22 @@ fn scroll_library_anchor(anchor: &ScrollAnchor, window: &mut Window, cx: &mut Co
     cx.on_next_frame(window, |_, _, cx| cx.notify());
 }
 
+fn scroll_wire_inspector_anchor(
+    anchor: &ScrollAnchor,
+    window: &mut Window,
+    cx: &mut Context<Workbench>,
+) {
+    anchor.scroll_to(window, cx);
+    cx.on_next_frame(window, |_, _, cx| cx.notify());
+}
+
 impl Workbench {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hierarchy_scroll = ScrollHandle::new();
         let library_scroll = ScrollHandle::new();
+        let inspector_scroll = ScrollHandle::new();
+        let wire_inspector_scroll_anchors: [ScrollAnchor; 6] =
+            std::array::from_fn(|_| ScrollAnchor::for_handle(inspector_scroll.clone()));
         let library_role_scroll_anchors: [ScrollAnchor; 4] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(library_scroll.clone()));
         let library_profile_action_anchors: [ScrollAnchor; 4] =
@@ -1379,7 +1477,8 @@ impl Workbench {
                 library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
                 hierarchy_scroll,
                 library_scroll,
-                inspector_scroll: ScrollHandle::new(),
+                inspector_scroll,
+                wire_inspector_scroll_anchors,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
                 gizmo_focus: std::array::from_fn(|index| {
@@ -1530,7 +1629,8 @@ impl Workbench {
                 library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
                 hierarchy_scroll,
                 library_scroll,
-                inspector_scroll: ScrollHandle::new(),
+                inspector_scroll,
+                wire_inspector_scroll_anchors,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
                 gizmo_focus: std::array::from_fn(|index| {
@@ -1694,6 +1794,33 @@ impl Workbench {
                 if let Some(control) = self.library_profile_action_controls.get(index) {
                     scroll_library_anchor(&control.scroll_anchor, window, cx);
                 }
+            }
+        }
+    }
+
+    fn reveal_wire_target_on_tab(
+        &self,
+        stop: WireFocusStop,
+        reverse: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.selected.get().conductor_index().is_none() {
+            return;
+        }
+
+        let Some(row) = wire_focus_scroll_row_after_tab(stop, reverse) else {
+            return;
+        };
+        if let Some(anchor) = self.wire_inspector_scroll_anchors.get(row) {
+            scroll_wire_inspector_anchor(anchor, window, cx);
+        }
+    }
+
+    fn reveal_wire_focus_entry(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.selected.get().conductor_index().is_some() {
+            if let Some(anchor) = self.wire_inspector_scroll_anchors.first() {
+                scroll_wire_inspector_anchor(anchor, window, cx);
             }
         }
     }
@@ -3269,6 +3396,7 @@ impl Render for Workbench {
                         .clone(),
                     convection_focus: self.wire_convection_focus.clone(),
                     convection_apply_focus: self.wire_convection_apply_focus.clone(),
+                    scroll_anchors: &self.wire_inspector_scroll_anchors,
                 },
             },
         );
@@ -6015,6 +6143,7 @@ struct WireNumericEditorOptions<'a> {
     enabled: bool,
     input_focus: FocusHandle,
     apply_focus: FocusHandle,
+    scroll_anchor: ScrollAnchor,
 }
 
 fn wire_parameter_editor(
@@ -6091,7 +6220,14 @@ fn wire_parameter_editor(
                         .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                             let key = event.keystroke.key.as_str();
                             if key == "tab" {
-                                if event.keystroke.modifiers.shift {
+                                let reverse = event.keystroke.modifiers.shift;
+                                this.reveal_wire_target_on_tab(
+                                    WireFocusStop::material(material),
+                                    reverse,
+                                    window,
+                                    cx,
+                                );
+                                if reverse {
                                     window.focus_prev(cx);
                                 } else {
                                     window.focus_next(cx);
@@ -6136,7 +6272,8 @@ fn wire_parameter_editor(
             Material::Aluminum,
             options.aluminum_focus.clone(),
             36,
-        ));
+        ))
+        .anchor_scroll(Some(options.scroll_anchors[0].clone()));
     let mut editor = div()
         .flex()
         .flex_col()
@@ -6163,6 +6300,7 @@ fn wire_parameter_editor(
                 enabled,
                 input_focus: options.awg_focus,
                 apply_focus: options.awg_apply_focus,
+                scroll_anchor: options.scroll_anchors[1].clone(),
             },
         ))
         .child(wire_numeric_editor(
@@ -6176,6 +6314,7 @@ fn wire_parameter_editor(
                 enabled,
                 input_focus: options.length_focus,
                 apply_focus: options.length_apply_focus,
+                scroll_anchor: options.scroll_anchors[2].clone(),
             },
         ))
         .child(wire_numeric_editor(
@@ -6189,6 +6328,7 @@ fn wire_parameter_editor(
                 enabled,
                 input_focus: options.initial_temperature_focus,
                 apply_focus: options.initial_temperature_apply_focus,
+                scroll_anchor: options.scroll_anchors[3].clone(),
             },
         ))
         .child(wire_numeric_editor(
@@ -6202,6 +6342,7 @@ fn wire_parameter_editor(
                 enabled,
                 input_focus: options.ambient_temperature_focus,
                 apply_focus: options.ambient_temperature_apply_focus,
+                scroll_anchor: options.scroll_anchors[4].clone(),
             },
         ))
         .child(wire_numeric_editor(
@@ -6215,6 +6356,7 @@ fn wire_parameter_editor(
                 enabled,
                 input_focus: options.convection_focus,
                 apply_focus: options.convection_apply_focus,
+                scroll_anchor: options.scroll_anchors[5].clone(),
             },
         ));
     editor.into_any_element()
@@ -6233,6 +6375,7 @@ fn wire_numeric_editor(
         enabled,
         input_focus,
         apply_focus,
+        scroll_anchor,
     } = options;
     let (label, unit, input_id, apply_id, input_tab_index, apply_tab_index, description) =
         match field {
@@ -6346,7 +6489,14 @@ fn wire_numeric_editor(
                         cx.notify();
                         window.prevent_default();
                     } else if event.keystroke.key == "tab" {
-                        if event.keystroke.modifiers.shift {
+                        let reverse = event.keystroke.modifiers.shift;
+                        this.reveal_wire_target_on_tab(
+                            WireFocusStop::field(field, false),
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
                             window.focus_prev(cx);
                         } else {
                             window.focus_next(cx);
@@ -6420,6 +6570,23 @@ fn wire_numeric_editor(
                     };
                     this.apply_wire_edit(wire_index, edit, cx);
                 }))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "tab" {
+                        let reverse = event.keystroke.modifiers.shift;
+                        this.reveal_wire_target_on_tab(
+                            WireFocusStop::field(field, true),
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
         })
         .child("Apply");
     let row = div()
@@ -6429,7 +6596,9 @@ fn wire_numeric_editor(
         .gap_2()
         .child(input)
         .child(div().text_sm().text_color(rgb(MUTED)).child(unit))
-        .child(apply);
+        .child(apply)
+        .id(format!("{input_id}-row"))
+        .anchor_scroll(Some(scroll_anchor));
     let mut editor = div()
         .flex()
         .w_full()
@@ -7594,9 +7763,13 @@ fn view_tab(
             this.show_results = show_results;
             cx.notify();
         }))
-        .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
             if event.keystroke.key == "tab" {
-                if event.keystroke.modifiers.shift {
+                let reverse = event.keystroke.modifiers.shift;
+                if show_results && !reverse {
+                    this.reveal_wire_focus_entry(window, cx);
+                }
+                if reverse {
                     window.focus_prev(cx);
                 } else {
                     window.focus_next(cx);
@@ -8594,6 +8767,24 @@ fn simulation_action_button(
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(move |this, _, _, cx| this.simulation_action(action, cx)))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "tab" {
+                        let reverse = event.keystroke.modifiers.shift;
+                        if action == SimulationAction::SingleStep
+                            && !reverse
+                            && this.run.result.is_none()
+                            && this.run.session.is_none()
+                        {
+                            this.reveal_wire_focus_entry(window, cx);
+                        }
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
         })
         .child(label)
         .into_any_element()
@@ -8912,6 +9103,47 @@ mod library_catalog_tests {
         );
         assert_eq!(
             library_focus_target_after_tab(LibraryFocusStop::ProfileAction(4), true),
+            None
+        );
+    }
+
+    #[test]
+    fn wire_tab_reveal_tracks_rows_and_preserves_both_inspector_boundaries() {
+        for (index, stop) in WireFocusStop::ALL.into_iter().enumerate() {
+            let next = WireFocusStop::ALL.get(index + 1).copied();
+            assert_eq!(wire_focus_target_after_tab(stop, false), next);
+            assert_eq!(
+                wire_focus_scroll_row_after_tab(stop, false),
+                next.filter(|target| target.row() != stop.row())
+                    .map(WireFocusStop::row)
+            );
+
+            let previous = index
+                .checked_sub(1)
+                .map(|previous| WireFocusStop::ALL[previous]);
+            assert_eq!(wire_focus_target_after_tab(stop, true), previous);
+            assert_eq!(
+                wire_focus_scroll_row_after_tab(stop, true),
+                previous
+                    .filter(|target| target.row() != stop.row())
+                    .map(WireFocusStop::row)
+            );
+        }
+
+        assert_eq!(
+            wire_focus_scroll_row_after_tab(WireFocusStop::Aluminum, false),
+            Some(1)
+        );
+        assert_eq!(
+            wire_focus_scroll_row_after_tab(WireFocusStop::AwgApply, false),
+            Some(2)
+        );
+        assert_eq!(
+            wire_focus_scroll_row_after_tab(WireFocusStop::ConvectionApply, false),
+            None
+        );
+        assert_eq!(
+            wire_focus_scroll_row_after_tab(WireFocusStop::Copper, true),
             None
         );
     }
