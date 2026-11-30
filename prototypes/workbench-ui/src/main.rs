@@ -1578,8 +1578,8 @@ struct Workbench {
     project_name: String,
     project_path_input: String,
     project_saved_path: Option<PathBuf>,
-    project_saved_config: Option<electrocad_simulation::SimulationConfig>,
-    project_saved_name: Option<String>,
+    project_baseline_config: Option<electrocad_simulation::SimulationConfig>,
+    project_baseline_name: Option<String>,
     project_error: Option<String>,
     project_notice: Option<String>,
     project_open_confirmation: bool,
@@ -1762,8 +1762,8 @@ impl Workbench {
                 project_name: project_name(Some(&model)),
                 project_path_input: "electrocad.json".to_owned(),
                 project_saved_path: None,
-                project_saved_config: None,
-                project_saved_name: None,
+                project_baseline_config: Some(model.config().clone()),
+                project_baseline_name: Some(project_name(Some(&model))),
                 project_error: None,
                 project_notice: None,
                 project_open_confirmation: false,
@@ -1943,8 +1943,8 @@ impl Workbench {
                 project_name: "Discharge bench".to_owned(),
                 project_path_input: "electrocad.json".to_owned(),
                 project_saved_path: None,
-                project_saved_config: None,
-                project_saved_name: None,
+                project_baseline_config: None,
+                project_baseline_name: None,
                 project_error: None,
                 project_notice: None,
                 project_open_confirmation: false,
@@ -2125,8 +2125,8 @@ impl Workbench {
         project_design_is_dirty(
             self.model.as_ref(),
             &self.project_name,
-            self.project_saved_config.as_ref(),
-            self.project_saved_name.as_deref(),
+            self.project_baseline_config.as_ref(),
+            self.project_baseline_name.as_deref(),
         )
     }
 
@@ -2526,8 +2526,8 @@ impl Workbench {
             return;
         }
 
-        self.project_saved_config = Some(project.model().config().clone());
-        self.project_saved_name = Some(self.project_name.clone());
+        self.project_baseline_config = Some(project.model().config().clone());
+        self.project_baseline_name = Some(self.project_name.clone());
         self.project_saved_path = Some(path.clone());
         self.project_error = None;
         self.project_notice = Some(format!("Saved {}", path.display()));
@@ -2575,8 +2575,8 @@ impl Workbench {
         let model = project.into_model();
         self.sync_project_model_inputs(&model);
         self.project_name = project_name;
-        self.project_saved_config = Some(model.config().clone());
-        self.project_saved_name = Some(self.project_name.clone());
+        self.project_baseline_config = Some(model.config().clone());
+        self.project_baseline_name = Some(self.project_name.clone());
         self.project_saved_path = Some(path.clone());
         self.model = Some(model);
         self.model_error = None;
@@ -3772,6 +3772,7 @@ impl Render for Workbench {
                 cx,
                 ProjectPanelOptions {
                     compact: compact_sidebar,
+                    has_design: self.model.is_some(),
                     name: &self.project_name,
                     path: &self.project_path_input,
                     name_edit: &self.project_name_edit,
@@ -3779,7 +3780,7 @@ impl Render for Workbench {
                     name_focused: self.project_name_focus.is_focused(window),
                     path_focused: self.project_path_focus.is_focused(window),
                     dirty: project_dirty,
-                    saved: self.project_saved_config.is_some(),
+                    saved: self.project_saved_path.is_some(),
                     target_matches_saved: self.project_saved_path.as_ref().is_some_and(|saved| {
                         saved == &PathBuf::from(self.project_path_input.trim())
                     }),
@@ -4796,14 +4797,12 @@ fn header_bar(
     let run_identity = workbench
         .visible_run_id
         .map_or_else(|| "RUN #—".to_owned(), |id| format!("RUN #{id}"));
-    let project_state = if dirty {
-        "UNSAVED CHANGES"
-    } else if workbench.project_saved_config.is_some() {
-        "SAVED PROJECT"
-    } else {
-        "NO PROJECT"
-    };
-    let project_state_color = if dirty || workbench.project_saved_config.is_none() {
+    let project_state = project_header_state_label(
+        workbench.model.is_some(),
+        dirty,
+        workbench.project_saved_path.is_some(),
+    );
+    let project_state_color = if dirty || workbench.project_saved_path.is_none() {
         GOLD
     } else {
         GOOD
@@ -5096,6 +5095,7 @@ fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)
 
 struct ProjectPanelOptions<'a> {
     compact: bool,
+    has_design: bool,
     name: &'a str,
     path: &'a str,
     name_edit: &'a ProjectTextEditState,
@@ -5342,25 +5342,29 @@ struct ProjectStateLabels {
 
 fn project_state_labels(
     compact: bool,
+    has_design: bool,
     dirty: bool,
     saved: bool,
     target_matches_saved: bool,
 ) -> ProjectStateLabels {
-    let accessible = if dirty {
+    let accessible = if !has_design {
+        "No project"
+    } else if dirty {
         "Unsaved changes"
     } else if saved && !target_matches_saved {
         "Target differs from saved file"
     } else if saved {
         "Saved"
     } else {
-        "No saved project"
+        "New project"
     };
     let visible = if compact {
-        match (dirty, saved, target_matches_saved) {
-            (true, _, _) => "Unsaved",
-            (false, true, false) => "Different",
-            (false, true, true) => "Saved",
-            (false, false, _) => "New",
+        match (has_design, dirty, saved, target_matches_saved) {
+            (false, _, _, _) => "No project",
+            (true, true, _, _) => "Unsaved",
+            (true, false, true, false) => "Different",
+            (true, false, true, true) => "Saved",
+            (true, false, false, _) => "New",
         }
     } else {
         accessible
@@ -5368,6 +5372,18 @@ fn project_state_labels(
     ProjectStateLabels {
         visible,
         accessible,
+    }
+}
+
+fn project_header_state_label(has_design: bool, dirty: bool, saved: bool) -> &'static str {
+    if !has_design {
+        "NO PROJECT"
+    } else if dirty {
+        "UNSAVED CHANGES"
+    } else if saved {
+        "SAVED PROJECT"
+    } else {
+        "NEW PROJECT"
     }
 }
 
@@ -5448,6 +5464,7 @@ fn project_panel_feedback<'a>(
 fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) -> AnyElement {
     let ProjectPanelOptions {
         compact,
+        has_design,
         name,
         path,
         name_edit,
@@ -5471,8 +5488,9 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
         replace_focus,
         keep_focus,
     } = options;
-    let state_labels = project_state_labels(compact, dirty, saved, target_matches_saved);
-    let state_color = if dirty || !saved || !target_matches_saved {
+    let state_labels =
+        project_state_labels(compact, has_design, dirty, saved, target_matches_saved);
+    let state_color = if !has_design || dirty || !saved || !target_matches_saved {
         GOLD
     } else {
         GOOD
@@ -6034,15 +6052,15 @@ fn project_name(model: Option<&SimulationModel>) -> String {
 fn project_design_is_dirty(
     model: Option<&SimulationModel>,
     name: &str,
-    saved_config: Option<&electrocad_simulation::SimulationConfig>,
-    saved_name: Option<&str>,
+    baseline_config: Option<&electrocad_simulation::SimulationConfig>,
+    baseline_name: Option<&str>,
 ) -> bool {
     let Some(model) = model else {
         return false;
     };
-    match (saved_config, saved_name) {
-        (Some(saved_config), Some(saved_name)) => {
-            saved_config != model.config() || saved_name != name
+    match (baseline_config, baseline_name) {
+        (Some(baseline_config), Some(baseline_name)) => {
+            baseline_config != model.config() || baseline_name != name
         }
         _ => true,
     }
@@ -6129,24 +6147,157 @@ mod project_file_tests {
     #[test]
     fn compact_project_status_preserves_full_accessible_name_and_short_visible_text() {
         assert_eq!(
-            project_state_labels(true, false, true, false),
+            project_state_labels(true, true, false, true, false),
             ProjectStateLabels {
                 visible: "Different",
                 accessible: "Target differs from saved file",
             }
         );
         assert_eq!(
-            project_state_labels(true, true, true, false),
+            project_state_labels(true, true, true, true, false),
             ProjectStateLabels {
                 visible: "Unsaved",
                 accessible: "Unsaved changes",
             }
         );
         assert_eq!(
-            project_state_labels(false, false, true, false),
+            project_state_labels(false, true, false, true, false),
             ProjectStateLabels {
                 visible: "Target differs from saved file",
                 accessible: "Target differs from saved file",
+            }
+        );
+    }
+
+    #[test]
+    fn project_status_distinguishes_new_edited_saved_and_reopened_designs() {
+        let original_model = demonstration_model().unwrap();
+        let original_name = project_name(Some(&original_model));
+        let original_config = original_model.config().clone();
+        let baseline_config = Some(original_config.clone());
+        let baseline_name = Some(original_name.clone());
+        let mut saved_path: Option<PathBuf> = None;
+
+        let fresh_dirty = project_design_is_dirty(
+            Some(&original_model),
+            &original_name,
+            baseline_config.as_ref(),
+            baseline_name.as_deref(),
+        );
+        assert!(!fresh_dirty);
+        assert_eq!(
+            project_header_state_label(true, fresh_dirty, saved_path.is_some()),
+            "NEW PROJECT"
+        );
+        assert_eq!(
+            project_state_labels(true, true, fresh_dirty, saved_path.is_some(), true),
+            ProjectStateLabels {
+                visible: "New",
+                accessible: "New project",
+            }
+        );
+        assert_eq!(
+            project_state_labels(false, true, fresh_dirty, saved_path.is_some(), true).accessible,
+            "New project"
+        );
+
+        let mut edited_config = original_config.clone();
+        edited_config.load_resistance = Ohms::new(12.0).unwrap();
+        let edited_model = SimulationModel::new(edited_config.clone()).unwrap();
+        let edited_dirty = project_design_is_dirty(
+            Some(&edited_model),
+            &original_name,
+            baseline_config.as_ref(),
+            baseline_name.as_deref(),
+        );
+        assert!(edited_dirty);
+        assert_eq!(
+            project_header_state_label(true, edited_dirty, saved_path.is_some()),
+            "UNSAVED CHANGES"
+        );
+        assert_eq!(
+            project_state_labels(true, true, edited_dirty, saved_path.is_some(), true),
+            ProjectStateLabels {
+                visible: "Unsaved",
+                accessible: "Unsaved changes",
+            }
+        );
+
+        let (path, directory) = temporary_project_path();
+        let project = Project::new(original_name.clone(), edited_config.clone()).unwrap();
+        save_project_file(&path, &project).unwrap();
+        let saved_config = project.model().config().clone();
+        let saved_name = project.name().to_owned();
+        saved_path = Some(path.clone());
+        assert!(!project_design_is_dirty(
+            Some(&edited_model),
+            &original_name,
+            Some(&saved_config),
+            Some(&saved_name),
+        ));
+        assert_eq!(
+            project_header_state_label(true, false, saved_path.is_some()),
+            "SAVED PROJECT"
+        );
+        assert_eq!(
+            project_state_labels(true, true, false, saved_path.is_some(), true),
+            ProjectStateLabels {
+                visible: "Saved",
+                accessible: "Saved",
+            }
+        );
+
+        // A successful Open replaces the model and its edit baseline with the
+        // decoded project, while the persisted path remains the source file.
+        let reopened = load_project_file(&path).unwrap();
+        let reopened_name = reopened.name().to_owned();
+        let reopened_model = reopened.into_model();
+        let reopened_baseline_config = reopened_model.config().clone();
+        assert!(!project_design_is_dirty(
+            Some(&reopened_model),
+            &reopened_name,
+            Some(&reopened_baseline_config),
+            Some(&reopened_name),
+        ));
+        assert_eq!(
+            project_header_state_label(true, false, saved_path.is_some()),
+            "SAVED PROJECT"
+        );
+        assert_eq!(
+            project_state_labels(true, true, false, saved_path.is_some(), true),
+            ProjectStateLabels {
+                visible: "Saved",
+                accessible: "Saved",
+            }
+        );
+
+        let mut post_open_edit = reopened_model.config().clone();
+        post_open_edit.load_resistance = Ohms::new(13.0).unwrap();
+        let post_open_model = SimulationModel::new(post_open_edit).unwrap();
+        assert!(project_design_is_dirty(
+            Some(&post_open_model),
+            &reopened_name,
+            Some(&reopened_baseline_config),
+            Some(&reopened_name),
+        ));
+        assert_eq!(
+            project_header_state_label(true, true, saved_path.is_some()),
+            "UNSAVED CHANGES"
+        );
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn project_status_reports_no_project_when_the_model_is_unavailable() {
+        assert_eq!(
+            project_header_state_label(false, false, false),
+            "NO PROJECT"
+        );
+        assert_eq!(
+            project_state_labels(true, false, false, false, false),
+            ProjectStateLabels {
+                visible: "No project",
+                accessible: "No project",
             }
         );
     }

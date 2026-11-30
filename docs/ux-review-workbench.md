@@ -145,14 +145,22 @@ the exact same values after another deterministic run are ambiguous.
 
 ## Current limits
 
-The preview is a schematic/layout cue, not simulation geometry or a field
-visualization. The inspector is read-only. There is no project persistence,
-component/material library, object picking, time plot, energy ledger panel,
-pause/cancel/single-step control, or full engineering workflow. The prototype
-does not validate physics; use the separate headless numerical references.
+The viewport remains an illustrative layout cue, not physical project geometry
+or simulation field data. The inspector edits the supported battery, wire, and
+shared thermal inputs; the fixed-role component/material library is read-only,
+and the UI cannot add arbitrary components or custom materials. V1 project
+Save/Open uses typed-path JSON, with no native file picker. The workbench has
+time plots, an energy ledger, and Run/Pause/Resume/Single Step/Run Until/Cancel
+controls, but it has no geometry-backed object picking or spatial FEM. This
+UX review does not validate the model's physics; use the separate analytical
+and headless numerical references.
 
 **Round-34 status:** Cancel availability now follows one shared policy in the simulation bar and command palette: it remains available while a worker is active or an incomplete session is paused, and is unavailable while cancellation is already pending or after target completion, cutoff, or another stopped session. The completed result snapshot is preserved; the action only discards an active/resumable session. Automated coverage checks the shared reason and state matrix. The focused-radio resize issue remains open as backlog item 35: round-34's prepared screenshots did not show the material radio, so the same-control resize reproduction was not verified and no visibility fix is claimed. Round 33's independent task critic verified Left/Right and wrap at 1000×700 and 1256×756. The critic also confirmed Single Step remains available after target completion; this is intentional because it extends the target by one second, but the action copy does not explain that effect (backlog item 37). See the [round-34 implementation report](ux-review-workbench-round34-cancel-terminal.md) and [round-33 task critic](ux-review-workbench-round33-task-critic.md).
 
 **Round-35 status:** Single Step's accessible button and command-palette descriptions explain that stepping after a completed target extends it by one second; fresh-session copy remains concise. Unit tests and fresh code review passed. The independent Wayland critic reproduced the focused-radio clipping after resize on the same Copper control; see the [round-35 implementation report](ux-review-workbench-round35-single-step-copy.md), [resize critic report](ux-review-workbench-round35-focus-resize-critic.md), and [paired captures](ux-evidence/workbench-round35/).
 
 **Round-36 status:** A focused Copper/Aluminum control now records its actual painted bounds and, after a window resize lays out, reveals only the clipped amount using the inspector scroll range. Already-visible controls do not move. Pure tests cover no-op visibility, top and bottom minimal reveal, and scroll clamping. A fresh same-client native Wayland retest confirmed keyboard-focused Copper stayed fully visible through the 1000×700→1256×756 resize, reverse resize, and repeated cycle without extra scroll movement. The focused-radio resize task is closed as backlog item 35. See the [round-36 implementation report](ux-review-workbench-round36-focus-reveal.md), [independent UX retest](ux-review-workbench-round36-focus-ux-critic.md), and [verified captures](ux-evidence/workbench-round36/).
+
+**Round-37/38 status:** A private Xvfb/D-Bus check invoked the AT-SPI `click` actions for Run, Pause, Resume, and Cancel and observed the corresponding active, paused, and canceled states. This is programmatic AT-SPI validation, not Orca speech. A separate X11 2× Xvfb check rendered the wgpu viewport at 1440×900 logical pixels and redrew after resize to 1200×800; DRI3 acceleration and native Wayland fractional-scale behavior remain unverified. See the [round-37 action report](ux-review-workbench-round37-atspi-actions.md) and [X11 scale report](ux-review-workbench-hidpi-x11.md).
+
+**Round-39/40 status:** A fresh task-based Wayland critique exercised Outbound material and length editing, the one-hour run and energy ledger, resizing completed results, and command-palette open/close without dispatch. It identified that a fresh demo was labeled Unsaved Changes before any user edit. Round 40 now keeps an in-memory design baseline separate from a persisted path: fresh launch shows New project/New, edits show Unsaved changes/Unsaved, and Save/Open show Saved until another edit. Unit tests cover the state rules; a fresh code review found no blocker. The independent Wayland retest captured New and the first edit at 1000×700, confirmed Unsaved persisted at 1256×756, exercised Save/post-save edit/Open/Replace at 1256×756, and confirmed the reopened Saved state at both sizes. See the [round-39 task critique](ux-review-workbench-round39-task-critic.md), [round-40 implementation report](ux-review-workbench-round40-dirty-state-implementation.md), [independent retest](ux-review-workbench-round40-dirty-state-ux-retest.md), and [verified captures](ux-evidence/workbench-round40/).
