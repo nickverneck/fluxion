@@ -21,8 +21,8 @@ use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, rgba, size, AnyElement, App, Bounds,
     ClipboardItem, Context, CursorStyle, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Path, Pixels, Render,
-    ScrollDelta, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement, Window, WindowBounds,
-    WindowOptions,
+    ScrollAnchor, ScrollDelta, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement, Window,
+    WindowBounds, WindowOptions,
 };
 
 const BG: u32 = 0x0d1118;
@@ -63,6 +63,13 @@ enum MaterialProfileAction {
     CopyReferences(Material),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LibraryFocusStop {
+    Tab,
+    RoleLink(usize),
+    ProfileAction(usize),
+}
+
 impl ComponentCatalogKind {
     const ALL: [Self; 3] = [Self::Battery, Self::Conductor, Self::ResistiveLoad];
 
@@ -98,11 +105,44 @@ impl ComponentCatalogKind {
     }
 }
 
+const fn component_catalog_kind_index(kind: ComponentCatalogKind) -> usize {
+    match kind {
+        ComponentCatalogKind::Battery => 0,
+        ComponentCatalogKind::Conductor => 1,
+        ComponentCatalogKind::ResistiveLoad => 2,
+    }
+}
+
 fn sidebar_tab_after_key(current: LeftSidebarTab, key: &str) -> Option<LeftSidebarTab> {
     match key {
         "left" | "arrowleft" | "home" => Some(LeftSidebarTab::Design),
         "right" | "arrowright" | "end" => Some(LeftSidebarTab::Library),
         "enter" | "space" | " " => Some(current),
+        _ => None,
+    }
+}
+
+fn library_focus_target_after_tab(
+    stop: LibraryFocusStop,
+    reverse: bool,
+) -> Option<LibraryFocusStop> {
+    match (stop, reverse) {
+        (LibraryFocusStop::Tab, false) => Some(LibraryFocusStop::RoleLink(0)),
+        (LibraryFocusStop::Tab, true) => None,
+        (LibraryFocusStop::RoleLink(index), true) if index > 0 && index < 4 => {
+            Some(LibraryFocusStop::RoleLink(index - 1))
+        }
+        (LibraryFocusStop::RoleLink(index), false) if index < 3 => {
+            Some(LibraryFocusStop::RoleLink(index + 1))
+        }
+        (LibraryFocusStop::RoleLink(3), false) => Some(LibraryFocusStop::ProfileAction(0)),
+        (LibraryFocusStop::ProfileAction(0), true) => Some(LibraryFocusStop::RoleLink(3)),
+        (LibraryFocusStop::ProfileAction(index), true) if index > 0 && index < 4 => {
+            Some(LibraryFocusStop::ProfileAction(index - 1))
+        }
+        (LibraryFocusStop::ProfileAction(index), false) if index < 3 => {
+            Some(LibraryFocusStop::ProfileAction(index + 1))
+        }
         _ => None,
     }
 }
@@ -1117,7 +1157,9 @@ struct Workbench {
     project_replace_focus: FocusHandle,
     project_keep_focus: FocusHandle,
     hierarchy_focus: [FocusHandle; 4],
-    library_profile_action_focus: [FocusHandle; 4],
+    library_profile_action_controls: [ProfileActionFocusControl; 4],
+    library_role_scroll_anchors: [ScrollAnchor; 4],
+    library_copy_feedback: Option<String>,
     design_tab_focus: FocusHandle,
     library_tab_focus: FocusHandle,
     hierarchy_scroll: ScrollHandle,
@@ -1188,8 +1230,46 @@ struct Workbench {
     results_scroll: ScrollHandle,
 }
 
+#[derive(Clone)]
+struct ProfileActionFocusControl {
+    focus: FocusHandle,
+    scroll_anchor: ScrollAnchor,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct RoleLinkAppearance {
+    selected: bool,
+    focused: bool,
+}
+
+const fn role_link_appearance(selected: bool, focused: bool) -> RoleLinkAppearance {
+    RoleLinkAppearance { selected, focused }
+}
+
+fn scroll_library_anchor(anchor: &ScrollAnchor, window: &mut Window, cx: &mut Context<Workbench>) {
+    anchor.scroll_to(window, cx);
+
+    // ScrollAnchor updates the handle after the current frame was painted. Ask
+    // GPUI to repaint once that offset has been applied so the scroll is visible.
+    cx.on_next_frame(window, |_, _, cx| cx.notify());
+}
+
 impl Workbench {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let hierarchy_scroll = ScrollHandle::new();
+        let library_scroll = ScrollHandle::new();
+        let library_role_scroll_anchors: [ScrollAnchor; 4] =
+            std::array::from_fn(|_| ScrollAnchor::for_handle(library_scroll.clone()));
+        let library_profile_action_anchors: [ScrollAnchor; 4] =
+            std::array::from_fn(|_| ScrollAnchor::for_handle(library_scroll.clone()));
+        let library_profile_action_controls: [ProfileActionFocusControl; 4] =
+            std::array::from_fn(|index| ProfileActionFocusControl {
+                focus: cx
+                    .focus_handle()
+                    .tab_index(index as isize + 7)
+                    .tab_stop(true),
+                scroll_anchor: library_profile_action_anchors[index].clone(),
+            });
         let model_result = demonstration_model();
         let workbench = match model_result {
             Ok(model) => Self {
@@ -1251,7 +1331,10 @@ impl Workbench {
                 observed_viewport_error: None,
                 root_focus: cx.focus_handle(),
                 command_palette_focus: cx.focus_handle().tab_index(61).tab_stop(true),
-                command_palette_button_focus: cx.focus_handle().tab_index(60).tab_stop(true),
+                command_palette_button_focus: cx
+                    .focus_handle()
+                    .tab_index(COMMAND_PALETTE_BUTTON_TAB_INDEX)
+                    .tab_stop(true),
                 command_palette_return_focus: None,
                 command_palette_open: false,
                 command_palette_query: String::new(),
@@ -1289,15 +1372,13 @@ impl Workbench {
                         .tab_index(index as isize + 3)
                         .tab_stop(true)
                 }),
-                library_profile_action_focus: std::array::from_fn(|index| {
-                    cx.focus_handle()
-                        .tab_index(index as isize + 7)
-                        .tab_stop(true)
-                }),
+                library_profile_action_controls,
+                library_role_scroll_anchors,
+                library_copy_feedback: None,
                 design_tab_focus: cx.focus_handle().tab_index(1).tab_stop(true),
                 library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
-                hierarchy_scroll: ScrollHandle::new(),
-                library_scroll: ScrollHandle::new(),
+                hierarchy_scroll,
+                library_scroll,
                 inspector_scroll: ScrollHandle::new(),
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
@@ -1401,7 +1482,10 @@ impl Workbench {
                 observed_viewport_error: None,
                 root_focus: cx.focus_handle(),
                 command_palette_focus: cx.focus_handle().tab_index(61).tab_stop(true),
-                command_palette_button_focus: cx.focus_handle().tab_index(60).tab_stop(true),
+                command_palette_button_focus: cx
+                    .focus_handle()
+                    .tab_index(COMMAND_PALETTE_BUTTON_TAB_INDEX)
+                    .tab_stop(true),
                 command_palette_return_focus: None,
                 command_palette_open: false,
                 command_palette_query: String::new(),
@@ -1439,15 +1523,13 @@ impl Workbench {
                         .tab_index(index as isize + 3)
                         .tab_stop(true)
                 }),
-                library_profile_action_focus: std::array::from_fn(|index| {
-                    cx.focus_handle()
-                        .tab_index(index as isize + 7)
-                        .tab_stop(true)
-                }),
+                library_profile_action_controls,
+                library_role_scroll_anchors,
+                library_copy_feedback: None,
                 design_tab_focus: cx.focus_handle().tab_index(1).tab_stop(true),
                 library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
-                hierarchy_scroll: ScrollHandle::new(),
-                library_scroll: ScrollHandle::new(),
+                hierarchy_scroll,
+                library_scroll,
                 inspector_scroll: ScrollHandle::new(),
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
@@ -1585,6 +1667,42 @@ impl Workbench {
         self.command_palette_selected = 0;
         window.focus(&self.command_palette_focus, cx);
         cx.notify();
+    }
+
+    fn reveal_library_target_on_tab(
+        &self,
+        stop: LibraryFocusStop,
+        reverse: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.left_sidebar_tab != LeftSidebarTab::Library {
+            return;
+        }
+
+        let Some(target) = library_focus_target_after_tab(stop, reverse) else {
+            return;
+        };
+        match target {
+            LibraryFocusStop::Tab => {}
+            LibraryFocusStop::RoleLink(index) => {
+                if let Some(anchor) = self.library_role_scroll_anchors.get(index) {
+                    scroll_library_anchor(anchor, window, cx);
+                }
+            }
+            LibraryFocusStop::ProfileAction(index) => {
+                if let Some(control) = self.library_profile_action_controls.get(index) {
+                    scroll_library_anchor(&control.scroll_anchor, window, cx);
+                }
+            }
+        }
+    }
+
+    fn select_sidebar_tab(&mut self, tab: LeftSidebarTab) {
+        self.left_sidebar_tab = tab;
+        if tab != LeftSidebarTab::Library {
+            self.library_copy_feedback = None;
+        }
     }
 
     fn close_command_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -2838,6 +2956,11 @@ impl Render for Workbench {
         let viewport_error = self.viewport_error.clone();
         let camera = self.camera.clone();
         let hierarchy_focus = self.hierarchy_focus.clone();
+        let library_role_focus = std::array::from_fn(|index| {
+            let focus = self.hierarchy_focus[index].clone();
+            let is_focused = focus.is_focused(window);
+            (focus, is_focused)
+        });
         let project_dirty = self.project_is_dirty();
 
         let tree_rows: Vec<_> = ROLE_ORDER
@@ -2908,9 +3031,10 @@ impl Render for Workbench {
                 cx,
                 self.model.as_ref(),
                 self.selected.clone(),
-                self.hierarchy_focus.clone(),
+                library_role_focus,
                 self.material_details_open,
-                self.library_profile_action_focus.clone(),
+                self.library_profile_action_controls.clone(),
+                self.library_role_scroll_anchors.clone(),
             ),
         };
         let (sidebar_panel_id, sidebar_panel_label, sidebar_scroll) = match self.left_sidebar_tab {
@@ -2943,6 +3067,30 @@ impl Render for Workbench {
             self.library_tab_focus.clone(),
         );
 
+        let library_copy_feedback = (self.left_sidebar_tab == LeftSidebarTab::Library)
+            .then(|| self.library_copy_feedback.clone())
+            .flatten();
+        let library_copy_feedback_status = match library_copy_feedback {
+            Some(message) => div()
+                .min_h(px(24.0))
+                .child(
+                    div()
+                        .px_2()
+                        .py_1()
+                        .bg(rgb(0x19251f))
+                        .border_1()
+                        .border_color(rgb(0x2e5641))
+                        .rounded_md()
+                        .text_xs()
+                        .text_color(rgb(GOOD))
+                        .id("library-copy-feedback")
+                        .role(gpui::accesskit::Role::Status)
+                        .aria_label(message.clone())
+                        .child(message),
+                )
+                .into_any_element(),
+            None => div().min_h(px(24.0)).into_any_element(),
+        };
         let left = div()
             .w(px(left_width))
             .flex_none()
@@ -2955,7 +3103,8 @@ impl Render for Workbench {
             .border_1()
             .border_color(rgb(BORDER))
             .rounded_md()
-            .child(project_panel(
+            // Project's local stops 1–7 precede root-level workbench controls.
+            .child(div().tab_group().child(project_panel(
                 cx,
                 ProjectPanelOptions {
                     compact,
@@ -2984,9 +3133,10 @@ impl Render for Workbench {
                     replace_focus: self.project_replace_focus.clone(),
                     keep_focus: self.project_keep_focus.clone(),
                 },
-            ))
+            )))
             .child(separator())
             .child(sidebar_tabs)
+            .child(library_copy_feedback_status)
             .child(sidebar_content_panel);
 
         let mut viewport_content = || {
@@ -3273,13 +3423,17 @@ fn sidebar_tab_button(
         .aria_label(accessible_name)
         .aria_selected(selected)
         .on_click(cx.listener(move |this, _, _, cx| {
-            this.left_sidebar_tab = tab;
+            this.select_sidebar_tab(tab);
             cx.notify();
         }))
         .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
             let key = event.keystroke.key.as_str();
             if key == "tab" {
-                if event.keystroke.modifiers.shift {
+                let reverse = event.keystroke.modifiers.shift;
+                if tab == LeftSidebarTab::Library {
+                    this.reveal_library_target_on_tab(LibraryFocusStop::Tab, reverse, window, cx);
+                }
+                if reverse {
                     window.focus_prev(cx);
                 } else {
                     window.focus_next(cx);
@@ -3287,7 +3441,7 @@ fn sidebar_tab_button(
                 window.prevent_default();
             } else {
                 if let Some(target) = sidebar_tab_after_key(tab, key) {
-                    this.left_sidebar_tab = target;
+                    this.select_sidebar_tab(target);
                     let target_focus = match target {
                         LeftSidebarTab::Design => &tab_focuses[0],
                         LeftSidebarTab::Library => &tab_focuses[1],
@@ -3306,25 +3460,38 @@ fn library_panel(
     cx: &mut Context<Workbench>,
     model: Option<&SimulationModel>,
     selected: Rc<Cell<DischargeRoleId>>,
-    hierarchy_focus: [FocusHandle; 4],
+    hierarchy_focus: [(FocusHandle, bool); 4],
     material_details_open: Option<Material>,
-    profile_action_focus: [FocusHandle; 4],
+    profile_action_controls: [ProfileActionFocusControl; 4],
+    component_role_scroll_anchors: [ScrollAnchor; 4],
 ) -> AnyElement {
     let component_cards: Vec<_> = ComponentCatalogKind::ALL
         .into_iter()
-        .map(|kind| component_catalog_card(cx, kind, model, selected.clone(), &hierarchy_focus))
+        .map(|kind| {
+            component_catalog_card(
+                cx,
+                kind,
+                model,
+                selected.clone(),
+                &hierarchy_focus,
+                &component_role_scroll_anchors,
+            )
+        })
         .collect();
     let materials: Vec<_> = [Material::Copper, Material::Aluminum]
         .into_iter()
-        .enumerate()
-        .map(|(index, material)| {
+        .map(|material| {
+            let details_index =
+                profile_action_focus_index(MaterialProfileAction::ToggleDetails(material));
+            let copy_index =
+                profile_action_focus_index(MaterialProfileAction::CopyReferences(material));
             material_catalog_card(
                 cx,
                 material,
                 model,
                 material_details_open == Some(material),
-                profile_action_focus[index * 2].clone(),
-                profile_action_focus[index * 2 + 1].clone(),
+                profile_action_controls[details_index].clone(),
+                profile_action_controls[copy_index].clone(),
             )
         })
         .collect();
@@ -3359,39 +3526,60 @@ fn component_catalog_card(
     kind: ComponentCatalogKind,
     model: Option<&SimulationModel>,
     selected: Rc<Cell<DischargeRoleId>>,
-    hierarchy_focus: &[FocusHandle; 4],
+    hierarchy_focus: &[(FocusHandle, bool); 4],
+    component_role_scroll_anchors: &[ScrollAnchor; 4],
 ) -> AnyElement {
     let links = kind.roles().iter().map(|role| {
         let role = *role;
-        let focus = hierarchy_focus[role.order_index()].clone();
-        let row_selected = selected.get() == role;
+        let role_index = role.order_index();
+        let (focus, has_focus) = &hierarchy_focus[role_index];
+        let focus = focus.clone();
+        let appearance = role_link_appearance(selected.get() == role, *has_focus);
         div()
             .w_full()
             .min_h(px(36.0))
             .px_2()
             .py_1()
-            .bg(rgb(if row_selected { PANEL_ALT } else { 0x111923 }))
+            .bg(rgb(if appearance.selected {
+                PANEL_ALT
+            } else {
+                0x111923
+            }))
             .border_1()
-            .border_color(rgb(if row_selected { ACCENT } else { BORDER }))
+            .border_color(rgb(if appearance.selected || appearance.focused {
+                ACCENT
+            } else {
+                BORDER
+            }))
             .rounded_md()
             .text_xs()
-            .text_color(rgb(if row_selected { ACCENT } else { BODY }))
+            .text_color(rgb(if appearance.selected { ACCENT } else { BODY }))
             .id(format!("library-role-{}", role.stable_key()))
             .tab_index(role.order_index() as isize + 3)
             .track_focus(&focus)
             .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .when(appearance.focused, |style| {
+                style.border_2().border_color(rgb(ACCENT))
+            })
             .role(gpui::accesskit::Role::Button)
             .aria_label(format!("Show {} in design view", role.title()))
             .aria_description(format!("{} · {}", role.title(), role.subtitle(model)))
-            .aria_selected(row_selected)
+            .aria_selected(appearance.selected)
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.selected.set(role);
-                this.left_sidebar_tab = LeftSidebarTab::Design;
+                this.select_sidebar_tab(LeftSidebarTab::Design);
                 cx.notify();
             }))
-            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "tab" {
-                    if event.keystroke.modifiers.shift {
+                    let reverse = event.keystroke.modifiers.shift;
+                    this.reveal_library_target_on_tab(
+                        LibraryFocusStop::RoleLink(role_index),
+                        reverse,
+                        window,
+                        cx,
+                    );
+                    if reverse {
                         window.focus_prev(cx);
                     } else {
                         window.focus_next(cx);
@@ -3399,6 +3587,7 @@ fn component_catalog_card(
                     window.prevent_default();
                 }
             }))
+            .anchor_scroll(Some(component_role_scroll_anchors[role_index].clone()))
             .child(div().text_color(rgb(TEXT)).child(role.title()))
             .child(div().text_color(rgb(DIM)).child(role.subtitle(model)))
     });
@@ -3413,6 +3602,10 @@ fn component_catalog_card(
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
+        .id(format!(
+            "library-component-card-{}",
+            component_catalog_kind_index(kind)
+        ))
         .child(div().text_sm().text_color(rgb(TEXT)).child(kind.title()))
         .child(
             div()
@@ -3429,8 +3622,8 @@ fn material_catalog_card(
     material: Material,
     model: Option<&SimulationModel>,
     details_open: bool,
-    details_focus: FocusHandle,
-    copy_focus: FocusHandle,
+    details_control: ProfileActionFocusControl,
+    copy_control: ProfileActionFocusControl,
 ) -> AnyElement {
     let summary = material_catalog_summary(material, model);
     let profile = summary.profile;
@@ -3522,8 +3715,9 @@ fn material_catalog_card(
                         format!("Show full details for {}", profile.profile_name)
                     },
                     Some(details_open),
-                    7 + (material_index(material) * 2) as isize,
-                    details_focus,
+                    7 + profile_action_focus_index(MaterialProfileAction::ToggleDetails(material))
+                        as isize,
+                    details_control,
                     MaterialProfileAction::ToggleDetails(material),
                 ))
                 .child(profile_action_button(
@@ -3534,8 +3728,9 @@ fn material_catalog_card(
                         profile.profile_name
                     ),
                     None,
-                    8 + (material_index(material) * 2) as isize,
-                    copy_focus,
+                    7 + profile_action_focus_index(MaterialProfileAction::CopyReferences(material))
+                        as isize,
+                    copy_control,
                     MaterialProfileAction::CopyReferences(material),
                 )),
         );
@@ -3575,6 +3770,22 @@ fn material_index(material: Material) -> usize {
     }
 }
 
+fn profile_action_focus_index(action: MaterialProfileAction) -> usize {
+    let (material, action_offset) = match action {
+        MaterialProfileAction::ToggleDetails(material) => (material, 0),
+        MaterialProfileAction::CopyReferences(material) => (material, 1),
+    };
+    material_index(material) * 2 + action_offset
+}
+
+fn material_copy_feedback(material: Material) -> String {
+    let material_name = match material {
+        Material::Copper => "Copper",
+        Material::Aluminum => "Aluminum",
+    };
+    format!("{material_name} refs copied")
+}
+
 fn compact_profile_id(stable_id: &str) -> String {
     const PREFIX_CHARS: usize = 13;
     const SUFFIX_CHARS: usize = 7;
@@ -3611,9 +3822,10 @@ fn profile_action_button(
     accessible_name: String,
     expanded: Option<bool>,
     tab_index: isize,
-    focus: FocusHandle,
+    focus_control: ProfileActionFocusControl,
     action: MaterialProfileAction,
 ) -> AnyElement {
+    let action_index = profile_action_focus_index(action);
     div()
         .flex_1()
         .min_w(px(0.0))
@@ -3627,7 +3839,8 @@ fn profile_action_button(
         .text_color(rgb(ACCENT))
         .id(format!("profile-action-{tab_index}"))
         .tab_index(tab_index)
-        .track_focus(&focus)
+        .track_focus(&focus_control.focus)
+        .anchor_scroll(Some(focus_control.scroll_anchor))
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
         .aria_label(accessible_name)
@@ -3642,14 +3855,23 @@ fn profile_action_button(
                 cx.notify();
             }
             MaterialProfileAction::CopyReferences(material) => {
+                this.library_copy_feedback = Some(material_copy_feedback(material));
                 cx.write_to_clipboard(ClipboardItem::new_string(material_profile_reference_text(
                     material.profile(),
                 )));
+                cx.notify();
             }
         }))
-        .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
             if event.keystroke.key == "tab" {
-                if event.keystroke.modifiers.shift {
+                let reverse = event.keystroke.modifiers.shift;
+                this.reveal_library_target_on_tab(
+                    LibraryFocusStop::ProfileAction(action_index),
+                    reverse,
+                    window,
+                    cx,
+                );
+                if reverse {
                     window.focus_prev(cx);
                 } else {
                     window.focus_next(cx);
@@ -3961,7 +4183,7 @@ fn header_bar(
         .text_xs()
         .text_color(rgb(ACCENT))
         .id("open-command-palette")
-        .tab_index(60)
+        .tab_index(COMMAND_PALETTE_BUTTON_TAB_INDEX)
         .track_focus(&workbench.command_palette_button_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
@@ -4005,7 +4227,7 @@ fn header_bar(
         .border_color(rgb(BORDER))
         .child(title)
         .child(simulation_time)
-        .child(command_button)
+        .child(div().tab_group().child(command_button))
         .into_any_element()
 }
 
@@ -4317,20 +4539,23 @@ enum ProjectAction {
 
 fn project_text_field_tab_index(field: ProjectTextField) -> isize {
     match field {
-        ProjectTextField::Name => 53,
-        ProjectTextField::Path => 54,
+        ProjectTextField::Name => 1,
+        ProjectTextField::Path => 2,
     }
 }
 
 fn project_action_tab_index(action: ProjectAction) -> isize {
     match action {
-        ProjectAction::Save => 55,
-        ProjectAction::Open => 56,
-        ProjectAction::TogglePath => 57,
-        ProjectAction::Replace => 58,
-        ProjectAction::Keep => 59,
+        ProjectAction::Save => 3,
+        ProjectAction::Open => 4,
+        ProjectAction::TogglePath => 5,
+        ProjectAction::Replace => 6,
+        ProjectAction::Keep => 7,
     }
 }
+
+// Commands shares Project's default index-0 group after its local stops 1–7.
+const COMMAND_PALETTE_BUTTON_TAB_INDEX: isize = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct ProjectActionLabels {
@@ -5058,13 +5283,23 @@ mod project_file_tests {
 
     #[test]
     fn rendered_project_controls_share_their_focus_handle_tab_indices() {
-        assert_eq!(project_text_field_tab_index(ProjectTextField::Name), 53);
-        assert_eq!(project_text_field_tab_index(ProjectTextField::Path), 54);
-        assert_eq!(project_action_tab_index(ProjectAction::Save), 55);
-        assert_eq!(project_action_tab_index(ProjectAction::Open), 56);
-        assert_eq!(project_action_tab_index(ProjectAction::TogglePath), 57);
-        assert_eq!(project_action_tab_index(ProjectAction::Replace), 58);
-        assert_eq!(project_action_tab_index(ProjectAction::Keep), 59);
+        assert_eq!(project_text_field_tab_index(ProjectTextField::Name), 1);
+        assert_eq!(project_text_field_tab_index(ProjectTextField::Path), 2);
+        assert_eq!(project_action_tab_index(ProjectAction::Save), 3);
+        assert_eq!(project_action_tab_index(ProjectAction::Open), 4);
+        assert_eq!(project_action_tab_index(ProjectAction::TogglePath), 5);
+        assert_eq!(project_action_tab_index(ProjectAction::Replace), 6);
+        assert_eq!(project_action_tab_index(ProjectAction::Keep), 7);
+    }
+
+    #[test]
+    fn project_tab_group_precedes_the_commands_header_and_regular_controls() {
+        let project_paths = (1..=7).map(|local_index| [0, local_index]);
+        let commands_path = [0, COMMAND_PALETTE_BUTTON_TAB_INDEX];
+        let first_regular_control_path = [1];
+
+        assert!(project_paths.into_iter().all(|path| path < commands_path));
+        assert!(commands_path.as_slice() < first_regular_control_path.as_slice());
     }
 
     #[test]
@@ -8574,6 +8809,136 @@ mod wire_summary_values_tests {
 #[cfg(test)]
 mod library_catalog_tests {
     use super::*;
+
+    #[test]
+    fn role_link_selected_and_keyboard_focus_have_distinct_visual_states() {
+        assert_eq!(
+            role_link_appearance(false, false),
+            RoleLinkAppearance {
+                selected: false,
+                focused: false,
+            }
+        );
+        assert_eq!(
+            role_link_appearance(true, false),
+            RoleLinkAppearance {
+                selected: true,
+                focused: false,
+            }
+        );
+        assert_eq!(
+            role_link_appearance(false, true),
+            RoleLinkAppearance {
+                selected: false,
+                focused: true,
+            }
+        );
+        assert_eq!(
+            role_link_appearance(true, true),
+            RoleLinkAppearance {
+                selected: true,
+                focused: true,
+            }
+        );
+    }
+
+    #[test]
+    fn library_role_anchors_follow_semantic_role_order() {
+        assert_eq!(DischargeRoleId::Battery.order_index(), 0);
+        assert_eq!(DischargeRoleId::OutboundConductor.order_index(), 1);
+        assert_eq!(DischargeRoleId::ReturnConductor.order_index(), 2);
+        assert_eq!(DischargeRoleId::ResistiveLoad.order_index(), 3);
+
+        assert_eq!(
+            [
+                ComponentCatalogKind::Battery,
+                ComponentCatalogKind::Conductor,
+                ComponentCatalogKind::ResistiveLoad,
+            ]
+            .map(component_catalog_kind_index),
+            [0, 1, 2]
+        );
+    }
+
+    #[test]
+    fn tab_focus_reveal_targets_the_next_library_stop_in_each_direction() {
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::Tab, false),
+            Some(LibraryFocusStop::RoleLink(0))
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::Tab, true),
+            None
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::RoleLink(0), false),
+            Some(LibraryFocusStop::RoleLink(1))
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::RoleLink(0), true),
+            None
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::RoleLink(2), false),
+            Some(LibraryFocusStop::RoleLink(3))
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::RoleLink(3), false),
+            Some(LibraryFocusStop::ProfileAction(0))
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::RoleLink(3), true),
+            Some(LibraryFocusStop::RoleLink(2))
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::ProfileAction(0), true),
+            Some(LibraryFocusStop::RoleLink(3))
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::ProfileAction(1), false),
+            Some(LibraryFocusStop::ProfileAction(2))
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::ProfileAction(3), false),
+            None
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::ProfileAction(3), true),
+            Some(LibraryFocusStop::ProfileAction(2))
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::RoleLink(4), true),
+            None
+        );
+        assert_eq!(
+            library_focus_target_after_tab(LibraryFocusStop::ProfileAction(4), true),
+            None
+        );
+    }
+
+    #[test]
+    fn material_profile_actions_map_to_matching_scroll_and_focus_handles() {
+        assert_eq!(
+            profile_action_focus_index(MaterialProfileAction::ToggleDetails(Material::Copper)),
+            0
+        );
+        assert_eq!(
+            profile_action_focus_index(MaterialProfileAction::CopyReferences(Material::Copper)),
+            1
+        );
+        assert_eq!(
+            profile_action_focus_index(MaterialProfileAction::ToggleDetails(Material::Aluminum)),
+            2
+        );
+        assert_eq!(
+            profile_action_focus_index(MaterialProfileAction::CopyReferences(Material::Aluminum)),
+            3
+        );
+        assert_eq!(
+            material_copy_feedback(Material::Copper),
+            "Copper refs copied"
+        );
+    }
 
     #[test]
     fn sidebar_tab_keyboard_navigation_matches_horizontal_tab_semantics() {
