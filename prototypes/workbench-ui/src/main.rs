@@ -480,6 +480,21 @@ fn palette_accessible_description(unavailable_reason: Option<&str>) -> String {
     )
 }
 
+fn cancel_action_unavailable_reason(
+    worker_command: Option<WorkerCommand>,
+    has_session: bool,
+    cutoff_occurred: bool,
+    target_complete: bool,
+) -> Option<&'static str> {
+    if worker_command == Some(WorkerCommand::Cancel) {
+        Some("Cancellation is already pending")
+    } else if worker_command.is_some() || (has_session && !cutoff_occurred && !target_complete) {
+        None
+    } else {
+        Some("No active or paused simulation to cancel")
+    }
+}
+
 fn is_palette_button_activation_key(key: &str) -> bool {
     matches!(key, "enter" | "space")
 }
@@ -558,15 +573,13 @@ fn palette_command_unavailable_reason(
                 None
             }
         }
-        PaletteCommand::Cancel => {
-            if worker_command == Some(WorkerCommand::Cancel) {
-                Some("Cancellation is already pending".to_owned())
-            } else if !running && !has_session {
-                Some("No active or paused simulation to cancel".to_owned())
-            } else {
-                None
-            }
-        }
+        PaletteCommand::Cancel => cancel_action_unavailable_reason(
+            worker_command,
+            has_session,
+            cutoff_occurred,
+            target_complete,
+        )
+        .map(str::to_owned),
         PaletteCommand::FitScene | PaletteCommand::ResetView => None,
     }
 }
@@ -710,7 +723,7 @@ mod command_palette_tests {
                 worker_command: None,
                 has_session: true,
                 cutoff_occurred: true,
-                target_complete: true,
+                target_complete: false,
             },
             PaletteScenario {
                 name: "target completed",
@@ -762,14 +775,14 @@ mod command_palette_tests {
                 None,
                 Some("Available only while simulation is running"),
                 Some("Unavailable after the battery cutoff event"),
-                None,
+                Some("No active or paused simulation to cancel"),
             ],
             [
                 None,
                 None,
                 Some("Available only while simulation is running"),
                 Some("Set a later target time before resuming"),
-                None,
+                Some("No active or paused simulation to cancel"),
             ],
         ];
 
@@ -802,6 +815,30 @@ mod command_palette_tests {
             palette_accessible_description(None),
             "Available. Press Enter to run this workbench command"
         );
+    }
+
+    #[test]
+    fn cancel_is_available_only_for_active_or_resumable_sessions() {
+        assert_eq!(
+            cancel_action_unavailable_reason(Some(WorkerCommand::Continue), true, false, false,),
+            None,
+            "an active worker can be canceled"
+        );
+        assert_eq!(
+            cancel_action_unavailable_reason(None, true, false, false),
+            None,
+            "a paused, incomplete session can be canceled"
+        );
+        assert_eq!(
+            cancel_action_unavailable_reason(Some(WorkerCommand::Cancel), true, false, false),
+            Some("Cancellation is already pending")
+        );
+        for (cutoff_occurred, target_complete) in [(true, false), (false, true)] {
+            assert_eq!(
+                cancel_action_unavailable_reason(None, true, cutoff_occurred, target_complete,),
+                Some("No active or paused simulation to cancel")
+            );
+        }
     }
 
     #[test]
@@ -9079,7 +9116,16 @@ fn simulation_bar(
         });
     let can_step = !running && model_error.is_none() && !session_stopped;
     let can_run_until = !running && model_error.is_none() && !session_stopped;
-    let can_cancel = command != Some(WorkerCommand::Cancel) && (running || session.is_some());
+    let cancel_unavailable_reason = cancel_action_unavailable_reason(
+        command,
+        session.is_some(),
+        session.is_some_and(|session| session.state.stop_event().is_some()),
+        session.is_some_and(RunSession::target_complete),
+    );
+    let can_cancel = cancel_unavailable_reason.is_none();
+    let cancel_description = cancel_unavailable_reason.unwrap_or(
+        "Discard the active or paused session while preserving its last results for inspection.",
+    );
     let target_parse = parse_absolute_target(target_time_input, current_time_s);
     let target_input = absolute_time_field(
         cx,
@@ -9144,7 +9190,7 @@ fn simulation_bar(
             cx,
             "Cancel",
             "cancel-simulation",
-            "Discard the active or paused session after preserving its last results for inspection.",
+            cancel_description,
             !can_cancel,
             cancel_focus,
             SimulationAction::Cancel,
@@ -9293,12 +9339,11 @@ fn simulation_action_button(
         .text_color(rgb(if disabled { MUTED } else { ACCENT }))
         .id(id)
         .role(gpui::accesskit::Role::Button)
-        .aria_label(if disabled {
-            format!("{label}, unavailable")
-        } else {
-            label.to_owned()
-        })
+        .aria_label(simulation_action_accessible_name(label, disabled))
         .aria_description(description)
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), disabled);
+        })
         .when(!disabled, |button| {
             button
                 .tab_index(simulation_action_tab_index(action))
@@ -9326,6 +9371,22 @@ fn simulation_action_button(
         })
         .child(label)
         .into_any_element()
+}
+
+fn simulation_action_accessible_name(label: &str, disabled: bool) -> String {
+    if disabled {
+        format!("{label}, unavailable")
+    } else {
+        label.to_owned()
+    }
+}
+
+fn set_simulation_action_accessibility_disabled(node: &mut gpui::accesskit::Node, disabled: bool) {
+    if disabled {
+        node.set_disabled();
+    } else {
+        node.clear_disabled();
+    }
 }
 
 fn simulation_action_tab_index(action: SimulationAction) -> isize {
@@ -9420,6 +9481,38 @@ fn separator() -> AnyElement {
         .flex_none()
         .bg(rgb(BORDER))
         .into_any_element()
+}
+
+#[cfg(test)]
+mod simulation_action_accessibility_tests {
+    use super::{set_simulation_action_accessibility_disabled, simulation_action_accessible_name};
+    use gpui::accesskit::{Node, Role};
+
+    #[test]
+    fn simulation_actions_expose_unavailability_in_accessible_name() {
+        assert_eq!(
+            simulation_action_accessible_name("Run 1 hour", false),
+            "Run 1 hour"
+        );
+        assert_eq!(
+            simulation_action_accessible_name("Run 1 hour", true),
+            "Run 1 hour, unavailable"
+        );
+    }
+
+    #[test]
+    fn simulation_actions_set_and_clear_accesskit_disabled_state() {
+        let mut node = Node::new(Role::Button);
+
+        set_simulation_action_accessibility_disabled(&mut node, false);
+        assert!(!node.is_disabled());
+
+        set_simulation_action_accessibility_disabled(&mut node, true);
+        assert!(node.is_disabled());
+
+        set_simulation_action_accessibility_disabled(&mut node, false);
+        assert!(!node.is_disabled());
+    }
 }
 
 #[cfg(test)]

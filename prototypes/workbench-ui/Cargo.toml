@@ -21,6 +21,11 @@ gpui_interop = { version = "=0.2.1", features = ["example"] }
 gpui_wgpu = { package = "bite-gp-wgpu", version = "=1.25.203" }
 wgpu = "=30.0.2"
 
+[patch.crates-io]
+# Bite GPUI 1.25.203 pins accesskit_unix 0.22.x, whose AT-SPI common adapter
+# predates AccessKit's fix for exposing disabled controls as not Enabled/Sensitive.
+accesskit_atspi_common = { path = "vendor/accesskit_atspi_common" }
+
 [profile.dev]
 debug = 0
 incremental = false
