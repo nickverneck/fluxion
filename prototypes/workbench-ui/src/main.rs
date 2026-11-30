@@ -3165,6 +3165,7 @@ impl Render for Workbench {
             }
         }
         let compact = window_width < 1_180.0;
+        let compact_sidebar = compact || window_height < 800.0;
         let left_width = if compact { 164.0 } else { 226.0 };
         let right_width = if compact { 210.0 } else { 282.0 };
         let viewport_min_width = if compact { 220.0 } else { 260.0 };
@@ -3203,23 +3204,66 @@ impl Render for Workbench {
             })
             .collect();
 
+        let battery_hierarchy_shortcut = div()
+            .px_1()
+            .bg(rgb(PANEL_ALT))
+            .border_1()
+            .border_color(rgb(BORDER))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(ACCENT))
+            .id("hierarchy-select-battery")
+            .tab_index(-1)
+            .role(gpui::accesskit::Role::Button)
+            .aria_label("Select Battery")
+            .aria_description("Pointer shortcut to select Battery without scrolling. The hierarchy rows remain available below.")
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.selected.set(DischargeRoleId::Battery);
+                this.keyboard_focused_hierarchy_role = None;
+                this.reveal_hierarchy_target(DischargeRoleId::Battery, window, cx);
+                cx.notify();
+            }))
+            .child("Battery");
+        let hierarchy_scroll_hint = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(DIM))
+                    .child("Scroll for roles"),
+            )
+            .child(battery_hierarchy_shortcut);
+        let hierarchy_header = div()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .child(section_label("Hierarchy"))
+                    .child(div().text_xs().text_color(rgb(MUTED)).child("4 roles")),
+            )
+            .when(window_height < 800.0, |header| {
+                header.child(hierarchy_scroll_hint)
+            })
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(DIM))
+                    .child("Tab · ↑/↓ · Enter/Space"),
+            )
+            .into_any_element();
         let design_content = div()
             .flex()
             .flex_col()
-            .gap(px(if compact { 6.0 } else { 12.0 }))
-            .when(!compact, |panel| {
-                panel.child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(MUTED))
-                        .child("4 physical entities"),
-                )
-            })
-            .child(section_label(if compact {
-                "Hierarchy · scroll for more"
-            } else {
-                "Hierarchy"
-            }))
+            .gap(px(if compact_sidebar { 6.0 } else { 12.0 }))
             .child(
                 div()
                     .id("physical-hierarchy")
@@ -3231,14 +3275,7 @@ impl Render for Workbench {
             .when(!compact, |panel| {
                 panel.child(
                     div()
-                        .text_xs()
-                        .text_color(rgb(DIM))
-                        .child("Tab · ↑/↓ · Enter/Space"),
-                )
-            })
-            .when(!compact, |panel| {
-                panel.child(
-                    div()
+                        .flex_none()
                         .p_2()
                         .bg(rgb(0x19251f))
                         .border_1()
@@ -3249,7 +3286,6 @@ impl Render for Workbench {
                         .child("Closed series loop"),
                 )
             })
-            .flex_none()
             .into_any_element();
         let sidebar_content = match self.left_sidebar_tab {
             LeftSidebarTab::Design => design_content,
@@ -3323,8 +3359,8 @@ impl Render for Workbench {
             .min_h(px(0.0))
             .flex()
             .flex_col()
-            .gap(px(if compact { 6.0 } else { 12.0 }))
-            .p(px(if compact { 8.0 } else { 12.0 }))
+            .gap(px(if compact_sidebar { 6.0 } else { 12.0 }))
+            .p(px(if compact_sidebar { 8.0 } else { 12.0 }))
             .bg(rgb(PANEL))
             .border_1()
             .border_color(rgb(BORDER))
@@ -3333,7 +3369,7 @@ impl Render for Workbench {
             .child(div().tab_group().child(project_panel(
                 cx,
                 ProjectPanelOptions {
-                    compact,
+                    compact: compact_sidebar,
                     name: &self.project_name,
                     path: &self.project_path_input,
                     name_edit: &self.project_name_edit,
@@ -3363,6 +3399,9 @@ impl Render for Workbench {
             .child(separator())
             .child(sidebar_tabs)
             .child(library_copy_feedback_status)
+            .when(self.left_sidebar_tab == LeftSidebarTab::Design, |panel| {
+                panel.child(hierarchy_header)
+            })
             .child(sidebar_content_panel);
 
         let mut viewport_content = || {
