@@ -47,6 +47,7 @@ const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
 const ROLE_ORDER: [DischargeRoleId; 4] = DischargeRoleId::ALL;
 const HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX: isize = -1;
 const HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP: bool = false;
+const HIERARCHY_BATTERY_SHORTCUT_TARGET: DischargeRoleId = DischargeRoleId::Battery;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LeftSidebarTab {
@@ -3221,11 +3222,13 @@ impl Render for Workbench {
             .tab_stop(HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP)
             .role(gpui::accesskit::Role::Button)
             .aria_label("Select Battery")
-            .aria_description("Pointer shortcut to select Battery without scrolling. The hierarchy rows remain available below.")
+            .aria_description("Pointer shortcut to select Battery and reveal its hierarchy row.")
             .on_click(cx.listener(|this, _, window, cx| {
-                this.selected.set(DischargeRoleId::Battery);
-                this.keyboard_focused_hierarchy_role = None;
-                this.reveal_hierarchy_target(DischargeRoleId::Battery, window, cx);
+                let target = HIERARCHY_BATTERY_SHORTCUT_TARGET;
+                this.selected.set(target);
+                this.keyboard_focused_hierarchy_role = Some(target);
+                this.reveal_hierarchy_target(target, window, cx);
+                window.focus(&this.hierarchy_focus[target.order_index()], cx);
                 cx.notify();
             }))
             .child("Battery");
@@ -9327,11 +9330,18 @@ mod library_catalog_tests {
     #[test]
     fn battery_shortcut_is_focusable_but_excluded_from_sequential_order() {
         // GPUI's Div::tab_index marks the element focusable and sets tab_stop=true;
-        // the explicit false passed after it keeps it out of TabStopMap traversal.
+        // the explicit false passed after it keeps the button out of TabStopMap
+        // traversal. Pointer activation returns focus to the Battery TreeItem, so
+        // the next Tab follows the normal hierarchy order.
         assert_eq!(HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX, -1);
         const {
             assert!(!HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP);
         }
+        assert_eq!(HIERARCHY_BATTERY_SHORTCUT_TARGET, DischargeRoleId::Battery);
+        assert_eq!(
+            hierarchy_focus_target_after_tab(HIERARCHY_BATTERY_SHORTCUT_TARGET, false),
+            Some(DischargeRoleId::OutboundConductor)
+        );
         assert_eq!(
             ROLE_ORDER.map(|role| role.order_index() as isize + 3),
             [3, 4, 5, 6],
