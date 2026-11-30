@@ -147,6 +147,30 @@ fn library_focus_target_after_tab(
     }
 }
 
+fn hierarchy_focus_target_after_tab(
+    role: DischargeRoleId,
+    reverse: bool,
+) -> Option<DischargeRoleId> {
+    let index = role.order_index();
+    let target_index = if reverse {
+        index.checked_sub(1)
+    } else {
+        index.checked_add(1).filter(|next| *next < ROLE_ORDER.len())
+    }?;
+    ROLE_ORDER.get(target_index).copied()
+}
+
+fn sidebar_tab_hierarchy_focus_target(
+    tab: LeftSidebarTab,
+    selected: bool,
+    reverse: bool,
+) -> Option<DischargeRoleId> {
+    match (tab, selected, reverse) {
+        (LeftSidebarTab::Library, false, false) => Some(DischargeRoleId::Battery),
+        _ => None,
+    }
+}
+
 struct MaterialCatalogSummary {
     profile: &'static MaterialProfile,
     used_by: Vec<DischargeRoleId>,
@@ -1242,6 +1266,9 @@ struct Workbench {
     project_replace_focus: FocusHandle,
     project_keep_focus: FocusHandle,
     hierarchy_focus: [FocusHandle; 4],
+    hierarchy_role_scroll_anchors: [ScrollAnchor; 4],
+    keyboard_focused_hierarchy_role: Option<DischargeRoleId>,
+    last_window_size: Option<(u32, u32)>,
     library_profile_action_controls: [ProfileActionFocusControl; 4],
     library_role_scroll_anchors: [ScrollAnchor; 4],
     library_copy_feedback: Option<String>,
@@ -1340,6 +1367,15 @@ fn scroll_library_anchor(anchor: &ScrollAnchor, window: &mut Window, cx: &mut Co
     cx.on_next_frame(window, |_, _, cx| cx.notify());
 }
 
+fn scroll_hierarchy_anchor(
+    anchor: &ScrollAnchor,
+    window: &mut Window,
+    cx: &mut Context<Workbench>,
+) {
+    anchor.scroll_to(window, cx);
+    cx.on_next_frame(window, |_, _, cx| cx.notify());
+}
+
 fn scroll_wire_inspector_anchor(
     anchor: &ScrollAnchor,
     window: &mut Window,
@@ -1358,6 +1394,8 @@ impl Workbench {
             std::array::from_fn(|_| ScrollAnchor::for_handle(inspector_scroll.clone()));
         let library_role_scroll_anchors: [ScrollAnchor; 4] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(library_scroll.clone()));
+        let hierarchy_role_scroll_anchors: [ScrollAnchor; 4] =
+            std::array::from_fn(|_| ScrollAnchor::for_handle(hierarchy_scroll.clone()));
         let library_profile_action_anchors: [ScrollAnchor; 4] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(library_scroll.clone()));
         let library_profile_action_controls: [ProfileActionFocusControl; 4] =
@@ -1470,6 +1508,9 @@ impl Workbench {
                         .tab_index(index as isize + 3)
                         .tab_stop(true)
                 }),
+                hierarchy_role_scroll_anchors,
+                keyboard_focused_hierarchy_role: None,
+                last_window_size: None,
                 library_profile_action_controls,
                 library_role_scroll_anchors,
                 library_copy_feedback: None,
@@ -1622,6 +1663,9 @@ impl Workbench {
                         .tab_index(index as isize + 3)
                         .tab_stop(true)
                 }),
+                hierarchy_role_scroll_anchors,
+                keyboard_focused_hierarchy_role: None,
+                last_window_size: None,
                 library_profile_action_controls,
                 library_role_scroll_anchors,
                 library_copy_feedback: None,
@@ -1761,6 +1805,7 @@ impl Workbench {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.keyboard_focused_hierarchy_role = None;
         self.command_palette_return_focus = Some(return_focus);
         self.command_palette_open = true;
         self.command_palette_query.clear();
@@ -1798,6 +1843,31 @@ impl Workbench {
         }
     }
 
+    fn reveal_hierarchy_target(
+        &self,
+        role: DischargeRoleId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.left_sidebar_tab != LeftSidebarTab::Design {
+            return;
+        }
+        if let Some(anchor) = self.hierarchy_role_scroll_anchors.get(role.order_index()) {
+            scroll_hierarchy_anchor(anchor, window, cx);
+        }
+    }
+
+    fn reveal_selected_hierarchy_role_after_frame(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let anchor = self.hierarchy_role_scroll_anchors[self.selected.get().order_index()].clone();
+        cx.on_next_frame(window, move |_, window, cx| {
+            scroll_hierarchy_anchor(&anchor, window, cx);
+        });
+    }
+
     fn reveal_wire_target_on_tab(
         &self,
         stop: WireFocusStop,
@@ -1825,10 +1895,23 @@ impl Workbench {
         }
     }
 
-    fn select_sidebar_tab(&mut self, tab: LeftSidebarTab) {
+    fn select_sidebar_tab(
+        &mut self,
+        tab: LeftSidebarTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let returning_to_design =
+            self.left_sidebar_tab == LeftSidebarTab::Library && tab == LeftSidebarTab::Design;
         self.left_sidebar_tab = tab;
         if tab != LeftSidebarTab::Library {
             self.library_copy_feedback = None;
+        }
+        if tab != LeftSidebarTab::Design {
+            self.keyboard_focused_hierarchy_role = None;
+        }
+        if returning_to_design {
+            self.reveal_selected_hierarchy_role_after_frame(window, cx);
         }
     }
 
@@ -3074,6 +3157,13 @@ impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let window_width = window.bounds().size.width.0;
         let window_height = window.bounds().size.height.0;
+        let window_size = (window_width.to_bits(), window_height.to_bits());
+        if self.last_window_size != Some(window_size) {
+            self.last_window_size = Some(window_size);
+            if self.left_sidebar_tab == LeftSidebarTab::Design {
+                self.reveal_selected_hierarchy_role_after_frame(window, cx);
+            }
+        }
         let compact = window_width < 1_180.0;
         let left_width = if compact { 164.0 } else { 226.0 };
         let right_width = if compact { 210.0 } else { 282.0 };
@@ -3093,14 +3183,22 @@ impl Render for Workbench {
         let tree_rows: Vec<_> = ROLE_ORDER
             .into_iter()
             .map(|part| {
+                let focus = hierarchy_focus[part.order_index()].clone();
+                let is_focused =
+                    focus.is_focused(window) || self.keyboard_focused_hierarchy_role == Some(part);
                 tree_row(
                     cx,
-                    part,
-                    self.selected.get() == part,
-                    self.selected.clone(),
-                    self.model.as_ref(),
-                    hierarchy_focus[part.order_index()].clone(),
-                    hierarchy_focus.clone(),
+                    HierarchyRowOptions {
+                        part,
+                        selected: self.selected.get() == part,
+                        selected_part: self.selected.clone(),
+                        model: self.model.as_ref(),
+                        focus,
+                        sibling_focus: hierarchy_focus.clone(),
+                        scroll_anchor: self.hierarchy_role_scroll_anchors[part.order_index()]
+                            .clone(),
+                        is_focused,
+                    },
                 )
             })
             .collect();
@@ -3125,6 +3223,7 @@ impl Render for Workbench {
             .child(
                 div()
                     .id("physical-hierarchy")
+                    .flex_none()
                     .role(gpui::accesskit::Role::Tree)
                     .aria_label("Physical component hierarchy")
                     .children(tree_rows),
@@ -3137,7 +3236,6 @@ impl Render for Workbench {
                         .child("Tab · ↑/↓ · Enter/Space"),
                 )
             })
-            .when(!compact, |panel| panel.child(div().flex_1()))
             .when(!compact, |panel| {
                 panel.child(
                     div()
@@ -3151,6 +3249,7 @@ impl Render for Workbench {
                         .child("Closed series loop"),
                 )
             })
+            .flex_none()
             .into_any_element();
         let sidebar_content = match self.left_sidebar_tab {
             LeftSidebarTab::Design => design_content,
@@ -3454,14 +3553,24 @@ impl Render for Workbench {
                 if this.handle_command_palette_key(&event.keystroke, window, cx) {
                     window.prevent_default();
                 } else if event.keystroke.key == "tab" && !window.default_prevented() {
+                    this.keyboard_focused_hierarchy_role = None;
                     if event.keystroke.modifiers.shift {
                         window.focus_prev(cx);
                     } else {
                         window.focus_next(cx);
                     }
+                    cx.notify();
                     window.prevent_default();
                 }
             }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| {
+                    if this.keyboard_focused_hierarchy_role.take().is_some() {
+                        cx.notify();
+                    }
+                }),
+            )
             .flex()
             .flex_col()
             .bg(rgb(BG))
@@ -3550,16 +3659,22 @@ fn sidebar_tab_button(
         .role(gpui::accesskit::Role::Tab)
         .aria_label(accessible_name)
         .aria_selected(selected)
-        .on_click(cx.listener(move |this, _, _, cx| {
-            this.select_sidebar_tab(tab);
+        .on_click(cx.listener(move |this, _, window, cx| {
+            this.select_sidebar_tab(tab, window, cx);
             cx.notify();
         }))
         .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
             let key = event.keystroke.key.as_str();
             if key == "tab" {
                 let reverse = event.keystroke.modifiers.shift;
-                if tab == LeftSidebarTab::Library {
+                if tab == LeftSidebarTab::Library && selected {
                     this.reveal_library_target_on_tab(LibraryFocusStop::Tab, reverse, window, cx);
+                }
+
+                this.keyboard_focused_hierarchy_role =
+                    sidebar_tab_hierarchy_focus_target(tab, selected, reverse);
+                if let Some(role) = this.keyboard_focused_hierarchy_role {
+                    this.reveal_hierarchy_target(role, window, cx);
                 }
                 if reverse {
                     window.focus_prev(cx);
@@ -3569,7 +3684,7 @@ fn sidebar_tab_button(
                 window.prevent_default();
             } else {
                 if let Some(target) = sidebar_tab_after_key(tab, key) {
-                    this.select_sidebar_tab(target);
+                    this.select_sidebar_tab(target, window, cx);
                     let target_focus = match target {
                         LeftSidebarTab::Design => &tab_focuses[0],
                         LeftSidebarTab::Library => &tab_focuses[1],
@@ -3693,9 +3808,9 @@ fn component_catalog_card(
             .aria_label(format!("Show {} in design view", role.title()))
             .aria_description(format!("{} · {}", role.title(), role.subtitle(model)))
             .aria_selected(appearance.selected)
-            .on_click(cx.listener(move |this, _, _, cx| {
+            .on_click(cx.listener(move |this, _, window, cx| {
                 this.selected.set(role);
-                this.select_sidebar_tab(LeftSidebarTab::Design);
+                this.select_sidebar_tab(LeftSidebarTab::Design, window, cx);
                 cx.notify();
             }))
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
@@ -3712,6 +3827,7 @@ fn component_catalog_card(
                     } else {
                         window.focus_next(cx);
                     }
+                    cx.notify();
                     window.prevent_default();
                 }
             }))
@@ -4362,15 +4478,28 @@ fn header_bar(
 // Focused elements with `on_click` use GPUI's synthesized Enter/Space click.
 // Keydown handlers below deliberately process navigation keys only so an
 // activation does not run once on keydown and again on synthesized click.
-fn tree_row(
-    cx: &mut Context<Workbench>,
+struct HierarchyRowOptions<'a> {
     part: DischargeRoleId,
     selected: bool,
     selected_part: Rc<Cell<DischargeRoleId>>,
-    model: Option<&SimulationModel>,
+    model: Option<&'a SimulationModel>,
     focus: FocusHandle,
     sibling_focus: [FocusHandle; 4],
-) -> AnyElement {
+    scroll_anchor: ScrollAnchor,
+    is_focused: bool,
+}
+
+fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyElement {
+    let HierarchyRowOptions {
+        part,
+        selected,
+        selected_part,
+        model,
+        focus,
+        sibling_focus,
+        scroll_anchor,
+        is_focused,
+    } = row;
     let background = if selected { PANEL_ALT } else { PANEL };
     let selected_for_click = selected_part.clone();
     let selected_for_key = selected_part;
@@ -4381,6 +4510,8 @@ fn tree_row(
         .items_center()
         .gap_2()
         .p_2()
+        .min_h(px(52.0))
+        .flex_none()
         .bg(rgb(background))
         .rounded_md()
         .border_1()
@@ -4389,23 +4520,37 @@ fn tree_row(
         .tab_index(part.order_index() as isize + 3)
         .track_focus(&focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .when(is_focused, |style| {
+            style.border_2().border_color(rgb(ACCENT))
+        })
         .role(gpui::accesskit::Role::TreeItem)
         .aria_selected(selected)
         .aria_label(format!("{}: {}", part.title(), part.subtitle(model)))
         .aria_description("Use Enter or Space to select. Up and Down move between hierarchy items.")
-        .on_click(cx.listener(move |_, _, _, cx| {
+        .on_click(cx.listener(move |this, _, window, cx| {
             selected_for_click.set(part);
+            this.keyboard_focused_hierarchy_role = None;
+            this.reveal_hierarchy_target(part, window, cx);
             cx.notify();
         }))
-        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
             let key = event.keystroke.key.as_str();
             match key {
                 "tab" => {
-                    if event.keystroke.modifiers.shift {
-                        window.focus_prev(cx);
+                    let reverse = event.keystroke.modifiers.shift;
+                    if let Some(target) = hierarchy_focus_target_after_tab(part, reverse) {
+                        this.keyboard_focused_hierarchy_role = Some(target);
+                        this.reveal_hierarchy_target(target, window, cx);
+                        window.focus(&sibling_focus[target.order_index()], cx);
                     } else {
-                        window.focus_next(cx);
+                        this.keyboard_focused_hierarchy_role = None;
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
                     }
+                    cx.notify();
                     window.prevent_default();
                 }
                 "up" | "arrowup" | "down" | "arrowdown" => {
@@ -4415,13 +4560,17 @@ fn tree_row(
                         1
                     };
                     let next = (part.order_index() + offset) % ROLE_ORDER.len();
-                    selected_for_key.set(ROLE_ORDER[next]);
+                    let role = ROLE_ORDER[next];
+                    selected_for_key.set(role);
+                    this.keyboard_focused_hierarchy_role = Some(role);
                     window.focus(&sibling_focus[next], cx);
+                    this.reveal_hierarchy_target(role, window, cx);
                     cx.notify();
                 }
                 _ => {}
             }
         }))
+        .anchor_scroll(Some(scroll_anchor))
         .child(
             div()
                 .w(px(8.0))
@@ -9048,6 +9197,67 @@ mod library_catalog_tests {
             ]
             .map(component_catalog_kind_index),
             [0, 1, 2]
+        );
+    }
+
+    #[test]
+    fn hierarchy_tab_reveal_targets_adjacent_roles_and_preserves_boundaries() {
+        assert_eq!(
+            hierarchy_focus_target_after_tab(DischargeRoleId::Battery, false),
+            Some(DischargeRoleId::OutboundConductor)
+        );
+        assert_eq!(
+            hierarchy_focus_target_after_tab(DischargeRoleId::OutboundConductor, false),
+            Some(DischargeRoleId::ReturnConductor)
+        );
+        assert_eq!(
+            hierarchy_focus_target_after_tab(DischargeRoleId::ReturnConductor, false),
+            Some(DischargeRoleId::ResistiveLoad)
+        );
+        assert_eq!(
+            hierarchy_focus_target_after_tab(DischargeRoleId::ResistiveLoad, false),
+            None
+        );
+
+        assert_eq!(
+            hierarchy_focus_target_after_tab(DischargeRoleId::Battery, true),
+            None
+        );
+        assert_eq!(
+            hierarchy_focus_target_after_tab(DischargeRoleId::OutboundConductor, true),
+            Some(DischargeRoleId::Battery)
+        );
+        assert_eq!(
+            hierarchy_focus_target_after_tab(DischargeRoleId::ReturnConductor, true),
+            Some(DischargeRoleId::OutboundConductor)
+        );
+        assert_eq!(
+            hierarchy_focus_target_after_tab(DischargeRoleId::ResistiveLoad, true),
+            Some(DischargeRoleId::ReturnConductor)
+        );
+    }
+
+    #[test]
+    fn sidebar_tab_focus_marker_matches_the_next_hierarchy_target() {
+        assert_eq!(
+            sidebar_tab_hierarchy_focus_target(LeftSidebarTab::Design, true, false),
+            None,
+            "Tab from Design goes to the Library tab, not the selected tree row"
+        );
+        assert_eq!(
+            sidebar_tab_hierarchy_focus_target(LeftSidebarTab::Library, false, false),
+            Some(DischargeRoleId::Battery),
+            "Tab from Library enters the first hierarchy row while Design is active"
+        );
+        assert_eq!(
+            sidebar_tab_hierarchy_focus_target(LeftSidebarTab::Library, false, true),
+            None,
+            "Shift+Tab from Library goes back to Design and clears tree focus"
+        );
+        assert_eq!(
+            sidebar_tab_hierarchy_focus_target(LeftSidebarTab::Library, true, false),
+            None,
+            "Library view keeps its link traversal without a hierarchy focus marker"
         );
     }
 
