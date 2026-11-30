@@ -7,7 +7,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use anyhow::{Context as _, Result};
 use bytemuck::{Pod, Zeroable};
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec3, Vec4};
 use gpui::{Corners, GpuCanvasContext};
 use gpui_interop::{attach, WgpuSurface};
 use gpui_wgpu::{ImportedTextureExt as _, WgpuRenderer};
@@ -46,7 +46,7 @@ struct Out {
 "#;
 
 /// View-only camera state. It is deliberately not stored in the simulation model.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CameraState {
     yaw: f32,
     pitch: f32,
@@ -274,6 +274,36 @@ impl CameraState {
         projection * view
     }
 
+    fn ray_for_pixel(self, x: f32, y: f32, width: f32, height: f32) -> Option<Ray> {
+        if ![x, y, width, height].into_iter().all(f32::is_finite)
+            || width <= 0.0
+            || height <= 0.0
+            || x < 0.0
+            || y < 0.0
+            || x >= width
+            || y >= height
+        {
+            return None;
+        }
+
+        let ndc_x = x / width * 2.0 - 1.0;
+        let ndc_y = 1.0 - y / height * 2.0;
+        let inverse = self.view_projection(width / height).inverse();
+        if !inverse.is_finite() {
+            return None;
+        }
+        let near = unproject(inverse, ndc_x, ndc_y, 0.0)?;
+        let far = unproject(inverse, ndc_x, ndc_y, 1.0)?;
+        let direction = (far - near).normalize_or_zero();
+        if direction.length_squared() < 0.5 || !direction.is_finite() {
+            return None;
+        }
+        Some(Ray {
+            origin: near,
+            direction,
+        })
+    }
+
     /// Returns a conservative camera distance for the scene bounds at an aspect ratio.
     fn fit_distance(aspect: f32) -> f32 {
         let radius = (SCENE_BOUND_MAX - SCENE_BOUND_MIN).length() * 0.5;
@@ -284,6 +314,158 @@ impl CameraState {
     }
 }
 
+fn unproject(inverse_view_projection: Mat4, x: f32, y: f32, depth: f32) -> Option<Vec3> {
+    let point = inverse_view_projection * Vec4::new(x, y, depth, 1.0);
+    if !point.is_finite() || point.w.abs() <= f32::EPSILON {
+        return None;
+    }
+    let result = point.truncate() / point.w;
+    result.is_finite().then_some(result)
+}
+
+/// Window-logical-pixel bounds of the GPU canvas. Mouse event positions and
+/// these bounds use GPUI logical pixels; backing textures are scaled at draw.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CanvasBounds {
+    origin_x: f32,
+    origin_y: f32,
+    width: f32,
+    height: f32,
+}
+
+impl CanvasBounds {
+    pub fn new(origin_x: f32, origin_y: f32, width: f32, height: f32) -> Self {
+        Self {
+            origin_x,
+            origin_y,
+            width,
+            height,
+        }
+    }
+
+    fn local_point(self, window_x: f32, window_y: f32) -> Option<(f32, f32)> {
+        let (local_x, local_y) = self.local_point_from_window(window_x, window_y)?;
+        (local_x >= 0.0 && local_y >= 0.0 && local_x < self.width && local_y < self.height)
+            .then_some((local_x, local_y))
+    }
+
+    /// Convert any finite window-logical point to canvas-local coordinates.
+    /// Unlike [`Self::local_point`], this intentionally retains coordinates
+    /// outside the canvas so an active pointer gesture can continue past its
+    /// edge.
+    pub fn local_point_from_window(self, window_x: f32, window_y: f32) -> Option<(f32, f32)> {
+        if ![
+            self.origin_x,
+            self.origin_y,
+            self.width,
+            self.height,
+            window_x,
+            window_y,
+        ]
+        .into_iter()
+        .all(f32::is_finite)
+            || self.width <= 0.0
+            || self.height <= 0.0
+        {
+            return None;
+        }
+        let local_x = window_x - self.origin_x;
+        let local_y = window_y - self.origin_y;
+        [local_x, local_y]
+            .into_iter()
+            .all(f32::is_finite)
+            .then_some((local_x, local_y))
+    }
+
+    /// Convert an in-canvas logical point to window-logical coordinates.
+    pub fn window_point_from_local(self, local_x: f32, local_y: f32) -> Option<(f32, f32)> {
+        if ![
+            self.origin_x,
+            self.origin_y,
+            self.width,
+            self.height,
+            local_x,
+            local_y,
+        ]
+        .into_iter()
+        .all(f32::is_finite)
+            || self.width <= 0.0
+            || self.height <= 0.0
+            || local_x < 0.0
+            || local_y < 0.0
+            || local_x >= self.width
+            || local_y >= self.height
+        {
+            return None;
+        }
+        Some((self.origin_x + local_x, self.origin_y + local_y))
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Ray {
+    origin: Vec3,
+    direction: Vec3,
+}
+
+#[derive(Debug)]
+struct PickableMesh {
+    role: DischargeRoleId,
+    triangles: Vec<[Vec3; 3]>,
+}
+
+/// All geometry in this structure is illustrative scene space, not SI geometry.
+/// The same vertex batches feed rendering and role-tagged triangle picking.
+#[derive(Debug)]
+struct IllustrativeScene {
+    vertices: Vec<Vertex>,
+    pickable_meshes: Vec<PickableMesh>,
+}
+
+impl IllustrativeScene {
+    fn pick(&self, ray: Ray) -> Option<DischargeRoleId> {
+        let mut closest: Option<(f32, DischargeRoleId)> = None;
+        for mesh in &self.pickable_meshes {
+            for triangle in &mesh.triangles {
+                let Some(distance) = ray_triangle_distance(ray, *triangle) else {
+                    continue;
+                };
+                if closest.is_none_or(|(nearest, _)| distance < nearest) {
+                    closest = Some((distance, mesh.role));
+                }
+            }
+        }
+        closest.map(|(_, role)| role)
+    }
+}
+
+fn ray_triangle_distance(ray: Ray, triangle: [Vec3; 3]) -> Option<f32> {
+    // Two-sided Möller–Trumbore intersection. The meshes are small and picking
+    // is event-driven, so checking their rendered triangles avoids proxy drift.
+    const DETERMINANT_EPSILON: f32 = 1.0e-7;
+    let [a, b, c] = triangle;
+    let edge_1 = b - a;
+    let edge_2 = c - a;
+    let p = ray.direction.cross(edge_2);
+    let determinant = edge_1.dot(p);
+    if determinant.abs() <= DETERMINANT_EPSILON {
+        return None;
+    }
+    let inverse_determinant = 1.0 / determinant;
+    let from_a = ray.origin - a;
+    let u = from_a.dot(p) * inverse_determinant;
+    if !(0.0..=1.0).contains(&u) {
+        return None;
+    }
+    let q = from_a.cross(edge_1);
+    let v = ray.direction.dot(q) * inverse_determinant;
+    if v < 0.0 || u + v > 1.0 {
+        return None;
+    }
+    let distance = edge_2.dot(q) * inverse_determinant;
+    (distance.is_finite() && distance >= 0.0).then_some(distance)
+}
+
 pub type SharedViewport = Rc<RefCell<Option<Viewport>>>;
 
 pub fn shared() -> SharedViewport {
@@ -291,7 +473,7 @@ pub fn shared() -> SharedViewport {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
 struct Vertex {
     position: [f32; 3],
     color: [f32; 4],
@@ -446,13 +628,13 @@ impl Viewport {
         self.queue
             .write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
 
-        let vertices = scene(selected);
+        let scene = scene(selected);
         anyhow::ensure!(
-            vertices.len() <= VERTEX_CAPACITY,
+            scene.vertices.len() <= VERTEX_CAPACITY,
             "3D preview vertex buffer is too small"
         );
         self.queue
-            .write_buffer(&self.vertices, 0, bytemuck::cast_slice(&vertices));
+            .write_buffer(&self.vertices, 0, bytemuck::cast_slice(&scene.vertices));
 
         let mut encoder = self
             .device
@@ -491,7 +673,7 @@ impl Viewport {
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
             pass.set_vertex_buffer(0, self.vertices.slice(..));
-            pass.draw(0..vertices.len() as u32, 0..1);
+            pass.draw(0..scene.vertices.len() as u32, 0..1);
         }
         self.queue.submit(Some(encoder.finish()));
         gpu.paint_texture(
@@ -523,8 +705,9 @@ fn create_depth(device: &wgpu::Device, size: (u32, u32)) -> (wgpu::Texture, wgpu
     (texture, view)
 }
 
-fn scene(selected: DischargeRoleId) -> Vec<Vertex> {
+fn scene(selected: DischargeRoleId) -> IllustrativeScene {
     let mut vertices = Vec::with_capacity(3_000);
+    let mut pickable_meshes = Vec::with_capacity(4);
 
     let grid = color(0x243442);
     for index in -8..=8 {
@@ -568,30 +751,37 @@ fn scene(selected: DischargeRoleId) -> Vec<Vertex> {
     } else {
         color(0x495a69)
     };
-    emit_box(
-        &mut vertices,
-        Vec3::new(-2.2, 0.43, 0.0),
-        Vec3::new(0.50, 0.40, 0.48),
-        battery_body,
-    );
     let terminal_color = if selected == DischargeRoleId::Battery {
         color(ACCENT)
     } else {
         color(0xf3c969)
     };
-    emit_cylinder(
+    append_pickable_mesh(
         &mut vertices,
-        Vec3::new(-2.2, 0.82, -0.20),
-        Vec3::new(-2.2, 1.00, -0.20),
-        0.09,
-        terminal_color,
-    );
-    emit_cylinder(
-        &mut vertices,
-        Vec3::new(-2.2, 0.82, 0.20),
-        Vec3::new(-2.2, 1.00, 0.20),
-        0.09,
-        terminal_color,
+        &mut pickable_meshes,
+        DischargeRoleId::Battery,
+        |vertices| {
+            emit_box(
+                vertices,
+                Vec3::new(-2.2, 0.43, 0.0),
+                Vec3::new(0.50, 0.40, 0.48),
+                battery_body,
+            );
+            emit_cylinder(
+                vertices,
+                Vec3::new(-2.2, 0.82, -0.20),
+                Vec3::new(-2.2, 1.00, -0.20),
+                0.09,
+                terminal_color,
+            );
+            emit_cylinder(
+                vertices,
+                Vec3::new(-2.2, 0.82, 0.20),
+                Vec3::new(-2.2, 1.00, 0.20),
+                0.09,
+                terminal_color,
+            );
+        },
     );
 
     let outbound = if selected == DischargeRoleId::OutboundConductor {
@@ -599,16 +789,23 @@ fn scene(selected: DischargeRoleId) -> Vec<Vertex> {
     } else {
         color(0x55b9ea)
     };
-    emit_route(
+    append_pickable_mesh(
         &mut vertices,
-        &[
-            Vec3::new(-2.2, 1.00, -0.20),
-            Vec3::new(-2.2, 1.00, -1.40),
-            Vec3::new(1.8, 1.00, -1.40),
-            Vec3::new(1.8, 1.00, -0.28),
-        ],
-        0.052,
-        outbound,
+        &mut pickable_meshes,
+        DischargeRoleId::OutboundConductor,
+        |vertices| {
+            emit_route(
+                vertices,
+                &[
+                    Vec3::new(-2.2, 1.00, -0.20),
+                    Vec3::new(-2.2, 1.00, -1.40),
+                    Vec3::new(1.8, 1.00, -1.40),
+                    Vec3::new(1.8, 1.00, -0.28),
+                ],
+                0.052,
+                outbound,
+            );
+        },
     );
 
     let load = if selected == DischargeRoleId::ResistiveLoad {
@@ -616,26 +813,33 @@ fn scene(selected: DischargeRoleId) -> Vec<Vertex> {
     } else {
         color(0xa895ee)
     };
-    emit_cylinder(
+    append_pickable_mesh(
         &mut vertices,
-        Vec3::new(1.8, 1.00, -0.28),
-        Vec3::new(1.8, 1.00, 0.28),
-        0.14,
-        load,
-    );
-    emit_cylinder(
-        &mut vertices,
-        Vec3::new(1.8, 1.00, -0.38),
-        Vec3::new(1.8, 1.00, -0.28),
-        0.065,
-        load,
-    );
-    emit_cylinder(
-        &mut vertices,
-        Vec3::new(1.8, 1.00, 0.28),
-        Vec3::new(1.8, 1.00, 0.38),
-        0.065,
-        load,
+        &mut pickable_meshes,
+        DischargeRoleId::ResistiveLoad,
+        |vertices| {
+            emit_cylinder(
+                vertices,
+                Vec3::new(1.8, 1.00, -0.28),
+                Vec3::new(1.8, 1.00, 0.28),
+                0.14,
+                load,
+            );
+            emit_cylinder(
+                vertices,
+                Vec3::new(1.8, 1.00, -0.38),
+                Vec3::new(1.8, 1.00, -0.28),
+                0.065,
+                load,
+            );
+            emit_cylinder(
+                vertices,
+                Vec3::new(1.8, 1.00, 0.28),
+                Vec3::new(1.8, 1.00, 0.38),
+                0.065,
+                load,
+            );
+        },
     );
 
     let return_wire = if selected == DischargeRoleId::ReturnConductor {
@@ -643,16 +847,23 @@ fn scene(selected: DischargeRoleId) -> Vec<Vertex> {
     } else {
         color(0xf0a365)
     };
-    emit_route(
+    append_pickable_mesh(
         &mut vertices,
-        &[
-            Vec3::new(1.8, 1.00, 0.38),
-            Vec3::new(1.8, 1.00, 1.40),
-            Vec3::new(-2.2, 1.00, 1.40),
-            Vec3::new(-2.2, 1.00, 0.20),
-        ],
-        0.052,
-        return_wire,
+        &mut pickable_meshes,
+        DischargeRoleId::ReturnConductor,
+        |vertices| {
+            emit_route(
+                vertices,
+                &[
+                    Vec3::new(1.8, 1.00, 0.38),
+                    Vec3::new(1.8, 1.00, 1.40),
+                    Vec3::new(-2.2, 1.00, 1.40),
+                    Vec3::new(-2.2, 1.00, 0.20),
+                ],
+                0.052,
+                return_wire,
+            );
+        },
     );
 
     // Small terminal marks visually distinguish the two sides of the load.
@@ -669,7 +880,47 @@ fn scene(selected: DischargeRoleId) -> Vec<Vertex> {
         color(0xc5d5e5),
     );
 
-    vertices
+    IllustrativeScene {
+        vertices,
+        pickable_meshes,
+    }
+}
+
+/// Returns the nearest role hit by a click expressed in GPUI window-logical
+/// pixels. Pick triangles are the same scene-space vertices sent to wgpu.
+pub fn pick_role_at_window_point(
+    camera: CameraState,
+    bounds: CanvasBounds,
+    window_x: f32,
+    window_y: f32,
+    selected: DischargeRoleId,
+) -> Option<DischargeRoleId> {
+    let (local_x, local_y) = bounds.local_point(window_x, window_y)?;
+    let ray = camera.ray_for_pixel(local_x, local_y, bounds.width, bounds.height)?;
+    scene(selected).pick(ray)
+}
+
+fn append_pickable_mesh(
+    scene_vertices: &mut Vec<Vertex>,
+    pickable_meshes: &mut Vec<PickableMesh>,
+    role: DischargeRoleId,
+    emit: impl FnOnce(&mut Vec<Vertex>),
+) {
+    let first_vertex = scene_vertices.len();
+    emit(scene_vertices);
+    let emitted = &scene_vertices[first_vertex..];
+    debug_assert_eq!(emitted.len() % 3, 0);
+    let triangles = emitted
+        .chunks_exact(3)
+        .map(|vertices| {
+            [
+                Vec3::from_array(vertices[0].position),
+                Vec3::from_array(vertices[1].position),
+                Vec3::from_array(vertices[2].position),
+            ]
+        })
+        .collect();
+    pickable_meshes.push(PickableMesh { role, triangles });
 }
 
 fn emit_route(vertices: &mut Vec<Vertex>, points: &[Vec3], radius: f32, tint: [f32; 4]) {
@@ -762,7 +1013,201 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 
 #[cfg(test)]
 mod tests {
-    use super::{AxisDepthCue, AxisSide, CameraState};
+    use super::{
+        pick_role_at_window_point, AxisDepthCue, AxisSide, CameraState, CanvasBounds,
+        IllustrativeScene, PickableMesh, Ray,
+    };
+    use crate::DischargeRoleId;
+    use glam::Vec3;
+
+    fn project_point(
+        camera: CameraState,
+        point: Vec3,
+        width: f32,
+        height: f32,
+    ) -> Option<(f32, f32)> {
+        let clip = camera.view_projection(width / height) * point.extend(1.0);
+        if !clip.is_finite() || clip.w <= 0.0 {
+            return None;
+        }
+        let ndc = clip.truncate() / clip.w;
+        if !ndc.is_finite() || !(0.0..=1.0).contains(&ndc.z) {
+            return None;
+        }
+        Some(((ndc.x + 1.0) * 0.5 * width, (1.0 - ndc.y) * 0.5 * height))
+    }
+
+    fn assert_role_at_projected_point(
+        camera: CameraState,
+        role: DischargeRoleId,
+        scene_point: Vec3,
+        size: (f32, f32),
+    ) {
+        let bounds = CanvasBounds::new(91.0, 37.0, size.0, size.1);
+        let (local_x, local_y) = project_point(camera, scene_point, size.0, size.1)
+            .expect("sample point should project inside camera depth range");
+        assert_eq!(
+            pick_role_at_window_point(
+                camera,
+                bounds,
+                bounds.origin_x + local_x,
+                bounds.origin_y + local_y,
+                DischargeRoleId::Battery,
+            ),
+            Some(role),
+            "role {role:?} at {scene_point:?}"
+        );
+    }
+
+    #[test]
+    fn picking_hits_all_role_meshes_across_canvas_sizes_and_views() {
+        let roles_and_samples = [
+            (DischargeRoleId::Battery, Vec3::new(-2.2, 0.43, 0.0)),
+            (
+                DischargeRoleId::OutboundConductor,
+                Vec3::new(-0.2, 1.0, -1.4),
+            ),
+            (DischargeRoleId::ReturnConductor, Vec3::new(-0.2, 1.0, 1.4)),
+            (DischargeRoleId::ResistiveLoad, Vec3::new(1.8, 1.0, 0.0)),
+        ];
+        let default_camera = CameraState::default();
+        // The second size matches the 600×381 logical GPU canvas in the native
+        // 1000×700 compact workbench; the first keeps the larger prototype view covered.
+        for size in [(1000.0, 700.0), (600.0, 381.0)] {
+            for (role, point) in roles_and_samples {
+                assert_role_at_projected_point(default_camera, role, point, size);
+            }
+        }
+
+        let mut positive_x_camera = CameraState::default();
+        positive_x_camera.snap_to_axis(AxisSide::PositiveX);
+        assert_role_at_projected_point(
+            positive_x_camera,
+            DischargeRoleId::Battery,
+            Vec3::new(-2.2, 0.43, 0.0),
+            (1000.0, 700.0),
+        );
+        assert_role_at_projected_point(
+            positive_x_camera,
+            DischargeRoleId::ResistiveLoad,
+            Vec3::new(1.8, 1.0, 0.0),
+            (1000.0, 700.0),
+        );
+
+        let mut oblique_camera = CameraState::default();
+        oblique_camera.orbit(83.0, -51.0);
+        assert_role_at_projected_point(
+            oblique_camera,
+            DischargeRoleId::OutboundConductor,
+            Vec3::new(-0.2, 1.0, -1.4),
+            (1000.0, 700.0),
+        );
+    }
+
+    #[test]
+    fn picking_maps_window_logical_bounds_and_rejects_misses() {
+        let camera = CameraState::default();
+        let scene_point = Vec3::new(-2.2, 0.43, 0.0);
+        // GPUI event coordinates and canvas bounds are logical pixels. This
+        // uses a 2x physical backing size with the same aspect ratio.
+        let bounds = CanvasBounds::new(91.0, 37.0, 500.0, 350.0);
+        let (local_x, local_y) =
+            project_point(camera, scene_point, bounds.width, bounds.height).unwrap();
+        assert_eq!(
+            pick_role_at_window_point(
+                camera,
+                bounds,
+                bounds.origin_x + local_x,
+                bounds.origin_y + local_y,
+                DischargeRoleId::Battery,
+            ),
+            Some(DischargeRoleId::Battery)
+        );
+        assert_eq!(
+            pick_role_at_window_point(
+                camera,
+                bounds,
+                bounds.origin_x - 0.01,
+                bounds.origin_y + local_y,
+                DischargeRoleId::Battery,
+            ),
+            None
+        );
+        assert_eq!(
+            pick_role_at_window_point(
+                camera,
+                bounds,
+                bounds.origin_x + bounds.width,
+                bounds.origin_y + local_y,
+                DischargeRoleId::Battery,
+            ),
+            None
+        );
+        assert_eq!(
+            pick_role_at_window_point(
+                camera,
+                CanvasBounds::default(),
+                bounds.origin_x,
+                bounds.origin_y,
+                DischargeRoleId::Battery,
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn picking_chooses_nearest_role_and_ignores_unowned_decoration() {
+        let triangle_at = |z| {
+            [
+                Vec3::new(-1.0, -1.0, z),
+                Vec3::new(1.0, -1.0, z),
+                Vec3::new(0.0, 1.0, z),
+            ]
+        };
+        let ray = Ray {
+            origin: Vec3::ZERO,
+            direction: Vec3::Z,
+        };
+        let scene = IllustrativeScene {
+            vertices: Vec::new(),
+            pickable_meshes: vec![
+                PickableMesh {
+                    role: DischargeRoleId::Battery,
+                    triangles: vec![triangle_at(3.0)],
+                },
+                PickableMesh {
+                    role: DischargeRoleId::ResistiveLoad,
+                    triangles: vec![triangle_at(1.0)],
+                },
+            ],
+        };
+        assert_eq!(scene.pick(ray), Some(DischargeRoleId::ResistiveLoad));
+
+        // A visible decoration with no role ownership must never be selectable.
+        let decoration = IllustrativeScene {
+            vertices: triangle_at(1.0)
+                .map(|position| super::vertex(position, [1.0; 4]))
+                .to_vec(),
+            pickable_meshes: Vec::new(),
+        };
+        assert_eq!(decoration.pick(ray), None);
+    }
+
+    #[test]
+    fn rendered_scene_has_one_pick_mesh_per_stable_role() {
+        let scene = super::scene(DischargeRoleId::Battery);
+        let roles: Vec<_> = scene.pickable_meshes.iter().map(|mesh| mesh.role).collect();
+        assert_eq!(roles.len(), DischargeRoleId::ALL.len());
+        for expected in DischargeRoleId::ALL {
+            assert_eq!(roles.iter().filter(|role| **role == expected).count(), 1);
+        }
+        let role_vertex_count: usize = scene
+            .pickable_meshes
+            .iter()
+            .map(|mesh| mesh.triangles.len() * 3)
+            .sum();
+        assert!(scene.vertices.len() > role_vertex_count);
+    }
 
     #[test]
     fn camera_controls_keep_orbit_and_zoom_in_valid_ranges() {

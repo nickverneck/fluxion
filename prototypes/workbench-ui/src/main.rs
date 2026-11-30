@@ -19,11 +19,12 @@ use electrocad_units::{
 };
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, rgba, size, AnyElement, App, Bounds,
-    ClipboardItem, Context, CursorStyle, FocusHandle, InteractiveElement, IntoElement,
-    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Path, Pixels, Render,
-    ScrollAnchor, ScrollDelta, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement, Window,
+    ClipboardItem, Context, CursorStyle, DispatchPhase, FocusHandle, InteractiveElement,
+    IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent, Path, Pixels, Render,
+    ScrollAnchor, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement, WeakEntity, Window,
     WindowBounds, WindowOptions,
 };
+use gpui_interop::{surface_input, SurfaceButton, SurfaceEvent, SurfaceInput, SurfaceScroll};
 
 const BG: u32 = 0x0d1118;
 const PANEL: u32 = 0x141a23;
@@ -1706,6 +1707,256 @@ struct InspectorEditors<'a> {
     wire: WireEditorOptions<'a>,
 }
 
+const VIEWPORT_CLICK_DRAG_THRESHOLD_PX: f32 = 4.0;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct LeftPointerGesture {
+    start: (f32, f32),
+    previous: (f32, f32),
+    orbit_started: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum ViewportPointerMotion {
+    Orbit(f32, f32),
+    Pan(f32, f32),
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct ViewportPointerRelease {
+    motion: Option<ViewportPointerMotion>,
+    click_position: Option<(f32, f32)>,
+}
+
+#[derive(Default)]
+struct ViewportPointerState {
+    left_gesture: Option<LeftPointerGesture>,
+    pan_button: Option<SurfaceButton>,
+    last_position: Option<(f32, f32)>,
+}
+
+impl ViewportPointerState {
+    fn pointer_down(&mut self, button: SurfaceButton, position: (f32, f32)) {
+        match button {
+            SurfaceButton::Left => {
+                self.left_gesture = Some(LeftPointerGesture::new(position));
+                self.pan_button = None;
+                self.last_position = Some(position);
+            }
+            SurfaceButton::Middle | SurfaceButton::Right => {
+                self.left_gesture = None;
+                self.pan_button = Some(button);
+                self.last_position = Some(position);
+            }
+            SurfaceButton::Other => {}
+        }
+    }
+
+    fn pointer_move(
+        &mut self,
+        button: Option<SurfaceButton>,
+        position: (f32, f32),
+    ) -> Option<ViewportPointerMotion> {
+        match button {
+            Some(SurfaceButton::Left) => self
+                .left_gesture
+                .as_mut()
+                .and_then(|gesture| gesture.update(position))
+                .map(|(delta_x, delta_y)| ViewportPointerMotion::Orbit(delta_x, delta_y)),
+            Some(button @ (SurfaceButton::Middle | SurfaceButton::Right))
+                if self.pan_button == Some(button) =>
+            {
+                let previous = self.last_position.replace(position)?;
+                Some(ViewportPointerMotion::Pan(
+                    position.0 - previous.0,
+                    position.1 - previous.1,
+                ))
+            }
+            _ => None,
+        }
+    }
+
+    fn pointer_up(
+        &mut self,
+        button: SurfaceButton,
+        position: (f32, f32),
+    ) -> ViewportPointerRelease {
+        match button {
+            SurfaceButton::Left => {
+                let Some(mut gesture) = self.left_gesture.take() else {
+                    return ViewportPointerRelease::default();
+                };
+                let motion = gesture
+                    .update(position)
+                    .map(|(delta_x, delta_y)| ViewportPointerMotion::Orbit(delta_x, delta_y));
+                self.last_position = None;
+                ViewportPointerRelease {
+                    motion,
+                    click_position: (!gesture.orbit_started).then_some(position),
+                }
+            }
+            SurfaceButton::Middle | SurfaceButton::Right if self.pan_button == Some(button) => {
+                let motion = self.last_position.map(|previous| {
+                    ViewportPointerMotion::Pan(position.0 - previous.0, position.1 - previous.1)
+                });
+                self.pan_button = None;
+                self.last_position = None;
+                ViewportPointerRelease {
+                    motion,
+                    click_position: None,
+                }
+            }
+            SurfaceButton::Other | SurfaceButton::Middle | SurfaceButton::Right => {
+                ViewportPointerRelease::default()
+            }
+        }
+    }
+
+    fn cancel(&mut self, button: SurfaceButton) {
+        match button {
+            SurfaceButton::Left => {
+                self.left_gesture = None;
+                self.last_position = None;
+            }
+            SurfaceButton::Middle | SurfaceButton::Right if self.pan_button == Some(button) => {
+                self.pan_button = None;
+                self.last_position = None;
+            }
+            SurfaceButton::Other | SurfaceButton::Middle | SurfaceButton::Right => {}
+        }
+    }
+}
+
+fn logical_surface_point(
+    input: SurfaceInput,
+    position: gpui_interop::SurfacePoint,
+) -> Option<(f32, f32)> {
+    if !input.scale.is_finite() || input.scale <= 0.0 {
+        return None;
+    }
+    let point = (position.x / input.scale, position.y / input.scale);
+    (point.0.is_finite() && point.1.is_finite()).then_some(point)
+}
+
+fn pan_motion_from_window_move(
+    pointer_state: &RefCell<ViewportPointerState>,
+    bounds: Option<viewport::CanvasBounds>,
+    pressed_button: Option<MouseButton>,
+    window_position: (f32, f32),
+) -> Option<ViewportPointerMotion> {
+    let button = match pressed_button? {
+        MouseButton::Middle => SurfaceButton::Middle,
+        MouseButton::Right => SurfaceButton::Right,
+        MouseButton::Left | MouseButton::Navigate(_) => return None,
+    };
+    let position = bounds?.local_point_from_window(window_position.0, window_position.1)?;
+    pointer_state
+        .borrow_mut()
+        .pointer_move(Some(button), position)
+}
+
+fn apply_pointer_motion(
+    camera: &Cell<viewport::CameraState>,
+    motion: ViewportPointerMotion,
+    pending_ui_update: &Cell<bool>,
+) {
+    let mut view_camera = camera.get();
+    match motion {
+        ViewportPointerMotion::Orbit(delta_x, delta_y) => view_camera.orbit(delta_x, delta_y),
+        ViewportPointerMotion::Pan(delta_x, delta_y) => view_camera.pan(delta_x, delta_y),
+    }
+    camera.set(view_camera);
+    pending_ui_update.set(true);
+}
+
+fn apply_viewport_release_motion(
+    camera: &Cell<viewport::CameraState>,
+    release: ViewportPointerRelease,
+    pending_ui_update: &Cell<bool>,
+) -> bool {
+    let Some(motion) = release.motion else {
+        return false;
+    };
+    apply_pointer_motion(camera, motion, pending_ui_update);
+    true
+}
+
+fn apply_viewport_zoom(
+    camera: &Cell<viewport::CameraState>,
+    delta_y: f32,
+    pending_ui_update: &Cell<bool>,
+) {
+    let mut view_camera = camera.get();
+    view_camera.zoom(delta_y);
+    camera.set(view_camera);
+    pending_ui_update.set(true);
+}
+
+fn flush_viewport_ui_update(
+    pending_ui_update: &Cell<bool>,
+    notify_workbench: impl FnOnce(),
+) -> bool {
+    if !pending_ui_update.replace(false) {
+        return false;
+    }
+    notify_workbench();
+    true
+}
+
+fn pick_role_if_viewport_ready(
+    error_present: bool,
+    pick: impl FnOnce() -> Option<DischargeRoleId>,
+) -> Option<DischargeRoleId> {
+    (!error_present).then(pick).flatten()
+}
+
+impl LeftPointerGesture {
+    fn new(position: (f32, f32)) -> Self {
+        Self {
+            start: position,
+            previous: position,
+            orbit_started: false,
+        }
+    }
+
+    fn update(&mut self, position: (f32, f32)) -> Option<(f32, f32)> {
+        if !position.0.is_finite() || !position.1.is_finite() {
+            return None;
+        }
+
+        if !self.orbit_started {
+            let total = (position.0 - self.start.0, position.1 - self.start.1);
+            if total.0.hypot(total.1) < VIEWPORT_CLICK_DRAG_THRESHOLD_PX {
+                self.previous = position;
+                return None;
+            }
+            self.orbit_started = true;
+            self.previous = position;
+            return Some(total);
+        }
+
+        let delta = (position.0 - self.previous.0, position.1 - self.previous.1);
+        self.previous = position;
+        Some(delta)
+    }
+}
+
+fn apply_viewport_pick(
+    selected: &Cell<DischargeRoleId>,
+    picked: Option<DischargeRoleId>,
+    pending_ui_update: &Cell<bool>,
+) -> bool {
+    let Some(picked) = picked else {
+        return false;
+    };
+    if selected.get() == picked {
+        return false;
+    }
+    selected.set(picked);
+    pending_ui_update.set(true);
+    true
+}
+
 struct Workbench {
     model: Option<SimulationModel>,
     model_error: Option<String>,
@@ -1725,7 +1976,9 @@ struct Workbench {
     material_details_open: Option<Material>,
     selected: Rc<Cell<DischargeRoleId>>,
     camera: Rc<Cell<viewport::CameraState>>,
-    last_pointer: Option<(f32, f32)>,
+    viewport_pointer_state: Rc<RefCell<ViewportPointerState>>,
+    viewport_pending_ui_update: Rc<Cell<bool>>,
+    viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
     viewport_scene: viewport::SharedViewport,
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
     observed_viewport_error: Option<String>,
@@ -1822,6 +2075,397 @@ struct Workbench {
     viewport_tab_focus: FocusHandle,
     results_tab_focus: FocusHandle,
     results_scroll: ScrollHandle,
+}
+
+#[cfg(test)]
+mod viewport_interaction_tests {
+    use super::{
+        apply_pointer_motion, apply_viewport_pick, apply_viewport_release_motion,
+        apply_viewport_zoom, flush_viewport_ui_update, logical_surface_point,
+        pan_motion_from_window_move, pick_role_if_viewport_ready, LeftPointerGesture,
+        ViewportPointerMotion, ViewportPointerState,
+    };
+    use crate::{viewport, DischargeRoleId, SurfaceButton};
+    use gpui::MouseButton;
+    use gpui_interop::{SurfaceEvent, SurfaceInput, SurfaceModifiers, SurfacePoint};
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
+
+    #[test]
+    fn left_pointer_gesture_distinguishes_click_from_orbit_drag() {
+        let mut gesture = LeftPointerGesture::new((100.0, 50.0));
+        assert_eq!(gesture.update((102.0, 52.0)), None);
+        assert!(!gesture.orbit_started);
+
+        // Reaching the documented four logical-pixel threshold begins orbit
+        // and applies the whole accumulated motion, avoiding a threshold jump.
+        assert_eq!(gesture.update((104.0, 50.0)), Some((4.0, 0.0)));
+        assert!(gesture.orbit_started);
+        assert_eq!(gesture.update((106.0, 51.0)), Some((2.0, 1.0)));
+    }
+
+    #[test]
+    fn left_drag_keeps_orbit_and_release_after_leaving_the_canvas() {
+        let mut pointer = ViewportPointerState::default();
+        pointer.pointer_down(SurfaceButton::Left, (80.0, 40.0));
+
+        // SurfaceInput's GPUI drag path continues reporting this motion when the
+        // cursor is outside the canvas bounds.
+        assert_eq!(
+            pointer.pointer_move(Some(SurfaceButton::Left), (110.0, 55.0)),
+            Some(ViewportPointerMotion::Orbit(30.0, 15.0))
+        );
+        let release = pointer.pointer_up(SurfaceButton::Left, (128.0, 64.0));
+        assert_eq!(
+            release.motion,
+            Some(ViewportPointerMotion::Orbit(18.0, 9.0))
+        );
+        assert_eq!(release.click_position, None);
+        assert!(pointer.left_gesture.is_none());
+    }
+
+    #[test]
+    fn middle_and_right_pan_continue_for_window_moves_outside_the_canvas() {
+        let bounds = viewport::CanvasBounds::new(100.0, 50.0, 200.0, 100.0);
+        for (button, surface_button) in [
+            (MouseButton::Middle, SurfaceButton::Middle),
+            (MouseButton::Right, SurfaceButton::Right),
+        ] {
+            let state = RefCell::new(ViewportPointerState::default());
+            state
+                .borrow_mut()
+                .pointer_down(surface_button, (80.0, 40.0));
+
+            // Window position maps to a local point beyond the right edge.
+            assert_eq!(
+                pan_motion_from_window_move(&state, Some(bounds), Some(button), (410.0, 90.0),),
+                Some(ViewportPointerMotion::Pan(230.0, 0.0))
+            );
+            // Re-entering the viewport continues from the last outside point.
+            assert_eq!(
+                pan_motion_from_window_move(&state, Some(bounds), Some(button), (125.0, 75.0),),
+                Some(ViewportPointerMotion::Pan(-285.0, -15.0))
+            );
+        }
+    }
+
+    #[test]
+    fn surface_points_convert_from_physical_pixels_at_one_and_two_x_scale() {
+        let logical_at_one_x = logical_surface_point(
+            SurfaceInput {
+                event: SurfaceEvent::PointerMove {
+                    position: SurfacePoint { x: 12.0, y: 18.0 },
+                    pressed: None,
+                    modifiers: SurfaceModifiers::default(),
+                },
+                scale: 1.0,
+            },
+            SurfacePoint { x: 12.0, y: 18.0 },
+        );
+        let logical_at_two_x = logical_surface_point(
+            SurfaceInput {
+                event: SurfaceEvent::PointerMove {
+                    position: SurfacePoint { x: 24.0, y: 36.0 },
+                    pressed: None,
+                    modifiers: SurfaceModifiers::default(),
+                },
+                scale: 2.0,
+            },
+            SurfacePoint { x: 24.0, y: 36.0 },
+        );
+        assert_eq!(logical_at_one_x, Some((12.0, 18.0)));
+        assert_eq!(logical_at_two_x, logical_at_one_x);
+    }
+
+    #[test]
+    fn surface_point_conversion_rejects_invalid_scales_and_coordinates() {
+        for scale in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            let input = SurfaceInput {
+                event: SurfaceEvent::PointerMove {
+                    position: SurfacePoint { x: 12.0, y: 18.0 },
+                    pressed: None,
+                    modifiers: SurfaceModifiers::default(),
+                },
+                scale,
+            };
+            assert_eq!(
+                logical_surface_point(input, SurfacePoint { x: 12.0, y: 18.0 }),
+                None
+            );
+        }
+        let input = SurfaceInput {
+            event: SurfaceEvent::PointerMove {
+                position: SurfacePoint {
+                    x: f32::INFINITY,
+                    y: 18.0,
+                },
+                pressed: None,
+                modifiers: SurfaceModifiers::default(),
+            },
+            scale: 1.0,
+        };
+        assert_eq!(
+            logical_surface_point(
+                input,
+                SurfacePoint {
+                    x: f32::INFINITY,
+                    y: 18.0,
+                }
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn viewport_pick_updates_the_shared_role_selection_and_ignores_misses() {
+        let selected = Rc::new(Cell::new(DischargeRoleId::Battery));
+        let hierarchy_selection = selected.clone();
+        let pending_ui_update = Cell::new(false);
+
+        assert!(apply_viewport_pick(
+            &selected,
+            Some(DischargeRoleId::ReturnConductor),
+            &pending_ui_update,
+        ));
+        assert_eq!(hierarchy_selection.get(), DischargeRoleId::ReturnConductor);
+        assert!(pending_ui_update.get());
+        assert!(!apply_viewport_pick(&selected, None, &pending_ui_update));
+        assert!(!apply_viewport_pick(
+            &selected,
+            Some(DischargeRoleId::ReturnConductor),
+            &pending_ui_update,
+        ));
+        assert_eq!(selected.get(), DischargeRoleId::ReturnConductor);
+    }
+
+    #[test]
+    fn viewport_click_flushes_selection_through_workbench_notification_callback() {
+        let selected = Cell::new(DischargeRoleId::Battery);
+        let pending_ui_update = Cell::new(false);
+        let notification_count = Cell::new(0);
+
+        // gpui_interop delivers PointerUp in Capture. The parent Bubble handler flushes the
+        // same pending flag after selection has changed and invokes cx.notify exactly once.
+        assert!(apply_viewport_pick(
+            &selected,
+            Some(DischargeRoleId::ResistiveLoad),
+            &pending_ui_update,
+        ));
+        assert_eq!(selected.get(), DischargeRoleId::ResistiveLoad);
+        assert_eq!(notification_count.get(), 0);
+        assert!(flush_viewport_ui_update(&pending_ui_update, || {
+            notification_count.set(notification_count.get() + 1);
+        }));
+        assert_eq!(notification_count.get(), 1);
+        assert!(!flush_viewport_ui_update(&pending_ui_update, || {
+            notification_count.set(notification_count.get() + 1);
+        }));
+        assert_eq!(notification_count.get(), 1);
+    }
+
+    #[test]
+    fn viewport_camera_events_change_state_before_workbench_notification() {
+        let camera = Cell::new(viewport::CameraState::default());
+        let initial = camera.get();
+        let pending_ui_update = Cell::new(false);
+        let notification_count = Cell::new(0);
+
+        apply_pointer_motion(
+            &camera,
+            ViewportPointerMotion::Orbit(24.0, -12.0),
+            &pending_ui_update,
+        );
+        assert_ne!(camera.get(), initial);
+        assert!(flush_viewport_ui_update(&pending_ui_update, || {
+            notification_count.set(notification_count.get() + 1);
+        }));
+        assert_eq!(notification_count.get(), 1);
+
+        let before_zoom = camera.get();
+        apply_viewport_zoom(&camera, 1.0, &pending_ui_update);
+        assert_ne!(camera.get(), before_zoom);
+        assert!(flush_viewport_ui_update(&pending_ui_update, || {
+            notification_count.set(notification_count.get() + 1);
+        }));
+        assert_eq!(notification_count.get(), 2);
+    }
+
+    #[test]
+    fn every_button_release_flushes_its_final_camera_delta_inside_or_outside_viewport() {
+        for button in [
+            SurfaceButton::Left,
+            SurfaceButton::Middle,
+            SurfaceButton::Right,
+        ] {
+            for release_position in [(40.0, 35.0), (400.0, 300.0)] {
+                let camera = Cell::new(viewport::CameraState::default());
+                let mut pointer = ViewportPointerState::default();
+                let pending_ui_update = Cell::new(false);
+                let notification_count = Cell::new(0);
+                pointer.pointer_down(button, (20.0, 20.0));
+
+                // A prior drag move was published. Mouse-up may still carry a final
+                // delta; the window Bubble listener flushes it for all buttons whether
+                // release remains inside the viewport hitbox or falls outside.
+                let move_motion = pointer
+                    .pointer_move(Some(button), (30.0, 25.0))
+                    .expect("drag should produce camera motion");
+                apply_pointer_motion(&camera, move_motion, &pending_ui_update);
+                assert!(flush_viewport_ui_update(&pending_ui_update, || {
+                    notification_count.set(notification_count.get() + 1);
+                }));
+                let before_release = camera.get();
+
+                let release = pointer.pointer_up(button, release_position);
+                assert!(
+                    release.motion.is_some(),
+                    "missing release motion for {button:?}"
+                );
+                assert!(apply_viewport_release_motion(
+                    &camera,
+                    release,
+                    &pending_ui_update,
+                ));
+                assert_ne!(camera.get(), before_release);
+                assert!(flush_viewport_ui_update(&pending_ui_update, || {
+                    notification_count.set(notification_count.get() + 1);
+                }));
+                assert_eq!(notification_count.get(), 2);
+                assert!(!flush_viewport_ui_update(&pending_ui_update, || {
+                    notification_count.set(notification_count.get() + 1);
+                }));
+            }
+        }
+    }
+
+    #[test]
+    fn persistent_viewport_gesture_survives_notification_redraw_for_all_drag_buttons() {
+        for button in [
+            SurfaceButton::Left,
+            SurfaceButton::Middle,
+            SurfaceButton::Right,
+        ] {
+            let pointer_state = Rc::new(RefCell::new(ViewportPointerState::default()));
+            let pending_ui_update = Rc::new(Cell::new(false));
+            let camera = Cell::new(viewport::CameraState::default());
+            let notification_count = Cell::new(0);
+            pointer_state
+                .borrow_mut()
+                .pointer_down(button, (10.0, 10.0));
+
+            let first_motion = pointer_state
+                .borrow_mut()
+                .pointer_move(Some(button), (16.0, 14.0))
+                .expect("first drag move should produce camera motion");
+            apply_pointer_motion(&camera, first_motion, &pending_ui_update);
+            assert!(flush_viewport_ui_update(&pending_ui_update, || {
+                notification_count.set(notification_count.get() + 1);
+            }));
+
+            // A Workbench notification redraw recreates viewport_panel and its event
+            // closures. Those closures must receive clones of the Workbench-owned Rc
+            // values instead of allocating a fresh, default gesture state.
+            let pointer_state_after_redraw = pointer_state.clone();
+            let pending_ui_update_after_redraw = pending_ui_update.clone();
+            assert!(Rc::ptr_eq(&pointer_state, &pointer_state_after_redraw));
+            assert!(Rc::ptr_eq(
+                &pending_ui_update,
+                &pending_ui_update_after_redraw
+            ));
+            match button {
+                SurfaceButton::Left => {
+                    assert!(pointer_state_after_redraw.borrow().left_gesture.is_some())
+                }
+                SurfaceButton::Middle | SurfaceButton::Right => {
+                    assert_eq!(pointer_state_after_redraw.borrow().pan_button, Some(button))
+                }
+                SurfaceButton::Other => unreachable!("only drag buttons are covered"),
+            }
+
+            let second_motion = pointer_state_after_redraw
+                .borrow_mut()
+                .pointer_move(Some(button), (20.0, 17.0))
+                .expect("gesture state should continue after redraw");
+            assert_eq!(
+                second_motion,
+                match button {
+                    SurfaceButton::Left => ViewportPointerMotion::Orbit(4.0, 3.0),
+                    SurfaceButton::Middle | SurfaceButton::Right => {
+                        ViewportPointerMotion::Pan(4.0, 3.0)
+                    }
+                    SurfaceButton::Other => unreachable!("only drag buttons are covered"),
+                }
+            );
+            apply_pointer_motion(&camera, second_motion, &pending_ui_update_after_redraw);
+            assert!(flush_viewport_ui_update(
+                &pending_ui_update_after_redraw,
+                || {
+                    notification_count.set(notification_count.get() + 1);
+                }
+            ));
+
+            let release = pointer_state_after_redraw
+                .borrow_mut()
+                .pointer_up(button, (22.0, 18.0));
+            assert_eq!(
+                release.motion,
+                Some(match button {
+                    SurfaceButton::Left => ViewportPointerMotion::Orbit(2.0, 1.0),
+                    SurfaceButton::Middle | SurfaceButton::Right => {
+                        ViewportPointerMotion::Pan(2.0, 1.0)
+                    }
+                    SurfaceButton::Other => unreachable!("only drag buttons are covered"),
+                })
+            );
+            assert!(apply_viewport_release_motion(
+                &camera,
+                release,
+                &pending_ui_update_after_redraw,
+            ));
+            assert!(flush_viewport_ui_update(
+                &pending_ui_update_after_redraw,
+                || {
+                    notification_count.set(notification_count.get() + 1);
+                }
+            ));
+            assert_eq!(notification_count.get(), 3);
+            assert!(!flush_viewport_ui_update(
+                &pending_ui_update_after_redraw,
+                || {
+                    notification_count.set(notification_count.get() + 1);
+                }
+            ));
+
+            let pointer_after_release = pointer_state_after_redraw.borrow();
+            assert!(pointer_after_release.left_gesture.is_none());
+            assert!(pointer_after_release.pan_button.is_none());
+            assert!(pointer_after_release.last_position.is_none());
+        }
+    }
+
+    #[test]
+    fn cpu_pick_is_skipped_until_the_viewport_error_clears() {
+        let picker_called = Cell::new(false);
+        assert_eq!(
+            pick_role_if_viewport_ready(true, || {
+                picker_called.set(true);
+                Some(DischargeRoleId::ResistiveLoad)
+            }),
+            None
+        );
+        assert!(!picker_called.get());
+
+        assert_eq!(
+            pick_role_if_viewport_ready(false, || {
+                picker_called.set(true);
+                Some(DischargeRoleId::ResistiveLoad)
+            }),
+            Some(DischargeRoleId::ResistiveLoad)
+        );
+        assert!(picker_called.get());
+    }
 }
 
 #[derive(Clone)]
@@ -1947,7 +2591,9 @@ impl Workbench {
                 model_error: None,
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
-                last_pointer: None,
+                viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
+                viewport_pending_ui_update: Rc::new(Cell::new(false)),
+                viewport_canvas_bounds: Rc::new(Cell::new(None)),
                 viewport_scene: viewport::shared(),
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
@@ -2105,7 +2751,9 @@ impl Workbench {
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
-                last_pointer: None,
+                viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
+                viewport_pending_ui_update: Rc::new(Cell::new(false)),
+                viewport_canvas_bounds: Rc::new(Cell::new(None)),
                 viewport_scene: viewport::shared(),
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
@@ -3720,6 +4368,8 @@ impl Render for Workbench {
         let viewport_error = self.viewport_error.clone();
         let viewport_fault = self.viewport_fault.clone();
         let camera = self.camera.clone();
+        let viewport_pointer_state = self.viewport_pointer_state.clone();
+        let viewport_pending_ui_update = self.viewport_pending_ui_update.clone();
         let hierarchy_focus = self.hierarchy_focus.clone();
         let library_role_focus = std::array::from_fn(|index| {
             let focus = self.hierarchy_focus[index].clone();
@@ -3963,6 +4613,9 @@ impl Render for Workbench {
                 viewport_fault.clone(),
                 self.selected.clone(),
                 camera.clone(),
+                viewport_pointer_state.clone(),
+                viewport_pending_ui_update.clone(),
+                self.viewport_canvas_bounds.clone(),
                 ViewportOptions {
                     fit_focus: self.fit_focus.clone(),
                     reset_focus: self.reset_focus.clone(),
@@ -7820,6 +8473,7 @@ fn property_row(label: &'static str, value: String) -> AnyElement {
 }
 
 #[allow(unused_variables)]
+#[allow(clippy::too_many_arguments)] // These are independent GPUI handles/state slots used by this panel.
 fn viewport_panel(
     cx: &mut Context<Workbench>,
     scene: viewport::SharedViewport,
@@ -7827,14 +8481,24 @@ fn viewport_panel(
     viewport_fault: Arc<ViewportFaultInjector>,
     selected: Rc<Cell<DischargeRoleId>>,
     camera: Rc<Cell<viewport::CameraState>>,
+    pointer_state: Rc<RefCell<ViewportPointerState>>,
+    pending_ui_update: Rc<Cell<bool>>,
+    viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
     options: ViewportOptions,
 ) -> AnyElement {
     let error_slot = viewport_error.clone();
     let scene_slot = scene.clone();
     let selected_for_draw = selected.clone();
     let camera_for_draw = camera.clone();
+    let canvas_bounds_for_draw = viewport_canvas_bounds.clone();
     let canvas = gpu_canvas(move |gpu| {
         let bounds = gpu.bounds();
+        canvas_bounds_for_draw.set(Some(viewport::CanvasBounds::new(
+            bounds.origin.x.0,
+            bounds.origin.y.0,
+            bounds.size.width.0,
+            bounds.size.height.0,
+        )));
         let scale = gpu.scale_factor();
         let width = (bounds.size.width.0 * scale).round().max(1.0) as u32;
         let height = (bounds.size.height.0 * scale).round().max(1.0) as u32;
@@ -7886,11 +8550,141 @@ fn viewport_panel(
     })
     .size_full();
 
-    let camera_for_drag = camera.clone();
-    let camera_for_zoom = camera.clone();
+    let camera_for_input = camera.clone();
+    let selected_for_pick = selected.clone();
+    let canvas_bounds_for_pick = viewport_canvas_bounds.clone();
+    let error_for_pick = viewport_error.clone();
+    let pending_ui_update_for_input = pending_ui_update.clone();
+    let pointer_state_for_input = pointer_state.clone();
     let camera_for_reset = camera.clone();
     let camera_for_fit = camera.clone();
     let camera_for_gizmo = camera.clone();
+    let canvas = surface_input(canvas, move |input| match input.event {
+        SurfaceEvent::PointerDown {
+            position, button, ..
+        } => {
+            if let Some(position) = logical_surface_point(input, position) {
+                pointer_state_for_input
+                    .borrow_mut()
+                    .pointer_down(button, position);
+            }
+        }
+        SurfaceEvent::PointerMove {
+            position, pressed, ..
+        } => {
+            if pressed == Some(SurfaceButton::Left) {
+                if let Some(position) = logical_surface_point(input, position) {
+                    if let Some(motion) = pointer_state_for_input
+                        .borrow_mut()
+                        .pointer_move(pressed, position)
+                    {
+                        apply_pointer_motion(
+                            &camera_for_input,
+                            motion,
+                            &pending_ui_update_for_input,
+                        );
+                    }
+                }
+            }
+        }
+        SurfaceEvent::PointerUp {
+            position, button, ..
+        } => {
+            let Some(position) = logical_surface_point(input, position) else {
+                pointer_state_for_input.borrow_mut().cancel(button);
+                return;
+            };
+            let release = pointer_state_for_input
+                .borrow_mut()
+                .pointer_up(button, position);
+            apply_viewport_release_motion(&camera_for_input, release, &pending_ui_update_for_input);
+            if let Some((local_x, local_y)) = release.click_position {
+                let viewport_error_present = error_for_pick.lock().unwrap().is_some();
+                let picked = pick_role_if_viewport_ready(viewport_error_present, || {
+                    let bounds = canvas_bounds_for_pick.get()?;
+                    let (window_x, window_y) = bounds.window_point_from_local(local_x, local_y)?;
+                    viewport::pick_role_at_window_point(
+                        camera_for_input.get(),
+                        bounds,
+                        window_x,
+                        window_y,
+                        selected_for_pick.get(),
+                    )
+                });
+                apply_viewport_pick(&selected_for_pick, picked, &pending_ui_update_for_input);
+            }
+        }
+        SurfaceEvent::Scroll { delta, .. } => {
+            let delta_y = match delta {
+                SurfaceScroll::Lines { y, .. } => y,
+                SurfaceScroll::Pixels { y, .. } => y / input.scale / 40.0,
+            };
+            apply_viewport_zoom(&camera_for_input, delta_y, &pending_ui_update_for_input);
+        }
+        SurfaceEvent::PointerEnter { .. } | SurfaceEvent::PointerLeave { .. } => {}
+    })
+    .into_any_element();
+
+    // GPUI's drag continuation only starts for a left-button gesture. Register
+    // a window-level move listener so middle/right pan continues on every
+    // pointer move, including outside the canvas and over its occluding controls.
+    let pan_state_for_window = pointer_state.clone();
+    let pan_camera_for_window = camera.clone();
+    let pan_bounds_for_window = viewport_canvas_bounds.clone();
+    let pending_ui_update_for_window = pending_ui_update.clone();
+    let workbench_for_viewport_update: WeakEntity<Workbench> = cx.weak_entity();
+    let pan_event_bridge = gpui::canvas(
+        |_, _, _| (),
+        move |_, _, window, _| {
+            let pointer_state = pan_state_for_window.clone();
+            let camera = pan_camera_for_window.clone();
+            let bounds = pan_bounds_for_window.clone();
+            let pending_ui_update = pending_ui_update_for_window.clone();
+            let workbench = workbench_for_viewport_update.clone();
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, _window, app| {
+                match phase {
+                    DispatchPhase::Capture => {
+                        let motion = pan_motion_from_window_move(
+                            &pointer_state,
+                            bounds.get(),
+                            event.pressed_button,
+                            (event.position.x.0, event.position.y.0),
+                        );
+                        if let Some(motion) = motion {
+                            apply_pointer_motion(&camera, motion, &pending_ui_update);
+                        }
+                    }
+                    DispatchPhase::Bubble => {
+                        // SurfaceInput forwards left-drag orbit during capture, and the
+                        // middle/right pan bridge above can move outside the viewport. The
+                        // window bubble runs after all capture handlers, so both paths flush
+                        // only after their shared camera state has changed.
+                        flush_viewport_ui_update(&pending_ui_update, || {
+                            let _ = workbench.update(app, |_, cx| cx.notify());
+                        });
+                    }
+                }
+            });
+            let pending_ui_update = pending_ui_update_for_window.clone();
+            let workbench = workbench_for_viewport_update.clone();
+            window.on_mouse_event(move |_: &MouseUpEvent, phase, _window, app| {
+                if phase == DispatchPhase::Bubble {
+                    // SurfaceInput reports selection and final orbit/pan deltas during
+                    // Capture, including releases outside the viewport hitbox. Run this
+                    // public window listener after all captures and cover every button.
+                    flush_viewport_ui_update(&pending_ui_update, || {
+                        let _ = workbench.update(app, |_, cx| cx.notify());
+                    });
+                }
+            });
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .right_0()
+    .bottom_0();
+
     let viewport = div()
         .relative()
         .flex_1()
@@ -7901,73 +8695,16 @@ fn viewport_panel(
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
-        .child(canvas)
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|this, event: &MouseDownEvent, _, _| {
-                this.last_pointer = Some((event.position.x.0, event.position.y.0));
-            }),
-        )
-        .on_mouse_down(
-            MouseButton::Middle,
-            cx.listener(|this, event: &MouseDownEvent, _, _| {
-                this.last_pointer = Some((event.position.x.0, event.position.y.0));
-            }),
-        )
-        .on_mouse_down(
-            MouseButton::Right,
-            cx.listener(|this, event: &MouseDownEvent, _, _| {
-                this.last_pointer = Some((event.position.x.0, event.position.y.0));
-            }),
-        )
-        .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
-            let position = (event.position.x.0, event.position.y.0);
-            let Some(button) = event.pressed_button else {
-                this.last_pointer = None;
-                return;
-            };
-            if let Some((last_x, last_y)) = this.last_pointer {
-                let delta_x = position.0 - last_x;
-                let delta_y = position.1 - last_y;
-                let mut view_camera = camera_for_drag.get();
-                match button {
-                    MouseButton::Left => view_camera.orbit(delta_x, delta_y),
-                    MouseButton::Middle | MouseButton::Right => view_camera.pan(delta_x, delta_y),
-                    MouseButton::Navigate(_) => {}
-                }
-                camera_for_drag.set(view_camera);
-                cx.notify();
+        .on_scroll_wheel(cx.listener({
+            let pending_ui_update = pending_ui_update.clone();
+            move |_, _: &ScrollWheelEvent, _, cx| {
+                // The SurfaceInput child's wheel handler has updated camera state before
+                // this parent bubble listener runs.
+                flush_viewport_ui_update(&pending_ui_update, || cx.notify());
             }
-            this.last_pointer = Some(position);
         }))
-        .on_mouse_up(
-            MouseButton::Left,
-            cx.listener(|this, _: &MouseUpEvent, _, _| {
-                this.last_pointer = None;
-            }),
-        )
-        .on_mouse_up(
-            MouseButton::Middle,
-            cx.listener(|this, _: &MouseUpEvent, _, _| {
-                this.last_pointer = None;
-            }),
-        )
-        .on_mouse_up(
-            MouseButton::Right,
-            cx.listener(|this, _: &MouseUpEvent, _, _| {
-                this.last_pointer = None;
-            }),
-        )
-        .on_scroll_wheel(cx.listener(move |_, event: &ScrollWheelEvent, _, cx| {
-            let delta_y = match event.delta {
-                ScrollDelta::Lines(delta) => delta.y,
-                ScrollDelta::Pixels(delta) => delta.y.0 / 40.0,
-            };
-            let mut view_camera = camera_for_zoom.get();
-            view_camera.zoom(delta_y);
-            camera_for_zoom.set(view_camera);
-            cx.notify();
-        }));
+        .child(canvas)
+        .child(pan_event_bridge);
 
     let error = viewport_error.lock().unwrap().clone().map(|message| {
         div()
@@ -7984,6 +8721,7 @@ fn viewport_panel(
             .rounded_md()
             .text_xs()
             .text_color(rgb(ORANGE))
+            .occlude()
             .child(format!("Viewport unavailable: {message}"))
             .into_any_element()
     });
@@ -8002,6 +8740,7 @@ fn viewport_panel(
                 .rounded_md()
                 .text_xs()
                 .text_color(rgb(ACCENT))
+                .occlude()
                 .child(if options.compact {
                     "3D PREVIEW · NOT TO SCALE"
                 } else {
@@ -8021,10 +8760,11 @@ fn viewport_panel(
                 .rounded_md()
                 .text_xs()
                 .text_color(rgb(MUTED))
+                .occlude()
                 .child(if options.compact {
-                    "Orbit · pan · zoom"
+                    "Click: select · drag: orbit"
                 } else {
-                    "Left drag: orbit · middle/right drag: pan · wheel: zoom"
+                    "Click: select · left drag: orbit · middle/right drag: pan · wheel: zoom"
                 }),
         )
         .child(
@@ -8034,6 +8774,7 @@ fn viewport_panel(
                 .right(px(12.0))
                 .flex()
                 .gap_2()
+                .occlude()
                 .child(
                     div()
                         .px_2()
@@ -8346,6 +9087,7 @@ fn view_gizmo(
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
+        .occlude()
         .child(
             div()
                 .absolute()
