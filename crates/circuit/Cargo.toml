@@ -26,5 +26,10 @@ name = "klu_refactor_stability"
 path = "examples/klu_refactor_stability.rs"
 required-features = ["klu-benchmark"]
 
+[[example]]
+name = "klu_refactor_loaded_divider"
+path = "examples/klu_refactor_loaded_divider.rs"
+required-features = ["klu-benchmark"]
+
 [lints]
 workspace = true
