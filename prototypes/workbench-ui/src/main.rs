@@ -473,11 +473,26 @@ fn palette_accessible_label(command: PaletteCommand, unavailable: bool) -> Strin
     }
 }
 
-fn palette_accessible_description(unavailable_reason: Option<&str>) -> String {
-    unavailable_reason.map_or_else(
-        || "Available. Press Enter to run this workbench command".to_owned(),
-        str::to_owned,
-    )
+fn palette_accessible_description(
+    command: PaletteCommand,
+    unavailable_reason: Option<&str>,
+    target_complete: bool,
+) -> String {
+    if let Some(reason) = unavailable_reason {
+        reason.to_owned()
+    } else if command == PaletteCommand::SingleStep && target_complete {
+        "Available. Press Enter to advance one fixed simulation step, pause, and extend the completed target by one second.".to_owned()
+    } else {
+        "Available. Press Enter to run this workbench command".to_owned()
+    }
+}
+
+fn single_step_accessible_description(target_complete: bool) -> &'static str {
+    if target_complete {
+        "Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one second."
+    } else {
+        "Advance exactly one fixed simulation step, then pause."
+    }
 }
 
 fn cancel_action_unavailable_reason(
@@ -806,14 +821,37 @@ mod command_palette_tests {
             palette_accessible_label(PaletteCommand::SaveProject, true),
             "Save project unavailable"
         );
-        assert_eq!(palette_accessible_description(Some(reason)), reason);
+        assert_eq!(
+            palette_accessible_description(PaletteCommand::SingleStep, Some(reason), false),
+            reason
+        );
         assert_eq!(
             palette_accessible_label(PaletteCommand::Pause, false),
             "Pause simulation"
         );
         assert_eq!(
-            palette_accessible_description(None),
+            palette_accessible_description(PaletteCommand::Pause, None, false),
             "Available. Press Enter to run this workbench command"
+        );
+    }
+
+    #[test]
+    fn single_step_accessible_copy_explains_when_a_completed_target_is_extended() {
+        assert_eq!(
+            single_step_accessible_description(false),
+            "Advance exactly one fixed simulation step, then pause."
+        );
+        assert_eq!(
+            single_step_accessible_description(true),
+            "Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one second."
+        );
+        assert_eq!(
+            palette_accessible_description(PaletteCommand::SingleStep, None, false),
+            "Available. Press Enter to run this workbench command"
+        );
+        assert_eq!(
+            palette_accessible_description(PaletteCommand::SingleStep, None, true),
+            "Available. Press Enter to advance one fixed simulation step, pause, and extend the completed target by one second."
         );
     }
 
@@ -1137,6 +1175,47 @@ impl BatteryScrollTarget {
     }
 }
 
+#[derive(Clone)]
+struct WireMaterialScrollTarget {
+    scroll: ScrollHandle,
+    control_bounds: [Rc<RefCell<Option<Bounds<Pixels>>>>; 2],
+}
+
+impl WireMaterialScrollTarget {
+    fn for_handle(scroll: ScrollHandle) -> Self {
+        Self {
+            scroll,
+            control_bounds: std::array::from_fn(|_| Rc::default()),
+        }
+    }
+
+    fn remember_control_bounds(&self, material: Material, bounds: Bounds<Pixels>) {
+        *self.control_bounds[wire_material_index(material)].borrow_mut() = Some(bounds);
+    }
+
+    fn scroll_control_into_view(&self, material: Material) -> bool {
+        let Some(target) = *self.control_bounds[wire_material_index(material)].borrow() else {
+            return false;
+        };
+        let viewport = self.scroll.bounds();
+        let current = self.scroll.offset();
+        let Some(next) =
+            inspector_reveal_offset(viewport, target, current, self.scroll.max_offset())
+        else {
+            return false;
+        };
+        self.scroll.set_offset(next);
+        true
+    }
+}
+
+const fn wire_material_index(material: Material) -> usize {
+    match material {
+        Material::Copper => 0,
+        Material::Aluminum => 1,
+    }
+}
+
 fn inspector_reveal_offset(
     viewport: Bounds<Pixels>,
     target: Bounds<Pixels>,
@@ -1157,7 +1236,7 @@ fn inspector_reveal_offset(
 }
 
 #[cfg(test)]
-mod battery_focus_reveal_tests {
+mod inspector_focus_reveal_tests {
     use super::{
         inspector_reveal_offset, BatteryFocusAction, BatteryFocusStop, BatteryParameter, Bounds,
         Pixels,
@@ -1206,7 +1285,7 @@ mod battery_focus_reveal_tests {
     }
 
     #[test]
-    fn visible_battery_row_does_not_change_the_inspector_scroll_offset() {
+    fn visible_inspector_target_does_not_change_the_scroll_offset() {
         let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
         let visible_target = pixel_bounds(12.0, 180.0, 260.0, 44.0);
         let current = point(px(0.0), px(-125.0));
@@ -1219,7 +1298,7 @@ mod battery_focus_reveal_tests {
     }
 
     #[test]
-    fn clipped_battery_row_scrolls_by_the_minimum_amount_with_focus_margin() {
+    fn clipped_inspector_target_scrolls_by_the_minimum_amount_with_focus_margin() {
         let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
         let current = point(px(0.0), px(-125.0));
         let max_offset = point(px(0.0), px(500.0));
@@ -1247,7 +1326,7 @@ mod battery_focus_reveal_tests {
     }
 
     #[test]
-    fn reveal_offset_never_exceeds_the_scrollable_range() {
+    fn inspector_reveal_offset_never_exceeds_the_scrollable_range() {
         let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
         assert_eq!(
             inspector_reveal_offset(
@@ -1484,6 +1563,7 @@ struct WireEditorOptions<'a> {
     convection_focus: FocusHandle,
     convection_apply_focus: FocusHandle,
     scroll_anchors: &'a [ScrollAnchor; 6],
+    material_scroll_target: WireMaterialScrollTarget,
 }
 
 struct InspectorEditors<'a> {
@@ -1542,6 +1622,7 @@ struct Workbench {
     library_scroll: ScrollHandle,
     inspector_scroll: ScrollHandle,
     battery_scroll_targets: [BatteryScrollTarget; 4],
+    wire_material_scroll_target: WireMaterialScrollTarget,
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
@@ -1657,6 +1738,8 @@ impl Workbench {
         let inspector_scroll = ScrollHandle::new();
         let battery_scroll_targets: [BatteryScrollTarget; 4] =
             std::array::from_fn(|_| BatteryScrollTarget::for_handle(inspector_scroll.clone()));
+        let wire_material_scroll_target =
+            WireMaterialScrollTarget::for_handle(inspector_scroll.clone());
         let wire_inspector_scroll_anchors: [ScrollAnchor; 6] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(inspector_scroll.clone()));
         let library_role_scroll_anchors: [ScrollAnchor; 4] =
@@ -1787,6 +1870,7 @@ impl Workbench {
                 library_scroll,
                 inspector_scroll,
                 battery_scroll_targets: battery_scroll_targets.clone(),
+                wire_material_scroll_target: wire_material_scroll_target.clone(),
                 wire_inspector_scroll_anchors,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
@@ -1943,6 +2027,7 @@ impl Workbench {
                 library_scroll,
                 inspector_scroll,
                 battery_scroll_targets,
+                wire_material_scroll_target,
                 wire_inspector_scroll_anchors,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
@@ -2134,6 +2219,34 @@ impl Workbench {
         let anchor = self.hierarchy_role_scroll_anchors[self.selected.get().order_index()].clone();
         cx.on_next_frame(window, move |_, window, cx| {
             scroll_hierarchy_anchor(&anchor, window, cx);
+        });
+    }
+
+    fn reveal_focused_wire_material_after_frame(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.left_sidebar_tab != LeftSidebarTab::Design
+            || self.selected.get().conductor_index().is_none()
+        {
+            return;
+        }
+        let material = if self.wire_copper_focus.is_focused(window) {
+            Some(Material::Copper)
+        } else if self.wire_aluminum_focus.is_focused(window) {
+            Some(Material::Aluminum)
+        } else {
+            None
+        };
+        let Some(material) = material else {
+            return;
+        };
+        let scroll_target = self.wire_material_scroll_target.clone();
+        cx.on_next_frame(window, move |_, _, cx| {
+            if scroll_target.scroll_control_into_view(material) {
+                cx.notify();
+            }
         });
     }
 
@@ -3447,6 +3560,7 @@ impl Render for Workbench {
             self.last_window_size = Some(window_size);
             if self.left_sidebar_tab == LeftSidebarTab::Design {
                 self.reveal_selected_hierarchy_role_after_frame(window, cx);
+                self.reveal_focused_wire_material_after_frame(window, cx);
             }
         }
         let compact = window_width < 1_180.0;
@@ -3824,6 +3938,7 @@ impl Render for Workbench {
                     convection_focus: self.wire_convection_focus.clone(),
                     convection_apply_focus: self.wire_convection_apply_focus.clone(),
                     scroll_anchors: &self.wire_inspector_scroll_anchors,
+                    material_scroll_target: self.wire_material_scroll_target.clone(),
                 },
             },
         );
@@ -4477,7 +4592,15 @@ fn command_palette(cx: &mut Context<Workbench>, workbench: &Workbench) -> AnyEle
         let unavailable = workbench.palette_unavailable_reason(command);
         let enabled = unavailable.is_none();
         let selected = index == selected;
-        let reason_for_accessibility = palette_accessible_description(unavailable.as_deref());
+        let reason_for_accessibility = palette_accessible_description(
+            command,
+            unavailable.as_deref(),
+            workbench
+                .run
+                .session
+                .as_ref()
+                .is_some_and(RunSession::target_complete),
+        );
         let row = div()
             .w_full()
             .min_h(px(40.0))
@@ -6829,10 +6952,20 @@ fn wire_parameter_editor(
                 })
                 .child(material_name(material))
         };
+    let copper_scroll_target = options.material_scroll_target.clone();
+    let aluminum_scroll_target = options.material_scroll_target.clone();
     let material_selector = div()
         .flex()
         .w_full()
         .gap_2()
+        .on_children_prepainted(move |children, _, _| {
+            if let Some(bounds) = children.first() {
+                copper_scroll_target.remember_control_bounds(Material::Copper, *bounds);
+            }
+            if let Some(bounds) = children.get(1) {
+                aluminum_scroll_target.remember_control_bounds(Material::Aluminum, *bounds);
+            }
+        })
         .id("wire-material-selector")
         .role(gpui::accesskit::Role::RadioGroup)
         .aria_label(format!("Material for {}", part.title()))
@@ -9114,6 +9247,7 @@ fn simulation_bar(
         && session.is_some_and(|session| {
             session.state.stop_event().is_none() && !session.target_complete()
         });
+    let target_complete = session.is_some_and(RunSession::target_complete);
     let can_step = !running && model_error.is_none() && !session_stopped;
     let can_run_until = !running && model_error.is_none() && !session_stopped;
     let cancel_unavailable_reason = cancel_action_unavailable_reason(
@@ -9181,7 +9315,7 @@ fn simulation_bar(
             cx,
             "Single Step",
             "single-step-simulation",
-            "Advance exactly one fixed simulation step, then pause.",
+            single_step_accessible_description(target_complete),
             !can_step,
             single_step_focus,
             SimulationAction::SingleStep,
