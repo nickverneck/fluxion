@@ -34,9 +34,11 @@ unavailable action names and Button roles, exposed a disabled-state mapping
 bug, and verified the prototype-local adapter backport. It changed no persistent
 settings. The report documents the command and before/after state masks.
 
-Real Orca announcements, AT-SPI action delivery, and state changes during an
-active simulation remain unverified because no screen reader is installed; do
-not treat programmatic tree inspection as a screen-reader usability pass.
+Real Orca announcements remain unverified because no screen reader is
+installed; do not treat programmatic tree inspection as a screen-reader
+usability pass. Round 37 has now verified programmatic AT-SPI action delivery
+and Run/Pause/Resume/Cancel state changes during active, paused, and canceled
+simulation sessions; see the [round-37 action report](ux-review-workbench-round37-atspi-actions.md).
 
 
 ## Round-33 follow-up
@@ -45,5 +47,6 @@ The proposed private-session check was completed in
 [the round-33 tree report](ux-review-workbench-round33-atspi-tree.md). It
 confirmed the old adapter exposed AccessKit-disabled Buttons as Enabled and
 Sensitive, then verified the prototype-local backport removes both bits.
-Spoken announcements and active-run transitions remain unverified because no
-screen reader is installed.
+Spoken announcements remain unverified because no screen reader is installed.
+The active-run and action transitions were subsequently checked in a private
+session; see [round 37](ux-review-workbench-round37-atspi-actions.md).
