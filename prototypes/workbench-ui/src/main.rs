@@ -49,6 +49,140 @@ const HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX: isize = -1;
 const HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP: bool = false;
 const HIERARCHY_BATTERY_SHORTCUT_TARGET: DischargeRoleId = DischargeRoleId::Battery;
 
+#[cfg(debug_assertions)]
+const VIEWPORT_FAULT_ENV: &str = "ELECTROCAD_VIEWPORT_FAULT";
+
+#[cfg(debug_assertions)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ViewportFaultMode {
+    InitializationOnce,
+    DrawOnce,
+}
+
+#[cfg(debug_assertions)]
+impl ViewportFaultMode {
+    fn parse(value: Option<&str>) -> Option<Self> {
+        match value {
+            Some("init-once") => Some(Self::InitializationOnce),
+            Some("draw-once") => Some(Self::DrawOnce),
+            _ => None,
+        }
+    }
+}
+
+/// Developer-only one-shot fault injection for exercising visible viewport
+/// failure and recovery. Release builds neither read the environment variable
+/// nor compile the injection checks in the GPU callback.
+struct ViewportFaultInjector {
+    #[cfg(debug_assertions)]
+    pending: AtomicU8,
+}
+
+impl ViewportFaultInjector {
+    fn from_environment() -> Self {
+        #[cfg(debug_assertions)]
+        {
+            const INITIALIZATION: u8 = 1;
+            const DRAW: u8 = 2;
+
+            let mode = std::env::var(VIEWPORT_FAULT_ENV).ok();
+            let parsed = ViewportFaultMode::parse(mode.as_deref());
+            if mode.is_some() && parsed.is_none() {
+                eprintln!("Ignoring unsupported {VIEWPORT_FAULT_ENV}; use init-once or draw-once");
+            }
+            let pending = match parsed {
+                Some(ViewportFaultMode::InitializationOnce) => INITIALIZATION,
+                Some(ViewportFaultMode::DrawOnce) => DRAW,
+                None => 0,
+            };
+            Self {
+                pending: AtomicU8::new(pending),
+            }
+        }
+
+        #[cfg(not(debug_assertions))]
+        {
+            Self {}
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    fn take_initialization_failure(&self) -> bool {
+        self.take(1)
+    }
+
+    #[cfg(debug_assertions)]
+    fn take_draw_failure(&self) -> bool {
+        self.take(2)
+    }
+
+    #[cfg(debug_assertions)]
+    fn awaiting_error_observation(&self) -> bool {
+        self.pending.load(Ordering::Acquire) == 3
+    }
+
+    #[cfg(debug_assertions)]
+    fn acknowledge_error_observation(&self) {
+        let _ = self
+            .pending
+            .compare_exchange(3, 4, Ordering::AcqRel, Ordering::Acquire);
+    }
+
+    #[cfg(debug_assertions)]
+    fn take(&self, expected: u8) -> bool {
+        self.pending
+            .compare_exchange(expected, 3, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+    }
+}
+
+#[cfg(all(test, debug_assertions))]
+mod viewport_fault_injection_tests {
+    use super::{ViewportFaultInjector, ViewportFaultMode};
+    use std::sync::atomic::AtomicU8;
+
+    #[test]
+    fn fault_mode_accepts_only_the_two_documented_values() {
+        assert_eq!(
+            ViewportFaultMode::parse(Some("init-once")),
+            Some(ViewportFaultMode::InitializationOnce)
+        );
+        assert_eq!(
+            ViewportFaultMode::parse(Some("draw-once")),
+            Some(ViewportFaultMode::DrawOnce)
+        );
+        assert_eq!(ViewportFaultMode::parse(None), None);
+        assert_eq!(ViewportFaultMode::parse(Some("always")), None);
+    }
+
+    #[test]
+    fn a_fault_is_one_shot_and_waits_for_error_observation_before_recovery() {
+        let injector = ViewportFaultInjector {
+            pending: AtomicU8::new(1),
+        };
+
+        assert!(!injector.awaiting_error_observation());
+        assert!(!injector.take_draw_failure());
+        assert!(injector.take_initialization_failure());
+        assert!(injector.awaiting_error_observation());
+        assert!(!injector.take_initialization_failure());
+
+        injector.acknowledge_error_observation();
+        assert!(!injector.awaiting_error_observation());
+        assert!(!injector.take_initialization_failure());
+        assert!(!injector.take_draw_failure());
+
+        let injector = ViewportFaultInjector {
+            pending: AtomicU8::new(2),
+        };
+        assert!(!injector.take_initialization_failure());
+        assert!(injector.take_draw_failure());
+        assert!(injector.awaiting_error_observation());
+        injector.acknowledge_error_observation();
+        assert!(!injector.take_draw_failure());
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LeftSidebarTab {
     Design,
@@ -1595,6 +1729,7 @@ struct Workbench {
     viewport_scene: viewport::SharedViewport,
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
     observed_viewport_error: Option<String>,
+    viewport_fault: Arc<ViewportFaultInjector>,
     root_focus: FocusHandle,
     command_palette_focus: FocusHandle,
     command_palette_button_focus: FocusHandle,
@@ -1756,6 +1891,7 @@ impl Workbench {
                     .tab_stop(true),
                 scroll_anchor: library_profile_action_anchors[index].clone(),
             });
+        let viewport_fault = Arc::new(ViewportFaultInjector::from_environment());
         let model_result = demonstration_model();
         let workbench = match model_result {
             Ok(model) => Self {
@@ -1815,6 +1951,7 @@ impl Workbench {
                 viewport_scene: viewport::shared(),
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
+                viewport_fault: viewport_fault.clone(),
                 root_focus: cx.focus_handle(),
                 command_palette_focus: cx.focus_handle().tab_index(61).tab_stop(true),
                 command_palette_button_focus: cx
@@ -1972,6 +2109,7 @@ impl Workbench {
                 viewport_scene: viewport::shared(),
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
+                viewport_fault,
                 root_focus: cx.focus_handle(),
                 command_palette_focus: cx.focus_handle().tab_index(61).tab_stop(true),
                 command_palette_button_focus: cx
@@ -2107,8 +2245,17 @@ impl Workbench {
             let result = this.update(cx, |view, cx| {
                 let current = view.viewport_error.lock().unwrap().clone();
                 if current != view.observed_viewport_error {
+                    if let Some(message) = &current {
+                        eprintln!("[viewport] {message}");
+                    } else if view.observed_viewport_error.is_some() {
+                        eprintln!("[viewport] recovered after a successful draw");
+                    }
                     view.observed_viewport_error = current;
                     cx.notify();
+                    #[cfg(debug_assertions)]
+                    if view.viewport_fault.awaiting_error_observation() {
+                        view.viewport_fault.acknowledge_error_observation();
+                    }
                 }
             });
             if result.is_err() {
@@ -3571,6 +3718,7 @@ impl Render for Workbench {
         let dense = window_width < 1_080.0 || window_height < 700.0;
         let scene = self.viewport_scene.clone();
         let viewport_error = self.viewport_error.clone();
+        let viewport_fault = self.viewport_fault.clone();
         let camera = self.camera.clone();
         let hierarchy_focus = self.hierarchy_focus.clone();
         let library_role_focus = std::array::from_fn(|index| {
@@ -3812,6 +3960,7 @@ impl Render for Workbench {
                 cx,
                 scene.clone(),
                 viewport_error.clone(),
+                viewport_fault.clone(),
                 self.selected.clone(),
                 camera.clone(),
                 ViewportOptions {
@@ -4766,6 +4915,10 @@ fn main() {
     if std::env::args().any(|arg| arg == "--help" || arg == "-h") {
         println!(
             "ElectroCAD workbench prototype\n\nRuns the built-in lumped battery, two-wire, and resistor example.\nThe schematic preview is design-only and is not to scale."
+        );
+        #[cfg(debug_assertions)]
+        println!(
+            "\nDeveloper validation only: set {VIEWPORT_FAULT_ENV}=init-once or draw-once to check viewport error and recovery feedback."
         );
         return;
     }
@@ -7666,10 +7819,12 @@ fn property_row(label: &'static str, value: String) -> AnyElement {
         .into_any_element()
 }
 
+#[allow(unused_variables)]
 fn viewport_panel(
     cx: &mut Context<Workbench>,
     scene: viewport::SharedViewport,
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
+    viewport_fault: Arc<ViewportFaultInjector>,
     selected: Rc<Cell<DischargeRoleId>>,
     camera: Rc<Cell<viewport::CameraState>>,
     options: ViewportOptions,
@@ -7683,17 +7838,37 @@ fn viewport_panel(
         let scale = gpu.scale_factor();
         let width = (bounds.size.width.0 * scale).round().max(1.0) as u32;
         let height = (bounds.size.height.0 * scale).round().max(1.0) as u32;
+        #[cfg(debug_assertions)]
+        if viewport_fault.awaiting_error_observation() {
+            return;
+        }
         let mut slot = scene_slot.borrow_mut();
         if slot.is_none() {
+            #[cfg(debug_assertions)]
+            if viewport_fault.take_initialization_failure() {
+                *error_slot.lock().unwrap() = Some(format!(
+                    "Injected one-shot initialization failure at {width}×{height} px ({VIEWPORT_FAULT_ENV}=init-once)"
+                ));
+                return;
+            }
             match viewport::Viewport::new(gpu, width, height) {
                 Ok(viewport) => *slot = Some(viewport),
                 Err(error) => {
-                    *error_slot.lock().unwrap() = Some(format!("{error:#}"));
+                    *error_slot.lock().unwrap() = Some(format!(
+                        "Viewport initialization failed at {width}×{height} px: {error:#}"
+                    ));
                     return;
                 }
             }
         }
         if let Some(viewport) = slot.as_mut() {
+            #[cfg(debug_assertions)]
+            if viewport_fault.take_draw_failure() {
+                *error_slot.lock().unwrap() = Some(format!(
+                    "Injected one-shot draw failure at {width}×{height} px ({VIEWPORT_FAULT_ENV}=draw-once)"
+                ));
+                return;
+            }
             if let Err(error) = viewport.draw(
                 gpu,
                 width,
@@ -7701,7 +7876,9 @@ fn viewport_panel(
                 selected_for_draw.get(),
                 camera_for_draw.get(),
             ) {
-                *error_slot.lock().unwrap() = Some(format!("{error:#}"));
+                *error_slot.lock().unwrap() = Some(format!(
+                    "Viewport draw failed at {width}×{height} px: {error:#}"
+                ));
             } else {
                 *error_slot.lock().unwrap() = None;
             }
@@ -7797,7 +7974,9 @@ fn viewport_panel(
             .absolute()
             .left(px(16.0))
             .right(px(16.0))
-            .bottom(px(16.0))
+            // Keep the persistent diagnostic below the top-left viewport
+            // badge and away from the orientation/snap widget at the bottom.
+            .top(px(48.0))
             .p_3()
             .bg(rgb(0x35241f))
             .border_1()

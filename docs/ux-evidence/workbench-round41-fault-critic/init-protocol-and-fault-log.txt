@@ -1,0 +1,4 @@
+219:[19:12:48.333864]  -> wp_fractional_scale_manager_v1#13.get_fractional_scale(new id wp_fractional_scale_v1#33, wl_surface#29)
+2504:[19:12:48.860792] wp_fractional_scale_v1#33.preferred_scale(120)
+2564:[viewport] Injected one-shot initialization failure at 894×577 px (ELECTROCAD_VIEWPORT_FAULT=init-once)
+2596:[viewport] recovered after a successful draw

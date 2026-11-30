@@ -1,0 +1,2 @@
+[viewport] Injected one-shot initialization failure at 894×577 px (ELECTROCAD_VIEWPORT_FAULT=init-once)
+[viewport] recovered after a successful draw
