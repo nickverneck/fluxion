@@ -5,6 +5,7 @@ members = [
     "crates/simulation",
     "crates/circuit",
     "crates/electromagnetics",
+    "crates/geometry",
     "crates/project",
 ]
 default-members = [
@@ -12,6 +13,7 @@ default-members = [
     "crates/simulation",
     "crates/circuit",
     "crates/electromagnetics",
+    "crates/geometry",
     "crates/project",
 ]
 

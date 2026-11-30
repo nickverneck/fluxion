@@ -169,6 +169,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "electrocad-geometry"
+version = "0.1.0"
+dependencies = [
+ "electrocad-units",
+]
+
+[[package]]
 name = "electrocad-klu-benchmark-adapter"
 version = "0.1.0"
 dependencies = [
