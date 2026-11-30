@@ -1,6 +1,6 @@
 mod viewport;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::{Path as FsPath, PathBuf};
 use std::rc::Rc;
@@ -880,6 +880,15 @@ enum BatteryParameter {
 }
 
 impl BatteryParameter {
+    const fn index(self) -> usize {
+        match self {
+            Self::Capacity => 0,
+            Self::InternalResistance => 1,
+            Self::NominalVoltage => 2,
+            Self::CutoffVoltage => 3,
+        }
+    }
+
     fn label(self) -> &'static str {
         match self {
             Self::Capacity => "Battery capacity",
@@ -978,6 +987,7 @@ struct BatteryParameterEditorOptions<'a> {
     enabled: bool,
     input_focus: FocusHandle,
     apply_focus: FocusHandle,
+    scroll_target: BatteryScrollTarget,
     input_tab_index: isize,
     apply_tab_index: isize,
 }
@@ -1000,6 +1010,218 @@ struct BatteryEditorOptions<'a> {
     nominal_voltage_apply_focus: FocusHandle,
     cutoff_voltage_input_focus: FocusHandle,
     cutoff_voltage_apply_focus: FocusHandle,
+    scroll_targets: &'a [BatteryScrollTarget; 4],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BatteryFocusAction {
+    Input,
+    Apply,
+}
+
+impl BatteryFocusAction {
+    const fn index(self) -> usize {
+        match self {
+            Self::Input => 0,
+            Self::Apply => 1,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct BatteryFocusStop {
+    parameter: BatteryParameter,
+    action: BatteryFocusAction,
+}
+
+impl BatteryFocusStop {
+    const ALL: [Self; 8] = [
+        Self::new(BatteryParameter::Capacity, BatteryFocusAction::Input),
+        Self::new(BatteryParameter::Capacity, BatteryFocusAction::Apply),
+        Self::new(
+            BatteryParameter::InternalResistance,
+            BatteryFocusAction::Input,
+        ),
+        Self::new(
+            BatteryParameter::InternalResistance,
+            BatteryFocusAction::Apply,
+        ),
+        Self::new(BatteryParameter::NominalVoltage, BatteryFocusAction::Input),
+        Self::new(BatteryParameter::NominalVoltage, BatteryFocusAction::Apply),
+        Self::new(BatteryParameter::CutoffVoltage, BatteryFocusAction::Input),
+        Self::new(BatteryParameter::CutoffVoltage, BatteryFocusAction::Apply),
+    ];
+
+    const fn new(parameter: BatteryParameter, action: BatteryFocusAction) -> Self {
+        Self { parameter, action }
+    }
+
+    fn target_after_tab(self, reverse: bool) -> Option<Self> {
+        let index = Self::ALL.iter().position(|candidate| *candidate == self)?;
+        if reverse {
+            index.checked_sub(1).map(|previous| Self::ALL[previous])
+        } else {
+            Self::ALL.get(index + 1).copied()
+        }
+    }
+}
+
+#[derive(Clone)]
+struct BatteryScrollTarget {
+    scroll: ScrollHandle,
+    control_bounds: [Rc<RefCell<Option<Bounds<Pixels>>>>; 2],
+}
+
+impl BatteryScrollTarget {
+    fn for_handle(scroll: ScrollHandle) -> Self {
+        Self {
+            scroll,
+            control_bounds: std::array::from_fn(|_| Rc::default()),
+        }
+    }
+
+    fn remember_control_bounds(&self, action: BatteryFocusAction, bounds: Bounds<Pixels>) {
+        *self.control_bounds[action.index()].borrow_mut() = Some(bounds);
+    }
+
+    fn scroll_control_into_view(&self, action: BatteryFocusAction) -> bool {
+        let Some(target) = *self.control_bounds[action.index()].borrow() else {
+            return false;
+        };
+        let viewport = self.scroll.bounds();
+        let current = self.scroll.offset();
+        let Some(next) =
+            inspector_reveal_offset(viewport, target, current, self.scroll.max_offset())
+        else {
+            return false;
+        };
+        self.scroll.set_offset(next);
+        true
+    }
+}
+
+fn inspector_reveal_offset(
+    viewport: Bounds<Pixels>,
+    target: Bounds<Pixels>,
+    current: gpui::Point<Pixels>,
+    max_offset: gpui::Point<Pixels>,
+) -> Option<gpui::Point<Pixels>> {
+    let inset = px(4.0);
+    let viewport_top = viewport.top() + inset;
+    let viewport_bottom = viewport.bottom() - inset;
+    let mut next = current;
+    if target.top() < viewport_top {
+        next.y += viewport_top - target.top();
+    } else if target.bottom() > viewport_bottom {
+        next.y -= target.bottom() - viewport_bottom;
+    }
+    next.y = next.y.clamp(-max_offset.y, px(0.0));
+    (next != current).then_some(next)
+}
+
+#[cfg(test)]
+mod battery_focus_reveal_tests {
+    use super::{
+        inspector_reveal_offset, BatteryFocusAction, BatteryFocusStop, BatteryParameter, Bounds,
+        Pixels,
+    };
+    use gpui::{point, px};
+
+    fn pixel_bounds(x: f32, y: f32, width: f32, height: f32) -> Bounds<Pixels> {
+        Bounds::from_corners(point(px(x), px(y)), point(px(x + width), px(y + height)))
+    }
+
+    fn stop(parameter: BatteryParameter, action: BatteryFocusAction) -> BatteryFocusStop {
+        BatteryFocusStop::new(parameter, action)
+    }
+
+    #[test]
+    fn battery_tab_stops_preserve_order_and_map_each_voltage_control() {
+        let stops = BatteryFocusStop::ALL;
+        assert_eq!(stops.len(), 8);
+        for (index, current) in stops.into_iter().enumerate() {
+            assert_eq!(
+                current.target_after_tab(false),
+                stops.get(index + 1).copied()
+            );
+            assert_eq!(
+                current.target_after_tab(true),
+                index.checked_sub(1).map(|previous| stops[previous])
+            );
+        }
+
+        assert_eq!(
+            BatteryFocusStop::ALL[4],
+            stop(BatteryParameter::NominalVoltage, BatteryFocusAction::Input)
+        );
+        assert_eq!(
+            BatteryFocusStop::ALL[5],
+            stop(BatteryParameter::NominalVoltage, BatteryFocusAction::Apply)
+        );
+        assert_eq!(
+            BatteryFocusStop::ALL[6],
+            stop(BatteryParameter::CutoffVoltage, BatteryFocusAction::Input)
+        );
+        assert_eq!(
+            BatteryFocusStop::ALL[7],
+            stop(BatteryParameter::CutoffVoltage, BatteryFocusAction::Apply)
+        );
+    }
+
+    #[test]
+    fn visible_battery_row_does_not_change_the_inspector_scroll_offset() {
+        let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
+        let visible_target = pixel_bounds(12.0, 180.0, 260.0, 44.0);
+        let current = point(px(0.0), px(-125.0));
+
+        assert_eq!(
+            inspector_reveal_offset(viewport, visible_target, current, point(px(0.0), px(500.0))),
+            None,
+            "Tab between visible controls must not align their editor row to the viewport top"
+        );
+    }
+
+    #[test]
+    fn clipped_battery_row_scrolls_by_the_minimum_amount_with_focus_margin() {
+        let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
+        let current = point(px(0.0), px(-125.0));
+        let max_offset = point(px(0.0), px(500.0));
+
+        assert_eq!(
+            inspector_reveal_offset(
+                viewport,
+                pixel_bounds(12.0, 90.0, 260.0, 44.0),
+                current,
+                max_offset,
+            ),
+            Some(point(px(0.0), px(-111.0))),
+            "a clipped upper row moves down only enough to expose its 4 px marker margin"
+        );
+        assert_eq!(
+            inspector_reveal_offset(
+                viewport,
+                pixel_bounds(12.0, 380.0, 260.0, 44.0),
+                current,
+                max_offset,
+            ),
+            Some(point(px(0.0), px(-153.0))),
+            "a clipped lower row moves up only enough to expose its bottom focus border"
+        );
+    }
+
+    #[test]
+    fn reveal_offset_never_exceeds_the_scrollable_range() {
+        let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
+        assert_eq!(
+            inspector_reveal_offset(
+                viewport,
+                pixel_bounds(12.0, 900.0, 260.0, 44.0),
+                point(px(0.0), px(-490.0)),
+                point(px(0.0), px(500.0)),
+            ),
+            Some(point(px(0.0), px(-500.0)))
+        );
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1282,6 +1504,7 @@ struct Workbench {
     hierarchy_scroll: ScrollHandle,
     library_scroll: ScrollHandle,
     inspector_scroll: ScrollHandle,
+    battery_scroll_targets: [BatteryScrollTarget; 4],
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
@@ -1395,6 +1618,8 @@ impl Workbench {
         let hierarchy_scroll = ScrollHandle::new();
         let library_scroll = ScrollHandle::new();
         let inspector_scroll = ScrollHandle::new();
+        let battery_scroll_targets: [BatteryScrollTarget; 4] =
+            std::array::from_fn(|_| BatteryScrollTarget::for_handle(inspector_scroll.clone()));
         let wire_inspector_scroll_anchors: [ScrollAnchor; 6] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(inspector_scroll.clone()));
         let library_role_scroll_anchors: [ScrollAnchor; 4] =
@@ -1524,6 +1749,7 @@ impl Workbench {
                 hierarchy_scroll,
                 library_scroll,
                 inspector_scroll,
+                battery_scroll_targets: battery_scroll_targets.clone(),
                 wire_inspector_scroll_anchors,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
@@ -1679,6 +1905,7 @@ impl Workbench {
                 hierarchy_scroll,
                 library_scroll,
                 inspector_scroll,
+                battery_scroll_targets,
                 wire_inspector_scroll_anchors,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
@@ -1897,6 +2124,22 @@ impl Workbench {
             if let Some(anchor) = self.wire_inspector_scroll_anchors.first() {
                 scroll_wire_inspector_anchor(anchor, window, cx);
             }
+        }
+    }
+
+    fn reveal_battery_target_on_tab(
+        &self,
+        stop: BatteryFocusStop,
+        reverse: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(target) = stop.target_after_tab(reverse) else {
+            return;
+        };
+        if self.battery_scroll_targets[target.parameter.index()]
+            .scroll_control_into_view(target.action)
+        {
+            cx.notify();
         }
     }
 
@@ -3518,6 +3761,7 @@ impl Render for Workbench {
                     nominal_voltage_apply_focus: self.battery_nominal_voltage_apply_focus.clone(),
                     cutoff_voltage_input_focus: self.battery_cutoff_voltage_focus.clone(),
                     cutoff_voltage_apply_focus: self.battery_cutoff_voltage_apply_focus.clone(),
+                    scroll_targets: &self.battery_scroll_targets,
                 },
                 wire: WireEditorOptions {
                     drafts: &self.wire_drafts,
@@ -6156,6 +6400,9 @@ fn inspector_panel(
                     enabled: battery_editor.enabled,
                     input_focus: battery_editor.capacity_input_focus,
                     apply_focus: battery_editor.capacity_apply_focus,
+                    scroll_target: battery_editor.scroll_targets
+                        [BatteryParameter::Capacity.index()]
+                    .clone(),
                     input_tab_index: 33,
                     apply_tab_index: 34,
                 },
@@ -6169,6 +6416,9 @@ fn inspector_panel(
                     enabled: battery_editor.enabled,
                     input_focus: battery_editor.resistance_input_focus,
                     apply_focus: battery_editor.resistance_apply_focus,
+                    scroll_target: battery_editor.scroll_targets
+                        [BatteryParameter::InternalResistance.index()]
+                    .clone(),
                     input_tab_index: 35,
                     apply_tab_index: 36,
                 },
@@ -6182,6 +6432,9 @@ fn inspector_panel(
                     enabled: battery_editor.enabled,
                     input_focus: battery_editor.nominal_voltage_input_focus,
                     apply_focus: battery_editor.nominal_voltage_apply_focus,
+                    scroll_target: battery_editor.scroll_targets
+                        [BatteryParameter::NominalVoltage.index()]
+                    .clone(),
                     input_tab_index: 37,
                     apply_tab_index: 38,
                 },
@@ -6195,6 +6448,9 @@ fn inspector_panel(
                     enabled: battery_editor.enabled,
                     input_focus: battery_editor.cutoff_voltage_input_focus,
                     apply_focus: battery_editor.cutoff_voltage_apply_focus,
+                    scroll_target: battery_editor.scroll_targets
+                        [BatteryParameter::CutoffVoltage.index()]
+                    .clone(),
                     input_tab_index: 39,
                     apply_tab_index: 40,
                 },
@@ -6243,6 +6499,7 @@ fn battery_parameter_editor(
         enabled,
         input_focus,
         apply_focus,
+        scroll_target,
         input_tab_index,
         apply_tab_index,
     } = options;
@@ -6302,8 +6559,24 @@ fn battery_parameter_editor(
                         window.prevent_default();
                     } else if event.keystroke.key == "tab" {
                         if event.keystroke.modifiers.shift {
+                            this.reveal_battery_target_on_tab(
+                                BatteryFocusStop::new(
+                                    parameter,
+                                    BatteryFocusAction::Input,
+                                ),
+                                true,
+                                cx,
+                            );
                             window.focus_prev(cx);
                         } else {
+                            this.reveal_battery_target_on_tab(
+                                BatteryFocusStop::new(
+                                    parameter,
+                                    BatteryFocusAction::Input,
+                                ),
+                                false,
+                                cx,
+                            );
                             window.focus_next(cx);
                         }
                         window.prevent_default();
@@ -6339,8 +6612,26 @@ fn battery_parameter_editor(
                 .on_click(
                     cx.listener(move |this, _, _, cx| this.apply_battery_parameter(parameter, cx)),
                 )
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "tab" {
+                        let reverse = event.keystroke.modifiers.shift;
+                        this.reveal_battery_target_on_tab(
+                            BatteryFocusStop::new(parameter, BatteryFocusAction::Apply),
+                            reverse,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
         })
         .child("Apply");
+    let input_scroll_target = scroll_target.clone();
+    let apply_scroll_target = scroll_target.clone();
     let row = div()
         .flex()
         .w_full()
@@ -6353,7 +6644,15 @@ fn battery_parameter_editor(
                 .text_color(rgb(MUTED))
                 .child(parameter.unit()),
         )
-        .child(apply);
+        .child(apply)
+        .on_children_prepainted(move |children, _, _| {
+            if let Some(bounds) = children.first() {
+                input_scroll_target.remember_control_bounds(BatteryFocusAction::Input, *bounds);
+            }
+            if let Some(bounds) = children.get(2) {
+                apply_scroll_target.remember_control_bounds(BatteryFocusAction::Apply, *bounds);
+            }
+        });
     let mut editor = div()
         .flex()
         .w_full()
