@@ -21,5 +21,10 @@ klu-benchmark = ["dep:electrocad-klu-benchmark-adapter"]
 [lib]
 path = "src/lib.rs"
 
+[[example]]
+name = "klu_refactor_stability"
+path = "examples/klu_refactor_stability.rs"
+required-features = ["klu-benchmark"]
+
 [lints]
 workspace = true

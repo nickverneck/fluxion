@@ -807,6 +807,26 @@ mod tests {
         check_divider().unwrap();
     }
 
+    #[test]
+    fn weak_shunt_coefficient_contrast_grid_passes_backward_error() {
+        // A 1e-12 S shunt stresses coefficient contrast against the 1 S
+        // edges. The ideal 1 V source at node 0 anchors the network, so this
+        // fixture is not described as near-floating and makes no condition
+        // number claim. The original-equation backward error is the gate.
+        let system = make_system(4, 1.0e12).expect("finite shunt remains stamped");
+        let csc = canonical_csc(&system).unwrap();
+        let faer_solution = solve_faer(&faer_matrix(&csc).unwrap(), &system.rhs).unwrap();
+        let rsparse_solution = solve_rsparse(&rsparse_matrix(&csc).unwrap(), &system.rhs).unwrap();
+        for (name, solution) in [
+            (FAER_NAME, faer_solution.as_slice()),
+            (RSPARSE_NAME, rsparse_solution.as_slice()),
+        ] {
+            let error =
+                checked_backward_error(name, &system.entries, &system.rhs, solution).unwrap();
+            assert!(error <= BACKWARD_ERROR_LIMIT);
+        }
+    }
+
     #[cfg(feature = "klu-benchmark")]
     #[test]
     fn klu_recovers_manufactured_grid_state_and_independent_divider() {
@@ -819,6 +839,25 @@ mod tests {
             checked_grid_quality(KLU_NAME, 8, &system.entries, &system.rhs, &solution).unwrap();
         }
         check_divider().unwrap();
+    }
+
+    #[cfg(feature = "klu-benchmark")]
+    #[test]
+    fn klu_weak_shunt_grid_has_finite_diagnostics_and_small_equation_error() {
+        let system = make_system(4, 1.0e12).expect("finite shunt remains stamped");
+        let csc = canonical_csc(&system).unwrap();
+        let matrix = klu_csc(&csc).unwrap();
+        let mut session = klu::KluSession::new(matrix.inner.dimension()).unwrap();
+        session.analyze(&matrix.inner).unwrap();
+        session.factor(&matrix.inner).unwrap();
+        let solution = session.solve(&system.rhs).unwrap();
+        let error =
+            checked_backward_error(KLU_NAME, &system.entries, &system.rhs, &solution).unwrap();
+        let diagnostics = session.diagnostics(&matrix.inner).unwrap();
+        assert!(error <= BACKWARD_ERROR_LIMIT);
+        assert!(diagnostics.condition_number_1_norm_estimate.is_finite());
+        assert!(diagnostics.reciprocal_u_diagonal_ratio_rcond.is_finite());
+        assert!(diagnostics.reciprocal_pivot_growth.is_finite());
     }
 
     #[test]

@@ -258,6 +258,93 @@ mod ffi_adapter {
             Ok(elapsed)
         }
 
+        /// Reuses KLU's existing numeric pivot order for a changed matrix with
+        /// exactly the analyzed CSC pattern. KLU warns that this can be
+        /// numerically unstable; callers must check independent equation error
+        /// and factorization diagnostics after each successful refactor.
+        pub fn refactor(&mut self, matrix: &CscMatrix) -> Result<(), KluError> {
+            self.refactor_timed(matrix).map(|_| ())
+        }
+
+        pub fn refactor_timed(&mut self, matrix: &CscMatrix) -> Result<Duration, KluError> {
+            self.ensure_matrix(matrix)?;
+            if self.symbolic.is_null() || self.numeric.is_null() {
+                return Err(KluError::new(
+                    "KLU refactor requires successful symbolic analysis and numeric factorization",
+                ));
+            }
+            if self.analyzed_column_pointers != matrix.column_pointers
+                || self.analyzed_row_indices != matrix.row_indices
+            {
+                return Err(KluError::new(
+                    "KLU refactor CSC pattern differs from symbolic analysis",
+                ));
+            }
+
+            // KLU's C ABI takes mutable Ax even though the CSC coefficients are
+            // input data. Keep the caller's matrix immutable and owned.
+            let mut column_pointers = matrix.column_pointers.clone();
+            let mut row_indices = matrix.row_indices.clone();
+            let mut values = matrix.values.clone();
+            let start = Instant::now();
+            // SAFETY: the CSC pattern matches the live Symbolic object, Numeric
+            // was created for this Symbolic, and all three mutable CSC arrays
+            // are private copies. Common was initialized by `klu_defaults`.
+            let succeeded = unsafe {
+                ffi::klu_refactor(
+                    column_pointers.as_mut_ptr(),
+                    row_indices.as_mut_ptr(),
+                    values.as_mut_ptr(),
+                    self.symbolic,
+                    self.numeric,
+                    &mut self.common,
+                )
+            };
+            let elapsed = start.elapsed();
+            if succeeded != 1 || self.common.status != 0 {
+                let status = self.common.status;
+                // With halt_if_singular enabled, KLU documents Numeric as only
+                // partially defined after a failed refactor. Free it so solve
+                // cannot reuse stale or damaged factors. The caller can retry
+                // with a fresh session/factorization.
+                self.discard_numeric();
+                return Err(KluError::new(format!(
+                    "klu_refactor failed with return {succeeded} and status {status}"
+                )));
+            }
+
+            // KLU's refactor implementation does not check zero pivots in its
+            // singleton BTF path. Verify the U-diagonal ratio before exposing
+            // these factors as usable. A zero ratio means at least one U
+            // diagonal is zero; this is a conservative singularity check, not
+            // formal rank detection or a conditioning threshold. If the ratio
+            // underflows to zero for a nonsingular matrix, the guard also
+            // rejects it; arbitrarily small positive ratios remain accepted.
+            let rcond_returned =
+                unsafe { ffi::klu_rcond(self.symbolic, self.numeric, &mut self.common) };
+            let rcond = self.common.rcond;
+            if rcond_returned != 1 || self.common.status != 0 || !rcond.is_finite() || rcond <= 0.0
+            {
+                let status = self.common.status;
+                self.discard_numeric();
+                return Err(KluError::new(format!(
+                    "klu_refactor produced invalid U-diagonal ratio (return {rcond_returned}, status {status}, rcond {rcond})"
+                )));
+            }
+            self.factored_values.clone_from(&matrix.values);
+            Ok(elapsed)
+        }
+
+        fn discard_numeric(&mut self) {
+            // SAFETY: `numeric` is either a live object owned by this session
+            // or the partially defined object returned by a failed refactor;
+            // KLU's free routine accepts and nulls that pointer.
+            unsafe {
+                ffi::klu_free_numeric(&mut self.numeric, &mut self.common);
+            }
+            self.factored_values.clear();
+        }
+
         /// Computes KLU's post-factorization diagnostics for the exact matrix
         /// values and CSC pattern used to create these numeric factors.
         ///
@@ -533,6 +620,82 @@ mod tests {
         assert!(factored.diagnostics(&changed_values).is_err());
         assert!(factored.diagnostics(&changed_pattern).is_err());
         assert!(factored.diagnostics(&other_dimension).is_err());
+    }
+
+    #[test]
+    fn same_pattern_refactor_solves_changed_coefficients_and_preserves_inputs() {
+        // A0 = [[2, -1], [-1, 2]], A0*[1,1] = [1,1]. Change only A00
+        // while preserving the full CSC pattern. For A1 = [[3,-1],[-1,2]],
+        // the independent exact state [2,-1] gives b=[7,-4].
+        let initial =
+            CscMatrix::new(2, &[0, 2, 4], &[0, 1, 0, 1], &[2.0, -1.0, -1.0, 2.0]).unwrap();
+        let changed =
+            CscMatrix::new(2, &[0, 2, 4], &[0, 1, 0, 1], &[3.0, -1.0, -1.0, 2.0]).unwrap();
+        let original_values = changed.values.clone();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&initial).unwrap();
+        session.factor(&initial).unwrap();
+        session.refactor(&changed).unwrap();
+
+        assert_eq!(changed.values, original_values);
+        let diagnostics = session.diagnostics(&changed).unwrap();
+        assert!(diagnostics.condition_number_1_norm_estimate.is_finite());
+        let solution = session.solve(&[7.0, -4.0]).unwrap();
+        // Exact solution is [2 V, -1 V]; allow a few f64 rounding units.
+        assert!((solution[0] - 2.0).abs() <= 1.0e-14);
+        assert!((solution[1] + 1.0).abs() <= 1.0e-14);
+    }
+
+    #[test]
+    fn refactor_rejects_missing_factors_or_changed_csc_pattern() {
+        let initial =
+            CscMatrix::new(2, &[0, 2, 4], &[0, 1, 0, 1], &[2.0, -1.0, -1.0, 2.0]).unwrap();
+        let changed_values =
+            CscMatrix::new(2, &[0, 2, 4], &[0, 1, 0, 1], &[3.0, -1.0, -1.0, 2.0]).unwrap();
+        let changed_pattern = CscMatrix::new(2, &[0, 1, 3], &[0, 0, 1], &[2.0, -1.0, 2.0]).unwrap();
+
+        let mut analyzed_only = KluSession::new(2).unwrap();
+        analyzed_only.analyze(&initial).unwrap();
+        assert!(analyzed_only.refactor(&changed_values).is_err());
+
+        let mut factored = KluSession::new(2).unwrap();
+        factored.analyze(&initial).unwrap();
+        factored.factor(&initial).unwrap();
+        assert!(factored.refactor(&changed_pattern).is_err());
+        // The rejected topology change does not invalidate the original factors.
+        assert_eq!(factored.solve(&[1.0, 1.0]).unwrap(), [1.0, 1.0]);
+    }
+
+    #[test]
+    fn failed_coupled_singular_refactor_discards_partially_defined_numeric_factors() {
+        // KLU's default halt_if_singular leaves Numeric partially defined after
+        // a failed refactor. Solve must reject those factors instead of reusing
+        // the prior nonsingular result. The full pattern keeps both nodes in
+        // one non-singleton block, exercising KLU's singular-refactor path.
+        let initial =
+            CscMatrix::new(2, &[0, 2, 4], &[0, 1, 0, 1], &[2.0, -1.0, -1.0, 2.0]).unwrap();
+        let singular = CscMatrix::new(2, &[0, 2, 4], &[0, 1, 0, 1], &[1.0, 1.0, 1.0, 1.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&initial).unwrap();
+        session.factor(&initial).unwrap();
+        assert!(session.refactor(&singular).is_err());
+        assert!(session.solve(&[1.0, 1.0]).is_err());
+        assert!(session.diagnostics(&singular).is_err());
+    }
+
+    #[test]
+    fn singleton_zero_pivot_refactor_is_rejected_by_rcond_guard() {
+        // KLU's singleton BTF refactor path may report success for a zero
+        // diagonal. The adapter must detect the zero U-diagonal ratio and
+        // discard those unusable factors.
+        let initial = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[1.0, 1.0]).unwrap();
+        let singular = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[1.0, 0.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&initial).unwrap();
+        session.factor(&initial).unwrap();
+        assert!(session.refactor(&singular).is_err());
+        assert!(session.solve(&[1.0, 1.0]).is_err());
+        assert!(session.diagnostics(&singular).is_err());
     }
 
     #[test]
