@@ -1033,6 +1033,8 @@ enum ToleranceDisplay {
 struct ViewportOptions {
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
+    view_controls_toggle_focus: FocusHandle,
+    view_controls_expanded: bool,
     gizmo_focus: [FocusHandle; 6],
     min_width: f32,
     compact: bool,
@@ -1708,6 +1710,10 @@ struct InspectorEditors<'a> {
 }
 
 const VIEWPORT_CLICK_DRAG_THRESHOLD_PX: f32 = 4.0;
+const VIEW_CONTROLS_TOGGLE_TAB_INDEX: isize = 13;
+const VIEW_SNAP_FIRST_TAB_INDEX: isize = 14;
+const FIRST_RUN_ACTION_TAB_INDEX: isize = 20;
+const TARGET_TIME_TAB_INDEX: isize = FIRST_RUN_ACTION_TAB_INDEX + 1;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct LeftPointerGesture {
@@ -1979,6 +1985,7 @@ struct Workbench {
     viewport_pointer_state: Rc<RefCell<ViewportPointerState>>,
     viewport_pending_ui_update: Rc<Cell<bool>>,
     viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
+    view_controls_expanded: bool,
     viewport_scene: viewport::SharedViewport,
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
     observed_viewport_error: Option<String>,
@@ -2014,6 +2021,7 @@ struct Workbench {
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
+    view_controls_toggle_focus: FocusHandle,
     gizmo_focus: [FocusHandle; 6],
     run_focus: FocusHandle,
     target_focus: FocusHandle,
@@ -2082,8 +2090,10 @@ mod viewport_interaction_tests {
     use super::{
         apply_pointer_motion, apply_viewport_pick, apply_viewport_release_motion,
         apply_viewport_zoom, flush_viewport_ui_update, logical_surface_point,
-        pan_motion_from_window_move, pick_role_if_viewport_ready, LeftPointerGesture,
-        ViewportPointerMotion, ViewportPointerState,
+        pan_motion_from_window_move, pick_role_if_viewport_ready, simulation_action_tab_index,
+        tolerance_field_tab_index, view_tab_index, LeftPointerGesture, SimulationAction,
+        ToleranceField, ViewportPointerMotion, ViewportPointerState, FIRST_RUN_ACTION_TAB_INDEX,
+        TARGET_TIME_TAB_INDEX, VIEW_CONTROLS_TOGGLE_TAB_INDEX, VIEW_SNAP_FIRST_TAB_INDEX,
     };
     use crate::{viewport, DischargeRoleId, SurfaceButton};
     use gpui::MouseButton;
@@ -2092,6 +2102,34 @@ mod viewport_interaction_tests {
         cell::{Cell, RefCell},
         rc::Rc,
     };
+
+    #[test]
+    fn view_controls_tab_order_is_toggle_then_all_snaps_then_run() {
+        let snap_indices = (0..viewport::AxisSide::ALL.len())
+            .map(|index| VIEW_SNAP_FIRST_TAB_INDEX + index as isize)
+            .collect::<Vec<_>>();
+
+        assert_eq!(VIEW_CONTROLS_TOGGLE_TAB_INDEX, 13);
+        assert_eq!(snap_indices, vec![14, 15, 16, 17, 18, 19]);
+        assert_eq!(FIRST_RUN_ACTION_TAB_INDEX, 20);
+        assert_eq!(TARGET_TIME_TAB_INDEX, 21);
+        assert_eq!(view_tab_index(false), 30);
+        assert_eq!(view_tab_index(true), 31);
+        assert_eq!(tolerance_field_tab_index(ToleranceField::Absolute), 27);
+        assert_eq!(tolerance_field_tab_index(ToleranceField::Relative), 28);
+        assert_eq!(
+            simulation_action_tab_index(SimulationAction::RunOneHour),
+            20
+        );
+        assert_eq!(simulation_action_tab_index(SimulationAction::RunUntil), 22);
+        assert_eq!(simulation_action_tab_index(SimulationAction::Pause), 23);
+        assert_eq!(simulation_action_tab_index(SimulationAction::Resume), 24);
+        assert_eq!(
+            simulation_action_tab_index(SimulationAction::SingleStep),
+            25
+        );
+        assert_eq!(simulation_action_tab_index(SimulationAction::Cancel), 26);
+    }
 
     #[test]
     fn left_pointer_gesture_distinguishes_click_from_orbit_drag() {
@@ -2594,12 +2632,13 @@ impl Workbench {
                 viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
                 viewport_pending_ui_update: Rc::new(Cell::new(false)),
                 viewport_canvas_bounds: Rc::new(Cell::new(None)),
+                view_controls_expanded: false,
                 viewport_scene: viewport::shared(),
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
                 viewport_fault: viewport_fault.clone(),
                 root_focus: cx.focus_handle(),
-                command_palette_focus: cx.focus_handle().tab_index(61).tab_stop(true),
+                command_palette_focus: cx.focus_handle().tab_index(62).tab_stop(true),
                 command_palette_button_focus: cx
                     .focus_handle()
                     .tab_index(COMMAND_PALETTE_BUTTON_TAB_INDEX)
@@ -2657,51 +2696,61 @@ impl Workbench {
                 wire_inspector_scroll_anchors,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
+                view_controls_toggle_focus: cx
+                    .focus_handle()
+                    .tab_index(VIEW_CONTROLS_TOGGLE_TAB_INDEX)
+                    .tab_stop(true),
                 gizmo_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
-                        .tab_index(index as isize + 13)
+                        .tab_index(index as isize + VIEW_SNAP_FIRST_TAB_INDEX)
                         .tab_stop(true)
                 }),
-                run_focus: cx.focus_handle().tab_index(19).tab_stop(true),
-                target_focus: cx.focus_handle().tab_index(20).tab_stop(true),
-                run_until_focus: cx.focus_handle().tab_index(21).tab_stop(true),
-                pause_focus: cx.focus_handle().tab_index(22).tab_stop(true),
-                resume_focus: cx.focus_handle().tab_index(23).tab_stop(true),
-                single_step_focus: cx.focus_handle().tab_index(24).tab_stop(true),
-                cancel_focus: cx.focus_handle().tab_index(25).tab_stop(true),
-                load_resistance_focus: cx.focus_handle().tab_index(31).tab_stop(true),
-                load_apply_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                run_focus: cx
+                    .focus_handle()
+                    .tab_index(FIRST_RUN_ACTION_TAB_INDEX)
+                    .tab_stop(true),
+                target_focus: cx
+                    .focus_handle()
+                    .tab_index(TARGET_TIME_TAB_INDEX)
+                    .tab_stop(true),
+                run_until_focus: cx.focus_handle().tab_index(22).tab_stop(true),
+                pause_focus: cx.focus_handle().tab_index(23).tab_stop(true),
+                resume_focus: cx.focus_handle().tab_index(24).tab_stop(true),
+                single_step_focus: cx.focus_handle().tab_index(25).tab_stop(true),
+                cancel_focus: cx.focus_handle().tab_index(26).tab_stop(true),
+                load_resistance_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                load_apply_focus: cx.focus_handle().tab_index(33).tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(33).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                battery_capacity_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(35).tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(35).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                battery_resistance_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(37).tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(37).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(39).tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(39).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(41).tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(41).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(42).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(43).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(44).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                wire_copper_focus: cx.focus_handle().tab_index(42).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(44).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(48)
+                    .tab_index(49)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(50).tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(50)
+                    .tab_index(51)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -2715,11 +2764,23 @@ impl Workbench {
                 absolute_tolerance_input: String::new(),
                 relative_tolerance_input: String::new(),
                 tolerance_applied: false,
-                absolute_tolerance_focus: cx.focus_handle().tab_index(26).tab_stop(true),
-                relative_tolerance_focus: cx.focus_handle().tab_index(27).tab_stop(true),
-                assess_tolerance_focus: cx.focus_handle().tab_index(28).tab_stop(true),
-                viewport_tab_focus: cx.focus_handle().tab_index(29).tab_stop(true),
-                results_tab_focus: cx.focus_handle().tab_index(30).tab_stop(true),
+                absolute_tolerance_focus: cx
+                    .focus_handle()
+                    .tab_index(tolerance_field_tab_index(ToleranceField::Absolute))
+                    .tab_stop(true),
+                relative_tolerance_focus: cx
+                    .focus_handle()
+                    .tab_index(tolerance_field_tab_index(ToleranceField::Relative))
+                    .tab_stop(true),
+                assess_tolerance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
+                viewport_tab_focus: cx
+                    .focus_handle()
+                    .tab_index(view_tab_index(false))
+                    .tab_stop(true),
+                results_tab_focus: cx
+                    .focus_handle()
+                    .tab_index(view_tab_index(true))
+                    .tab_stop(true),
                 results_scroll: ScrollHandle::new(),
             },
             Err(error) => Self {
@@ -2754,12 +2815,13 @@ impl Workbench {
                 viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
                 viewport_pending_ui_update: Rc::new(Cell::new(false)),
                 viewport_canvas_bounds: Rc::new(Cell::new(None)),
+                view_controls_expanded: false,
                 viewport_scene: viewport::shared(),
                 viewport_error: Arc::new(std::sync::Mutex::new(None)),
                 observed_viewport_error: None,
                 viewport_fault,
                 root_focus: cx.focus_handle(),
-                command_palette_focus: cx.focus_handle().tab_index(61).tab_stop(true),
+                command_palette_focus: cx.focus_handle().tab_index(62).tab_stop(true),
                 command_palette_button_focus: cx
                     .focus_handle()
                     .tab_index(COMMAND_PALETTE_BUTTON_TAB_INDEX)
@@ -2817,51 +2879,61 @@ impl Workbench {
                 wire_inspector_scroll_anchors,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
+                view_controls_toggle_focus: cx
+                    .focus_handle()
+                    .tab_index(VIEW_CONTROLS_TOGGLE_TAB_INDEX)
+                    .tab_stop(true),
                 gizmo_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
-                        .tab_index(index as isize + 13)
+                        .tab_index(index as isize + VIEW_SNAP_FIRST_TAB_INDEX)
                         .tab_stop(true)
                 }),
-                run_focus: cx.focus_handle().tab_index(19).tab_stop(true),
-                target_focus: cx.focus_handle().tab_index(20).tab_stop(true),
-                run_until_focus: cx.focus_handle().tab_index(21).tab_stop(true),
-                pause_focus: cx.focus_handle().tab_index(22).tab_stop(true),
-                resume_focus: cx.focus_handle().tab_index(23).tab_stop(true),
-                single_step_focus: cx.focus_handle().tab_index(24).tab_stop(true),
-                cancel_focus: cx.focus_handle().tab_index(25).tab_stop(true),
-                load_resistance_focus: cx.focus_handle().tab_index(31).tab_stop(true),
-                load_apply_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                run_focus: cx
+                    .focus_handle()
+                    .tab_index(FIRST_RUN_ACTION_TAB_INDEX)
+                    .tab_stop(true),
+                target_focus: cx
+                    .focus_handle()
+                    .tab_index(TARGET_TIME_TAB_INDEX)
+                    .tab_stop(true),
+                run_until_focus: cx.focus_handle().tab_index(22).tab_stop(true),
+                pause_focus: cx.focus_handle().tab_index(23).tab_stop(true),
+                resume_focus: cx.focus_handle().tab_index(24).tab_stop(true),
+                single_step_focus: cx.focus_handle().tab_index(25).tab_stop(true),
+                cancel_focus: cx.focus_handle().tab_index(26).tab_stop(true),
+                load_resistance_focus: cx.focus_handle().tab_index(32).tab_stop(true),
+                load_apply_focus: cx.focus_handle().tab_index(33).tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(33).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                battery_capacity_focus: cx.focus_handle().tab_index(34).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(35).tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(35).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                battery_resistance_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(37).tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(37).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(39).tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(39).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(41).tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(41).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(42).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(43).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(44).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                wire_copper_focus: cx.focus_handle().tab_index(42).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(44).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(48)
+                    .tab_index(49)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(50).tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(50)
+                    .tab_index(51)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -2875,11 +2947,23 @@ impl Workbench {
                 absolute_tolerance_input: String::new(),
                 relative_tolerance_input: String::new(),
                 tolerance_applied: false,
-                absolute_tolerance_focus: cx.focus_handle().tab_index(26).tab_stop(true),
-                relative_tolerance_focus: cx.focus_handle().tab_index(27).tab_stop(true),
-                assess_tolerance_focus: cx.focus_handle().tab_index(28).tab_stop(true),
-                viewport_tab_focus: cx.focus_handle().tab_index(29).tab_stop(true),
-                results_tab_focus: cx.focus_handle().tab_index(30).tab_stop(true),
+                absolute_tolerance_focus: cx
+                    .focus_handle()
+                    .tab_index(tolerance_field_tab_index(ToleranceField::Absolute))
+                    .tab_stop(true),
+                relative_tolerance_focus: cx
+                    .focus_handle()
+                    .tab_index(tolerance_field_tab_index(ToleranceField::Relative))
+                    .tab_stop(true),
+                assess_tolerance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
+                viewport_tab_focus: cx
+                    .focus_handle()
+                    .tab_index(view_tab_index(false))
+                    .tab_stop(true),
+                results_tab_focus: cx
+                    .focus_handle()
+                    .tab_index(view_tab_index(true))
+                    .tab_stop(true),
                 results_scroll: ScrollHandle::new(),
             },
         };
@@ -4619,6 +4703,8 @@ impl Render for Workbench {
                 ViewportOptions {
                     fit_focus: self.fit_focus.clone(),
                     reset_focus: self.reset_focus.clone(),
+                    view_controls_toggle_focus: self.view_controls_toggle_focus.clone(),
+                    view_controls_expanded: self.view_controls_expanded,
                     gizmo_focus: self.gizmo_focus.clone(),
                     min_width: viewport_min_width,
                     compact,
@@ -8337,7 +8423,7 @@ fn load_resistance_editor(
         ))
         .when(enabled, |input| {
             input
-                .tab_index(31)
+                .tab_index(32)
                 .track_focus(&input_focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(move |_, _, window, cx| {
@@ -8381,7 +8467,7 @@ fn load_resistance_editor(
         .aria_description("Validate and apply the load resistance in ohms.")
         .when(enabled, |button| {
             button
-                .tab_index(32)
+                .tab_index(33)
                 .track_focus(&apply_focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(|this, _, _, cx| this.apply_load_resistance(cx)))
@@ -8845,6 +8931,8 @@ fn viewport_panel(
         .child(view_gizmo(
             cx,
             camera_for_gizmo,
+            options.view_controls_expanded,
+            options.view_controls_toggle_focus.clone(),
             options.gizmo_focus.clone(),
         ))
         .children(error);
@@ -8889,12 +8977,93 @@ fn viewport_panel(
         .into_any_element()
 }
 
+fn view_controls_toggle(
+    cx: &mut Context<Workbench>,
+    focus: FocusHandle,
+    expanded: bool,
+) -> AnyElement {
+    let accessible_name = if expanded {
+        "Collapse camera view controls"
+    } else {
+        "Show camera view controls"
+    };
+    let accessible_description = if expanded {
+        "Hides the camera axes and six axis snap buttons."
+    } else {
+        "Shows the camera axes and six axis snap buttons."
+    };
+    let label = if expanded { "Hide" } else { "View controls" };
+    let width = if expanded {
+        36.0
+    } else {
+        viewport::VIEW_CONTROLS_TOGGLE_WIDTH_PX
+    };
+    let height = if expanded {
+        20.0
+    } else {
+        viewport::VIEW_CONTROLS_TOGGLE_HEIGHT_PX
+    };
+    let is_expanded = expanded;
+
+    div()
+        .absolute()
+        .when(expanded, |button| button.top(px(2.0)).right(px(6.0)))
+        .when(!expanded, |button| {
+            button
+                .bottom(px(viewport::VIEW_GIZMO_MARGIN_PX))
+                .right(px(viewport::VIEW_GIZMO_MARGIN_PX))
+        })
+        .w(px(width))
+        .h(px(height))
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(rgb(0x17202a))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(ACCENT))
+        .id("toggle-view-controls")
+        .tab_index(VIEW_CONTROLS_TOGGLE_TAB_INDEX)
+        .track_focus(&focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(accessible_name)
+        .aria_description(accessible_description)
+        .aria_expanded(expanded)
+        .occlude()
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.view_controls_expanded = !is_expanded;
+            cx.notify();
+        }))
+        .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "tab" {
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev(cx);
+                } else {
+                    window.focus_next(cx);
+                }
+                window.prevent_default();
+            }
+        }))
+        .child(label)
+        .into_any_element()
+}
+
 fn view_gizmo(
     cx: &mut Context<Workbench>,
     camera: Rc<Cell<viewport::CameraState>>,
+    expanded: bool,
+    toggle_focus: FocusHandle,
     focus_handles: [FocusHandle; 6],
 ) -> AnyElement {
+    if !expanded {
+        return view_controls_toggle(cx, toggle_focus, false);
+    }
+
     let indicators = camera.get().orientation_indicators();
+    let toggle = view_controls_toggle(cx, toggle_focus, true);
     let (center_x, center_y) = viewport::VIEW_GIZMO_TRIAD_CENTER_PX;
     let triad_stems = canvas(
         |_, _, _| (),
@@ -9049,7 +9218,7 @@ fn view_gizmo(
                 .text_xs()
                 .text_color(rgb(side.axis_color()))
                 .id(format!("view-snap-{}", index))
-                .tab_index(index as isize + 13)
+                .tab_index(index as isize + VIEW_SNAP_FIRST_TAB_INDEX)
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(TEXT)))
                 .role(gpui::accesskit::Role::Button)
@@ -9091,13 +9260,13 @@ fn view_gizmo(
         .child(
             div()
                 .absolute()
+                .left(px(8.0))
                 .top(px(3.0))
-                .w_full()
                 .text_xs()
-                .text_center()
                 .text_color(rgb(MUTED))
-                .child("VIEW ORIENTATION"),
+                .child("VIEW"),
         )
+        .child(toggle)
         .child(
             div()
                 .absolute()
@@ -9154,6 +9323,13 @@ fn filled_polygon(points: &[gpui::Point<Pixels>]) -> Path<Pixels> {
 enum ToleranceField {
     Absolute,
     Relative,
+}
+
+fn tolerance_field_tab_index(field: ToleranceField) -> isize {
+    match field {
+        ToleranceField::Absolute => 27,
+        ToleranceField::Relative => 28,
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -9533,7 +9709,7 @@ fn view_tab(
         .text_xs()
         .text_color(rgb(if selected { TEXT } else { MUTED }))
         .id(label)
-        .tab_index(if show_results { 30 } else { 29 })
+        .tab_index(view_tab_index(show_results))
         .track_focus(&focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
@@ -9559,6 +9735,14 @@ fn view_tab(
         }))
         .child(label)
         .into_any_element()
+}
+
+fn view_tab_index(show_results: bool) -> isize {
+    if show_results {
+        31
+    } else {
+        30
+    }
 }
 
 // These are independent view inputs, and a tiny options abstraction would only
@@ -10106,7 +10290,7 @@ fn tolerance_panel(
         .text_xs()
         .text_color(rgb(ACCENT))
         .id("assess-energy-tolerance")
-        .tab_index(28)
+        .tab_index(29)
         .track_focus(&assess_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
@@ -10211,10 +10395,7 @@ fn numeric_tolerance_field(
                     ToleranceField::Absolute => "absolute-tolerance-input",
                     ToleranceField::Relative => "relative-tolerance-input",
                 })
-                .tab_index(match field {
-                    ToleranceField::Absolute => 26,
-                    ToleranceField::Relative => 27,
-                })
+                .tab_index(tolerance_field_tab_index(field))
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .role(gpui::accesskit::Role::TextInput)
@@ -10597,12 +10778,12 @@ fn set_simulation_action_accessibility_disabled(node: &mut gpui::accesskit::Node
 
 fn simulation_action_tab_index(action: SimulationAction) -> isize {
     match action {
-        SimulationAction::RunOneHour => 19,
-        SimulationAction::RunUntil => 21,
-        SimulationAction::Pause => 22,
-        SimulationAction::Resume => 23,
-        SimulationAction::SingleStep => 24,
-        SimulationAction::Cancel => 25,
+        SimulationAction::RunOneHour => FIRST_RUN_ACTION_TAB_INDEX,
+        SimulationAction::RunUntil => FIRST_RUN_ACTION_TAB_INDEX + 2,
+        SimulationAction::Pause => FIRST_RUN_ACTION_TAB_INDEX + 3,
+        SimulationAction::Resume => FIRST_RUN_ACTION_TAB_INDEX + 4,
+        SimulationAction::SingleStep => FIRST_RUN_ACTION_TAB_INDEX + 5,
+        SimulationAction::Cancel => FIRST_RUN_ACTION_TAB_INDEX + 6,
     }
 }
 
@@ -10641,7 +10822,7 @@ fn absolute_time_field(
                 .aria_value(value.to_owned())
                 .aria_description(validation_error.unwrap_or("Enter a finite absolute simulation time in seconds, later than the current simulation time.").to_owned())
                 .when(enabled, |input| input
-                .tab_index(20)
+                .tab_index(TARGET_TIME_TAB_INDEX)
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(move |_, _, window, cx| window.focus(&focus, cx)))

@@ -161,6 +161,8 @@ const AXIS_ALIGNMENT_THRESHOLD_PX: f32 = 0.5;
 pub(crate) const VIEW_GIZMO_WIDTH_PX: f32 = 150.0;
 pub(crate) const VIEW_GIZMO_HEIGHT_PX: f32 = 196.0;
 pub(crate) const VIEW_GIZMO_MARGIN_PX: f32 = 12.0;
+pub(crate) const VIEW_CONTROLS_TOGGLE_WIDTH_PX: f32 = 112.0;
+pub(crate) const VIEW_CONTROLS_TOGGLE_HEIGHT_PX: f32 = 30.0;
 pub(crate) const VIEW_GIZMO_TRIAD_CENTER_PX: (f32, f32) = (40.0, 50.0);
 pub(crate) const VIEW_GIZMO_ORIGIN_DIAMETER_PX: f32 = 8.0;
 pub(crate) const VIEW_GIZMO_DEPTH_CUE_DIAMETER_PX: f32 = 18.0;
@@ -1405,6 +1407,36 @@ mod tests {
         let (window_width, window_height) = (1000.0, 700.0);
         assert!(panel_width + 2.0 * super::VIEW_GIZMO_MARGIN_PX <= window_width);
         assert!(panel_height + 2.0 * super::VIEW_GIZMO_MARGIN_PX <= window_height);
+    }
+
+    #[test]
+    fn collapsed_view_controls_keep_a_small_discoverable_footprint() {
+        let collapsed_width = super::VIEW_CONTROLS_TOGGLE_WIDTH_PX;
+        let collapsed_height = super::VIEW_CONTROLS_TOGGLE_HEIGHT_PX;
+        let expanded_area = super::VIEW_GIZMO_WIDTH_PX * super::VIEW_GIZMO_HEIGHT_PX;
+        let collapsed_area = collapsed_width * collapsed_height;
+
+        assert!(collapsed_width < super::VIEW_GIZMO_WIDTH_PX);
+        assert!(collapsed_height < super::VIEW_GIZMO_HEIGHT_PX);
+        assert!(collapsed_area * 8.0 < expanded_area);
+
+        // The client minimum is 1000×700. Check the corner control itself and
+        // the expanded snap panel remain inside both reviewed client sizes.
+        for (window_width, window_height) in [(1000.0, 700.0), (1256.0, 756.0)] {
+            for (panel_width, panel_height) in [
+                (collapsed_width, collapsed_height),
+                (super::VIEW_GIZMO_WIDTH_PX, super::VIEW_GIZMO_HEIGHT_PX),
+            ] {
+                assert!(
+                    panel_width + 2.0 * super::VIEW_GIZMO_MARGIN_PX <= window_width,
+                    "view control width exceeds {window_width} px client"
+                );
+                assert!(
+                    panel_height + 2.0 * super::VIEW_GIZMO_MARGIN_PX <= window_height,
+                    "view control height exceeds {window_height} px client"
+                );
+            }
+        }
     }
 
     #[test]
