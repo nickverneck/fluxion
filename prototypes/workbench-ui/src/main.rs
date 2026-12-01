@@ -55,6 +55,8 @@ const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 62;
 const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 63;
 const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 64;
 const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 65;
+const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 9;
+const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 10;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "ROUTE CENTERLINES · NOT TO SCALE\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
@@ -67,11 +69,129 @@ const HIERARCHY_SCROLL_CONTROL_TAB_INDEX: isize = -1;
 const HIERARCHY_SCROLL_CONTROL_IS_TAB_STOP: bool = false;
 const HIERARCHY_SCROLL_STEP_PX: f32 = 64.0;
 const HIERARCHY_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
+const PROPERTIES_SCROLL_STEP_PX: f32 = 64.0;
+const PROPERTIES_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum HierarchyScrollDirection {
     Up,
     Down,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PropertiesScrollDirection {
+    Up,
+    Down,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PropertiesFocusTarget {
+    Commands,
+    Up,
+    Down,
+    Fit,
+}
+
+fn properties_focus_target_after_tab(
+    current: PropertiesFocusTarget,
+    reverse: bool,
+    can_scroll_up: bool,
+    can_scroll_down: bool,
+) -> Option<PropertiesFocusTarget> {
+    match (current, reverse) {
+        (PropertiesFocusTarget::Commands, false) => Some(if can_scroll_up {
+            PropertiesFocusTarget::Up
+        } else if can_scroll_down {
+            PropertiesFocusTarget::Down
+        } else {
+            PropertiesFocusTarget::Fit
+        }),
+        (PropertiesFocusTarget::Commands, true) | (PropertiesFocusTarget::Fit, false) => None,
+        (PropertiesFocusTarget::Up, false) if can_scroll_down => {
+            Some(PropertiesFocusTarget::Down)
+        }
+        (PropertiesFocusTarget::Up, false) => Some(PropertiesFocusTarget::Fit),
+        (PropertiesFocusTarget::Down, false) => Some(PropertiesFocusTarget::Fit),
+        (PropertiesFocusTarget::Down, true) if can_scroll_up => {
+            Some(PropertiesFocusTarget::Up)
+        }
+        (PropertiesFocusTarget::Down, true) => Some(PropertiesFocusTarget::Commands),
+        (PropertiesFocusTarget::Up, true) => Some(PropertiesFocusTarget::Commands),
+        (PropertiesFocusTarget::Fit, true) if can_scroll_down => {
+            Some(PropertiesFocusTarget::Down)
+        }
+        (PropertiesFocusTarget::Fit, true) if can_scroll_up => {
+            Some(PropertiesFocusTarget::Up)
+        }
+        (PropertiesFocusTarget::Fit, true) => Some(PropertiesFocusTarget::Commands),
+    }
+}
+
+impl PropertiesScrollDirection {
+    const fn accessible_name(self) -> &'static str {
+        match self {
+            Self::Up => "Scroll Properties upward",
+            Self::Down => "Scroll Properties downward",
+        }
+    }
+
+    const fn glyph(self) -> &'static str {
+        match self {
+            Self::Up => "↑",
+            Self::Down => "↓",
+        }
+    }
+
+    const fn tab_index(self) -> isize {
+        match self {
+            Self::Up => PROPERTIES_SCROLL_UP_TAB_INDEX,
+            Self::Down => PROPERTIES_SCROLL_DOWN_TAB_INDEX,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PropertiesScrollKeyAction {
+    Activate,
+    FocusPrevious,
+    FocusNext,
+    None,
+}
+
+fn properties_scroll_key_action(key: &str, shift: bool) -> PropertiesScrollKeyAction {
+    match key {
+        "enter" | "space" | " " => PropertiesScrollKeyAction::Activate,
+        "tab" if shift => PropertiesScrollKeyAction::FocusPrevious,
+        "tab" => PropertiesScrollKeyAction::FocusNext,
+        _ => PropertiesScrollKeyAction::None,
+    }
+}
+
+fn properties_scroll_can_step(
+    current_offset: Pixels,
+    max_offset: Pixels,
+    direction: PropertiesScrollDirection,
+) -> bool {
+    let limit = max_offset.max(px(0.0));
+    let current = current_offset.clamp(-limit, px(0.0));
+    match direction {
+        PropertiesScrollDirection::Up => current < px(0.0),
+        PropertiesScrollDirection::Down => current > -limit,
+    }
+}
+
+fn properties_scroll_offset_after_step(
+    current_offset: Pixels,
+    max_offset: Pixels,
+    direction: PropertiesScrollDirection,
+) -> Pixels {
+    let limit = max_offset.max(px(0.0));
+    let current = current_offset.clamp(-limit, px(0.0));
+    let delta = match direction {
+        PropertiesScrollDirection::Up => px(PROPERTIES_SCROLL_STEP_PX),
+        PropertiesScrollDirection::Down => px(-PROPERTIES_SCROLL_STEP_PX),
+    };
+    (current + delta).clamp(-limit, px(0.0))
 }
 
 impl HierarchyScrollDirection {
@@ -2314,6 +2434,58 @@ fn selected_route_point_index(
     (draft.point_index < route.points().len()).then_some(draft.point_index)
 }
 
+#[derive(Clone, Debug, PartialEq)]
+struct SavedRoutePointSummary {
+    role: DischargeRoleId,
+    point_index: usize,
+    point_count: usize,
+    coordinates_m: [f64; 3],
+}
+
+fn saved_route_point_summary(
+    role: DischargeRoleId,
+    point_index: usize,
+    geometry: Option<&ProjectGeometry>,
+) -> Option<SavedRoutePointSummary> {
+    let route = geometry.and_then(|geometry| route_for_role(geometry, role))?;
+    let point = *route.points().get(point_index)?;
+    Some(SavedRoutePointSummary {
+        role,
+        point_index,
+        point_count: route.points().len(),
+        coordinates_m: [point.x().get(), point.y().get(), point.z().get()],
+    })
+}
+
+fn saved_route_point_summary_lines(summary: &SavedRoutePointSummary) -> [String; 2] {
+    let [x_m, y_m, z_m] = summary.coordinates_m;
+    let role = match summary.role {
+        DischargeRoleId::Battery => "Battery",
+        DischargeRoleId::OutboundConductor => "Outbound",
+        DischargeRoleId::ReturnConductor => "Return",
+        DischargeRoleId::ResistiveLoad => "Load",
+    };
+    [
+        format!(
+            "Saved · {} · P{}/{}",
+            role,
+            summary.point_index + 1,
+            summary.point_count
+        ),
+        format!("x {x_m} m · y {y_m} m · z {z_m} m"),
+    ]
+}
+
+fn saved_route_point_summary_accessible_description(summary: &SavedRoutePointSummary) -> String {
+    let [x_m, y_m, z_m] = summary.coordinates_m;
+    format!(
+        "Read-only saved geometry for {} point {} of {}. Saved coordinates in SI metres: x {x_m}, y {y_m}, z {z_m}. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply.",
+        summary.role.title(),
+        summary.point_index + 1,
+        summary.point_count
+    )
+}
+
 fn route_point_display_label(point_index: usize) -> String {
     format!("P{}", point_index + 1)
 }
@@ -2621,6 +2793,7 @@ struct InspectorEditors<'a> {
     battery: BatteryEditorOptions<'a>,
     wire: WireEditorOptions<'a>,
     route_point: RoutePointEditorOptions<'a>,
+    properties_scroll_focus: [FocusHandle; 2],
     project_geometry: Option<&'a ProjectGeometry>,
 }
 
@@ -2931,6 +3104,8 @@ struct Workbench {
     project_open_focus: FocusHandle,
     project_replace_focus: FocusHandle,
     project_keep_focus: FocusHandle,
+    properties_scroll_up_focus: FocusHandle,
+    properties_scroll_down_focus: FocusHandle,
     hierarchy_focus: [FocusHandle; 4],
     hierarchy_role_scroll_anchors: [ScrollAnchor; 4],
     keyboard_focused_hierarchy_role: Option<DischargeRoleId>,
@@ -3700,6 +3875,14 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(project_action_tab_index(ProjectAction::Keep))
                     .tab_stop(true),
+                properties_scroll_up_focus: cx
+                    .focus_handle()
+                    .tab_index(PROPERTIES_SCROLL_UP_TAB_INDEX)
+                    .tab_stop(true),
+                properties_scroll_down_focus: cx
+                    .focus_handle()
+                    .tab_index(PROPERTIES_SCROLL_DOWN_TAB_INDEX)
+                    .tab_stop(true),
                 hierarchy_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
                         .tab_index(index as isize + 3)
@@ -3931,6 +4114,14 @@ impl Workbench {
                 project_keep_focus: cx
                     .focus_handle()
                     .tab_index(project_action_tab_index(ProjectAction::Keep))
+                    .tab_stop(true),
+                properties_scroll_up_focus: cx
+                    .focus_handle()
+                    .tab_index(PROPERTIES_SCROLL_UP_TAB_INDEX)
+                    .tab_stop(true),
+                properties_scroll_down_focus: cx
+                    .focus_handle()
+                    .tab_index(PROPERTIES_SCROLL_DOWN_TAB_INDEX)
                     .tab_stop(true),
                 hierarchy_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
@@ -4218,6 +4409,54 @@ impl Workbench {
         }
         self.hierarchy_scroll.set_offset(point(current.x, next_y));
         cx.notify();
+    }
+
+    fn scroll_properties_by(
+        &mut self,
+        direction: PropertiesScrollDirection,
+        cx: &mut Context<Self>,
+    ) {
+        let current = self.inspector_scroll.offset();
+        let next_y = properties_scroll_offset_after_step(
+            current.y,
+            self.inspector_scroll.max_offset().y,
+            direction,
+        );
+        if next_y == current.y {
+            return;
+        }
+        self.inspector_scroll.set_offset(point(current.x, next_y));
+        cx.notify();
+    }
+
+    fn focus_properties_target(
+        &self,
+        target: PropertiesFocusTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let focus = match target {
+            PropertiesFocusTarget::Commands => &self.command_palette_button_focus,
+            PropertiesFocusTarget::Up => &self.properties_scroll_up_focus,
+            PropertiesFocusTarget::Down => &self.properties_scroll_down_focus,
+            PropertiesFocusTarget::Fit => &self.fit_focus,
+        };
+        window.focus(focus, cx);
+    }
+
+    fn properties_focus_target_after_tab(
+        &self,
+        current: PropertiesFocusTarget,
+        reverse: bool,
+    ) -> Option<PropertiesFocusTarget> {
+        let offset = self.inspector_scroll.offset().y;
+        let max_offset = self.inspector_scroll.max_offset().y;
+        properties_focus_target_after_tab(
+            current,
+            reverse,
+            properties_scroll_can_step(offset, max_offset, PropertiesScrollDirection::Up),
+            properties_scroll_can_step(offset, max_offset, PropertiesScrollDirection::Down),
+        )
     }
 
     fn reveal_selected_hierarchy_role_after_frame(
@@ -6471,6 +6710,10 @@ impl Render for Workbench {
             right_width,
             &self.inspector_scroll,
             InspectorEditors {
+                properties_scroll_focus: [
+                    self.properties_scroll_up_focus.clone(),
+                    self.properties_scroll_down_focus.clone(),
+                ],
                 project_geometry: self.project_geometry.as_ref(),
                 load: LoadEditorOptions {
                     value: &self.load_resistance_input,
@@ -7508,6 +7751,14 @@ fn header_bar(
                 );
                 window.prevent_default();
                 cx.stop_propagation();
+            } else if event.keystroke.key == "tab" && !event.keystroke.modifiers.shift {
+                if let Some(target) = this.properties_focus_target_after_tab(
+                    PropertiesFocusTarget::Commands,
+                    false,
+                ) {
+                    this.focus_properties_target(target, window, cx);
+                }
+                window.prevent_default();
             }
         }))
         .child(if compact {
@@ -8856,6 +9107,60 @@ mod project_file_tests {
             geometry_fixture(x_offset_m),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn pinned_route_summary_uses_saved_si_point_and_names_its_role_and_index() {
+        let geometry = geometry_fixture(0.0);
+        let summary =
+            saved_route_point_summary(DischargeRoleId::OutboundConductor, 1, Some(&geometry))
+                .unwrap();
+
+        assert_eq!(summary.point_index, 1);
+        assert_eq!(summary.point_count, 3);
+        assert_eq!(summary.coordinates_m, [3.0, 0.0, 0.0]);
+        assert_eq!(
+            saved_route_point_summary_lines(&summary),
+            [
+                "Saved · Outbound · P2/3".to_owned(),
+                "x 3 m · y 0 m · z 0 m".to_owned(),
+            ]
+        );
+        let accessible = saved_route_point_summary_accessible_description(&summary);
+        assert!(accessible.contains("Outbound wire point 2 of 3"));
+        assert!(accessible.contains("x 3, y 0, z 0"));
+        assert!(accessible.contains("unapplied draft"));
+    }
+
+    #[test]
+    fn pinned_route_summary_keeps_compact_role_and_point_count_together() {
+        let summary = SavedRoutePointSummary {
+            role: DischargeRoleId::OutboundConductor,
+            point_index: 69,
+            point_count: 70,
+            coordinates_m: [1.0, 2.0, 3.0],
+        };
+
+        let [location, coordinates] = saved_route_point_summary_lines(&summary);
+        assert_eq!(location, "Saved · Outbound · P70/70");
+        assert!(!location.contains(" wire"));
+        assert_eq!(coordinates, "x 1 m · y 2 m · z 3 m");
+        let accessible = saved_route_point_summary_accessible_description(&summary);
+        assert!(accessible.contains("Outbound wire point 70 of 70"));
+        assert!(accessible.contains("x 1, y 2, z 3"));
+    }
+
+    #[test]
+    fn pinned_route_summary_is_absent_without_a_saved_route_point() {
+        let geometry = geometry_fixture(0.0);
+        assert!(
+            saved_route_point_summary(DischargeRoleId::ResistiveLoad, 0, Some(&geometry)).is_none()
+        );
+        assert!(
+            saved_route_point_summary(DischargeRoleId::OutboundConductor, 3, Some(&geometry))
+                .is_none()
+        );
+        assert!(saved_route_point_summary(DischargeRoleId::OutboundConductor, 0, None).is_none());
     }
 
     fn custom_component_ids() -> ProjectComponentIds {
@@ -10763,8 +11068,10 @@ fn inspector_panel(
         battery: battery_editor,
         wire: wire_editor,
         route_point: route_point_editor_options,
+        properties_scroll_focus,
         project_geometry,
     } = editors;
+    let scroll_controls = properties_scroll_controls(cx, scroll_handle, properties_scroll_focus);
     let Some(model) = model else {
         return side_panel(
             cx,
@@ -10776,8 +11083,18 @@ fn inspector_panel(
                 .into_any_element(),
             width,
             scroll_handle,
+            scroll_controls,
+            None,
         );
     };
+    let saved_point_summary = saved_route_point_summary(
+        selected,
+        route_point_editor_options.draft.point_index,
+        project_geometry,
+    );
+    let pinned_saved_context = saved_point_summary
+        .as_ref()
+        .map(saved_route_point_summary_element);
     let config = model.config();
     let values = match selected {
         DischargeRoleId::Battery => battery_summary_values(model),
@@ -10939,6 +11256,8 @@ fn inspector_panel(
         content.into_any_element(),
         width,
         scroll_handle,
+        scroll_controls,
+        pinned_saved_context,
     )
 }
 
@@ -12559,12 +12878,146 @@ fn load_resistance_editor(
     editor.into_any_element()
 }
 
+fn properties_scroll_controls(
+    cx: &mut Context<Workbench>,
+    scroll_handle: &ScrollHandle,
+    focus: [FocusHandle; 2],
+) -> AnyElement {
+    let offset = scroll_handle.offset().y;
+    let max_offset = scroll_handle.max_offset().y;
+    div()
+        .flex()
+        .items_center()
+        .gap(px(4.0))
+        .child(div().text_xs().text_color(rgb(MUTED)).child("Scroll"))
+        .child(properties_scroll_button(
+            cx,
+            PropertiesScrollDirection::Up,
+            properties_scroll_can_step(offset, max_offset, PropertiesScrollDirection::Up),
+            focus[0].clone(),
+        ))
+        .child(properties_scroll_button(
+            cx,
+            PropertiesScrollDirection::Down,
+            properties_scroll_can_step(offset, max_offset, PropertiesScrollDirection::Down),
+            focus[1].clone(),
+        ))
+        .into_any_element()
+}
+
+fn properties_scroll_button(
+    cx: &mut Context<Workbench>,
+    direction: PropertiesScrollDirection,
+    can_scroll: bool,
+    focus: FocusHandle,
+) -> AnyElement {
+    let accessible_name = direction.accessible_name();
+    div()
+        .w(px(PROPERTIES_SCROLL_CONTROL_SIZE_PX))
+        .h(px(PROPERTIES_SCROLL_CONTROL_SIZE_PX))
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if can_scroll { BORDER } else { PANEL_ALT }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if can_scroll { ACCENT } else { DIM }))
+        .id(match direction {
+            PropertiesScrollDirection::Up => "properties-scroll-up",
+            PropertiesScrollDirection::Down => "properties-scroll-down",
+        })
+        .tab_index(direction.tab_index())
+        .tab_stop(can_scroll)
+        .track_focus(&focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(simulation_action_accessible_name(
+            accessible_name,
+            !can_scroll,
+        ))
+        .aria_description(format!(
+            "Scroll the Properties panel by up to {PROPERTIES_SCROLL_STEP_PX:.0} pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera."
+        ))
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !can_scroll);
+        })
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.scroll_properties_by(direction, cx);
+        }))
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            match properties_scroll_key_action(
+                &event.keystroke.key,
+                event.keystroke.modifiers.shift,
+            ) {
+                PropertiesScrollKeyAction::Activate => {
+                    this.scroll_properties_by(direction, cx);
+                    window.prevent_default();
+                }
+                PropertiesScrollKeyAction::FocusPrevious => {
+                    if let Some(target) = this.properties_focus_target_after_tab(
+                        match direction {
+                            PropertiesScrollDirection::Up => PropertiesFocusTarget::Up,
+                            PropertiesScrollDirection::Down => PropertiesFocusTarget::Down,
+                        },
+                        true,
+                    ) {
+                        this.focus_properties_target(target, window, cx);
+                    }
+                    window.prevent_default();
+                }
+                PropertiesScrollKeyAction::FocusNext => {
+                    if let Some(target) = this.properties_focus_target_after_tab(
+                        match direction {
+                            PropertiesScrollDirection::Up => PropertiesFocusTarget::Up,
+                            PropertiesScrollDirection::Down => PropertiesFocusTarget::Down,
+                        },
+                        false,
+                    ) {
+                        this.focus_properties_target(target, window, cx);
+                    }
+                    window.prevent_default();
+                }
+                PropertiesScrollKeyAction::None => {}
+            }
+        }))
+        .child(direction.glyph())
+        .into_any_element()
+}
+
+fn saved_route_point_summary_element(summary: &SavedRoutePointSummary) -> AnyElement {
+    let [location, coordinates] = saved_route_point_summary_lines(summary);
+    div()
+        .w_full()
+        .min_w(px(0.0))
+        .flex()
+        .flex_col()
+        .gap(px(1.0))
+        .px_2()
+        .py_1()
+        .bg(rgb(0x163038))
+        .border_1()
+        .border_color(rgb(ACCENT))
+        .rounded_md()
+        .text_xs()
+        .id("inspector-saved-route-point")
+        .role(gpui::accesskit::Role::Status)
+        .aria_label(location.clone())
+        .aria_description(saved_route_point_summary_accessible_description(summary))
+        .child(div().text_color(rgb(ACCENT)).child(location))
+        .child(div().text_color(rgb(TEXT)).child(coordinates))
+        .into_any_element()
+}
+
 fn side_panel(
     cx: &mut Context<Workbench>,
     title: &'static str,
     content: AnyElement,
     width: f32,
     scroll_handle: &ScrollHandle,
+    scroll_controls: AnyElement,
+    pinned_context: Option<AnyElement>,
 ) -> AnyElement {
     div()
         .w(px(width))
@@ -12581,9 +13034,24 @@ fn side_panel(
         .rounded_md()
         .child(
             div()
-                .text_xs()
-                .text_color(rgb(MUTED))
-                .child(title.to_uppercase()),
+                .flex_none()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(rgb(MUTED))
+                                .child(title.to_uppercase()),
+                        )
+                        .child(scroll_controls),
+                )
+                .children(pinned_context),
         )
         .child(
             div()
@@ -13024,10 +13492,15 @@ fn viewport_panel(
                             camera_for_fit.set(view_camera);
                             cx.notify();
                         }))
-                        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+                        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                             if event.keystroke.key == "tab" {
                                 if event.keystroke.modifiers.shift {
-                                    window.focus_prev(cx);
+                                    if let Some(target) = this.properties_focus_target_after_tab(
+                                        PropertiesFocusTarget::Fit,
+                                        true,
+                                    ) {
+                                        this.focus_properties_target(target, window, cx);
+                                    }
                                 } else {
                                     window.focus_next(cx);
                                 }
@@ -15366,6 +15839,199 @@ mod library_catalog_tests {
             hierarchy_scroll_offset_after_step(px(-40.0), px(0.0), HierarchyScrollDirection::Down),
             px(0.0),
             "a non-scrollable hierarchy stays at the top"
+        );
+    }
+
+    #[test]
+    fn properties_scroll_controls_move_by_bounded_offsets() {
+        let top = px(0.0);
+        let maximum = px(160.0);
+        assert!(!properties_scroll_can_step(
+            top,
+            maximum,
+            PropertiesScrollDirection::Up
+        ));
+        assert!(properties_scroll_can_step(
+            top,
+            maximum,
+            PropertiesScrollDirection::Down
+        ));
+        assert_eq!(
+            properties_scroll_offset_after_step(top, maximum, PropertiesScrollDirection::Down),
+            px(-64.0)
+        );
+
+        let near_bottom = px(-150.0);
+        assert_eq!(
+            properties_scroll_offset_after_step(
+                near_bottom,
+                maximum,
+                PropertiesScrollDirection::Down
+            ),
+            px(-160.0)
+        );
+        assert_eq!(
+            properties_scroll_offset_after_step(px(-160.0), maximum, PropertiesScrollDirection::Up),
+            px(-96.0)
+        );
+        assert!(!properties_scroll_can_step(
+            px(-160.0),
+            maximum,
+            PropertiesScrollDirection::Down
+        ));
+        assert_eq!(
+            properties_scroll_offset_after_step(px(-220.0), maximum, PropertiesScrollDirection::Up),
+            px(-96.0),
+            "stale offsets are normalized before stepping"
+        );
+        assert_eq!(
+            properties_scroll_offset_after_step(
+                px(-40.0),
+                px(0.0),
+                PropertiesScrollDirection::Down
+            ),
+            px(0.0),
+            "a non-scrollable inspector stays at the top"
+        );
+    }
+
+    #[test]
+    fn properties_scroll_controls_are_keyboard_reachable_and_follow_commands() {
+        assert_eq!(
+            PropertiesScrollDirection::Up.accessible_name(),
+            "Scroll Properties upward"
+        );
+        assert_eq!(
+            PropertiesScrollDirection::Down.accessible_name(),
+            "Scroll Properties downward"
+        );
+        assert_eq!(
+            PROPERTIES_SCROLL_UP_TAB_INDEX,
+            COMMAND_PALETTE_BUTTON_TAB_INDEX + 1
+        );
+        assert_eq!(
+            PROPERTIES_SCROLL_DOWN_TAB_INDEX,
+            PROPERTIES_SCROLL_UP_TAB_INDEX + 1
+        );
+        assert_eq!(
+            VIEW_CONTROLS_TOGGLE_TAB_INDEX,
+            PROPERTIES_SCROLL_DOWN_TAB_INDEX + 3
+        );
+        assert_eq!(PROPERTIES_SCROLL_CONTROL_SIZE_PX, 24.0);
+    }
+
+    #[test]
+    fn properties_focus_tab_path_skips_disabled_arrows_at_top_middle_and_bottom() {
+        let transition = properties_focus_target_after_tab;
+
+        // At the top, the disabled Up arrow is skipped in both directions.
+        assert_eq!(
+            transition(PropertiesFocusTarget::Commands, false, false, true),
+            Some(PropertiesFocusTarget::Down)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Down, false, false, true),
+            Some(PropertiesFocusTarget::Fit)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Fit, true, false, true),
+            Some(PropertiesFocusTarget::Down)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Down, true, false, true),
+            Some(PropertiesFocusTarget::Commands)
+        );
+
+        // In the middle, both controls are traversed in their visual order.
+        assert_eq!(
+            transition(PropertiesFocusTarget::Commands, false, true, true),
+            Some(PropertiesFocusTarget::Up)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Up, false, true, true),
+            Some(PropertiesFocusTarget::Down)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Down, false, true, true),
+            Some(PropertiesFocusTarget::Fit)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Fit, true, true, true),
+            Some(PropertiesFocusTarget::Down)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Down, true, true, true),
+            Some(PropertiesFocusTarget::Up)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Up, true, true, true),
+            Some(PropertiesFocusTarget::Commands)
+        );
+
+        // At the bottom, the disabled Down arrow is skipped in both directions.
+        assert_eq!(
+            transition(PropertiesFocusTarget::Commands, false, true, false),
+            Some(PropertiesFocusTarget::Up)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Up, false, true, false),
+            Some(PropertiesFocusTarget::Fit)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Fit, true, true, false),
+            Some(PropertiesFocusTarget::Up)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Up, true, true, false),
+            Some(PropertiesFocusTarget::Commands)
+        );
+
+        // If the inspector does not overflow, the path connects Commands and Fit.
+        assert_eq!(
+            transition(PropertiesFocusTarget::Commands, false, false, false),
+            Some(PropertiesFocusTarget::Fit)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Fit, true, false, false),
+            Some(PropertiesFocusTarget::Commands)
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Commands, true, true, true),
+            None,
+            "reverse traversal from Commands continues to the preceding project controls"
+        );
+        assert_eq!(
+            transition(PropertiesFocusTarget::Fit, false, true, true),
+            None,
+            "forward traversal from Fit continues with the ordinary window order"
+        );
+    }
+
+    #[test]
+    fn properties_scroll_keys_activate_only_on_enter_or_space_and_preserve_tab_order() {
+        assert_eq!(
+            properties_scroll_key_action("enter", false),
+            PropertiesScrollKeyAction::Activate
+        );
+        assert_eq!(
+            properties_scroll_key_action("space", false),
+            PropertiesScrollKeyAction::Activate
+        );
+        assert_eq!(
+            properties_scroll_key_action(" ", false),
+            PropertiesScrollKeyAction::Activate
+        );
+        assert_eq!(
+            properties_scroll_key_action("tab", false),
+            PropertiesScrollKeyAction::FocusNext
+        );
+        assert_eq!(
+            properties_scroll_key_action("tab", true),
+            PropertiesScrollKeyAction::FocusPrevious
+        );
+        assert_eq!(
+            properties_scroll_key_action("arrowdown", false),
+            PropertiesScrollKeyAction::None
         );
     }
 
