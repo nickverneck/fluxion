@@ -180,7 +180,9 @@ project library. The
 separate GPUI prototype uses this codec for typed-path Save/Open; native file
 selection and the project library remain open under P1 #5. Keep a typed-path
 fallback while Linux Wayland/XDG portal behavior is evaluated. This codec is a
-headless persistence boundary, not part of the UI layer. The current workbench
-rejects routed V2 files before changing the active design because it does not
-preserve route data in UI state or save operations. GUI route load/save
-preservation and physical wgpu rendering remain open follow-up work.
+headless persistence boundary, not part of the UI layer. The workbench loads
+and saves V2 routes and includes route geometry in its dirty-state comparison.
+Conductor length is read-only when a route is present because the solver length
+is derived from that route. Route point editing and physical wgpu rendering
+remain open; the viewport stays explicitly illustrative and does not imply
+that it depicts the saved coordinates.

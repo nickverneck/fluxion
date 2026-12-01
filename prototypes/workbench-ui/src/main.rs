@@ -8,7 +8,10 @@ use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use electrocad_project::Project;
+#[cfg(test)]
+use electrocad_geometry::Point3;
+use electrocad_geometry::Polyline3;
+use electrocad_project::{Project, ProjectGeometry};
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
     EnergyAssessment, EnergyLedger, EnergyTolerance, Material, MaterialProfile, SimError,
@@ -1346,6 +1349,56 @@ impl WireMaterialScrollTarget {
     }
 }
 
+#[derive(Clone)]
+struct WireInspectorScrollTarget {
+    scroll: ScrollHandle,
+    bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
+}
+
+impl WireInspectorScrollTarget {
+    fn for_handle(scroll: ScrollHandle) -> Self {
+        Self {
+            scroll,
+            bounds: Rc::default(),
+        }
+    }
+
+    fn remember_editor_bounds(&self, bounds: Bounds<Pixels>) {
+        *self.bounds.borrow_mut() = Some(bounds);
+    }
+
+    fn scroll_editor_into_view(&self) -> bool {
+        let Some(target) = *self.bounds.borrow() else {
+            return false;
+        };
+        let viewport = self.scroll.bounds();
+        let current = self.scroll.offset();
+        let Some(next) =
+            inspector_reveal_offset(viewport, target, current, self.scroll.max_offset())
+        else {
+            return false;
+        };
+        self.scroll.set_offset(next);
+        true
+    }
+}
+
+fn labeled_editor_reveal_bounds(
+    label: Bounds<Pixels>,
+    control_row: Bounds<Pixels>,
+) -> Bounds<Pixels> {
+    Bounds::from_corners(
+        point(
+            px(label.left().0.min(control_row.left().0)),
+            px(label.top().0.min(control_row.top().0)),
+        ),
+        point(
+            px(label.right().0.max(control_row.right().0)),
+            px(label.bottom().0.max(control_row.bottom().0)),
+        ),
+    )
+}
+
 const fn wire_material_index(material: Material) -> usize {
     match material {
         Material::Copper => 0,
@@ -1375,8 +1428,8 @@ fn inspector_reveal_offset(
 #[cfg(test)]
 mod inspector_focus_reveal_tests {
     use super::{
-        inspector_reveal_offset, BatteryFocusAction, BatteryFocusStop, BatteryParameter, Bounds,
-        Pixels,
+        inspector_reveal_offset, labeled_editor_reveal_bounds, BatteryFocusAction,
+        BatteryFocusStop, BatteryParameter, Bounds, Pixels,
     };
     use gpui::{point, px};
 
@@ -1459,6 +1512,26 @@ mod inspector_focus_reveal_tests {
             ),
             Some(point(px(0.0), px(-153.0))),
             "a clipped lower row moves up only enough to expose its bottom focus border"
+        );
+    }
+
+    #[test]
+    fn labeled_wire_editor_reveal_keeps_label_and_control_row_visible_together() {
+        let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
+        let label = pixel_bounds(12.0, 90.0, 180.0, 16.0);
+        let control_row = pixel_bounds(12.0, 110.0, 260.0, 44.0);
+        let editor = labeled_editor_reveal_bounds(label, control_row);
+
+        assert_eq!(editor, pixel_bounds(12.0, 90.0, 260.0, 64.0));
+        assert_eq!(
+            inspector_reveal_offset(
+                viewport,
+                editor,
+                point(px(0.0), px(-125.0)),
+                point(px(0.0), px(500.0)),
+            ),
+            Some(point(px(0.0), px(-111.0))),
+            "wire field label and value row must enter the viewport as one reveal target"
         );
     }
 
@@ -1565,8 +1638,26 @@ fn wire_focus_target_after_tab(stop: WireFocusStop, reverse: bool) -> Option<Wir
     }
 }
 
+#[cfg(test)]
 fn wire_focus_scroll_row_after_tab(stop: WireFocusStop, reverse: bool) -> Option<usize> {
     let target = wire_focus_target_after_tab(stop, reverse)?;
+    (target.row() != stop.row()).then_some(target.row())
+}
+
+fn wire_focus_scroll_row_after_tab_with_routes(
+    stop: WireFocusStop,
+    reverse: bool,
+    has_physical_route: bool,
+) -> Option<usize> {
+    let mut target = wire_focus_target_after_tab(stop, reverse)?;
+    while has_physical_route
+        && matches!(
+            target,
+            WireFocusStop::LengthInput | WireFocusStop::LengthApply
+        )
+    {
+        target = wire_focus_target_after_tab(target, reverse)?;
+    }
     (target.row() != stop.row()).then_some(target.row())
 }
 
@@ -1578,6 +1669,20 @@ enum WireEdit {
     InitialTemperature,
     AmbientTemperature,
     Convection,
+}
+
+fn wire_edit_block_reason(edit: WireEdit, has_physical_route: bool) -> Option<&'static str> {
+    (has_physical_route && edit == WireEdit::Length).then_some(
+        "Conductor length is derived from its physical route. Route editing is not available yet.",
+    )
+}
+
+fn wire_field_edit_enabled(
+    field: WireField,
+    editing_allowed: bool,
+    has_physical_route: bool,
+) -> bool {
+    editing_allowed && !(field == WireField::Length && has_physical_route)
 }
 
 fn wire_material_for_arrow(current: Material, key: &str) -> Option<Material> {
@@ -1682,6 +1787,7 @@ impl WireDraft {
 
 struct WireEditorOptions<'a> {
     drafts: &'a [WireDraft; 2],
+    route_summaries: [Option<String>; 2],
     ambient_temperature_value: &'a str,
     ambient_temperature_error: Option<&'a str>,
     convection_value: &'a str,
@@ -1700,6 +1806,7 @@ struct WireEditorOptions<'a> {
     convection_focus: FocusHandle,
     convection_apply_focus: FocusHandle,
     scroll_anchors: &'a [ScrollAnchor; 6],
+    scroll_targets: &'a [WireInspectorScrollTarget; 6],
     material_scroll_target: WireMaterialScrollTarget,
 }
 
@@ -1707,6 +1814,7 @@ struct InspectorEditors<'a> {
     load: LoadEditorOptions<'a>,
     battery: BatteryEditorOptions<'a>,
     wire: WireEditorOptions<'a>,
+    project_geometry: Option<&'a ProjectGeometry>,
 }
 
 const VIEWPORT_CLICK_DRAG_THRESHOLD_PX: f32 = 4.0;
@@ -1965,11 +2073,13 @@ fn apply_viewport_pick(
 
 struct Workbench {
     model: Option<SimulationModel>,
+    project_geometry: Option<ProjectGeometry>,
     model_error: Option<String>,
     project_name: String,
     project_path_input: String,
     project_saved_path: Option<PathBuf>,
     project_baseline_config: Option<electrocad_simulation::SimulationConfig>,
+    project_baseline_geometry: Option<ProjectGeometry>,
     project_baseline_name: Option<String>,
     project_error: Option<String>,
     project_notice: Option<String>,
@@ -2019,6 +2129,7 @@ struct Workbench {
     battery_scroll_targets: [BatteryScrollTarget; 4],
     wire_material_scroll_target: WireMaterialScrollTarget,
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
+    wire_inspector_scroll_targets: [WireInspectorScrollTarget; 6],
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
     view_controls_toggle_focus: FocusHandle,
@@ -2559,6 +2670,10 @@ impl Workbench {
             WireMaterialScrollTarget::for_handle(inspector_scroll.clone());
         let wire_inspector_scroll_anchors: [ScrollAnchor; 6] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(inspector_scroll.clone()));
+        let wire_inspector_scroll_targets: [WireInspectorScrollTarget; 6] =
+            std::array::from_fn(|_| {
+                WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
+            });
         let library_role_scroll_anchors: [ScrollAnchor; 4] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(library_scroll.clone()));
         let hierarchy_role_scroll_anchors: [ScrollAnchor; 4] =
@@ -2581,6 +2696,7 @@ impl Workbench {
                 project_path_input: "electrocad.json".to_owned(),
                 project_saved_path: None,
                 project_baseline_config: Some(model.config().clone()),
+                project_baseline_geometry: None,
                 project_baseline_name: Some(project_name(Some(&model))),
                 project_error: None,
                 project_notice: None,
@@ -2626,6 +2742,7 @@ impl Workbench {
                 convection_input: model.config().convection_coefficient.get().to_string(),
                 convection_error: None,
                 model: Some(model),
+                project_geometry: None,
                 model_error: None,
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
@@ -2694,6 +2811,7 @@ impl Workbench {
                 battery_scroll_targets: battery_scroll_targets.clone(),
                 wire_material_scroll_target: wire_material_scroll_target.clone(),
                 wire_inspector_scroll_anchors,
+                wire_inspector_scroll_targets: wire_inspector_scroll_targets.clone(),
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
                 view_controls_toggle_focus: cx
@@ -2788,6 +2906,7 @@ impl Workbench {
                 project_path_input: "electrocad.json".to_owned(),
                 project_saved_path: None,
                 project_baseline_config: None,
+                project_baseline_geometry: None,
                 project_baseline_name: None,
                 project_error: None,
                 project_notice: None,
@@ -2809,6 +2928,7 @@ impl Workbench {
                 convection_input: String::new(),
                 convection_error: None,
                 model: None,
+                project_geometry: None,
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
@@ -2877,6 +2997,7 @@ impl Workbench {
                 battery_scroll_targets,
                 wire_material_scroll_target,
                 wire_inspector_scroll_anchors,
+                wire_inspector_scroll_targets,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
                 view_controls_toggle_focus: cx
@@ -3003,8 +3124,10 @@ impl Workbench {
     fn project_is_dirty(&self) -> bool {
         project_design_is_dirty(
             self.model.as_ref(),
+            self.project_geometry.as_ref(),
             &self.project_name,
             self.project_baseline_config.as_ref(),
+            self.project_baseline_geometry.as_ref(),
             self.project_baseline_name.as_deref(),
         )
     }
@@ -3140,11 +3263,21 @@ impl Workbench {
             return;
         }
 
-        let Some(row) = wire_focus_scroll_row_after_tab(stop, reverse) else {
+        let Some(row) = wire_focus_scroll_row_after_tab_with_routes(
+            stop,
+            reverse,
+            self.project_geometry.is_some(),
+        ) else {
             return;
         };
-        if let Some(anchor) = self.wire_inspector_scroll_anchors.get(row) {
-            scroll_wire_inspector_anchor(anchor, window, cx);
+        if row == 0 {
+            if let Some(anchor) = self.wire_inspector_scroll_anchors.first() {
+                scroll_wire_inspector_anchor(anchor, window, cx);
+            }
+        } else if let Some(target) = self.wire_inspector_scroll_targets.get(row) {
+            if target.scroll_editor_into_view() {
+                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            }
         }
     }
 
@@ -3390,7 +3523,11 @@ impl Workbench {
                 .or_else(|| Some("No valid design is available to save".to_owned()));
             return;
         };
-        let project = match Project::new(self.project_name.clone(), model.config().clone()) {
+        let project = match project_from_workbench_design(
+            self.project_name.clone(),
+            model,
+            self.project_geometry.clone(),
+        ) {
             Ok(project) => project,
             Err(error) => {
                 self.project_error = Some(format!("Project is invalid: {error}"));
@@ -3406,6 +3543,8 @@ impl Workbench {
         }
 
         self.project_baseline_config = Some(project.model().config().clone());
+        self.project_geometry = project.geometry().cloned();
+        self.project_baseline_geometry = self.project_geometry.clone();
         self.project_baseline_name = Some(self.project_name.clone());
         self.project_saved_path = Some(path.clone());
         self.project_error = None;
@@ -3437,40 +3576,38 @@ impl Workbench {
             return;
         }
         let path = PathBuf::from(self.project_path_input.trim());
-        let project = match load_workbench_project_file(&path) {
-            Ok(project) => project,
-            Err(error) => {
-                self.project_error = Some(error);
-                self.project_notice = None;
-                self.project_open_confirmation = false;
-                return;
-            }
-        };
-
-        // Only a fully decoded and model-validated Project reaches this commit
-        // point. Failed reads, schema checks, and physical validation leave the
-        // active design, results, and editable drafts untouched.
-        let project_name = project.name().to_owned();
-        let model = project.into_model();
-        self.sync_project_model_inputs(&model);
-        self.project_name = project_name;
-        self.project_baseline_config = Some(model.config().clone());
-        self.project_baseline_name = Some(self.project_name.clone());
-        self.project_saved_path = Some(path.clone());
-        self.model = Some(model);
-        self.model_error = None;
-        self.visible_run_id = None;
-        self.run = DeliveredRun {
-            status: "Project opened · next run starts at t = 0 s".to_owned(),
-            ..Default::default()
-        };
-        self.target_time_input = "3600".to_owned();
-        self.reset_result_view();
-        self.project_error = None;
-        self.project_notice = Some(format!("Opened {}", path.display()));
-        self.project_open_confirmation = false;
-        self.project_open_canceled = false;
-        self.move_project_text_to_end(ProjectTextField::Name);
+        let open_result = commit_workbench_project_file(&path, |project| {
+            // The loader completes parsing and physical validation before this
+            // closure is called, so failed reads leave every active design view
+            // and simulation result untouched.
+            let (project_name, model, geometry) = project.into_parts();
+            self.sync_project_model_inputs(&model);
+            self.project_name = project_name;
+            self.project_baseline_config = Some(model.config().clone());
+            self.project_geometry = geometry.clone();
+            self.project_baseline_geometry = geometry;
+            self.project_baseline_name = Some(self.project_name.clone());
+            self.project_saved_path = Some(path.clone());
+            self.model = Some(model);
+            self.model_error = None;
+            self.visible_run_id = None;
+            self.run = DeliveredRun {
+                status: "Project opened · next run starts at t = 0 s".to_owned(),
+                ..Default::default()
+            };
+            self.target_time_input = "3600".to_owned();
+            self.reset_result_view();
+            self.project_error = None;
+            self.project_notice = Some(format!("Opened {}", path.display()));
+            self.project_open_confirmation = false;
+            self.project_open_canceled = false;
+            self.move_project_text_to_end(ProjectTextField::Name);
+        });
+        if let Err(error) = open_result {
+            self.project_error = Some(error);
+            self.project_notice = None;
+            self.project_open_confirmation = false;
+        }
     }
 
     fn sync_project_model_inputs(&mut self, model: &SimulationModel) {
@@ -3820,6 +3957,13 @@ impl Workbench {
         edit: WireEdit,
         cx: &mut Context<Self>,
     ) -> bool {
+        if let Some(reason) = wire_edit_block_reason(edit, self.project_geometry.is_some()) {
+            if let Some(draft) = self.wire_drafts.get_mut(wire_index) {
+                draft.length_error = Some(reason.to_owned());
+            }
+            cx.notify();
+            return false;
+        }
         let draft = match edit {
             WireEdit::Material(_) => "",
             WireEdit::Awg => self
@@ -4394,15 +4538,51 @@ fn load_project_file(path: &FsPath) -> Result<Project, String> {
         .map_err(|error| format!("Could not open {}: {error}", path.display()))
 }
 
+fn project_geometry_route_summaries(geometry: Option<&ProjectGeometry>) -> [Option<String>; 2] {
+    let Some(geometry) = geometry else {
+        return [None, None];
+    };
+    [
+        Some(route_summary(geometry.outbound())),
+        Some(route_summary(geometry.return_conductor())),
+    ]
+}
+
+fn route_summary(route: &Polyline3) -> String {
+    let segment_count = route.segment_count();
+    let segment_noun = if segment_count == 1 {
+        "segment"
+    } else {
+        "segments"
+    };
+    format!(
+        "Derived from physical route: {segment_count} {segment_noun}, {} m. Route editing is not available yet; the viewport remains illustrative.",
+        route.total_length().get()
+    )
+}
+
 fn load_workbench_project_file(path: &FsPath) -> Result<Project, String> {
-    let project = load_project_file(path)?;
-    if project.geometry().is_some() {
-        return Err(format!(
-            "Project file {} contains physical conductor routes. This workbench cannot preserve or render routed geometry yet; open it with a routed-geometry-capable build. The active project was not changed.",
-            path.display()
-        ));
+    load_project_file(path)
+}
+
+fn commit_workbench_project_file(
+    path: &FsPath,
+    commit: impl FnOnce(Project),
+) -> Result<(), String> {
+    let project = load_workbench_project_file(path)?;
+    commit(project);
+    Ok(())
+}
+
+fn project_from_workbench_design(
+    name: impl Into<String>,
+    model: &SimulationModel,
+    geometry: Option<ProjectGeometry>,
+) -> Result<Project, electrocad_project::ProjectError> {
+    match geometry {
+        Some(geometry) => Project::new_with_geometry(name, model.config().clone(), geometry),
+        None => Project::new(name, model.config().clone()),
     }
-    Ok(project)
 }
 
 fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
@@ -4787,6 +4967,7 @@ impl Render for Workbench {
             right_width,
             &self.inspector_scroll,
             InspectorEditors {
+                project_geometry: self.project_geometry.as_ref(),
                 load: LoadEditorOptions {
                     value: &self.load_resistance_input,
                     error: self.load_resistance_error.as_deref(),
@@ -4816,6 +4997,9 @@ impl Render for Workbench {
                 },
                 wire: WireEditorOptions {
                     drafts: &self.wire_drafts,
+                    route_summaries: project_geometry_route_summaries(
+                        self.project_geometry.as_ref(),
+                    ),
                     ambient_temperature_value: &self.ambient_temperature_input,
                     ambient_temperature_error: self.ambient_temperature_error.as_deref(),
                     convection_value: &self.convection_input,
@@ -4838,6 +5022,7 @@ impl Render for Workbench {
                     convection_focus: self.wire_convection_focus.clone(),
                     convection_apply_focus: self.wire_convection_apply_focus.clone(),
                     scroll_anchors: &self.wire_inspector_scroll_anchors,
+                    scroll_targets: &self.wire_inspector_scroll_targets,
                     material_scroll_target: self.wire_material_scroll_target.clone(),
                 },
             },
@@ -6340,28 +6525,128 @@ fn project_action_labels(
     }
 }
 
-fn project_panel_feedback<'a>(
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ProjectPanelFeedback {
+    visible: String,
+    accessible: String,
+    color: u32,
+    single_line: bool,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn project_panel_feedback(
+    compact: bool,
     confirmation: bool,
     open_canceled: bool,
-    error: Option<&'a str>,
+    error: Option<&str>,
     dirty: bool,
     saved: bool,
     target_matches_saved: bool,
-    notice: Option<&'a str>,
-) -> Option<(&'a str, u32)> {
+    notice: Option<&str>,
+) -> Option<ProjectPanelFeedback> {
     if confirmation {
         None
     } else if let Some(error) = error {
-        Some((error, ORANGE))
+        let visible = if compact {
+            compact_project_path_error(error).unwrap_or_else(|| error.to_owned())
+        } else {
+            error.to_owned()
+        };
+        Some(ProjectPanelFeedback {
+            single_line: visible != error,
+            visible,
+            accessible: error.to_owned(),
+            color: ORANGE,
+        })
     } else if open_canceled {
-        Some(("Open canceled · current design preserved", MUTED))
+        Some(project_panel_feedback_text(
+            "Open canceled · current design preserved",
+            MUTED,
+        ))
     } else if dirty {
-        Some(("Save to keep these design changes.", MUTED))
+        Some(project_panel_feedback_text(
+            "Save to keep these design changes.",
+            MUTED,
+        ))
     } else if saved && !target_matches_saved {
-        Some(("Save or open to use this path.", MUTED))
+        Some(project_panel_feedback_text(
+            "Save or open to use this path.",
+            MUTED,
+        ))
     } else {
-        notice.map(|notice| (notice, MUTED))
+        notice.map(|notice| {
+            let visible = if compact {
+                compact_project_notice(notice).unwrap_or_else(|| notice.to_owned())
+            } else {
+                notice.to_owned()
+            };
+            ProjectPanelFeedback {
+                visible,
+                accessible: notice.to_owned(),
+                color: MUTED,
+                single_line: compact,
+            }
+        })
     }
+}
+
+fn project_panel_feedback_text(text: &str, color: u32) -> ProjectPanelFeedback {
+    ProjectPanelFeedback {
+        visible: text.to_owned(),
+        accessible: text.to_owned(),
+        color,
+        single_line: false,
+    }
+}
+
+fn compact_project_notice(notice: &str) -> Option<String> {
+    let (action, path) = notice.split_once(' ')?;
+    if !matches!(action, "Saved" | "Opened") {
+        return None;
+    }
+    let filename = FsPath::new(path)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| !name.is_empty())
+        .unwrap_or("project");
+    let concise = format!("{action} {filename}");
+    let mut characters = concise.chars();
+    let visible = characters.by_ref().take(27).collect::<String>();
+    if characters.next().is_some() {
+        Some(format!("{visible}…"))
+    } else {
+        Some(visible)
+    }
+}
+
+fn compact_project_path_error(error: &str) -> Option<String> {
+    let candidates = [
+        ("Could not read ", "Open failed"),
+        ("Could not open ", "Open failed"),
+        ("Could not write temporary project file ", "Save failed"),
+        ("Could not replace ", "Save failed"),
+    ];
+    for (prefix, action) in candidates {
+        if let Some(path_and_detail) = error.strip_prefix(prefix) {
+            let (path, _) = path_and_detail.split_once(": ")?;
+            let path_filename = FsPath::new(path)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .filter(|name| !name.is_empty())
+                .unwrap_or("project");
+            let filename = if prefix == "Could not write temporary project file " {
+                path_filename
+                    .strip_prefix('.')
+                    .and_then(|name| name.rsplit_once(".tmp-").map(|(original, _)| original))
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or(path_filename)
+            } else {
+                path_filename
+            };
+            return Some(format!("{action} · {filename}"));
+        }
+    }
+    None
 }
 
 fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) -> AnyElement {
@@ -6555,7 +6840,8 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
         );
     }
 
-    if let Some((feedback, color)) = project_panel_feedback(
+    if let Some(feedback) = project_panel_feedback(
+        compact,
         confirmation,
         open_canceled,
         error,
@@ -6564,12 +6850,16 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
         target_matches_saved,
         notice,
     ) {
-        panel = panel.child(
-            div()
-                .text_xs()
-                .text_color(rgb(color))
-                .child(feedback.to_owned()),
-        );
+        let feedback = div()
+            .id("project-action-feedback")
+            .text_xs()
+            .text_color(rgb(feedback.color))
+            .aria_label(feedback.accessible)
+            .when(feedback.single_line, |element| {
+                element.whitespace_nowrap().overflow_hidden()
+            })
+            .child(feedback.visible);
+        panel = panel.child(feedback);
     }
 
     panel.into_any_element()
@@ -6954,8 +7244,10 @@ fn project_name(model: Option<&SimulationModel>) -> String {
 
 fn project_design_is_dirty(
     model: Option<&SimulationModel>,
+    geometry: Option<&ProjectGeometry>,
     name: &str,
     baseline_config: Option<&electrocad_simulation::SimulationConfig>,
+    baseline_geometry: Option<&ProjectGeometry>,
     baseline_name: Option<&str>,
 ) -> bool {
     let Some(model) = model else {
@@ -6963,7 +7255,9 @@ fn project_design_is_dirty(
     };
     match (baseline_config, baseline_name) {
         (Some(baseline_config), Some(baseline_name)) => {
-            baseline_config != model.config() || baseline_name != name
+            baseline_config != model.config()
+                || geometry != baseline_geometry
+                || baseline_name != name
         }
         _ => true,
     }
@@ -6972,6 +7266,32 @@ fn project_design_is_dirty(
 #[cfg(test)]
 mod project_file_tests {
     use super::*;
+
+    fn geometry_fixture(x_offset_m: f64) -> ProjectGeometry {
+        let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
+        ProjectGeometry::new(
+            Polyline3::new(vec![
+                point(x_offset_m, 0.0, 0.0),
+                point(x_offset_m + 3.0, 0.0, 0.0),
+                point(x_offset_m + 3.0, 4.0, 0.0),
+            ])
+            .unwrap(),
+            Polyline3::new(vec![
+                point(x_offset_m, 0.0, 0.0),
+                point(x_offset_m, 0.0, 5.0),
+            ])
+            .unwrap(),
+        )
+    }
+
+    fn routed_project_fixture(x_offset_m: f64) -> Project {
+        Project::new_with_geometry(
+            "Routed study",
+            demonstration_model().unwrap().config().clone(),
+            geometry_fixture(x_offset_m),
+        )
+        .unwrap()
+    }
 
     #[test]
     fn rendered_project_controls_share_their_focus_handle_tab_indices() {
@@ -7083,8 +7403,10 @@ mod project_file_tests {
 
         let fresh_dirty = project_design_is_dirty(
             Some(&original_model),
+            None,
             &original_name,
             baseline_config.as_ref(),
+            None,
             baseline_name.as_deref(),
         );
         assert!(!fresh_dirty);
@@ -7109,8 +7431,10 @@ mod project_file_tests {
         let edited_model = SimulationModel::new(edited_config.clone()).unwrap();
         let edited_dirty = project_design_is_dirty(
             Some(&edited_model),
+            None,
             &original_name,
             baseline_config.as_ref(),
+            None,
             baseline_name.as_deref(),
         );
         assert!(edited_dirty);
@@ -7134,8 +7458,10 @@ mod project_file_tests {
         saved_path = Some(path.clone());
         assert!(!project_design_is_dirty(
             Some(&edited_model),
+            None,
             &original_name,
             Some(&saved_config),
+            None,
             Some(&saved_name),
         ));
         assert_eq!(
@@ -7158,8 +7484,10 @@ mod project_file_tests {
         let reopened_baseline_config = reopened_model.config().clone();
         assert!(!project_design_is_dirty(
             Some(&reopened_model),
+            None,
             &reopened_name,
             Some(&reopened_baseline_config),
+            None,
             Some(&reopened_name),
         ));
         assert_eq!(
@@ -7179,8 +7507,10 @@ mod project_file_tests {
         let post_open_model = SimulationModel::new(post_open_edit).unwrap();
         assert!(project_design_is_dirty(
             Some(&post_open_model),
+            None,
             &reopened_name,
             Some(&reopened_baseline_config),
+            None,
             Some(&reopened_name),
         ));
         assert_eq!(
@@ -7230,6 +7560,7 @@ mod project_file_tests {
     #[test]
     fn project_panel_shows_only_one_cancellation_feedback_message() {
         let feedback = project_panel_feedback(
+            true,
             false,
             true,
             None,
@@ -7241,28 +7572,144 @@ mod project_file_tests {
 
         assert_eq!(
             feedback,
-            Some(("Open canceled · current design preserved", MUTED))
+            Some(ProjectPanelFeedback {
+                visible: "Open canceled · current design preserved".to_owned(),
+                accessible: "Open canceled · current design preserved".to_owned(),
+                color: MUTED,
+                single_line: false,
+            })
         );
     }
 
     #[test]
     fn project_panel_hides_feedback_during_confirmation_and_preserves_error_priority() {
         assert_eq!(
-            project_panel_feedback(true, false, Some("Open failed"), true, false, false, None,),
+            project_panel_feedback(
+                true,
+                true,
+                false,
+                Some("Open failed"),
+                true,
+                false,
+                false,
+                None,
+            ),
             None
         );
         assert_eq!(
-            project_panel_feedback(false, false, Some("Open failed"), true, false, false, None,),
-            Some(("Open failed", ORANGE))
+            project_panel_feedback(
+                true,
+                false,
+                false,
+                Some("Open failed"),
+                true,
+                false,
+                false,
+                None,
+            ),
+            Some(ProjectPanelFeedback {
+                visible: "Open failed".to_owned(),
+                accessible: "Open failed".to_owned(),
+                color: ORANGE,
+                single_line: false,
+            })
         );
         assert_eq!(
-            project_panel_feedback(true, true, Some("Save failed"), true, true, false, None,),
+            project_panel_feedback(
+                true,
+                true,
+                true,
+                Some("Save failed"),
+                true,
+                true,
+                false,
+                None,
+            ),
             None
         );
         assert_eq!(
-            project_panel_feedback(false, true, Some("Save failed"), true, true, false, None,),
-            Some(("Save failed", ORANGE))
+            project_panel_feedback(
+                true,
+                false,
+                true,
+                Some("Save failed"),
+                true,
+                true,
+                false,
+                None,
+            ),
+            Some(ProjectPanelFeedback {
+                visible: "Save failed".to_owned(),
+                accessible: "Save failed".to_owned(),
+                color: ORANGE,
+                single_line: false,
+            })
         );
+    }
+
+    #[test]
+    fn compact_project_success_notice_shows_basename_and_keeps_full_path_accessible() {
+        let full_notice = "Opened /tmp/study.json";
+        let compact = project_panel_feedback(
+            true,
+            false,
+            false,
+            None,
+            false,
+            true,
+            true,
+            Some(full_notice),
+        )
+        .unwrap();
+        assert_eq!(compact.visible, "Opened study.json");
+        assert_eq!(compact.accessible, full_notice);
+        assert!(compact.single_line);
+
+        let wide = project_panel_feedback(
+            false,
+            false,
+            false,
+            None,
+            false,
+            true,
+            true,
+            Some(full_notice),
+        )
+        .unwrap();
+        assert_eq!(wide.visible, full_notice);
+        assert_eq!(wide.accessible, full_notice);
+        assert!(!wide.single_line);
+
+        let full_error = "Could not read /tmp/electrocad-projects/missing-design.json: No such file or directory (os error 2)";
+        let compact_error = project_panel_feedback(
+            true,
+            false,
+            false,
+            Some(full_error),
+            false,
+            false,
+            false,
+            None,
+        )
+        .unwrap();
+        assert_eq!(compact_error.visible, "Open failed · missing-design.json");
+        assert_eq!(compact_error.accessible, full_error);
+        assert!(compact_error.single_line);
+
+        assert_eq!(
+            compact_project_path_error(
+                "Could not write temporary project file /tmp/.study.json.tmp-42-0: Permission denied"
+            )
+            .as_deref(),
+            Some("Save failed · study.json")
+        );
+
+        let long_notice = compact_project_notice(
+            "Saved /home/nick/projects/electrocad/release-candidate-electrical-study.json",
+        )
+        .unwrap();
+        assert_eq!(long_notice.chars().count(), 28);
+        assert!(long_notice.ends_with('…'));
     }
 
     fn keystroke(key: &str, control: bool, shift: bool) -> gpui::Keystroke {
@@ -7318,13 +7765,22 @@ mod project_file_tests {
     fn invalid_or_missing_files_return_errors_without_a_partial_project() {
         let (path, directory) = temporary_project_path();
         fs::write(&path, "{ not a project }").unwrap();
-        let active_model = demonstration_model().unwrap();
-        let active_config_before_open = active_model.config().clone();
+        let active_project = routed_project_fixture(0.0);
+        let mut active_design = (
+            active_project.name().to_owned(),
+            active_project.model().config().clone(),
+            active_project.geometry().cloned(),
+        );
+        let active_design_before_open = active_design.clone();
 
-        let error = load_project_file(&path).unwrap_err();
+        let error = commit_workbench_project_file(&path, |candidate| {
+            let (name, model, geometry) = candidate.into_parts();
+            active_design = (name, model.config().clone(), geometry);
+        })
+        .unwrap_err();
 
         assert!(error.contains("Could not open"));
-        assert_eq!(active_model.config(), &active_config_before_open);
+        assert_eq!(active_design, active_design_before_open);
         let missing = directory.join("missing.json");
         assert!(load_project_file(&missing)
             .unwrap_err()
@@ -7334,7 +7790,7 @@ mod project_file_tests {
     }
 
     #[test]
-    fn workbench_opens_v1_but_refuses_v2_routes_before_loading_them_lossily() {
+    fn workbench_opens_saves_v2_routes_and_keeps_v1_geometry_free() {
         let (path, directory) = temporary_project_path();
         let v2_with_routes = r#"{
           "format": "electrocad-project",
@@ -7380,9 +7836,55 @@ mod project_file_tests {
         }"#;
         fs::write(&path, v2_with_routes).unwrap();
 
-        let error = load_workbench_project_file(&path).unwrap_err();
-        assert!(error.contains("physical conductor routes"));
-        assert!(error.contains("cannot preserve or render"));
+        let loaded = load_workbench_project_file(&path).unwrap();
+        let loaded_geometry = loaded.geometry().cloned().unwrap();
+        assert_eq!(loaded.model().config().conductors[0].length.get(), 1.0);
+        assert_eq!(loaded.model().config().conductors[1].length.get(), 1.0);
+        assert_eq!(
+            loaded_geometry.outbound().segment_count(),
+            1,
+            "each conductor route remains a single SI segment"
+        );
+
+        let mut edited_model = Some(loaded.model().clone());
+        let mut run = DeliveredRun::default();
+        let mut show_results = false;
+        let mut absolute_tolerance_input = String::new();
+        let mut relative_tolerance_input = String::new();
+        let mut tolerance_applied = false;
+        let mut visible_run_id = None;
+        apply_wire_edit_to_model(
+            &mut edited_model,
+            &mut run,
+            &mut show_results,
+            &mut absolute_tolerance_input,
+            &mut relative_tolerance_input,
+            &mut tolerance_applied,
+            &mut visible_run_id,
+            0,
+            WireEdit::Awg,
+            "10",
+            false,
+        )
+        .unwrap();
+        let edited_model = edited_model.unwrap();
+        assert_eq!(edited_model.config().conductors[0].awg, 10);
+        assert_eq!(edited_model.config().conductors[0].length.get(), 1.0);
+
+        let workbench_design = project_from_workbench_design(
+            loaded.name(),
+            &edited_model,
+            Some(loaded_geometry.clone()),
+        )
+        .unwrap();
+        save_project_file(&path, &workbench_design).unwrap();
+        let saved = load_workbench_project_file(&path).unwrap();
+        assert_eq!(saved.geometry(), Some(&loaded_geometry));
+        assert_eq!(saved.model().config().conductors[0].awg, 10);
+        assert_eq!(saved.model().config().conductors[0].length.get(), 1.0);
+        let saved_json = fs::read_to_string(&path).unwrap();
+        assert!(saved_json.contains("\"schema_version\": 2"));
+        assert!(!saved_json.contains("\"length_m\""));
 
         let v1 = Project::new(
             "Legacy project",
@@ -7394,6 +7896,45 @@ mod project_file_tests {
         assert_eq!(loaded.name(), "Legacy project");
         assert!(loaded.geometry().is_none());
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn routed_length_is_read_only_and_keyboard_navigation_skips_it() {
+        let routed_length_error = wire_edit_block_reason(WireEdit::Length, true);
+        assert!(routed_length_error
+            .unwrap()
+            .contains("derived from its physical route"));
+        assert_eq!(wire_edit_block_reason(WireEdit::Length, false), None);
+        assert_eq!(wire_edit_block_reason(WireEdit::Awg, true), None);
+        assert!(!wire_field_edit_enabled(WireField::Length, true, true));
+        assert!(wire_field_edit_enabled(WireField::Awg, true, true));
+        assert!(!wire_field_edit_enabled(WireField::Length, false, false));
+
+        let routed_length_apply_enabled = wire_field_edit_enabled(WireField::Length, true, true);
+        let mut apply_node = gpui::accesskit::Node::new(gpui::accesskit::Role::Button);
+        set_simulation_action_accessibility_disabled(&mut apply_node, !routed_length_apply_enabled);
+        assert!(apply_node.is_disabled());
+
+        assert_eq!(
+            wire_focus_scroll_row_after_tab_with_routes(WireFocusStop::AwgApply, false, true),
+            Some(WireFocusStop::InitialTemperatureInput.row())
+        );
+        assert_eq!(
+            wire_focus_scroll_row_after_tab_with_routes(
+                WireFocusStop::InitialTemperatureInput,
+                true,
+                true
+            ),
+            Some(WireFocusStop::AwgApply.row())
+        );
+
+        let summaries = project_geometry_route_summaries(Some(&geometry_fixture(0.0)));
+        assert!(summaries[0].as_deref().unwrap().contains("2 segments, 7 m"));
+        assert!(summaries[1].as_deref().unwrap().contains("1 segment, 5 m"));
+        assert!(summaries[0]
+            .as_deref()
+            .unwrap()
+            .contains("viewport remains illustrative"));
     }
 
     #[test]
@@ -7420,24 +7961,63 @@ mod project_file_tests {
         changed_config.load_resistance = Ohms::new(12.0).unwrap();
         let changed_model = SimulationModel::new(changed_config).unwrap();
 
-        assert!(project_design_is_dirty(Some(&base), "Study", None, None));
+        assert!(project_design_is_dirty(
+            Some(&base),
+            None,
+            "Study",
+            None,
+            None,
+            None
+        ));
         assert!(!project_design_is_dirty(
             Some(&base),
+            None,
             "Study",
             Some(&same_config),
+            None,
             Some("Study")
         ));
         assert!(project_design_is_dirty(
             Some(&changed_model),
+            None,
             "Study",
             Some(&same_config),
+            None,
             Some("Study")
         ));
         assert!(project_design_is_dirty(
             Some(&base),
+            None,
             "Renamed study",
             Some(&same_config),
+            None,
             Some("Study")
+        ));
+
+        let saved_routed = routed_project_fixture(0.0);
+        let translated_routed = routed_project_fixture(10.0);
+        assert_eq!(
+            saved_routed.model().config(),
+            translated_routed.model().config(),
+            "translation preserves each route length and solver config"
+        );
+        let saved_geometry = saved_routed.geometry().unwrap();
+        let translated_geometry = translated_routed.geometry().unwrap();
+        assert!(!project_design_is_dirty(
+            Some(saved_routed.model()),
+            Some(saved_geometry),
+            "Routed study",
+            Some(saved_routed.model().config()),
+            Some(saved_geometry),
+            Some("Routed study")
+        ));
+        assert!(project_design_is_dirty(
+            Some(translated_routed.model()),
+            Some(translated_geometry),
+            "Routed study",
+            Some(saved_routed.model().config()),
+            Some(saved_geometry),
+            Some("Routed study")
         ));
     }
 
@@ -7598,6 +8178,7 @@ fn inspector_panel(
         load: load_editor,
         battery: battery_editor,
         wire: wire_editor,
+        project_geometry,
     } = editors;
     let Some(model) = model else {
         return side_panel(
@@ -7648,6 +8229,11 @@ fn inspector_panel(
                     "Voltage, cutoff, capacity, and internal resistance editable · other battery properties read-only"
                 }
                 DischargeRoleId::ResistiveLoad => "Load resistance editable · other properties read-only",
+                DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor
+                    if project_geometry.is_some() =>
+                {
+                    "Material, size, initial temperature, shared ambient, and convection editable · length derived from saved route · viewport remains illustrative"
+                }
                 DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => {
                     "Material, size, length, initial temperature, shared ambient, and convection editable · derived values read-only"
                 }
@@ -7955,10 +8541,11 @@ struct WireNumericEditorOptions<'a> {
     field: WireField,
     value: &'a str,
     error: Option<&'a str>,
+    route_summary: Option<String>,
     enabled: bool,
     input_focus: FocusHandle,
     apply_focus: FocusHandle,
-    scroll_anchor: ScrollAnchor,
+    scroll_target: WireInspectorScrollTarget,
 }
 
 fn wire_parameter_editor(
@@ -8122,10 +8709,11 @@ fn wire_parameter_editor(
                 field: WireField::Awg,
                 value: &draft.awg_input,
                 error: draft.awg_error.as_deref(),
+                route_summary: None,
                 enabled,
                 input_focus: options.awg_focus,
                 apply_focus: options.awg_apply_focus,
-                scroll_anchor: options.scroll_anchors[1].clone(),
+                scroll_target: options.scroll_targets[1].clone(),
             },
         ))
         .child(wire_numeric_editor(
@@ -8136,10 +8724,11 @@ fn wire_parameter_editor(
                 field: WireField::Length,
                 value: &draft.length_input,
                 error: draft.length_error.as_deref(),
+                route_summary: options.route_summaries[wire_index].clone(),
                 enabled,
                 input_focus: options.length_focus,
                 apply_focus: options.length_apply_focus,
-                scroll_anchor: options.scroll_anchors[2].clone(),
+                scroll_target: options.scroll_targets[2].clone(),
             },
         ))
         .child(wire_numeric_editor(
@@ -8150,10 +8739,11 @@ fn wire_parameter_editor(
                 field: WireField::InitialTemperature,
                 value: &draft.initial_temperature_input,
                 error: draft.initial_temperature_error.as_deref(),
+                route_summary: None,
                 enabled,
                 input_focus: options.initial_temperature_focus,
                 apply_focus: options.initial_temperature_apply_focus,
-                scroll_anchor: options.scroll_anchors[3].clone(),
+                scroll_target: options.scroll_targets[3].clone(),
             },
         ))
         .child(wire_numeric_editor(
@@ -8164,10 +8754,11 @@ fn wire_parameter_editor(
                 field: WireField::AmbientTemperature,
                 value: options.ambient_temperature_value,
                 error: options.ambient_temperature_error,
+                route_summary: None,
                 enabled,
                 input_focus: options.ambient_temperature_focus,
                 apply_focus: options.ambient_temperature_apply_focus,
-                scroll_anchor: options.scroll_anchors[4].clone(),
+                scroll_target: options.scroll_targets[4].clone(),
             },
         ))
         .child(wire_numeric_editor(
@@ -8178,10 +8769,11 @@ fn wire_parameter_editor(
                 field: WireField::Convection,
                 value: options.convection_value,
                 error: options.convection_error,
+                route_summary: None,
                 enabled,
                 input_focus: options.convection_focus,
                 apply_focus: options.convection_apply_focus,
-                scroll_anchor: options.scroll_anchors[5].clone(),
+                scroll_target: options.scroll_targets[5].clone(),
             },
         ));
     editor.into_any_element()
@@ -8197,11 +8789,21 @@ fn wire_numeric_editor(
         field,
         value,
         error,
+        route_summary,
         enabled,
         input_focus,
         apply_focus,
-        scroll_anchor,
+        scroll_target,
     } = options;
+    let route_length_read_only = field == WireField::Length && route_summary.is_some();
+    let field_enabled = wire_field_edit_enabled(field, enabled, route_length_read_only);
+    let unavailable_reason = if route_length_read_only {
+        ", read-only because the conductor length is derived from its physical route"
+    } else if !enabled {
+        ", unavailable while simulation is running"
+    } else {
+        ""
+    };
     let (label, unit, input_id, apply_id, input_tab_index, apply_tab_index, description) =
         match field {
             WireField::Awg => (
@@ -8252,25 +8854,14 @@ fn wire_numeric_editor(
         };
     let is_shared_field = matches!(field, WireField::AmbientTemperature | WireField::Convection);
     let input_accessible_name = if is_shared_field {
-        format!(
-            "{label} in {unit}{}",
-            if enabled {
-                ""
-            } else {
-                ", unavailable while simulation is running"
-            }
-        )
+        format!("{label} in {unit}{unavailable_reason}")
     } else {
         format!(
             "{} {} in {}{}",
             part.title(),
             label.to_lowercase(),
             unit,
-            if enabled {
-                ""
-            } else {
-                ", unavailable while simulation is running"
-            }
+            unavailable_reason
         )
     };
     let displayed_value = if value.is_empty() {
@@ -8288,20 +8879,23 @@ fn wire_numeric_editor(
         .border_1()
         .border_color(rgb(if error.is_some() {
             ORANGE
-        } else if enabled {
+        } else if field_enabled {
             BORDER
         } else {
             DIM
         }))
         .rounded_md()
         .text_xs()
-        .text_color(rgb(if enabled { TEXT } else { MUTED }))
+        .text_color(rgb(if field_enabled { TEXT } else { MUTED }))
         .id(input_id)
         .role(gpui::accesskit::Role::TextInput)
         .aria_label(input_accessible_name)
         .aria_value(value.to_owned())
-        .aria_description(error.unwrap_or(description))
-        .when(enabled, |input| {
+        .aria_description(error.or(route_summary.as_deref()).unwrap_or(description))
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !field_enabled);
+        })
+        .when(field_enabled, |input| {
             input
                 .tab_index(input_tab_index)
                 .track_focus(&input_focus)
@@ -8346,10 +8940,10 @@ fn wire_numeric_editor(
         .py_2()
         .rounded_md()
         .border_1()
-        .border_color(rgb(if enabled { ACCENT } else { BORDER }))
-        .bg(rgb(if enabled { 0x163038 } else { PANEL_ALT }))
+        .border_color(rgb(if field_enabled { ACCENT } else { BORDER }))
+        .bg(rgb(if field_enabled { 0x163038 } else { PANEL_ALT }))
         .text_xs()
-        .text_color(rgb(if enabled { ACCENT } else { MUTED }))
+        .text_color(rgb(if field_enabled { ACCENT } else { MUTED }))
         .id(apply_id)
         .role(gpui::accesskit::Role::Button)
         .aria_label(format!(
@@ -8360,13 +8954,15 @@ fn wire_numeric_editor(
                 format!("{} ", part.title())
             },
             label.to_lowercase(),
-            if enabled {
-                ""
-            } else {
-                ", unavailable while simulation is running"
-            }
+            unavailable_reason
         ))
-        .aria_description(match field {
+        .aria_description(if route_length_read_only {
+            route_summary.clone().unwrap_or_else(|| {
+                "Conductor length is derived from its physical route and cannot be edited yet."
+                    .to_owned()
+            })
+        } else {
+            match field {
             WireField::AmbientTemperature => {
                 "Validate and apply the shared ambient temperature to both conductors.".to_owned()
             }
@@ -8379,8 +8975,12 @@ fn wire_numeric_editor(
                 label.to_lowercase(),
                 part.title()
             ),
+            }
         })
-        .when(enabled, |button| {
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !field_enabled);
+        })
+        .when(field_enabled, |button| {
             button
                 .tab_index(apply_tab_index)
                 .track_focus(&apply_focus)
@@ -8422,8 +9022,8 @@ fn wire_numeric_editor(
         .child(input)
         .child(div().text_sm().text_color(rgb(MUTED)).child(unit))
         .child(apply)
-        .id(format!("{input_id}-row"))
-        .anchor_scroll(Some(scroll_anchor));
+        .id(format!("{input_id}-row"));
+    let reveal_target = scroll_target.clone();
     let mut editor = div()
         .flex()
         .w_full()
@@ -8431,7 +9031,17 @@ fn wire_numeric_editor(
         .flex_col()
         .gap_1()
         .child(div().text_xs().text_color(rgb(MUTED)).child(label))
-        .child(row);
+        .child(row)
+        .on_children_prepainted(move |children, _, _| {
+            if let (Some(label_bounds), Some(control_bounds)) = (children.first(), children.get(1))
+            {
+                reveal_target.remember_editor_bounds(labeled_editor_reveal_bounds(
+                    *label_bounds,
+                    *control_bounds,
+                ));
+            }
+        })
+        .id(format!("{input_id}-editor"));
     if let Some(error) = error {
         editor = editor.child(
             div()
@@ -8439,6 +9049,11 @@ fn wire_numeric_editor(
                 .text_color(rgb(ORANGE))
                 .child(error.to_owned()),
         );
+    }
+    if field == WireField::Length {
+        if let Some(summary) = route_summary {
+            editor = editor.child(div().text_xs().text_color(rgb(DIM)).child(summary));
+        }
     }
     if field == WireField::Convection {
         editor = editor.child(

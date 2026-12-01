@@ -1890,6 +1890,7 @@ dependencies = [
  "bite-gp-wgpu",
  "bite-gpui",
  "bytemuck",
+ "electrocad-geometry",
  "electrocad-project",
  "electrocad-simulation",
  "electrocad-units",

@@ -12,6 +12,7 @@ resolver = "2"
 [dependencies]
 anyhow = "=1.0.100"
 bytemuck = { version = "=1.24.0", features = ["derive"] }
+electrocad-geometry = { path = "../../crates/geometry" }
 electrocad-simulation = { path = "../../crates/simulation" }
 electrocad-project = { path = "../../crates/project" }
 electrocad-units = { path = "../../crates/units" }

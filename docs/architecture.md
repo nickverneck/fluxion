@@ -15,17 +15,18 @@ boundary exists, not to match a future directory diagram.
 |---|---|---|
 | `electrocad-units` | SI `f64` quantities and safe constructors/conversions used by the MVP | reusable physical quantity contract |
 | `electrocad-simulation` | validation, lumped circuit/thermal stepping, events, energy report, headless run | domain solver orchestration and adapters |
-| `electrocad-project` | strict V1 JSON DTO, version/model/profile identity checks, typed conversion, and full model validation | future migrations, file operations, and project-library integration |
+| `electrocad-project` | strict V1/V2 JSON DTOs, version/model/profile identity checks, typed conversion, route persistence, and full model validation | future migrations and project-library integration |
 | UI prototype | feasibility only; not part of the workspace core | UI crate after renderer decision |
 
 Avoid `core`, `materials`, `history`, `renderer`, and `optimization` crates until each has owned code and tests.
 
 Project persistence uses a versioned DTO rather than serializing Rust solver
-structs. It depends on the simulation model and Serde/serde_json, while the
-simulation and units crates stay Serde-free. V1 stores only the current
-lumped-discharge design inputs and always reconstructs a validated
-`SimulationModel`; it does not persist runtime state or support UI Save/Open.
-See [the project format](project-format.md).
+structs. It depends on the geometry and simulation models and Serde/serde_json,
+while the simulation and units crates stay Serde-free. V1 stores length-only
+design inputs; V2 stores both SI conductor routes and derives solver lengths
+from them. Both versions reconstruct a validated `SimulationModel` and omit
+runtime state. The workbench prototype provides typed-path Save/Open for both
+versions. See [the project format](project-format.md).
 
 The fixed discharge model exposes `DischargeRoleId` from the simulation crate
 for its battery, outbound conductor, return conductor, and resistive load. Its
