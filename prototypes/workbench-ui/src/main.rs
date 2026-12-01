@@ -45,10 +45,12 @@ const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
-const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 54;
-const ROUTE_POINT_NEXT_TAB_INDEX: isize = 55;
-const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [56, 57, 58];
-const ROUTE_POINT_APPLY_TAB_INDEX: isize = 59;
+const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 54;
+const ROUTE_POINT_GO_TAB_INDEX: isize = 55;
+const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 56;
+const ROUTE_POINT_NEXT_TAB_INDEX: isize = 57;
+const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [58, 59, 60];
+const ROUTE_POINT_APPLY_TAB_INDEX: isize = 61;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "ROUTE CENTERLINES · NOT TO SCALE\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
@@ -1583,6 +1585,25 @@ mod inspector_focus_reveal_tests {
     }
 
     #[test]
+    fn route_point_jump_reveal_includes_its_validation_message() {
+        let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
+        let jump_row = pixel_bounds(12.0, 365.0, 276.0, 40.0);
+        let error = pixel_bounds(12.0, 405.0, 276.0, 50.0);
+        let target = union_editor_reveal_bounds(jump_row, error);
+        let next = inspector_reveal_offset(
+            viewport,
+            target,
+            point(px(0.0), px(0.0)),
+            point(px(0.0), px(500.0)),
+        )
+        .expect("invalid jump feedback extends below the inspector viewport");
+
+        assert_eq!(next, point(px(0.0), px(-59.0)));
+        assert!(target.top() + next.y >= viewport.top() + px(4.0));
+        assert!(target.bottom() + next.y <= viewport.bottom() - px(4.0));
+    }
+
+    #[test]
     fn labeled_wire_editor_reveal_keeps_label_and_control_row_visible_together() {
         let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
         let label = pixel_bounds(12.0, 90.0, 180.0, 16.0);
@@ -1644,6 +1665,8 @@ enum WireFocusStop {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RoutePointFocusStop {
+    PointNumber,
+    Go,
     Previous,
     Next,
     X,
@@ -1653,7 +1676,9 @@ enum RoutePointFocusStop {
 }
 
 impl RoutePointFocusStop {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 8] = [
+        Self::PointNumber,
+        Self::Go,
         Self::Previous,
         Self::Next,
         Self::X,
@@ -1672,12 +1697,14 @@ impl RoutePointFocusStop {
 
     const fn index(self) -> usize {
         match self {
-            Self::Previous => 0,
-            Self::Next => 1,
-            Self::X => 2,
-            Self::Y => 3,
-            Self::Z => 4,
-            Self::Apply => 5,
+            Self::PointNumber => 0,
+            Self::Go => 1,
+            Self::Previous => 2,
+            Self::Next => 3,
+            Self::X => 4,
+            Self::Y => 5,
+            Self::Z => 6,
+            Self::Apply => 7,
         }
     }
 }
@@ -1694,11 +1721,12 @@ fn route_point_focus_target_after_tab(
     previous_enabled: bool,
     next_enabled: bool,
 ) -> Option<RoutePointFocusStop> {
-    let active_stops = std::array::from_fn::<_, 6, _>(|index| {
+    let active_stops = std::array::from_fn::<_, 8, _>(|index| {
         let candidate = RoutePointFocusStop::ALL[index];
         let enabled = match candidate {
             RoutePointFocusStop::Previous => previous_enabled,
             RoutePointFocusStop::Next => next_enabled,
+            RoutePointFocusStop::PointNumber | RoutePointFocusStop::Go => true,
             RoutePointFocusStop::X
             | RoutePointFocusStop::Y
             | RoutePointFocusStop::Z
@@ -1730,14 +1758,7 @@ fn inspector_focus_target_after_tab(
 ) -> Option<InspectorFocusStop> {
     match stop {
         InspectorFocusStop::Wire(WireFocusStop::ConvectionApply) if !reverse && has_route => {
-            let first_route_stop = if route_previous_enabled {
-                RoutePointFocusStop::Previous
-            } else if route_next_enabled {
-                RoutePointFocusStop::Next
-            } else {
-                return None;
-            };
-            Some(InspectorFocusStop::Route(first_route_stop))
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::PointNumber))
         }
         InspectorFocusStop::Wire(mut wire_stop) => {
             let mut target = wire_focus_target_after_tab(wire_stop, reverse)?;
@@ -1983,8 +2004,10 @@ impl WireDraft {
 struct RoutePointDraft {
     role: Option<DischargeRoleId>,
     point_index: usize,
+    point_number_input: String,
     coordinates_m: [String; 3],
     error: Option<String>,
+    jump_error: Option<String>,
 }
 
 impl RoutePointDraft {
@@ -2007,12 +2030,68 @@ impl RoutePointDraft {
         let point = route.points()[point_index];
         self.role = Some(role);
         self.point_index = point_index;
+        self.point_number_input = (point_index + 1).to_string();
         self.coordinates_m = [
             point.x().get().to_string(),
             point.y().get().to_string(),
             point.z().get().to_string(),
         ];
         self.error = None;
+        self.jump_error = None;
+    }
+}
+
+fn parse_route_point_number(input: &str, point_count: usize) -> Result<usize, String> {
+    let number = input
+        .trim()
+        .parse::<usize>()
+        .map_err(|_| "Enter a whole point number greater than zero".to_owned())?;
+    if number == 0 {
+        return Err("Point numbers start at 1".to_owned());
+    }
+    if number > point_count {
+        return Err(format!("Enter a point from 1 to {point_count}"));
+    }
+    Ok(number - 1)
+}
+
+fn jump_route_point(draft: &mut RoutePointDraft, route: &Polyline3, role: DischargeRoleId) -> bool {
+    let point_index =
+        match parse_route_point_number(&draft.point_number_input, route.points().len()) {
+            Ok(point_index) => point_index,
+            Err(error) => {
+                draft.jump_error = Some(error);
+                return false;
+            }
+        };
+    draft.point_number_input = (point_index + 1).to_string();
+    draft.jump_error = None;
+    if draft.role == Some(role) && draft.point_index == point_index {
+        return true;
+    }
+    draft.load_point(route, role, point_index);
+    true
+}
+
+fn update_route_point_number_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool {
+    match keystroke.key.as_str() {
+        "backspace" => {
+            input.pop();
+            true
+        }
+        "delete" => {
+            input.clear();
+            true
+        }
+        "a" if keystroke.modifiers.control || keystroke.modifiers.platform => {
+            input.clear();
+            true
+        }
+        key if key.len() == 1 && key.as_bytes()[0].is_ascii_digit() => {
+            input.push_str(key);
+            true
+        }
+        _ => false,
     }
 }
 
@@ -2078,6 +2157,7 @@ fn route_point_focus_after_navigation(
             Some(RoutePointFocusStop::X)
         }
         RoutePointFocusStop::Previous | RoutePointFocusStop::Next => None,
+        RoutePointFocusStop::PointNumber | RoutePointFocusStop::Go => None,
         RoutePointFocusStop::X
         | RoutePointFocusStop::Y
         | RoutePointFocusStop::Z
@@ -2229,11 +2309,13 @@ struct WireEditorOptions<'a> {
 struct RoutePointEditorOptions<'a> {
     draft: &'a RoutePointDraft,
     enabled: bool,
+    point_number_focus: FocusHandle,
+    go_focus: FocusHandle,
     previous_focus: FocusHandle,
     next_focus: FocusHandle,
     coordinate_focus: [FocusHandle; 3],
     apply_focus: FocusHandle,
-    scroll_targets: &'a [WireInspectorScrollTarget; 6],
+    scroll_targets: &'a [WireInspectorScrollTarget; 8],
 }
 
 struct InspectorEditors<'a> {
@@ -2557,7 +2639,7 @@ struct Workbench {
     wire_material_scroll_target: WireMaterialScrollTarget,
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
     wire_inspector_scroll_targets: [WireInspectorScrollTarget; 6],
-    route_point_scroll_targets: [WireInspectorScrollTarget; 6],
+    route_point_scroll_targets: [WireInspectorScrollTarget; 8],
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
     view_controls_toggle_focus: FocusHandle,
@@ -2607,6 +2689,8 @@ struct Workbench {
     wire_ambient_temperature_apply_focus: FocusHandle,
     wire_convection_focus: FocusHandle,
     wire_convection_apply_focus: FocusHandle,
+    route_point_number_focus: FocusHandle,
+    route_point_go_focus: FocusHandle,
     route_point_previous_focus: FocusHandle,
     route_point_next_focus: FocusHandle,
     route_point_coordinate_focus: [FocusHandle; 3],
@@ -3107,7 +3191,7 @@ impl Workbench {
             std::array::from_fn(|_| {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
             });
-        let route_point_scroll_targets: [WireInspectorScrollTarget; 6] =
+        let route_point_scroll_targets: [WireInspectorScrollTarget; 8] =
             std::array::from_fn(|_| {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
             });
@@ -3308,6 +3392,14 @@ impl Workbench {
                     .tab_stop(true),
                 wire_convection_focus: cx.focus_handle().tab_index(52).tab_stop(true),
                 wire_convection_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                route_point_number_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_go_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_GO_TAB_INDEX)
+                    .tab_stop(true),
                 route_point_previous_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_PREVIOUS_TAB_INDEX)
@@ -3513,6 +3605,14 @@ impl Workbench {
                     .tab_stop(true),
                 wire_convection_focus: cx.focus_handle().tab_index(52).tab_stop(true),
                 wire_convection_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                route_point_number_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_go_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_GO_TAB_INDEX)
+                    .tab_stop(true),
                 route_point_previous_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_PREVIOUS_TAB_INDEX)
@@ -4564,6 +4664,59 @@ impl Workbench {
         changed
     }
 
+    fn update_route_point_number(&mut self, keystroke: &gpui::Keystroke) -> bool {
+        let changed = update_route_point_number_input(
+            &mut self.route_point_draft.point_number_input,
+            keystroke,
+        );
+        if changed {
+            self.route_point_draft.jump_error = None;
+        }
+        changed
+    }
+
+    fn jump_route_point_from_control(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(role) = self.route_point_draft.role else {
+            self.route_point_draft.jump_error =
+                Some("Open a V2 routed project and select an outbound or return wire".to_owned());
+            cx.notify();
+            return;
+        };
+        let Some(route) = self
+            .project_geometry
+            .as_ref()
+            .and_then(|geometry| route_for_role(geometry, role))
+        else {
+            self.route_point_draft.jump_error =
+                Some("Select an outbound or return wire with a saved route".to_owned());
+            cx.notify();
+            return;
+        };
+        if !jump_route_point(&mut self.route_point_draft, route, role) {
+            cx.notify();
+            let scroll_target =
+                self.route_point_scroll_targets[RoutePointFocusStop::Go.index()].clone();
+            cx.on_next_frame(window, move |_, window, cx| {
+                // Pinned GPUI invokes next-frame callbacks before drawing. Request
+                // a frame with the new error first, then reveal its recorded bounds.
+                cx.notify();
+                cx.on_next_frame(window, move |_, _, cx| {
+                    if scroll_target.scroll_editor_into_view() {
+                        cx.notify();
+                    }
+                });
+            });
+            return;
+        }
+
+        window.focus(&self.route_point_coordinate_focus[0], cx);
+        let scroll_target = self.route_point_scroll_targets[RoutePointFocusStop::X.index()].clone();
+        if scroll_target.scroll_editor_into_view() {
+            cx.on_next_frame(window, |_, _, cx| cx.notify());
+        }
+        cx.notify();
+    }
+
     fn move_route_point_selection(&mut self, delta: isize) -> bool {
         let role = self.selected.get();
         let Some(route) = self
@@ -4613,6 +4766,7 @@ impl Workbench {
                 RoutePointFocusStop::Previous => &self.route_point_previous_focus,
                 RoutePointFocusStop::Next => &self.route_point_next_focus,
                 RoutePointFocusStop::X => &self.route_point_coordinate_focus[0],
+                RoutePointFocusStop::PointNumber | RoutePointFocusStop::Go => return true,
                 RoutePointFocusStop::Y | RoutePointFocusStop::Z | RoutePointFocusStop::Apply => {
                     return true
                 }
@@ -5717,6 +5871,8 @@ impl Render for Workbench {
                 route_point: RoutePointEditorOptions {
                     draft: &self.route_point_draft,
                     enabled: self.worker_command.is_none(),
+                    point_number_focus: self.route_point_number_focus.clone(),
+                    go_focus: self.route_point_go_focus.clone(),
                     previous_focus: self.route_point_previous_focus.clone(),
                     next_focus: self.route_point_next_focus.clone(),
                     coordinate_focus: self.route_point_coordinate_focus.clone(),
@@ -8967,6 +9123,139 @@ mod project_file_tests {
     }
 
     #[test]
+    fn route_point_number_jump_loads_first_middle_and_last_points_exactly() {
+        let geometry = geometry_fixture(0.0);
+        let route = geometry.outbound();
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+
+        for (one_based_number, expected_index) in [(1, 0), (2, 1), (3, 2)] {
+            draft.point_number_input = one_based_number.to_string();
+            draft.coordinates_m = [
+                "stale x".to_owned(),
+                "stale y".to_owned(),
+                "stale z".to_owned(),
+            ];
+            assert!(jump_route_point(&mut draft, route, role));
+
+            let point = route.points()[expected_index];
+            assert_eq!(draft.role, Some(role));
+            assert_eq!(draft.point_index, expected_index);
+            assert_eq!(draft.point_number_input, one_based_number.to_string());
+            assert_eq!(
+                draft.coordinates_m,
+                [
+                    point.x().get().to_string(),
+                    point.y().get().to_string(),
+                    point.z().get().to_string(),
+                ]
+            );
+            assert_eq!(draft.jump_error, None);
+        }
+    }
+
+    #[test]
+    fn route_point_number_jump_to_current_point_preserves_coordinate_draft_and_error() {
+        let geometry = geometry_fixture(0.0);
+        let route = geometry.outbound();
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(route, role, 1);
+        draft.coordinates_m = [
+            "3.1250000000000004".to_owned(),
+            "unfinished".to_owned(),
+            "-0.25".to_owned(),
+        ];
+        draft.error = Some("coordinate draft still needs Apply".to_owned());
+        draft.point_number_input = "02".to_owned();
+        draft.jump_error = Some("previous point number was invalid".to_owned());
+
+        assert!(jump_route_point(&mut draft, route, role));
+
+        assert_eq!(draft.role, Some(role));
+        assert_eq!(draft.point_index, 1);
+        assert_eq!(draft.point_number_input, "2");
+        assert_eq!(
+            draft.coordinates_m,
+            ["3.1250000000000004", "unfinished", "-0.25",]
+        );
+        assert_eq!(
+            draft.error.as_deref(),
+            Some("coordinate draft still needs Apply")
+        );
+        assert_eq!(draft.jump_error, None);
+    }
+
+    #[test]
+    fn route_point_number_jump_preserves_selection_and_coordinate_draft_on_invalid_input() {
+        let geometry = geometry_fixture(0.0);
+        let route = geometry.outbound();
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(route, role, 1);
+        draft.coordinates_m = [
+            "3.1250000000000004".to_owned(),
+            "unfinished".to_owned(),
+            "-0.25".to_owned(),
+        ];
+        draft.error = Some("coordinate draft still needs Apply".to_owned());
+        let original_index = draft.point_index;
+        let original_coordinates = draft.coordinates_m.clone();
+        let original_geometry_error = draft.error.clone();
+
+        for invalid in ["", "0", "4", "-1", "1.5", "bad", "18446744073709551616"] {
+            draft.point_number_input = invalid.to_owned();
+            draft.jump_error = None;
+            assert!(
+                !jump_route_point(&mut draft, route, role),
+                "{invalid:?} must not select a point"
+            );
+            assert_eq!(draft.point_index, original_index, "{invalid:?}");
+            assert_eq!(draft.coordinates_m, original_coordinates, "{invalid:?}");
+            assert_eq!(draft.error, original_geometry_error, "{invalid:?}");
+            assert!(draft.jump_error.is_some(), "{invalid:?} must have feedback");
+        }
+    }
+
+    #[test]
+    fn route_point_number_jump_reaches_a_vertex_beyond_the_preview_limit() {
+        let points: Vec<_> = (0..=ROUTE_POINT_TABLE_PREVIEW_LIMIT)
+            .map(|index| Point3::from_meters(index as f64, (index % 3) as f64, 0.0).unwrap())
+            .collect();
+        let route = Polyline3::new(points).unwrap();
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft {
+            point_number_input: route.points().len().to_string(),
+            ..Default::default()
+        };
+
+        assert!(jump_route_point(&mut draft, &route, role));
+        assert_eq!(draft.point_index, ROUTE_POINT_TABLE_PREVIEW_LIMIT);
+        assert_eq!(draft.point_number_input, "65");
+        assert_eq!(draft.coordinates_m[0], "64");
+        assert_eq!(draft.coordinates_m[1], "1");
+    }
+
+    #[test]
+    fn route_point_number_input_accepts_digits_and_rejects_non_numeric_keys() {
+        let mut input = String::new();
+        assert!(update_route_point_number_input(
+            &mut input,
+            &gpui::Keystroke::parse("6").unwrap()
+        ));
+        assert!(update_route_point_number_input(
+            &mut input,
+            &gpui::Keystroke::parse("5").unwrap()
+        ));
+        assert_eq!(input, "65");
+        assert!(!update_route_point_number_input(
+            &mut input,
+            &gpui::Keystroke::parse("x").unwrap()
+        ));
+        assert_eq!(input, "65");
+    }
+
+    #[test]
     fn route_point_and_segment_labels_use_consistent_one_based_numbers() {
         assert_eq!(route_point_display_label(0), "P1");
         assert_eq!(route_point_display_label(1), "P2");
@@ -10218,6 +10507,8 @@ fn route_point_editor(
     let RoutePointEditorOptions {
         draft,
         enabled,
+        point_number_focus,
+        go_focus,
         previous_focus,
         next_focus,
         coordinate_focus,
@@ -10227,6 +10518,168 @@ fn route_point_editor(
     let point_index = draft.point_index.min(route.points().len() - 1);
     let can_previous = point_index > 0;
     let can_next = point_index + 1 < route.points().len();
+    let point_number = draft.point_number_input.clone();
+    let point_number_error = draft.jump_error.as_deref();
+    let point_number_focus_for_click = point_number_focus.clone();
+    let point_number_focus_for_track = point_number_focus.clone();
+    let point_number_input = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_2()
+        .py_1()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if point_number_error.is_some() {
+            ORANGE
+        } else if enabled {
+            BORDER
+        } else {
+            DIM
+        }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if enabled { TEXT } else { MUTED }))
+        .id("route-point-number-input")
+        .role(gpui::accesskit::Role::TextInput)
+        .aria_label(format!("{} route point number", role.title()))
+        .aria_value(point_number.clone())
+        .aria_description(point_number_error.unwrap_or(
+            "Enter a one-based whole point number, then choose Go to select that saved vertex.",
+        ))
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
+        })
+        .when(enabled, |input| {
+            input
+                .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
+                .track_focus(&point_number_focus_for_track)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    window.focus(&point_number_focus_for_click, cx);
+                }))
+                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if this.update_route_point_number(&event.keystroke) {
+                        cx.notify();
+                        window.prevent_default();
+                    } else if event.keystroke.key == "tab" {
+                        let reverse = event.keystroke.modifiers.shift;
+                        this.reveal_route_point_target_on_tab(
+                            RoutePointFocusStop::PointNumber,
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    } else if event.keystroke.key == "enter" {
+                        this.jump_route_point_from_control(window, cx);
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child(point_number);
+    let point_number_field = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .flex()
+        .flex_col()
+        .gap_1()
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(format!("Point number (1–{})", route.points().len())),
+        )
+        .child(point_number_input);
+    let go_focus_for_track = go_focus.clone();
+    let go_focus_for_click = go_focus.clone();
+    let go_button = div()
+        .px_2()
+        .py_1()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if enabled { BORDER } else { DIM }))
+        .bg(rgb(PANEL_ALT))
+        .text_xs()
+        .text_color(rgb(if enabled { BODY } else { DIM }))
+        .id("route-point-go")
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(format!("Go to {} route point", role.title()))
+        .aria_description(format!(
+            "Select the one-based route point from 1 to {} and load its exact SI coordinates.",
+            route.points().len()
+        ))
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
+        })
+        .when(enabled, |button| {
+            button
+                .tab_index(ROUTE_POINT_GO_TAB_INDEX)
+                .track_focus(&go_focus_for_track)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    window.focus(&go_focus_for_click, cx);
+                    this.jump_route_point_from_control(window, cx);
+                }))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if let Some(reverse) = route_point_tab_navigation_direction(
+                        &event.keystroke.key,
+                        event.keystroke.modifiers.shift,
+                    ) {
+                        this.reveal_route_point_target_on_tab(
+                            RoutePointFocusStop::Go,
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child("Go");
+    let jump_error = point_number_error.map(|error| {
+        div()
+            .text_xs()
+            .text_color(rgb(ORANGE))
+            .child(error.to_owned())
+    });
+    let point_number_scroll_target =
+        scroll_targets[RoutePointFocusStop::PointNumber.index()].clone();
+    let go_scroll_target = scroll_targets[RoutePointFocusStop::Go.index()].clone();
+    let point_jump_section = div()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .w_full()
+        .child(
+            div()
+                .flex()
+                .items_end()
+                .gap_2()
+                .child(point_number_field)
+                .child(go_button),
+        )
+        .children(jump_error)
+        .on_children_prepainted(move |children, _, _| {
+            let Some(first) = children.first() else {
+                return;
+            };
+            let mut bounds = *first;
+            for child in children.iter().skip(1) {
+                bounds = union_editor_reveal_bounds(bounds, *child);
+            }
+            point_number_scroll_target.remember_editor_bounds(bounds);
+            go_scroll_target.remember_editor_bounds(bounds);
+        });
     let previous_name = format!(
         "Previous point before {} of {}",
         point_index + 1,
@@ -10586,6 +11039,7 @@ fn route_point_editor(
                     route_length_display_m(route.total_length().get())
                 )),
         )
+        .child(point_jump_section)
         .child(previous_next_row)
         .children(coordinate_inputs)
         .child(apply_row);
@@ -13556,19 +14010,19 @@ mod library_catalog_tests {
                 true,
                 true,
             ),
-            Some(InspectorFocusStop::Route(RoutePointFocusStop::Previous)),
-            "Tab after convection Apply enters the enabled route Previous control"
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::PointNumber)),
+            "Tab after convection Apply enters the route point-number field"
         );
         assert_eq!(
             inspector_focus_target_after_tab(
-                InspectorFocusStop::Route(RoutePointFocusStop::Previous),
+                InspectorFocusStop::Route(RoutePointFocusStop::PointNumber),
                 true,
                 true,
                 true,
                 true,
             ),
             Some(InspectorFocusStop::Wire(WireFocusStop::ConvectionApply)),
-            "Shift+Tab from route Previous returns to the last wire control"
+            "Shift+Tab from the point-number field returns to the last wire control"
         );
         assert_eq!(
             inspector_focus_target_after_tab(
@@ -13578,19 +14032,18 @@ mod library_catalog_tests {
                 false,
                 true,
             ),
-            Some(InspectorFocusStop::Route(RoutePointFocusStop::Next)),
-            "the disabled Previous button is skipped at the first route point"
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::PointNumber)),
+            "Tab after convection Apply enters the jump control even at the first point"
         );
         assert_eq!(
-            inspector_focus_target_after_tab(
-                InspectorFocusStop::Route(RoutePointFocusStop::Next),
-                true,
-                true,
-                false,
-                true,
-            ),
-            Some(InspectorFocusStop::Wire(WireFocusStop::ConvectionApply)),
-            "Shift+Tab from the first enabled route control returns across the boundary"
+            route_point_focus_target_after_tab(RoutePointFocusStop::Go, false, false, true),
+            Some(RoutePointFocusStop::Next),
+            "Tab skips the disabled Previous button at the first route point"
+        );
+        assert_eq!(
+            route_point_focus_target_after_tab(RoutePointFocusStop::Next, true, false, true),
+            Some(RoutePointFocusStop::Go),
+            "Shift+Tab from Next returns to Go when Previous is disabled"
         );
         assert_eq!(
             inspector_focus_target_after_tab(
