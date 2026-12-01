@@ -28,6 +28,9 @@ const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
 // backing pixels at draw time. The shader applies these offsets after world
 // projection, keeping the selected point readable at every camera depth.
 const SELECTED_MARKER_RADIUS_LOGICAL_PX: f32 = 6.0;
+const METRIC_SCALE_TARGET_LOGICAL_PX: f64 = 120.0;
+const METRIC_SCALE_MIN_LOGICAL_PX: f64 = 64.0;
+const METRIC_SCALE_MAX_LOGICAL_PX: f64 = 160.0;
 const SCENE_TARGET: Vec3 = Vec3::new(-0.2, 0.82, 0.0);
 // Encloses the battery, both conductor routes, the load, terminals, and axis cue.
 // The grid is a view aid and is deliberately excluded from fit-to-scene bounds.
@@ -77,6 +80,18 @@ pub struct CameraState {
     target: Vec3,
     fit_target: Vec3,
     fit_radius: f32,
+}
+
+/// A view-only metric ruler measured on the camera target plane.
+///
+/// Perspective projection makes the apparent size of an object depend on depth;
+/// this value therefore describes the center target plane, not a depth-invariant
+/// measurement of every route segment.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct MetricReferenceScale {
+    pub(crate) width_logical_px: f32,
+    pub(crate) length_meters: f64,
+    pub(crate) label: String,
 }
 
 impl Default for CameraState {
@@ -237,6 +252,62 @@ impl CameraState {
     pub fn for_project_geometry(geometry: &ProjectGeometry) -> Result<Self> {
         let scene = route_display_geometry(geometry)?;
         Ok(Self::for_route_bounds(scene.bounds))
+    }
+
+    /// Returns a metric scale bar for the perspective camera's target plane.
+    /// Dimensions are GPUI logical pixels, so display scale is intentionally
+    /// absent: GPUI scales the entire overlay to backing pixels itself.
+    pub(crate) fn metric_reference_scale(
+        self,
+        geometry: &ProjectGeometry,
+        bounds: CanvasBounds,
+    ) -> Option<MetricReferenceScale> {
+        let width_logical_px = bounds.width;
+        let height_logical_px = bounds.height;
+        if !width_logical_px.is_finite()
+            || !height_logical_px.is_finite()
+            || width_logical_px <= 0.0
+            || height_logical_px <= 0.0
+        {
+            return None;
+        }
+
+        let display = route_display_geometry(geometry).ok()?;
+        let aspect = width_logical_px / height_logical_px;
+        let fitted_distance =
+            f64::from(self.distance) * f64::from(Self::fit_distance(self.fit_radius, aspect));
+        let meters_per_display_unit = display.meters_per_display_unit;
+        let vertical_fov_tangent = f64::from((CAMERA_FOV_RADIANS * 0.5).tan());
+        if !fitted_distance.is_finite()
+            || fitted_distance <= 0.0
+            || !meters_per_display_unit.is_finite()
+            || meters_per_display_unit <= 0.0
+            || !vertical_fov_tangent.is_finite()
+            || vertical_fov_tangent <= 0.0
+        {
+            return None;
+        }
+
+        // At the target plane, perspective maps one display unit to
+        // h / (2 tan(fov_y/2) distance) logical pixels. The shared route
+        // normalization maps one display unit to the maximum source-axis span
+        // in meters. Canvas width bounds the overlay; height controls vertical-
+        // FOV projection and aspect affects the conservative fit.
+        let logical_pixels_per_meter = f64::from(height_logical_px)
+            / (2.0 * vertical_fov_tangent * fitted_distance * meters_per_display_unit);
+        let target_meters = METRIC_SCALE_TARGET_LOGICAL_PX / logical_pixels_per_meter;
+        let scale_length_meters = nice_scale_length(target_meters, logical_pixels_per_meter)?;
+        let bar_width = scale_length_meters * logical_pixels_per_meter;
+        let width = bar_width as f32;
+        if !width.is_finite() || width <= 0.0 || width > width_logical_px {
+            return None;
+        }
+
+        Some(MetricReferenceScale {
+            width_logical_px: width,
+            length_meters: scale_length_meters,
+            label: format_metric_length(scale_length_meters),
+        })
     }
 
     /// Centers the view on a saved route vertex without changing camera
@@ -935,6 +1006,9 @@ struct RouteDisplayGeometry {
     outbound: DisplayRoute,
     return_conductor: DisplayRoute,
     bounds: DisplayBounds,
+    /// The source SI distance represented by one unit in the shared normalized
+    /// display frame. Retained separately so overlays can report metric scale.
+    meters_per_display_unit: f64,
 }
 
 /// Converts project-space SI routes into a shared, local, unitless display
@@ -1032,7 +1106,81 @@ fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeom
         outbound,
         return_conductor,
         bounds,
+        meters_per_display_unit: extent,
     })
+}
+
+fn nice_scale_length(target_meters: f64, logical_pixels_per_meter: f64) -> Option<f64> {
+    if !target_meters.is_finite()
+        || target_meters <= 0.0
+        || !logical_pixels_per_meter.is_finite()
+        || logical_pixels_per_meter <= 0.0
+    {
+        return None;
+    }
+
+    let exponent = target_meters.log10().floor();
+    if !exponent.is_finite() {
+        return None;
+    }
+
+    let base_exponent = exponent.clamp(-320.0, 308.0) as i32;
+    let mut candidates = Vec::new();
+    for exponent in (base_exponent - 2)..=(base_exponent + 2) {
+        let decade = 10_f64.powi(exponent);
+        if !decade.is_finite() || decade <= 0.0 {
+            continue;
+        }
+        for multiplier in [1.0, 2.0, 5.0] {
+            let length = multiplier * decade;
+            let width = length * logical_pixels_per_meter;
+            if length.is_finite() && length > 0.0 && width.is_finite() && width > 0.0 {
+                candidates.push((length, width));
+            }
+        }
+    }
+
+    candidates
+        .iter()
+        .filter(|(_, width)| {
+            *width >= METRIC_SCALE_MIN_LOGICAL_PX && *width <= METRIC_SCALE_MAX_LOGICAL_PX
+        })
+        .min_by(|(_, left), (_, right)| {
+            (left - METRIC_SCALE_TARGET_LOGICAL_PX)
+                .abs()
+                .total_cmp(&(right - METRIC_SCALE_TARGET_LOGICAL_PX).abs())
+        })
+        .or_else(|| {
+            candidates.iter().min_by(|(_, left), (_, right)| {
+                (left - METRIC_SCALE_TARGET_LOGICAL_PX)
+                    .abs()
+                    .total_cmp(&(right - METRIC_SCALE_TARGET_LOGICAL_PX).abs())
+            })
+        })
+        .map(|(length, _)| *length)
+}
+
+fn format_metric_length(length_meters: f64) -> String {
+    let (value, unit) = if length_meters >= 1.0 {
+        (length_meters, "m")
+    } else if length_meters >= 0.01 {
+        (length_meters * 100.0, "cm")
+    } else {
+        (length_meters * 1_000.0, "mm")
+    };
+    let rounded = value.round();
+    let value = if (value - rounded).abs() <= value.abs().max(1.0) * 1.0e-10 {
+        format!("{rounded:.0}")
+    } else if value.abs() >= 1.0e6 || value.abs() < 1.0e-3 {
+        format!("{value:.2e}")
+    } else {
+        let formatted = format!("{value:.3}");
+        formatted
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_owned()
+    };
+    format!("{value} {unit}")
 }
 
 fn scene(selected: DischargeRoleId) -> IllustrativeScene {
@@ -1512,10 +1660,11 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::{
-        pick_role_at_window_point, pick_route_role_at_window_point, project_segment_to_canvas,
-        route_display_geometry, route_vertices, route_vertices_with_selected_point,
-        selected_vertex_marker_vertices, validate_route_segment_capacity, AxisDepthCue, AxisSide,
-        CameraState, CanvasBounds, IllustrativeScene, PickableMesh, Ray,
+        format_metric_length, nice_scale_length, pick_role_at_window_point,
+        pick_route_role_at_window_point, project_segment_to_canvas, route_display_geometry,
+        route_vertices, route_vertices_with_selected_point, selected_vertex_marker_vertices,
+        validate_route_segment_capacity, AxisDepthCue, AxisSide, CameraState, CanvasBounds,
+        IllustrativeScene, PickableMesh, Ray,
     };
     use crate::{DischargeRoleId, ACCENT};
     use electrocad_geometry::{Point3, Polyline3};
@@ -1636,6 +1785,87 @@ mod tests {
         assert_eq!(translated_geometry, translated_before);
         let displayed_extent = origin_display.bounds.max - origin_display.bounds.min;
         assert!((displayed_extent.max_element() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn metric_scale_matches_target_plane_projection_and_si_route_extent() {
+        let geometry = project_geometry(0.0);
+        let display = route_display_geometry(&geometry).unwrap();
+        assert_eq!(display.meters_per_display_unit, 4.0);
+
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        let (width, height) = (640.0, 480.0);
+        let scale = camera
+            .metric_reference_scale(&geometry, CanvasBounds::new(0.0, 0.0, width, height))
+            .expect("a finite project viewport has a metric scale");
+        assert!((64.0..=160.0).contains(&scale.width_logical_px));
+        assert!(scale.length_meters.is_finite() && scale.length_meters > 0.0);
+        assert_eq!(scale.label, format_metric_length(scale.length_meters));
+
+        // The bar lies in the plane through the camera target and is oriented
+        // along camera-right. Project its ends through the render matrix and
+        // compare the actual logical-pixel distance with the scale calculation.
+        let display_length = (scale.length_meters / display.meters_per_display_unit) as f32;
+        let right = camera.basis().1;
+        let start = camera.target - right * (display_length * 0.5);
+        let end = camera.target + right * (display_length * 0.5);
+        let start_px = project_point(camera, start, width, height).unwrap().0;
+        let end_px = project_point(camera, end, width, height).unwrap().0;
+        let projected_width = (end_px - start_px).abs();
+        assert!(
+            (projected_width - scale.width_logical_px).abs() < 0.02,
+            "projected {projected_width} logical px, scale bar is {} px",
+            scale.width_logical_px
+        );
+    }
+
+    #[test]
+    fn metric_scale_responds_to_zoom_and_canvas_aspect_without_hidpi_scaling() {
+        let geometry = project_geometry(0.0);
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        // The same logical canvas at 1x and 2x backing resolution has the same
+        // metric ruler: GPUI scales the overlay as a whole.
+        let logical_bounds_at_1x = CanvasBounds::new(0.0, 0.0, 800.0 / 1.0, 600.0 / 1.0);
+        let logical_bounds_at_2x = CanvasBounds::new(0.0, 0.0, 1600.0 / 2.0, 1200.0 / 2.0);
+        let wide = camera
+            .metric_reference_scale(&geometry, logical_bounds_at_1x)
+            .unwrap();
+        let same_logical_bounds_at_hidpi = camera
+            .metric_reference_scale(&geometry, logical_bounds_at_2x)
+            .unwrap();
+        assert_eq!(wide, same_logical_bounds_at_hidpi);
+
+        let narrow = camera
+            .metric_reference_scale(&geometry, CanvasBounds::new(0.0, 0.0, 260.0, 600.0))
+            .unwrap();
+        assert!(
+            narrow.length_meters > wide.length_meters,
+            "the narrow view's horizontal fit should show a larger metric span: {narrow:?} vs {wide:?}"
+        );
+
+        let mut zoomed_in = camera;
+        zoomed_in.zoom(5.0);
+        let close_scale = zoomed_in
+            .metric_reference_scale(&geometry, CanvasBounds::new(0.0, 0.0, 800.0, 600.0))
+            .unwrap();
+        assert!(close_scale.length_meters < wide.length_meters);
+
+        let mut zoomed_out = camera;
+        zoomed_out.zoom(-5.0);
+        let far_scale = zoomed_out
+            .metric_reference_scale(&geometry, CanvasBounds::new(0.0, 0.0, 800.0, 600.0))
+            .unwrap();
+        assert!(far_scale.length_meters > wide.length_meters);
+    }
+
+    #[test]
+    fn metric_scale_uses_readable_si_labels() {
+        assert_eq!(format_metric_length(1.0), "1 m");
+        assert_eq!(format_metric_length(0.2), "20 cm");
+        assert_eq!(format_metric_length(0.005), "5 mm");
+        assert!(nice_scale_length(0.005, 24_000.0).is_some());
+        assert!(nice_scale_length(0.0, 100.0).is_none());
+        assert!(nice_scale_length(1.0, f64::INFINITY).is_none());
     }
 
     #[test]

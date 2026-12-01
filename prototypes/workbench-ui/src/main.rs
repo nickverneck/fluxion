@@ -59,7 +59,8 @@ const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 9;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 10;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
-    "ROUTE CENTERLINES · NOT TO SCALE\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
+    "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
+const ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX: f32 = 84.0;
 
 const ROLE_ORDER: [DischargeRoleId; 4] = DischargeRoleId::ALL;
 const HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX: isize = -1;
@@ -372,7 +373,10 @@ mod viewport_fault_injection_tests {
 
 #[cfg(test)]
 mod route_viewport_copy_tests {
-    use super::ROUTE_ONLY_VIEWPORT_BADGE;
+    use super::{
+        viewport_gesture_hint_bottom_px, viewport_header_scale_label, ROUTE_ONLY_VIEWPORT_BADGE,
+        ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX,
+    };
 
     #[test]
     fn route_badge_keeps_scope_and_scale_caveats_on_separate_lines() {
@@ -380,11 +384,54 @@ mod route_viewport_copy_tests {
             .split_once('\n')
             .expect("the route badge needs an explicit line break");
 
-        assert!(title.contains("ROUTE CENTERLINES"));
-        assert!(title.contains("NOT TO SCALE"));
+        assert_eq!(title, "METRIC ROUTE CENTERLINES");
         assert!(caveat.contains("NO COMPONENT POSES"));
         assert!(caveat.contains("TERMINAL LOCATIONS"));
         assert!(caveat.contains("DIAMETER"));
+    }
+
+    #[test]
+    fn routed_geometry_uses_metric_reference_label_while_v1_keeps_illustrative_copy() {
+        assert_eq!(
+            viewport_header_scale_label(true, true),
+            "Reference scale · target plane"
+        );
+        assert_eq!(
+            viewport_header_scale_label(true, false),
+            "Reference scale · target plane"
+        );
+        assert_eq!(viewport_header_scale_label(false, true), "Not to scale");
+        assert_eq!(
+            viewport_header_scale_label(false, false),
+            "Illustrative scene · direct wgpu"
+        );
+    }
+
+    #[test]
+    fn route_gesture_hint_sits_above_the_bottom_left_scale_card() {
+        assert_eq!(
+            viewport_gesture_hint_bottom_px(true),
+            ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX
+        );
+        assert_eq!(viewport_gesture_hint_bottom_px(false), 12.0);
+    }
+}
+
+fn viewport_header_scale_label(has_route_geometry: bool, compact: bool) -> &'static str {
+    if has_route_geometry {
+        "Reference scale · target plane"
+    } else if compact {
+        "Not to scale"
+    } else {
+        "Illustrative scene · direct wgpu"
+    }
+}
+
+fn viewport_gesture_hint_bottom_px(has_metric_scale: bool) -> f32 {
+    if has_metric_scale {
+        ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX
+    } else {
+        12.0
     }
 }
 
@@ -6328,6 +6375,14 @@ impl Render for Workbench {
         let window_size = (window_width.to_bits(), window_height.to_bits());
         if self.last_window_size != Some(window_size) {
             self.last_window_size = Some(window_size);
+            // The GPU canvas reports its logical bounds while drawing. Ask for
+            // one frame after that paint before rebuilding the metric overlay,
+            // so a resize cannot leave its target-plane scale tied to the old
+            // viewport dimensions.
+            cx.on_next_frame(window, |_, window, cx| {
+                cx.notify();
+                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            });
             if self.left_sidebar_tab == LeftSidebarTab::Design {
                 self.reveal_selected_hierarchy_role_after_frame(window, cx);
                 self.reveal_focused_wire_material_after_frame(window, cx);
@@ -13125,6 +13180,84 @@ fn viewport_panel(
     viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
     options: ViewportOptions,
 ) -> AnyElement {
+    let metric_scale_overlay = project_geometry
+        .as_ref()
+        .and_then(|geometry| {
+            let bounds = viewport_canvas_bounds.get()?;
+            camera.get().metric_reference_scale(geometry, bounds)
+        })
+        .map(|scale| {
+            let accessible_name = format!(
+                "Reference scale: {} at the camera target plane. Perspective scale changes with depth.",
+                scale.label
+            );
+            div()
+                .absolute()
+                .left(px(16.0))
+                .bottom(px(16.0))
+                .flex()
+                .flex_col()
+                .gap_1()
+                .px_2()
+                .py_1()
+                .bg(rgb(0x17202a))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(TEXT))
+                .id("metric-reference-scale")
+                .role(gpui::accesskit::Role::Group)
+                .aria_label(accessible_name)
+                .occlude()
+                .child(
+                    div()
+                        .text_color(rgb(MUTED))
+                        .child("REFERENCE SCALE · TARGET PLANE"),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(scale.label)
+                        .child(
+                            div()
+                                .relative()
+                                .w(px(scale.width_logical_px))
+                                .h(px(7.0))
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .left_0()
+                                        .right_0()
+                                        .top(px(3.0))
+                                        .h(px(1.5))
+                                        .bg(rgb(TEXT)),
+                                )
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .left_0()
+                                        .top_0()
+                                        .w(px(1.5))
+                                        .h(px(7.0))
+                                        .bg(rgb(TEXT)),
+                                )
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .right_0()
+                                        .top_0()
+                                        .w(px(1.5))
+                                        .h(px(7.0))
+                                        .bg(rgb(TEXT)),
+                                ),
+                        ),
+                )
+                .into_any_element()
+        });
+
     let focus_point_index = selected_point_index.filter(|point_index| {
         project_geometry
             .as_ref()
@@ -13414,6 +13547,10 @@ fn viewport_panel(
         .child(canvas)
         .child(pan_event_bridge);
 
+    let viewport = viewport.when_some(metric_scale_overlay, |viewport, overlay| {
+        viewport.child(overlay)
+    });
+
     let error = viewport_error.lock().unwrap().clone().map(|message| {
         div()
             .absolute()
@@ -13468,7 +13605,9 @@ fn viewport_panel(
         .child(
             div()
                 .absolute()
-                .bottom(px(12.0))
+                .bottom(px(viewport_gesture_hint_bottom_px(
+                    project_geometry.is_some(),
+                )))
                 .left(px(12.0))
                 .px_2()
                 .py_1()
@@ -13611,11 +13750,10 @@ fn viewport_panel(
                     div()
                         .text_xs()
                         .text_color(rgb(MUTED))
-                        .child(if options.compact {
-                            "Not to scale"
-                        } else {
-                            "Illustrative scene · direct wgpu"
-                        }),
+                        .child(viewport_header_scale_label(
+                            project_geometry.is_some(),
+                            options.compact,
+                        )),
                 ),
         )
         .child(viewport)
