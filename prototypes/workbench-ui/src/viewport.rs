@@ -1,12 +1,15 @@
-//! Depth-tested, same-device wgpu rendering for the illustrative 3D layout preview.
+//! Depth-tested, same-device wgpu rendering for the workbench viewport.
 //!
-//! Scene coordinates are schematic only. They are not tied to physical geometry,
-//! dimensions, or field results from the simulation engine.
+//! V1 draws a fixed illustrative scene whose coordinates are schematic. V2
+//! draws project route centerlines after shared, unitless display normalization;
+//! neither mode represents component poses, conductor diameter, or field results.
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use anyhow::{Context as _, Result};
 use bytemuck::{Pod, Zeroable};
+use electrocad_geometry::Polyline3;
+use electrocad_project::ProjectGeometry;
 use glam::{Mat4, Vec3, Vec4};
 use gpui::{Corners, GpuCanvasContext};
 use gpui_interop::{attach, WgpuSurface};
@@ -17,6 +20,7 @@ use crate::{DischargeRoleId, ACCENT};
 const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const VERTEX_CAPACITY: usize = 16_384;
+const ROUTE_PICK_TOLERANCE_PX: f32 = 8.0;
 const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
 const SCENE_TARGET: Vec3 = Vec3::new(-0.2, 0.82, 0.0);
 // Encloses the battery, both conductor routes, the load, terminals, and axis cue.
@@ -52,6 +56,8 @@ pub struct CameraState {
     pitch: f32,
     distance: f32,
     target: Vec3,
+    fit_target: Vec3,
+    fit_radius: f32,
 }
 
 impl Default for CameraState {
@@ -61,6 +67,8 @@ impl Default for CameraState {
             pitch: 0.50,
             distance: 1.0,
             target: SCENE_TARGET,
+            fit_target: SCENE_TARGET,
+            fit_radius: (SCENE_BOUND_MAX - SCENE_BOUND_MIN).length() * 0.5,
         }
     }
 }
@@ -192,10 +200,24 @@ impl CameraState {
         self.distance = (self.distance * (-wheel_delta * 0.12).exp()).clamp(0.25, 3.0);
     }
 
-    /// Frames the full illustrative scene while preserving the current orbit.
+    /// Frames the active scene bounds while preserving the current orbit.
     pub fn fit_scene(&mut self) {
-        self.target = SCENE_TARGET;
+        self.target = self.fit_target;
         self.distance = 1.0;
+    }
+
+    fn for_route_bounds(bounds: DisplayBounds) -> Self {
+        Self {
+            target: Vec3::ZERO,
+            fit_target: Vec3::ZERO,
+            fit_radius: bounds.radius(),
+            ..Self::default()
+        }
+    }
+
+    pub fn for_project_geometry(geometry: &ProjectGeometry) -> Result<Self> {
+        let scene = route_display_geometry(geometry)?;
+        Ok(Self::for_route_bounds(scene.bounds))
     }
 
     /// Snaps the camera to a deterministic view from one signed axis side.
@@ -268,7 +290,7 @@ impl CameraState {
     }
 
     fn view_projection(self, aspect: f32) -> Mat4 {
-        let fitted_distance = self.distance * Self::fit_distance(aspect);
+        let fitted_distance = self.distance * Self::fit_distance(self.fit_radius, aspect);
         let (forward, _, up) = self.basis();
         let eye = self.target - forward * fitted_distance;
         let view = Mat4::look_at_rh(eye, self.target, up);
@@ -307,8 +329,7 @@ impl CameraState {
     }
 
     /// Returns a conservative camera distance for the scene bounds at an aspect ratio.
-    fn fit_distance(aspect: f32) -> f32 {
-        let radius = (SCENE_BOUND_MAX - SCENE_BOUND_MIN).length() * 0.5;
+    fn fit_distance(radius: f32, aspect: f32) -> f32 {
         let half_vertical_fov = CAMERA_FOV_RADIANS * 0.5;
         let half_horizontal_fov = (half_vertical_fov.tan() * aspect.max(0.05)).atan();
         let limiting_half_fov = half_vertical_fov.min(half_horizontal_fov);
@@ -494,6 +515,7 @@ pub struct Viewport {
     _depth_texture: wgpu::Texture,
     depth_view: wgpu::TextureView,
     pipeline: wgpu::RenderPipeline,
+    route_pipeline: wgpu::RenderPipeline,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
     vertices: wgpu::Buffer,
@@ -534,45 +556,20 @@ impl Viewport {
             bind_group_layouts: &[Some(&camera_layout)],
             immediate_size: 0,
         });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("electrocad-3d-layout-pipeline"),
-            layout: Some(&pipeline_layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs"),
-                compilation_options: Default::default(),
-                buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: std::mem::size_of::<Vertex>() as u64,
-                    step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4],
-                })],
-            },
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                cull_mode: None,
-                ..Default::default()
-            },
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: DEPTH_FORMAT,
-                depth_write_enabled: Some(true),
-                depth_compare: Some(wgpu::CompareFunction::LessEqual),
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
-            multisample: Default::default(),
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fs"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: COLOR_FORMAT,
-                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-            }),
-            multiview_mask: None,
-            cache: None,
-        });
+        let pipeline = create_pipeline(
+            &device,
+            &pipeline_layout,
+            &shader,
+            wgpu::PrimitiveTopology::TriangleList,
+            "electrocad-3d-layout-pipeline",
+        );
+        let route_pipeline = create_pipeline(
+            &device,
+            &pipeline_layout,
+            &shader,
+            wgpu::PrimitiveTopology::LineList,
+            "electrocad-route-centerline-pipeline",
+        );
         let camera_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("electrocad-camera-uniform"),
             size: std::mem::size_of::<CameraUniform>() as u64,
@@ -601,6 +598,7 @@ impl Viewport {
             _depth_texture: depth_texture,
             depth_view,
             pipeline,
+            route_pipeline,
             camera_buffer,
             camera_bind_group,
             vertices,
@@ -615,6 +613,7 @@ impl Viewport {
         height: u32,
         selected: DischargeRoleId,
         camera: CameraState,
+        geometry: Option<&ProjectGeometry>,
     ) -> Result<()> {
         let size = (width.max(1), height.max(1));
         if size != self.size {
@@ -630,13 +629,19 @@ impl Viewport {
         self.queue
             .write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
 
-        let scene = scene(selected);
+        let (vertices, route_only) = if let Some(geometry) = geometry {
+            (route_vertices(geometry, selected)?, true)
+        } else {
+            (scene(selected).vertices, false)
+        };
         anyhow::ensure!(
-            scene.vertices.len() <= VERTEX_CAPACITY,
-            "3D preview vertex buffer is too small"
+            vertices.len() <= VERTEX_CAPACITY,
+            "3D viewport vertex buffer capacity exceeded ({} vertices; maximum {})",
+            vertices.len(),
+            VERTEX_CAPACITY
         );
         self.queue
-            .write_buffer(&self.vertices, 0, bytemuck::cast_slice(&scene.vertices));
+            .write_buffer(&self.vertices, 0, bytemuck::cast_slice(&vertices));
 
         let mut encoder = self
             .device
@@ -672,10 +677,14 @@ impl Viewport {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.pipeline);
+            pass.set_pipeline(if route_only {
+                &self.route_pipeline
+            } else {
+                &self.pipeline
+            });
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
             pass.set_vertex_buffer(0, self.vertices.slice(..));
-            pass.draw(0..scene.vertices.len() as u32, 0..1);
+            pass.draw(0..vertices.len() as u32, 0..1);
         }
         self.queue.submit(Some(encoder.finish()));
         gpu.paint_texture(
@@ -686,6 +695,89 @@ impl Viewport {
         );
         Ok(())
     }
+}
+
+fn create_pipeline(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    shader: &wgpu::ShaderModule,
+    topology: wgpu::PrimitiveTopology,
+    label: &'static str,
+) -> wgpu::RenderPipeline {
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some(label),
+        layout: Some(layout),
+        vertex: wgpu::VertexState {
+            module: shader,
+            entry_point: Some("vs"),
+            compilation_options: Default::default(),
+            buffers: &[Some(wgpu::VertexBufferLayout {
+                array_stride: std::mem::size_of::<Vertex>() as u64,
+                step_mode: wgpu::VertexStepMode::Vertex,
+                attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4],
+            })],
+        },
+        primitive: wgpu::PrimitiveState {
+            topology,
+            cull_mode: None,
+            ..Default::default()
+        },
+        depth_stencil: Some(wgpu::DepthStencilState {
+            format: DEPTH_FORMAT,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(wgpu::CompareFunction::LessEqual),
+            stencil: Default::default(),
+            bias: Default::default(),
+        }),
+        multisample: Default::default(),
+        fragment: Some(wgpu::FragmentState {
+            module: shader,
+            entry_point: Some("fs"),
+            compilation_options: Default::default(),
+            targets: &[Some(wgpu::ColorTargetState {
+                format: COLOR_FORMAT,
+                blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                write_mask: wgpu::ColorWrites::ALL,
+            })],
+        }),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+fn route_vertices(geometry: &ProjectGeometry, selected: DischargeRoleId) -> Result<Vec<Vertex>> {
+    let display = route_display_geometry(geometry)?;
+    let segment_count =
+        display.outbound.points.len() - 1 + display.return_conductor.points.len() - 1;
+    let mut vertices = Vec::with_capacity(segment_count * 2);
+    let mut routes = [&display.outbound, &display.return_conductor];
+    // When routes coincide in depth, drawing the selected role last preserves
+    // its highlight through the depth-tested line pass.
+    routes.sort_by_key(|route| route.role == selected);
+    for route in routes {
+        let tint = if route.role == selected {
+            color(ACCENT)
+        } else {
+            match route.role {
+                DischargeRoleId::OutboundConductor => color(0x55b9ea),
+                DischargeRoleId::ReturnConductor => color(0xf0a365),
+                _ => unreachable!("route conversion contains only conductor roles"),
+            }
+        };
+        for segment in route.points.windows(2) {
+            vertices.extend([vertex(segment[0], tint), vertex(segment[1], tint)]);
+        }
+    }
+    Ok(vertices)
+}
+
+fn validate_route_segment_capacity(segment_count: usize) -> Result<()> {
+    anyhow::ensure!(
+        segment_count <= VERTEX_CAPACITY / 2,
+        "route scene exceeds the {}-vertex buffer capacity",
+        VERTEX_CAPACITY
+    );
+    Ok(())
 }
 
 fn create_depth(device: &wgpu::Device, size: (u32, u32)) -> (wgpu::Texture, wgpu::TextureView) {
@@ -705,6 +797,129 @@ fn create_depth(device: &wgpu::Device, size: (u32, u32)) -> (wgpu::Texture, wgpu
     });
     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
     (texture, view)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct DisplayBounds {
+    min: Vec3,
+    max: Vec3,
+}
+
+impl DisplayBounds {
+    fn radius(self) -> f32 {
+        (self.max - self.min).length() * 0.5
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct DisplayRoute {
+    role: DischargeRoleId,
+    points: Vec<Vec3>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct RouteDisplayGeometry {
+    outbound: DisplayRoute,
+    return_conductor: DisplayRoute,
+    bounds: DisplayBounds,
+}
+
+/// Converts project-space SI routes into a shared, local, unitless display
+/// frame. Project coordinates remain f64 and are never changed by rendering.
+fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeometry> {
+    let routes = [
+        (DischargeRoleId::OutboundConductor, geometry.outbound()),
+        (
+            DischargeRoleId::ReturnConductor,
+            geometry.return_conductor(),
+        ),
+    ];
+    let segment_count = routes
+        .iter()
+        .try_fold(0_usize, |count, (_, route)| {
+            count.checked_add(route.segment_count())
+        })
+        .context("route segment count overflowed usize")?;
+    validate_route_segment_capacity(segment_count)?;
+    let mut min = [f64::INFINITY; 3];
+    let mut max = [f64::NEG_INFINITY; 3];
+
+    for (_, route) in routes {
+        for point in route.points() {
+            let coordinates = [point.x().get(), point.y().get(), point.z().get()];
+            for axis in 0..3 {
+                min[axis] = min[axis].min(coordinates[axis]);
+                max[axis] = max[axis].max(coordinates[axis]);
+            }
+        }
+    }
+
+    let mut extent = 0.0_f64;
+    for axis in 0..3 {
+        let axis_extent = max[axis] - min[axis];
+        anyhow::ensure!(
+            axis_extent.is_finite(),
+            "route bounds are not representable in f64"
+        );
+        extent = extent.max(axis_extent);
+    }
+    anyhow::ensure!(extent > 0.0, "project routes have no displayable extent");
+
+    // Halving before addition avoids overflow for two same-sign large values.
+    let origin = std::array::from_fn::<_, 3, _>(|axis| min[axis] * 0.5 + max[axis] * 0.5);
+    let normalize_route = |role: DischargeRoleId, route: &Polyline3| -> Result<DisplayRoute> {
+        let mut points = Vec::with_capacity(route.points().len());
+        for (point_index, point) in route.points().iter().enumerate() {
+            let coordinates = [point.x().get(), point.y().get(), point.z().get()];
+            let normalized =
+                std::array::from_fn::<_, 3, _>(|axis| (coordinates[axis] - origin[axis]) / extent);
+            anyhow::ensure!(
+                normalized.into_iter().all(f64::is_finite),
+                "{role:?} route point {point_index} cannot be normalized in f64"
+            );
+            let display = Vec3::new(
+                normalized[0] as f32,
+                normalized[1] as f32,
+                normalized[2] as f32,
+            );
+            anyhow::ensure!(
+                display.is_finite(),
+                "{role:?} route point {point_index} is outside the f32 display range"
+            );
+            points.push(display);
+        }
+        for (segment_index, pair) in points.windows(2).enumerate() {
+            anyhow::ensure!(
+                pair[0] != pair[1],
+                "{role:?} route segment {segment_index} collapses in f32 display coordinates"
+            );
+        }
+        Ok(DisplayRoute { role, points })
+    };
+
+    let outbound = normalize_route(routes[0].0, routes[0].1)?;
+    let return_conductor = normalize_route(routes[1].0, routes[1].1)?;
+    let bounds = DisplayBounds {
+        min: outbound
+            .points
+            .iter()
+            .chain(&return_conductor.points)
+            .copied()
+            .reduce(Vec3::min)
+            .expect("validated routes contain points"),
+        max: outbound
+            .points
+            .iter()
+            .chain(&return_conductor.points)
+            .copied()
+            .reduce(Vec3::max)
+            .expect("validated routes contain points"),
+    };
+    Ok(RouteDisplayGeometry {
+        outbound,
+        return_conductor,
+        bounds,
+    })
 }
 
 fn scene(selected: DischargeRoleId) -> IllustrativeScene {
@@ -902,6 +1117,165 @@ pub fn pick_role_at_window_point(
     scene(selected).pick(ray)
 }
 
+/// Picks only a visible outbound or return centerline from the V2 route scene.
+/// The screen-space allowance accommodates a one-pixel line on high-DPI and
+/// compact canvases; it does not add conductor thickness to the model.
+pub fn pick_route_role_at_window_point(
+    camera: CameraState,
+    bounds: CanvasBounds,
+    window_x: f32,
+    window_y: f32,
+    geometry: &ProjectGeometry,
+    selected: DischargeRoleId,
+) -> Option<DischargeRoleId> {
+    let (local_x, local_y) = bounds.local_point(window_x, window_y)?;
+    let display = route_display_geometry(geometry).ok()?;
+    let view_projection = camera.view_projection(bounds.width / bounds.height);
+    let mut best: Option<(bool, f32, f32, bool, DischargeRoleId)> = None;
+    for route in [&display.outbound, &display.return_conductor] {
+        for segment in route.points.windows(2) {
+            let Some((a, b)) = project_segment_to_canvas(
+                view_projection,
+                segment[0],
+                segment[1],
+                bounds.width,
+                bounds.height,
+            ) else {
+                continue;
+            };
+            let (distance, depth) = point_segment_distance_and_depth((local_x, local_y), a, b);
+            if distance > ROUTE_PICK_TOLERANCE_PX {
+                continue;
+            }
+            let directly_visible = distance <= 1.5;
+            let candidate = (
+                directly_visible,
+                distance,
+                depth,
+                route.role == selected,
+                route.role,
+            );
+            let replace = best.is_none_or(|current| {
+                if candidate.0 != current.0 {
+                    candidate.0
+                } else {
+                    let (candidate_primary, candidate_secondary) = if candidate.0 {
+                        (candidate.2, candidate.1)
+                    } else {
+                        (candidate.1, candidate.2)
+                    };
+                    let (current_primary, current_secondary) = if current.0 {
+                        (current.2, current.1)
+                    } else {
+                        (current.1, current.2)
+                    };
+                    candidate_primary < current_primary
+                        || (candidate_primary == current_primary
+                            && (candidate.3 && !current.3
+                                || (candidate.3 == current.3
+                                    && candidate_secondary < current_secondary)))
+                }
+            });
+            if replace {
+                best = Some(candidate);
+            }
+        }
+    }
+    best.map(|(_, _, _, _, role)| role)
+}
+
+type ProjectedPoint = (f32, f32, f32);
+type ProjectedSegment = (ProjectedPoint, ProjectedPoint);
+
+/// Clips a world-space segment against the homogeneous WGPU clip volume before
+/// projecting it. This keeps the visible portion pickable when one endpoint is
+/// behind the eye or beyond a near/far plane.
+fn project_segment_to_canvas(
+    view_projection: Mat4,
+    start: Vec3,
+    end: Vec3,
+    width: f32,
+    height: f32,
+) -> Option<ProjectedSegment> {
+    let start_clip = view_projection * start.extend(1.0);
+    let end_clip = view_projection * end.extend(1.0);
+    if !start_clip.is_finite() || !end_clip.is_finite() {
+        return None;
+    }
+
+    // WGPU's homogeneous clip inequalities: -w<=x<=w, -w<=y<=w, 0<=z<=w.
+    let planes: [fn(Vec4) -> f32; 6] = [
+        |p| p.x + p.w,
+        |p| p.w - p.x,
+        |p| p.y + p.w,
+        |p| p.w - p.y,
+        |p| p.z,
+        |p| p.w - p.z,
+    ];
+    let mut t_enter = 0.0_f32;
+    let mut t_exit = 1.0_f32;
+    for plane in planes {
+        let start_distance = plane(start_clip);
+        let end_distance = plane(end_clip);
+        if start_distance < 0.0 && end_distance < 0.0 {
+            return None;
+        }
+        if start_distance < 0.0 || end_distance < 0.0 {
+            let crossing = start_distance / (start_distance - end_distance);
+            if start_distance < 0.0 {
+                t_enter = t_enter.max(crossing);
+            } else {
+                t_exit = t_exit.min(crossing);
+            }
+        }
+    }
+    if t_enter > t_exit {
+        return None;
+    }
+
+    let start = start_clip.lerp(end_clip, t_enter);
+    let end = start_clip.lerp(end_clip, t_exit);
+    Some((
+        project_clip_to_canvas(start, width, height)?,
+        project_clip_to_canvas(end, width, height)?,
+    ))
+}
+
+fn project_clip_to_canvas(clip: Vec4, width: f32, height: f32) -> Option<ProjectedPoint> {
+    if !clip.is_finite() || clip.w <= f32::EPSILON {
+        return None;
+    }
+    let ndc = clip.truncate() / clip.w;
+    if !ndc.is_finite() || !(0.0..=1.0).contains(&ndc.z) {
+        return None;
+    }
+    Some((
+        (ndc.x + 1.0) * 0.5 * width,
+        (1.0 - ndc.y) * 0.5 * height,
+        ndc.z,
+    ))
+}
+
+fn point_segment_distance_and_depth(
+    point: (f32, f32),
+    start: (f32, f32, f32),
+    end: (f32, f32, f32),
+) -> (f32, f32) {
+    let delta_x = end.0 - start.0;
+    let delta_y = end.1 - start.1;
+    let length_squared = delta_x * delta_x + delta_y * delta_y;
+    let fraction = if length_squared <= f32::EPSILON {
+        0.0
+    } else {
+        (((point.0 - start.0) * delta_x + (point.1 - start.1) * delta_y) / length_squared)
+            .clamp(0.0, 1.0)
+    };
+    let nearest_x = start.0 + delta_x * fraction;
+    let nearest_y = start.1 + delta_y * fraction;
+    let depth = start.2 + (end.2 - start.2) * fraction;
+    ((point.0 - nearest_x).hypot(point.1 - nearest_y), depth)
+}
+
 fn append_pickable_mesh(
     scene_vertices: &mut Vec<Vertex>,
     pickable_meshes: &mut Vec<PickableMesh>,
@@ -1016,11 +1390,39 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::{
-        pick_role_at_window_point, AxisDepthCue, AxisSide, CameraState, CanvasBounds,
-        IllustrativeScene, PickableMesh, Ray,
+        pick_role_at_window_point, pick_route_role_at_window_point, project_segment_to_canvas,
+        route_display_geometry, route_vertices, validate_route_segment_capacity, AxisDepthCue,
+        AxisSide, CameraState, CanvasBounds, IllustrativeScene, PickableMesh, Ray,
     };
-    use crate::DischargeRoleId;
+    use crate::{DischargeRoleId, ACCENT};
+    use electrocad_geometry::{Point3, Polyline3};
+    use electrocad_project::ProjectGeometry;
     use glam::Vec3;
+
+    fn route(points: &[[f64; 3]]) -> Polyline3 {
+        Polyline3::new(
+            points
+                .iter()
+                .map(|point| Point3::from_meters(point[0], point[1], point[2]).unwrap())
+                .collect::<Vec<_>>(),
+        )
+        .unwrap()
+    }
+
+    fn project_geometry(offset: f64) -> ProjectGeometry {
+        ProjectGeometry::new(
+            route(&[
+                [offset, offset - 1.0, offset + 2.0],
+                [offset + 3.0, offset - 1.0, offset + 2.0],
+                [offset + 3.0, offset + 1.0, offset + 2.0],
+            ]),
+            route(&[
+                [offset + 3.0, offset + 1.0, offset - 2.0],
+                [offset, offset + 1.0, offset - 2.0],
+                [offset, offset - 1.0, offset - 2.0],
+            ]),
+        )
+    }
 
     fn project_point(
         camera: CameraState,
@@ -1037,6 +1439,240 @@ mod tests {
             return None;
         }
         Some(((ndc.x + 1.0) * 0.5 * width, (1.0 - ndc.y) * 0.5 * height))
+    }
+
+    #[test]
+    fn route_display_uses_shared_local_origin_and_is_translation_invariant() {
+        let origin_geometry = project_geometry(0.0);
+        let translated_geometry = project_geometry(1.0e12);
+        let origin_before = origin_geometry.clone();
+        let translated_before = translated_geometry.clone();
+        let origin_display = route_display_geometry(&origin_geometry).unwrap();
+        let translated_display = route_display_geometry(&translated_geometry).unwrap();
+
+        assert_eq!(
+            origin_display.outbound.role,
+            DischargeRoleId::OutboundConductor
+        );
+        assert_eq!(
+            origin_display.return_conductor.role,
+            DischargeRoleId::ReturnConductor
+        );
+        for (original, translated) in origin_display
+            .outbound
+            .points
+            .iter()
+            .chain(&origin_display.return_conductor.points)
+            .zip(
+                translated_display
+                    .outbound
+                    .points
+                    .iter()
+                    .chain(&translated_display.return_conductor.points),
+            )
+        {
+            assert!(original.abs_diff_eq(*translated, 1.0e-6));
+        }
+        assert!(origin_display
+            .bounds
+            .min
+            .abs_diff_eq(translated_display.bounds.min, 1.0e-6));
+        assert!(origin_display
+            .bounds
+            .max
+            .abs_diff_eq(translated_display.bounds.max, 1.0e-6));
+        assert_eq!(origin_geometry, origin_before);
+        assert_eq!(translated_geometry, translated_before);
+        let displayed_extent = origin_display.bounds.max - origin_display.bounds.min;
+        assert!((displayed_extent.max_element() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn route_display_reports_unrepresentable_bounds_and_f32_collapsed_segments() {
+        let unrepresentable = ProjectGeometry::new(
+            route(&[[-1.0e308, 0.0, 0.0], [-9.0e307, 0.0, 0.0]]),
+            route(&[[9.0e307, 0.0, 0.0], [1.0e308, 0.0, 0.0]]),
+        );
+        assert!(route_display_geometry(&unrepresentable)
+            .unwrap_err()
+            .to_string()
+            .contains("not representable in f64"));
+
+        let collapsed = ProjectGeometry::new(
+            route(&[[0.0, 0.0, 0.0], [1.0e-50, 0.0, 0.0]]),
+            route(&[[0.5e50, 1.0, 0.0], [1.0e50, 1.0, 0.0]]),
+        );
+        let error = route_display_geometry(&collapsed).unwrap_err().to_string();
+        assert!(error.contains("OutboundConductor route segment 0 collapses"));
+    }
+
+    #[test]
+    fn route_vertex_capacity_is_checked_at_the_boundary() {
+        assert!(validate_route_segment_capacity(super::VERTEX_CAPACITY / 2).is_ok());
+        let error = validate_route_segment_capacity(super::VERTEX_CAPACITY / 2 + 1)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("route scene exceeds the 16384-vertex buffer capacity"));
+    }
+
+    #[test]
+    fn route_camera_fits_all_shared_display_bounds() {
+        let geometry = project_geometry(1.0e12);
+        let display = route_display_geometry(&geometry).unwrap();
+        let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+        camera.pan(100.0, -80.0);
+        camera.zoom(2.0);
+        camera.fit_scene();
+
+        assert_eq!(camera.target, Vec3::ZERO);
+        assert_eq!(camera.target, camera.fit_target);
+        assert_eq!(camera.distance, 1.0);
+        let (width, height) = (640.0, 480.0);
+        for point in display
+            .outbound
+            .points
+            .iter()
+            .chain(&display.return_conductor.points)
+        {
+            let (x, y) = project_point(camera, *point, width, height)
+                .expect("every route bound point should remain inside camera clipping planes");
+            assert!((0.0..=width).contains(&x), "x={x}");
+            assert!((0.0..=height).contains(&y), "y={y}");
+        }
+    }
+
+    #[test]
+    fn route_picking_maps_only_rendered_conductor_centerlines_to_roles() {
+        let geometry = project_geometry(25.0);
+        let display = route_display_geometry(&geometry).unwrap();
+        let rendered_vertices = route_vertices(&geometry, DischargeRoleId::Battery).unwrap();
+        let expected_segment_count =
+            display.outbound.points.len() - 1 + display.return_conductor.points.len() - 1;
+        assert_eq!(rendered_vertices.len(), expected_segment_count * 2);
+        for (rendered, expected) in rendered_vertices.iter().zip(
+            display
+                .outbound
+                .points
+                .windows(2)
+                .chain(display.return_conductor.points.windows(2))
+                .flat_map(|segment| segment.iter()),
+        ) {
+            assert_eq!(Vec3::from_array(rendered.position), *expected);
+        }
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        let bounds = CanvasBounds::new(53.0, 29.0, 640.0, 480.0);
+
+        for (route, expected_role) in [
+            (&display.outbound, DischargeRoleId::OutboundConductor),
+            (&display.return_conductor, DischargeRoleId::ReturnConductor),
+        ] {
+            let midpoint = route.points[0].lerp(route.points[1], 0.5);
+            let (x, y) = project_point(camera, midpoint, bounds.width, bounds.height).unwrap();
+            assert_eq!(
+                pick_route_role_at_window_point(
+                    camera,
+                    bounds,
+                    bounds.origin_x + x,
+                    bounds.origin_y + y,
+                    &geometry,
+                    DischargeRoleId::Battery,
+                ),
+                Some(expected_role)
+            );
+        }
+
+        let outbound_midpoint = display.outbound.points[0].lerp(display.outbound.points[1], 0.5);
+        let (x, y) = project_point(camera, outbound_midpoint, bounds.width, bounds.height).unwrap();
+        assert_eq!(
+            pick_route_role_at_window_point(
+                camera,
+                bounds,
+                bounds.origin_x + x + 5.0,
+                bounds.origin_y + y,
+                &geometry,
+                DischargeRoleId::Battery,
+            ),
+            Some(DischargeRoleId::OutboundConductor),
+            "route picking should tolerate compact-canvas line width"
+        );
+        assert_eq!(
+            pick_route_role_at_window_point(
+                camera,
+                bounds,
+                bounds.origin_x + x + 24.0,
+                bounds.origin_y + y + 24.0,
+                &geometry,
+                DischargeRoleId::Battery,
+            ),
+            None,
+            "battery/load roles have no rendered poses in V2 route mode"
+        );
+    }
+
+    #[test]
+    fn overlapping_routes_render_and_pick_the_selected_role() {
+        let coincident_route = route(&[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]);
+        let geometry = ProjectGeometry::new(coincident_route.clone(), coincident_route);
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        let bounds = CanvasBounds::new(0.0, 0.0, 640.0, 480.0);
+        let (x, y) = project_point(camera, Vec3::ZERO, bounds.width, bounds.height).unwrap();
+
+        for (selected, expected) in [
+            (
+                DischargeRoleId::OutboundConductor,
+                DischargeRoleId::OutboundConductor,
+            ),
+            (
+                DischargeRoleId::ReturnConductor,
+                DischargeRoleId::ReturnConductor,
+            ),
+        ] {
+            let vertices = route_vertices(&geometry, selected).unwrap();
+            assert_eq!(vertices.last().unwrap().color, super::color(ACCENT));
+            assert_eq!(
+                pick_route_role_at_window_point(camera, bounds, x, y, &geometry, selected,),
+                Some(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn route_picking_clips_segments_crossing_the_near_plane() {
+        let default_camera = CameraState::default();
+        let axis = default_camera.forward();
+        let points = [
+            [-f64::from(axis.x), -f64::from(axis.y), -f64::from(axis.z)],
+            [f64::from(axis.x), f64::from(axis.y), f64::from(axis.z)],
+        ];
+        let coincident_route = route(&points);
+        let geometry = ProjectGeometry::new(coincident_route.clone(), coincident_route);
+        let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+        camera.zoom(20.0);
+        let aspect = 640.0 / 480.0;
+        let view_projection = camera.view_projection(aspect);
+        let (forward, _, _) = camera.basis();
+        let eye = camera.target
+            - forward * camera.distance * CameraState::fit_distance(camera.fit_radius, aspect);
+        let start = eye - forward * 0.1;
+        let end = eye + forward * 2.0;
+        let clipped = project_segment_to_canvas(view_projection, start, end, 640.0, 480.0)
+            .expect("the segment's in-frustum portion should remain projectable");
+        assert!(clipped.0 .2 >= 0.0 && clipped.0 .2 <= 1.0);
+        assert!(clipped.1 .2 >= 0.0 && clipped.1 .2 <= 1.0);
+
+        let bounds = CanvasBounds::new(0.0, 0.0, 640.0, 480.0);
+        assert_eq!(
+            pick_route_role_at_window_point(
+                camera,
+                bounds,
+                320.0,
+                240.0,
+                &geometry,
+                DischargeRoleId::ReturnConductor,
+            ),
+            Some(DischargeRoleId::ReturnConductor),
+            "the visible route portion must remain pickable after near-plane clipping"
+        );
     }
 
     fn assert_role_at_projected_point(

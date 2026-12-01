@@ -47,6 +47,8 @@ const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
+const ROUTE_ONLY_VIEWPORT_BADGE: &str =
+    "ROUTE CENTERLINES · NOT TO SCALE\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
 
 const ROLE_ORDER: [DischargeRoleId; 4] = DischargeRoleId::ALL;
 const HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX: isize = -1;
@@ -184,6 +186,24 @@ mod viewport_fault_injection_tests {
         assert!(injector.awaiting_error_observation());
         injector.acknowledge_error_observation();
         assert!(!injector.take_draw_failure());
+    }
+}
+
+#[cfg(test)]
+mod route_viewport_copy_tests {
+    use super::ROUTE_ONLY_VIEWPORT_BADGE;
+
+    #[test]
+    fn route_badge_keeps_scope_and_scale_caveats_on_separate_lines() {
+        let (title, caveat) = ROUTE_ONLY_VIEWPORT_BADGE
+            .split_once('\n')
+            .expect("the route badge needs an explicit line break");
+
+        assert!(title.contains("ROUTE CENTERLINES"));
+        assert!(title.contains("NOT TO SCALE"));
+        assert!(caveat.contains("NO COMPONENT POSES"));
+        assert!(caveat.contains("TERMINAL LOCATIONS"));
+        assert!(caveat.contains("DIAMETER"));
     }
 }
 
@@ -3354,7 +3374,12 @@ impl Workbench {
                 camera.fit_scene();
                 self.camera.set(camera);
             }
-            PaletteCommand::ResetView => self.camera.set(viewport::CameraState::default()),
+            PaletteCommand::ResetView => self.camera.set(
+                self.project_geometry
+                    .as_ref()
+                    .and_then(|geometry| viewport::CameraState::for_project_geometry(geometry).ok())
+                    .unwrap_or_default(),
+            ),
             simulation_command => {
                 if let Some(action) = simulation_command.simulation_action() {
                     self.simulation_action(action, cx);
@@ -3585,6 +3610,12 @@ impl Workbench {
             self.project_name = project_name;
             self.project_baseline_config = Some(model.config().clone());
             self.project_geometry = geometry.clone();
+            self.camera.set(
+                geometry
+                    .as_ref()
+                    .and_then(|geometry| viewport::CameraState::for_project_geometry(geometry).ok())
+                    .unwrap_or_default(),
+            );
             self.project_baseline_geometry = geometry;
             self.project_baseline_name = Some(self.project_name.clone());
             self.project_saved_path = Some(path.clone());
@@ -4556,7 +4587,7 @@ fn route_summary(route: &Polyline3) -> String {
         "segments"
     };
     format!(
-        "Derived from physical route: {segment_count} {segment_noun}, {} m. Route editing is not available yet; the viewport remains illustrative.",
+        "Route centerline: {segment_count} {segment_noun}, {} m. Component placement, terminal locations, and conductor diameter are not modeled; route editing is not available yet.",
         route.total_length().get()
     )
 }
@@ -4888,6 +4919,7 @@ impl Render for Workbench {
                 viewport_fault.clone(),
                 self.selected.clone(),
                 camera.clone(),
+                self.project_geometry.clone(),
                 viewport_pointer_state.clone(),
                 viewport_pending_ui_update.clone(),
                 self.viewport_canvas_bounds.clone(),
@@ -7934,7 +7966,7 @@ mod project_file_tests {
         assert!(summaries[0]
             .as_deref()
             .unwrap()
-            .contains("viewport remains illustrative"));
+            .contains("terminal locations, and conductor diameter are not modeled"));
     }
 
     #[test]
@@ -8232,7 +8264,7 @@ fn inspector_panel(
                 DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor
                     if project_geometry.is_some() =>
                 {
-                    "Material, size, initial temperature, shared ambient, and convection editable · length derived from saved route · viewport remains illustrative"
+                    "Material, size, initial temperature, shared ambient, and convection editable · length derived from route · viewport shows centerlines only; component/terminal poses and diameter are absent"
                 }
                 DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => {
                     "Material, size, length, initial temperature, shared ambient, and convection editable · derived values read-only"
@@ -9256,6 +9288,7 @@ fn viewport_panel(
     viewport_fault: Arc<ViewportFaultInjector>,
     selected: Rc<Cell<DischargeRoleId>>,
     camera: Rc<Cell<viewport::CameraState>>,
+    project_geometry: Option<ProjectGeometry>,
     pointer_state: Rc<RefCell<ViewportPointerState>>,
     pending_ui_update: Rc<Cell<bool>>,
     viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
@@ -9265,6 +9298,7 @@ fn viewport_panel(
     let scene_slot = scene.clone();
     let selected_for_draw = selected.clone();
     let camera_for_draw = camera.clone();
+    let geometry_for_draw = project_geometry.clone();
     let canvas_bounds_for_draw = viewport_canvas_bounds.clone();
     let canvas = gpu_canvas(move |gpu| {
         let bounds = gpu.bounds();
@@ -9314,6 +9348,7 @@ fn viewport_panel(
                 height,
                 selected_for_draw.get(),
                 camera_for_draw.get(),
+                geometry_for_draw.as_ref(),
             ) {
                 *error_slot.lock().unwrap() = Some(format!(
                     "Viewport draw failed at {width}×{height} px: {error:#}"
@@ -9327,11 +9362,13 @@ fn viewport_panel(
 
     let camera_for_input = camera.clone();
     let selected_for_pick = selected.clone();
+    let geometry_for_pick = project_geometry.clone();
     let canvas_bounds_for_pick = viewport_canvas_bounds.clone();
     let error_for_pick = viewport_error.clone();
     let pending_ui_update_for_input = pending_ui_update.clone();
     let pointer_state_for_input = pointer_state.clone();
     let camera_for_reset = camera.clone();
+    let geometry_for_reset = project_geometry.clone();
     let camera_for_fit = camera.clone();
     let camera_for_gizmo = camera.clone();
     let canvas = surface_input(canvas, move |input| match input.event {
@@ -9378,13 +9415,24 @@ fn viewport_panel(
                 let picked = pick_role_if_viewport_ready(viewport_error_present, || {
                     let bounds = canvas_bounds_for_pick.get()?;
                     let (window_x, window_y) = bounds.window_point_from_local(local_x, local_y)?;
-                    viewport::pick_role_at_window_point(
-                        camera_for_input.get(),
-                        bounds,
-                        window_x,
-                        window_y,
-                        selected_for_pick.get(),
-                    )
+                    if let Some(geometry) = geometry_for_pick.as_ref() {
+                        viewport::pick_route_role_at_window_point(
+                            camera_for_input.get(),
+                            bounds,
+                            window_x,
+                            window_y,
+                            geometry,
+                            selected_for_pick.get(),
+                        )
+                    } else {
+                        viewport::pick_role_at_window_point(
+                            camera_for_input.get(),
+                            bounds,
+                            window_x,
+                            window_y,
+                            selected_for_pick.get(),
+                        )
+                    }
                 });
                 apply_viewport_pick(&selected_for_pick, picked, &pending_ui_update_for_input);
             }
@@ -9486,9 +9534,9 @@ fn viewport_panel(
             .absolute()
             .left(px(16.0))
             .right(px(16.0))
-            // Keep the persistent diagnostic below the top-left viewport
-            // badge and away from the orientation/snap widget at the bottom.
-            .top(px(48.0))
+            // Keep diagnostics below the wrapped viewport badge and above the
+            // orientation/snap widget at the bottom.
+            .top(px(56.0))
             .p_3()
             .bg(rgb(0x35241f))
             .border_1()
@@ -9507,6 +9555,10 @@ fn viewport_panel(
                 .absolute()
                 .top(px(12.0))
                 .left(px(12.0))
+                // Reserve the Fit/Reset group at the upper right. The route
+                // disclaimer can wrap here instead of running beneath controls.
+                .right(px(176.0))
+                .max_w(px(500.0))
                 .px_2()
                 .py_1()
                 .bg(rgb(0x17202a))
@@ -9516,7 +9568,9 @@ fn viewport_panel(
                 .text_xs()
                 .text_color(rgb(ACCENT))
                 .occlude()
-                .child(if options.compact {
+                .child(if project_geometry.is_some() {
+                    ROUTE_ONLY_VIEWPORT_BADGE
+                } else if options.compact {
                     "3D PREVIEW · NOT TO SCALE"
                 } else {
                     "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA"
@@ -9601,7 +9655,14 @@ fn viewport_panel(
                         .role(gpui::accesskit::Role::Button)
                         .aria_label("Reset camera to default view")
                         .on_click(cx.listener(move |_, _, _, cx| {
-                            camera_for_reset.set(viewport::CameraState::default());
+                            camera_for_reset.set(
+                                geometry_for_reset
+                                    .as_ref()
+                                    .and_then(|geometry| {
+                                        viewport::CameraState::for_project_geometry(geometry).ok()
+                                    })
+                                    .unwrap_or_default(),
+                            );
                             cx.notify();
                         }))
                         .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {

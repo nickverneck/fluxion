@@ -31,11 +31,19 @@ versions. See [the project format](project-format.md).
 The fixed discharge model exposes `DischargeRoleId` from the simulation crate
 for its battery, outbound conductor, return conductor, and resistive load. Its
 stable semantic keys are shared by workbench hierarchy/inspector selection and
-the illustrative viewport highlight. These are role identifiers for the
-current four-role model, not persistent IDs for arbitrary or duplicate
-instances. V1's named fields map directly to these roles without adding ID
-fields or changing JSON. Supporting addable or duplicate components will need a
-versioned project-schema migration that introduces persistent instance IDs.
+viewport selection. V1 keeps the fixed illustrative scene. V2 displays only
+the two persisted conductor route centerlines; it does not invent battery/load
+poses, terminal attachments, or conductor diameter. Both V2 routes are
+normalized together in an f64 local frame before conversion to render f32, and
+the saved SI points are not changed. Collapsed f32 segments and unrepresentable
+route bounds are reported as viewport errors. Picking in V2 uses the rendered
+line segments and can select only outbound or return; hierarchy and inspector
+remain authoritative for battery/load. The view is not a physical scale or
+field solution. These are role identifiers for the current four-role model,
+not persistent IDs for arbitrary or duplicate instances. V1's named fields map
+directly to these roles without adding ID fields or changing JSON. Supporting
+addable or duplicate components will need a versioned project-schema migration
+that introduces persistent instance IDs.
 
 ## Core model direction
 
@@ -56,7 +64,7 @@ The first supported network is intentionally concrete: configurable battery equi
 - Design owns IDs, component parameters, material selections, geometry parameters, initial conditions, and model validity metadata.
 - State owns voltage/current/temperature/SOC values that evolve, simulation time, event status, and integrated energy totals.
 - A UI selection, camera, graph zoom, or active panel is view state, not physical design or simulation state.
-- The fixed model's hierarchy and illustrative viewport refer to the same `DischargeRoleId`; this is role-level selection only. A future schematic and geometry-backed 3D scene must preserve a single authoritative design identity, with persistent per-instance IDs added through a schema migration before arbitrary components are supported. Geometry is not a second copy of circuit identity.
+- The fixed model's hierarchy and viewport refer to the same `DischargeRoleId`; this is role-level selection only. V2 route rendering consumes the authoritative `ProjectGeometry` directly and keeps f64 project coordinates separate from normalized f32 display coordinates. A future schematic and component-backed 3D scene must preserve a single authoritative design identity, with persistent per-instance IDs added through a schema migration before arbitrary components are supported. Geometry is not a second copy of circuit identity.
 - A material definition should carry property value/model, units, reference temperature/frequency, valid range, source, and uncertainty when available.
 
 ## Coupling contract
