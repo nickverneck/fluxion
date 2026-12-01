@@ -24,7 +24,10 @@ const SELECTED_MARKER_VERTEX_COUNT: usize = 16;
 const VERTEX_CAPACITY: usize = ROUTE_VERTEX_CAPACITY + SELECTED_MARKER_VERTEX_COUNT;
 const ROUTE_PICK_TOLERANCE_PX: f32 = 8.0;
 const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
-const SELECTED_MARKER_RADIUS_PX: f32 = 6.0;
+// Marker dimensions are specified in window-logical pixels and converted to
+// backing pixels at draw time. The shader applies these offsets after world
+// projection, keeping the selected point readable at every camera depth.
+const SELECTED_MARKER_RADIUS_LOGICAL_PX: f32 = 6.0;
 const SCENE_TARGET: Vec3 = Vec3::new(-0.2, 0.82, 0.0);
 // Encloses the battery, both conductor routes, the load, terminals, and axis cue.
 // The grid is a view aid and is deliberately excluded from fit-to-scene bounds.
@@ -32,7 +35,10 @@ const SCENE_BOUND_MIN: Vec3 = Vec3::new(-2.72, 0.02, -1.46);
 const SCENE_BOUND_MAX: Vec3 = Vec3::new(2.30, 1.64, 1.46);
 
 const SHADER: &str = r#"
-struct Camera { view_projection: mat4x4<f32> };
+struct Camera {
+    view_projection: mat4x4<f32>,
+    viewport_px: vec4<f32>,
+};
 @group(0) @binding(0) var<uniform> camera: Camera;
 
 struct Out {
@@ -40,9 +46,19 @@ struct Out {
     @location(0) color: vec4<f32>,
 };
 
-@vertex fn vs(@location(0) position: vec3<f32>, @location(1) color: vec4<f32>) -> Out {
+@vertex fn vs(
+    @location(0) position: vec3<f32>,
+    @location(1) color: vec4<f32>,
+    @location(2) pixel_offset: vec2<f32>,
+) -> Out {
     var out: Out;
-    out.position = camera.view_projection * vec4<f32>(position, 1.0);
+    var clip = camera.view_projection * vec4<f32>(position, 1.0);
+    // `pixel_offset` is in physical backing pixels. Convert it to NDC while
+    // retaining the center's clip-space depth and perspective w for depth
+    // testing against the saved route geometry.
+    clip.x += pixel_offset.x * (2.0 / camera.viewport_px.x) * clip.w;
+    clip.y -= pixel_offset.y * (2.0 / camera.viewport_px.y) * clip.w;
+    out.position = clip;
     out.color = color;
     return out;
 }
@@ -524,12 +540,14 @@ pub fn shared() -> SharedViewport {
 struct Vertex {
     position: [f32; 3],
     color: [f32; 4],
+    pixel_offset: [f32; 2],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct CameraUniform {
     view_projection: [[f32; 4]; 4],
+    viewport_px: [f32; 4],
 }
 
 pub struct Viewport {
@@ -648,9 +666,15 @@ impl Viewport {
             self.size = size;
         }
 
+        let scale_factor = gpu.scale_factor();
+        anyhow::ensure!(
+            scale_factor.is_finite() && scale_factor > 0.0,
+            "viewport display scale must be finite and positive (got {scale_factor})"
+        );
         let aspect = size.0 as f32 / size.1 as f32;
         let uniform = CameraUniform {
             view_projection: camera.view_projection(aspect).to_cols_array_2d(),
+            viewport_px: [size.0 as f32, size.1 as f32, 0.0, 0.0],
         };
         self.queue
             .write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
@@ -661,8 +685,7 @@ impl Viewport {
                     geometry,
                     selected,
                     selected_point_index,
-                    camera,
-                    size,
+                    scale_factor,
                 )?,
                 true,
             )
@@ -749,7 +772,7 @@ fn create_pipeline(
             buffers: &[Some(wgpu::VertexBufferLayout {
                 array_stride: std::mem::size_of::<Vertex>() as u64,
                 step_mode: wgpu::VertexStepMode::Vertex,
-                attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4],
+                attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4, 2 => Float32x2],
             })],
         },
         primitive: wgpu::PrimitiveState {
@@ -782,15 +805,14 @@ fn create_pipeline(
 
 #[cfg(test)]
 fn route_vertices(geometry: &ProjectGeometry, selected: DischargeRoleId) -> Result<Vec<Vertex>> {
-    route_vertices_with_selected_point(geometry, selected, None, CameraState::default(), (1, 1))
+    route_vertices_with_selected_point(geometry, selected, None, 1.0)
 }
 
 fn route_vertices_with_selected_point(
     geometry: &ProjectGeometry,
     selected: DischargeRoleId,
     selected_point_index: Option<usize>,
-    camera: CameraState,
-    viewport_size: (u32, u32),
+    scale_factor: f32,
 ) -> Result<Vec<Vertex>> {
     let display = route_display_geometry(geometry)?;
     let segment_count =
@@ -821,11 +843,7 @@ fn route_vertices_with_selected_point(
             DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => None,
         } {
             if let Some(center) = route.points.get(point_index).copied() {
-                vertices.extend(selected_vertex_marker_vertices(
-                    camera,
-                    center,
-                    viewport_size,
-                ));
+                vertices.extend(selected_vertex_marker_vertices(center, scale_factor));
             }
         }
     }
@@ -838,29 +856,13 @@ fn route_vertices_with_selected_point(
 }
 
 fn selected_vertex_marker_vertices(
-    camera: CameraState,
     center: Vec3,
-    viewport_size: (u32, u32),
+    scale_factor: f32,
 ) -> [Vertex; SELECTED_MARKER_VERTEX_COUNT] {
-    let (forward, right, up) = camera.basis();
-    let fitted_distance = camera.distance
-        * CameraState::fit_distance(
-            camera.fit_radius,
-            viewport_size.0.max(1) as f32 / viewport_size.1.max(1) as f32,
-        );
-    let eye = camera.target - forward * fitted_distance;
-    let depth = (center - eye).dot(forward).max(0.05);
-    let radius = (2.0 * depth * (CAMERA_FOV_RADIANS * 0.5).tan() * SELECTED_MARKER_RADIUS_PX
-        / viewport_size.1.max(1) as f32)
-        .clamp(0.002, 0.08);
+    let radius = SELECTED_MARKER_RADIUS_LOGICAL_PX * scale_factor;
 
     let diamond = |radius: f32, tint: [f32; 4]| -> [Vertex; 8] {
-        let points = [
-            center + up * radius,
-            center + right * radius,
-            center - up * radius,
-            center - right * radius,
-        ];
+        let points = [[0.0, -radius], [radius, 0.0], [0.0, radius], [-radius, 0.0]];
         std::array::from_fn(|vertex_index| {
             let edge = vertex_index / 2;
             let point_index = if vertex_index % 2 == 0 {
@@ -868,7 +870,7 @@ fn selected_vertex_marker_vertices(
             } else {
                 (edge + 1) % points.len()
             };
-            vertex(points[point_index], tint)
+            marker_vertex(center, tint, points[point_index])
         })
     };
     let outer = diamond(radius * 1.45, color(0x0d1118));
@@ -1479,6 +1481,15 @@ fn vertex(position: Vec3, color: [f32; 4]) -> Vertex {
     Vertex {
         position: position.to_array(),
         color,
+        pixel_offset: [0.0; 2],
+    }
+}
+
+fn marker_vertex(center: Vec3, color: [f32; 4], pixel_offset: [f32; 2]) -> Vertex {
+    Vertex {
+        position: center.to_array(),
+        color,
+        pixel_offset,
     }
 }
 
@@ -1551,6 +1562,34 @@ mod tests {
             return None;
         }
         Some(((ndc.x + 1.0) * 0.5 * width, (1.0 - ndc.y) * 0.5 * height))
+    }
+
+    /// CPU equivalent of the marker part of the vertex shader. Offsets are
+    /// backing pixels, while test dimensions are the render target's backing
+    /// dimensions. X/Y are returned even outside the viewport to exercise clip
+    /// behavior; depth clipping matches wgpu's 0..w range.
+    fn project_marker_vertex(
+        camera: CameraState,
+        vertex: super::Vertex,
+        width: f32,
+        height: f32,
+    ) -> Option<(f32, f32, f32)> {
+        let mut clip =
+            camera.view_projection(width / height) * Vec3::from_array(vertex.position).extend(1.0);
+        if !clip.is_finite() || clip.w <= 0.0 {
+            return None;
+        }
+        clip.x += vertex.pixel_offset[0] * (2.0 / width) * clip.w;
+        clip.y -= vertex.pixel_offset[1] * (2.0 / height) * clip.w;
+        let ndc = clip.truncate() / clip.w;
+        if !ndc.is_finite() || !(0.0..=1.0).contains(&ndc.z) {
+            return None;
+        }
+        Some((
+            (ndc.x + 1.0) * 0.5 * width,
+            (1.0 - ndc.y) * 0.5 * height,
+            ndc.z,
+        ))
     }
 
     #[test]
@@ -1658,7 +1697,6 @@ mod tests {
         let geometry = project_geometry(1.0e12);
         let original_geometry = geometry.clone();
         let display = route_display_geometry(&geometry).unwrap();
-        let camera = CameraState::for_project_geometry(&geometry).unwrap();
         let point_index = 1;
         let expected_center = display.outbound.points[point_index];
         let base = route_vertices(&geometry, DischargeRoleId::OutboundConductor).unwrap();
@@ -1666,8 +1704,7 @@ mod tests {
             &geometry,
             DischargeRoleId::OutboundConductor,
             Some(point_index),
-            camera,
-            (640, 480),
+            1.0,
         )
         .unwrap();
         let marker = &rendered[base.len()..];
@@ -1681,6 +1718,155 @@ mod tests {
         assert!(center.abs_diff_eq(expected_center, 1.0e-6));
         assert_eq!(marker[8].color, super::color(0xf3c969));
         assert_eq!(geometry, original_geometry);
+    }
+
+    #[test]
+    fn selected_marker_keeps_logical_size_across_camera_depth_viewport_and_scale() {
+        let logical_viewports = [(1000_u32, 700_u32), (1256, 756), (700, 1000), (800, 800)];
+        let scales = [1.0_f32, 2.0];
+        let zooms = [0.25_f32, 0.5, 1.0, 3.0];
+        let depths = [0.06_f32, 0.2, 1.0, 20.0, 99.0];
+
+        for (logical_width, logical_height) in logical_viewports {
+            for scale in scales {
+                let backing_width = logical_width as f32 * scale;
+                let backing_height = logical_height as f32 * scale;
+                for zoom in zooms {
+                    let camera = CameraState {
+                        target: Vec3::ZERO,
+                        fit_target: Vec3::ZERO,
+                        fit_radius: 1.0,
+                        distance: zoom,
+                        ..CameraState::default()
+                    };
+                    let (forward, _, _) = camera.basis();
+                    let fitted_distance = camera.distance
+                        * CameraState::fit_distance(
+                            camera.fit_radius,
+                            backing_width / backing_height,
+                        );
+                    let eye = camera.target - forward * fitted_distance;
+
+                    for depth in depths {
+                        let center = eye + forward * depth;
+                        let marker = selected_vertex_marker_vertices(center, scale);
+                        let top =
+                            project_marker_vertex(camera, marker[8], backing_width, backing_height)
+                                .unwrap_or_else(|| {
+                                    panic!(
+                                        "center depth {depth} should remain inside near/far planes"
+                                    )
+                                });
+                        let bottom = project_marker_vertex(
+                            camera,
+                            marker[12],
+                            backing_width,
+                            backing_height,
+                        )
+                        .unwrap();
+                        let outer_top =
+                            project_marker_vertex(camera, marker[0], backing_width, backing_height)
+                                .unwrap();
+                        let outer_bottom =
+                            project_marker_vertex(camera, marker[4], backing_width, backing_height)
+                                .unwrap();
+                        let inner_height_logical = (top.1 - bottom.1).abs() / scale;
+                        let outer_height_logical = (outer_top.1 - outer_bottom.1).abs() / scale;
+
+                        assert!(
+                            (inner_height_logical - 12.0).abs() < 0.01,
+                            "inner marker={inner_height_logical} logical px, viewport={logical_width}x{logical_height}, scale={scale}, zoom={zoom}, depth={depth}"
+                        );
+                        assert!(
+                            (outer_height_logical - 17.4).abs() < 0.02,
+                            "outlined marker={outer_height_logical} logical px, viewport={logical_width}x{logical_height}, scale={scale}, zoom={zoom}, depth={depth}"
+                        );
+                        assert!(
+                            marker
+                                .iter()
+                                .all(|vertex| vertex.position == center.to_array()),
+                            "screen-size offsets must not perturb saved/world positions"
+                        );
+                        let center_depth = top.2;
+                        assert!(
+                            marker.iter().all(|vertex| {
+                                project_marker_vertex(
+                                    camera,
+                                    *vertex,
+                                    backing_width,
+                                    backing_height,
+                                )
+                                .is_some_and(|projected| projected.2 == center_depth)
+                            }),
+                            "marker offsets must retain the center depth for route occlusion"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn selected_marker_at_viewport_edge_is_clipped_without_changing_center_depth() {
+        let camera = CameraState {
+            target: Vec3::ZERO,
+            fit_target: Vec3::ZERO,
+            fit_radius: 1.0,
+            ..CameraState::default()
+        };
+        let (forward, right, _) = camera.basis();
+        let backing_size = (2000.0, 1400.0);
+        let aspect = backing_size.0 / backing_size.1;
+        let depth = 2.0;
+        let eye = camera.target - forward * CameraState::fit_distance(camera.fit_radius, aspect);
+        let center = eye
+            + forward * depth
+            + right * (depth * (super::CAMERA_FOV_RADIANS * 0.5).tan() * aspect);
+        let center_pixel = project_point(camera, center, backing_size.0, backing_size.1).unwrap();
+        assert!((center_pixel.0 - backing_size.0).abs() < 0.01);
+
+        let marker = selected_vertex_marker_vertices(center, 2.0);
+        let left =
+            project_marker_vertex(camera, marker[13], backing_size.0, backing_size.1).unwrap();
+        let right =
+            project_marker_vertex(camera, marker[9], backing_size.0, backing_size.1).unwrap();
+        assert!((left.0 - (backing_size.0 - 12.0)).abs() < 0.01);
+        assert!((right.0 - (backing_size.0 + 12.0)).abs() < 0.01);
+        assert!(left.0 < backing_size.0 && right.0 > backing_size.0);
+        assert_eq!(left.2, right.2, "screen offsets do not bias depth at edges");
+    }
+
+    #[test]
+    fn selected_marker_obeys_near_and_far_clip_planes() {
+        let camera = CameraState {
+            target: Vec3::ZERO,
+            fit_target: Vec3::ZERO,
+            fit_radius: 1.0,
+            ..CameraState::default()
+        };
+        let (forward, _, _) = camera.basis();
+        let aspect = 1000.0 / 700.0;
+        let eye = camera.target - forward * CameraState::fit_distance(camera.fit_radius, aspect);
+
+        for (depth, expected_visible) in [
+            (0.049_f32, false),
+            (0.051, true),
+            (99.0, true),
+            (100.1, false),
+        ] {
+            let center = eye + forward * depth;
+            let marker = selected_vertex_marker_vertices(center, 1.0);
+            let visible: Vec<_> = marker
+                .iter()
+                .map(|vertex| project_marker_vertex(camera, *vertex, 1000.0, 700.0).is_some())
+                .collect();
+            assert!(
+                visible
+                    .iter()
+                    .all(|is_visible| *is_visible == expected_visible),
+                "all marker lines share the center depth; depth={depth}, visibility={visible:?}"
+            );
+        }
     }
 
     #[test]
@@ -1701,11 +1887,9 @@ mod tests {
             camera.fit_target,
             camera.fit_radius,
         );
-        let marker = selected_vertex_marker_vertices(camera, center, (640, 480));
-        let top = Vec3::from_array(marker[8].position);
-        let bottom = Vec3::from_array(marker[12].position);
-        let top_pixel = project_point(camera, top, 640.0, 480.0).unwrap();
-        let bottom_pixel = project_point(camera, bottom, 640.0, 480.0).unwrap();
+        let marker = selected_vertex_marker_vertices(center, 1.0);
+        let top_pixel = project_marker_vertex(camera, marker[8], 640.0, 480.0).unwrap();
+        let bottom_pixel = project_marker_vertex(camera, marker[12], 640.0, 480.0).unwrap();
         let marker_height_px = (top_pixel.1 - bottom_pixel.1).abs();
 
         assert!((marker_height_px - 12.0).abs() < 0.25, "{marker_height_px}");
@@ -1725,23 +1909,17 @@ mod tests {
     fn selected_marker_and_focus_ignore_wrong_roles_and_invalid_indices() {
         let geometry = project_geometry(0.0);
         let base = route_vertices(&geometry, DischargeRoleId::Battery).unwrap();
-        let camera = CameraState::for_project_geometry(&geometry).unwrap();
         for (role, point_index) in [
             (DischargeRoleId::Battery, 0),
             (DischargeRoleId::ResistiveLoad, 0),
             (DischargeRoleId::OutboundConductor, usize::MAX),
             (DischargeRoleId::ReturnConductor, usize::MAX),
         ] {
-            let rendered = route_vertices_with_selected_point(
-                &geometry,
-                role,
-                Some(point_index),
-                camera,
-                (640, 480),
-            )
-            .unwrap();
+            let rendered =
+                route_vertices_with_selected_point(&geometry, role, Some(point_index), 1.0)
+                    .unwrap();
             assert_eq!(rendered.len(), base.len());
-            let mut unchanged = camera;
+            let mut unchanged = CameraState::for_project_geometry(&geometry).unwrap();
             let before = unchanged;
             assert!(!unchanged
                 .focus_route_point(&geometry, role, point_index)
