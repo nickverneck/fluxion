@@ -63,6 +63,8 @@ const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 10;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
+const ROUTE_OVERLAP_SELECTION_HINT: &str =
+    "At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.";
 const ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX: f32 = 84.0;
 
 const ROLE_ORDER: [DischargeRoleId; 4] = DischargeRoleId::ALL;
@@ -2739,7 +2741,7 @@ fn saved_route_point_summary_lines(summary: &SavedRoutePointSummary) -> [String;
 fn saved_route_point_summary_accessible_description(summary: &SavedRoutePointSummary) -> String {
     let [x_m, y_m, z_m] = summary.coordinates_m;
     format!(
-        "Read-only saved geometry for {} point {} of {}. Saved coordinates in SI metres: x {x_m}, y {y_m}, z {z_m}. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply.",
+        "Read-only saved geometry for {} point {} of {}. Saved coordinates in SI metres: x {x_m}, y {y_m}, z {z_m}. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. {ROUTE_OVERLAP_SELECTION_HINT}",
         summary.role.title(),
         summary.point_index + 1,
         summary.point_count
@@ -9969,6 +9971,7 @@ mod project_file_tests {
         assert!(accessible.contains("Outbound wire point 2 of 3"));
         assert!(accessible.contains("x 3, y 0, z 0"));
         assert!(accessible.contains("unapplied draft"));
+        assert!(accessible.contains(ROUTE_OVERLAP_SELECTION_HINT));
     }
 
     #[test]
@@ -9987,6 +9990,8 @@ mod project_file_tests {
         let accessible = saved_route_point_summary_accessible_description(&summary);
         assert!(accessible.contains("Outbound wire point 70 of 70"));
         assert!(accessible.contains("x 1, y 2, z 3"));
+        assert!(accessible.contains("clicks keep this route"));
+        assert!(accessible.contains("Design hierarchy"));
     }
 
     #[test]
@@ -14018,6 +14023,11 @@ fn saved_route_point_summary_element(summary: &SavedRoutePointSummary) -> AnyEle
         .aria_description(saved_route_point_summary_accessible_description(summary))
         .child(div().text_color(rgb(ACCENT)).child(location))
         .child(div().text_color(rgb(TEXT)).child(coordinates))
+        .child(
+            div()
+                .text_color(rgb(MUTED))
+                .child(ROUTE_OVERLAP_SELECTION_HINT),
+        )
         .into_any_element()
 }
 
