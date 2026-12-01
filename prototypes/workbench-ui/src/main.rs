@@ -51,8 +51,10 @@ const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 56;
 const ROUTE_POINT_NEXT_TAB_INDEX: isize = 57;
 const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [58, 59, 60];
 const ROUTE_POINT_APPLY_TAB_INDEX: isize = 61;
-const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 62;
-const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 63;
+const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 62;
+const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 63;
+const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 64;
+const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 65;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "ROUTE CENTERLINES · NOT TO SCALE\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
@@ -2073,6 +2075,33 @@ struct RoutePointDraft {
     jump_error: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RouteDraftNavigationTarget {
+    Point {
+        role: DischargeRoleId,
+        point_index: usize,
+    },
+    Role(DischargeRoleId),
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct RouteDraftNavigationGuard {
+    pending: Option<RouteDraftNavigationTarget>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RouteDraftNavigationRequest {
+    Proceed,
+    ConfirmationRequired,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RouteDraftNavigationResolution {
+    DiscardAndContinue(RouteDraftNavigationTarget),
+    KeepEditing,
+    NothingPending,
+}
+
 impl RoutePointDraft {
     fn reset(&mut self) {
         *self = Self::default();
@@ -2102,6 +2131,81 @@ impl RoutePointDraft {
         self.error = None;
         self.jump_error = None;
     }
+
+    fn differs_from_saved_point(&self, geometry: Option<&ProjectGeometry>) -> bool {
+        let Some(role) = self.role else {
+            return false;
+        };
+        let Some(route) = geometry.and_then(|geometry| route_for_role(geometry, role)) else {
+            return true;
+        };
+        let Some(point) = route.points().get(self.point_index) else {
+            return true;
+        };
+        let saved = [point.x().get(), point.y().get(), point.z().get()];
+        self.error.is_some()
+            || self.coordinates_m.iter().zip(saved).any(|(input, saved)| {
+                input
+                    .trim()
+                    .parse::<f64>()
+                    .map_or(true, |value| !value.is_finite() || value != saved)
+            })
+    }
+}
+
+fn request_route_draft_navigation(
+    draft: &RoutePointDraft,
+    geometry: Option<&ProjectGeometry>,
+    guard: &mut RouteDraftNavigationGuard,
+    target: RouteDraftNavigationTarget,
+) -> RouteDraftNavigationRequest {
+    let same_saved_point = matches!(target,
+        RouteDraftNavigationTarget::Point { role, point_index }
+            if draft.role == Some(role) && draft.point_index == point_index
+    );
+    let same_selected_role = matches!(target,
+        RouteDraftNavigationTarget::Role(role) if draft.role == Some(role)
+    );
+    if same_saved_point || same_selected_role || !draft.differs_from_saved_point(geometry) {
+        guard.pending = None;
+        RouteDraftNavigationRequest::Proceed
+    } else {
+        guard.pending = Some(target);
+        RouteDraftNavigationRequest::ConfirmationRequired
+    }
+}
+
+fn resolve_route_draft_navigation(
+    guard: &mut RouteDraftNavigationGuard,
+    discard: bool,
+) -> RouteDraftNavigationResolution {
+    match guard.pending.take() {
+        Some(target) if discard => RouteDraftNavigationResolution::DiscardAndContinue(target),
+        Some(_) => RouteDraftNavigationResolution::KeepEditing,
+        None => RouteDraftNavigationResolution::NothingPending,
+    }
+}
+
+fn apply_route_draft_navigation_target(
+    draft: &mut RoutePointDraft,
+    geometry: Option<&ProjectGeometry>,
+    selected: &Cell<DischargeRoleId>,
+    target: RouteDraftNavigationTarget,
+) {
+    match target {
+        RouteDraftNavigationTarget::Point { role, point_index } => {
+            selected.set(role);
+            if let Some(route) = geometry.and_then(|geometry| route_for_role(geometry, role)) {
+                if point_index < route.points().len() {
+                    draft.load_point(route, role, point_index);
+                }
+            }
+        }
+        RouteDraftNavigationTarget::Role(role) => {
+            selected.set(role);
+            draft.synchronize(geometry, role);
+        }
+    }
 }
 
 fn parse_route_point_number(input: &str, point_count: usize) -> Result<usize, String> {
@@ -2118,6 +2222,7 @@ fn parse_route_point_number(input: &str, point_count: usize) -> Result<usize, St
     Ok(number - 1)
 }
 
+#[cfg(test)]
 fn jump_route_point(draft: &mut RoutePointDraft, route: &Polyline3, role: DischargeRoleId) -> bool {
     let point_index =
         match parse_route_point_number(&draft.point_number_input, route.points().len()) {
@@ -2134,6 +2239,37 @@ fn jump_route_point(draft: &mut RoutePointDraft, route: &Polyline3, role: Discha
     }
     draft.load_point(route, role, point_index);
     true
+}
+
+fn request_route_point_jump(
+    draft: &mut RoutePointDraft,
+    geometry: Option<&ProjectGeometry>,
+    route: &Polyline3,
+    role: DischargeRoleId,
+    guard: &mut RouteDraftNavigationGuard,
+) -> Result<RouteDraftNavigationRequest, String> {
+    let point_index =
+        match parse_route_point_number(&draft.point_number_input, route.points().len()) {
+            Ok(point_index) => point_index,
+            Err(error) => {
+                draft.jump_error = Some(error.clone());
+                guard.pending = None;
+                return Err(error);
+            }
+        };
+    let is_current_point = draft.role == Some(role) && draft.point_index == point_index;
+    draft.point_number_input = (point_index + 1).to_string();
+    draft.jump_error = None;
+    let request = request_route_draft_navigation(
+        draft,
+        geometry,
+        guard,
+        RouteDraftNavigationTarget::Point { role, point_index },
+    );
+    if request == RouteDraftNavigationRequest::Proceed && !is_current_point {
+        draft.load_point(route, role, point_index);
+    }
+    Ok(request)
 }
 
 fn update_route_point_number_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool {
@@ -2180,6 +2316,15 @@ fn selected_route_point_index(
 
 fn route_point_display_label(point_index: usize) -> String {
     format!("P{}", point_index + 1)
+}
+
+fn route_draft_destination_label(target: RouteDraftNavigationTarget) -> String {
+    match target {
+        RouteDraftNavigationTarget::Point { point_index, .. } => {
+            route_point_display_label(point_index)
+        }
+        RouteDraftNavigationTarget::Role(role) => role.title().to_owned(),
+    }
 }
 
 // Route labels use six significant digits with an explicit approximation
@@ -2442,6 +2587,11 @@ struct WireEditorOptions<'a> {
 
 struct RoutePointEditorOptions<'a> {
     draft: &'a RoutePointDraft,
+    pending_navigation: Option<RouteDraftNavigationTarget>,
+    draft_action_focus: FocusHandle,
+    keep_editing_focus: FocusHandle,
+    draft_action_scroll_target: WireInspectorScrollTarget,
+    compact: bool,
     enabled: bool,
     point_number_focus: FocusHandle,
     go_focus: FocusHandle,
@@ -2450,6 +2600,20 @@ struct RoutePointEditorOptions<'a> {
     coordinate_focus: [FocusHandle; 3],
     apply_focus: FocusHandle,
     scroll_targets: &'a [WireInspectorScrollTarget; 8],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RouteDraftActionsLayout {
+    Stacked,
+    SideBySide,
+}
+
+fn route_draft_actions_layout(compact: bool) -> RouteDraftActionsLayout {
+    if compact {
+        RouteDraftActionsLayout::Stacked
+    } else {
+        RouteDraftActionsLayout::SideBySide
+    }
 }
 
 struct InspectorEditors<'a> {
@@ -2702,14 +2866,22 @@ fn apply_viewport_pick(
     selected: &Cell<DischargeRoleId>,
     picked: Option<DischargeRoleId>,
     pending_ui_update: &Cell<bool>,
+    pending_role: &Cell<Option<DischargeRoleId>>,
 ) -> bool {
+    // A newer pointer result supersedes any role that was waiting for the
+    // next workbench render, including a miss or a pick of the active role.
+    pending_role.set(None);
     let Some(picked) = picked else {
         return false;
     };
     if selected.get() == picked {
         return false;
     }
-    selected.set(picked);
+    // Always defer selection to Workbench::render. The viewport event closure
+    // may outlive the draft state it was rendered with; checking the current
+    // draft only when consuming this intent prevents a rapid edit-and-pick
+    // sequence from replacing the selected role and discarding that draft.
+    pending_role.set(Some(picked));
     pending_ui_update.set(true);
     true
 }
@@ -2735,6 +2907,7 @@ struct Workbench {
     left_sidebar_tab: LeftSidebarTab,
     material_details_open: Option<Material>,
     selected: Rc<Cell<DischargeRoleId>>,
+    viewport_pending_role: Rc<Cell<Option<DischargeRoleId>>>,
     camera: Rc<Cell<viewport::CameraState>>,
     viewport_pointer_state: Rc<RefCell<ViewportPointerState>>,
     viewport_pending_ui_update: Rc<Cell<bool>>,
@@ -2775,6 +2948,7 @@ struct Workbench {
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
     wire_inspector_scroll_targets: [WireInspectorScrollTarget; 6],
     route_point_scroll_targets: [WireInspectorScrollTarget; 8],
+    route_draft_action_scroll_target: WireInspectorScrollTarget,
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
     view_controls_toggle_focus: FocusHandle,
@@ -2808,6 +2982,7 @@ struct Workbench {
     battery_cutoff_voltage_error: Option<String>,
     wire_drafts: [WireDraft; 2],
     route_point_draft: RoutePointDraft,
+    route_draft_navigation: RouteDraftNavigationGuard,
     ambient_temperature_input: String,
     ambient_temperature_error: Option<String>,
     convection_input: String,
@@ -2830,6 +3005,8 @@ struct Workbench {
     route_point_next_focus: FocusHandle,
     route_point_coordinate_focus: [FocusHandle; 3],
     route_point_apply_focus: FocusHandle,
+    route_draft_action_focus: FocusHandle,
+    route_draft_keep_focus: FocusHandle,
     route_point_focus_point_focus: FocusHandle,
     run_counter: u64,
     visible_run_id: Option<u64>,
@@ -3021,41 +3198,86 @@ mod viewport_interaction_tests {
     }
 
     #[test]
-    fn viewport_pick_updates_the_shared_role_selection_and_ignores_misses() {
+    fn viewport_pick_defers_shared_role_selection_and_ignores_misses() {
         let selected = Rc::new(Cell::new(DischargeRoleId::Battery));
         let hierarchy_selection = selected.clone();
         let pending_ui_update = Cell::new(false);
+        let pending_role = Cell::new(None);
 
         assert!(apply_viewport_pick(
             &selected,
             Some(DischargeRoleId::ReturnConductor),
             &pending_ui_update,
+            &pending_role,
         ));
-        assert_eq!(hierarchy_selection.get(), DischargeRoleId::ReturnConductor);
+        assert_eq!(hierarchy_selection.get(), DischargeRoleId::Battery);
+        assert_eq!(pending_role.get(), Some(DischargeRoleId::ReturnConductor));
         assert!(pending_ui_update.get());
-        assert!(!apply_viewport_pick(&selected, None, &pending_ui_update));
+        pending_role.set(Some(DischargeRoleId::Battery));
         assert!(!apply_viewport_pick(
             &selected,
-            Some(DischargeRoleId::ReturnConductor),
+            None,
             &pending_ui_update,
+            &pending_role,
         ));
-        assert_eq!(selected.get(), DischargeRoleId::ReturnConductor);
+        assert_eq!(
+            pending_role.get(),
+            None,
+            "a newer pointer miss cancels an older queued pick"
+        );
+        pending_role.set(Some(DischargeRoleId::Battery));
+        assert!(!apply_viewport_pick(
+            &selected,
+            Some(DischargeRoleId::Battery),
+            &pending_ui_update,
+            &pending_role,
+        ));
+        assert_eq!(selected.get(), DischargeRoleId::Battery);
+        assert_eq!(
+            pending_role.get(),
+            None,
+            "picking the active role cancels an older queued role"
+        );
+    }
+
+    #[test]
+    fn viewport_pick_always_defers_role_change_until_current_draft_is_checked() {
+        let selected = Cell::new(DischargeRoleId::OutboundConductor);
+        let pending_role = Cell::new(None);
+        let pending_ui_update = Cell::new(false);
+
+        // This models an event closure created while no draft was dirty. The
+        // function intentionally has no captured draft-state argument: by
+        // deferring every pick, Workbench checks the live draft at render time.
+        assert!(apply_viewport_pick(
+            &selected,
+            Some(DischargeRoleId::ResistiveLoad),
+            &pending_ui_update,
+            &pending_role,
+        ));
+        assert_eq!(selected.get(), DischargeRoleId::OutboundConductor);
+        assert_eq!(pending_role.get(), Some(DischargeRoleId::ResistiveLoad));
+        assert!(pending_ui_update.get());
     }
 
     #[test]
     fn viewport_click_flushes_selection_through_workbench_notification_callback() {
         let selected = Cell::new(DischargeRoleId::Battery);
         let pending_ui_update = Cell::new(false);
+        let pending_role = Cell::new(None);
         let notification_count = Cell::new(0);
 
         // gpui_interop delivers PointerUp in Capture. The parent Bubble handler flushes the
-        // same pending flag after selection has changed and invokes cx.notify exactly once.
+        // pending intent after the viewport stores it and invokes cx.notify exactly once;
+        // Workbench::render consumes the role and checks the current draft before selection.
         assert!(apply_viewport_pick(
             &selected,
             Some(DischargeRoleId::ResistiveLoad),
             &pending_ui_update,
+            &pending_role,
         ));
-        assert_eq!(selected.get(), DischargeRoleId::ResistiveLoad);
+        assert_eq!(selected.get(), DischargeRoleId::Battery);
+        assert_eq!(pending_role.get(), Some(DischargeRoleId::ResistiveLoad));
         assert_eq!(notification_count.get(), 0);
         assert!(flush_viewport_ui_update(&pending_ui_update, || {
             notification_count.set(notification_count.get() + 1);
@@ -3065,6 +3287,8 @@ mod viewport_interaction_tests {
             notification_count.set(notification_count.get() + 1);
         }));
         assert_eq!(notification_count.get(), 1);
+        assert_eq!(pending_role.take(), Some(DischargeRoleId::ResistiveLoad));
+        assert_eq!(selected.get(), DischargeRoleId::Battery);
     }
 
     #[test]
@@ -3312,6 +3536,24 @@ fn scroll_wire_inspector_anchor(
     cx.on_next_frame(window, |_, _, cx| cx.notify());
 }
 
+fn reveal_inspector_target_after_frame(
+    target: WireInspectorScrollTarget,
+    window: &mut Window,
+    cx: &mut Context<Workbench>,
+) {
+    cx.on_next_frame(window, move |_, window, cx| {
+        // The target may have appeared or moved when the pending decision was
+        // rendered. GPUI drains callbacks before drawing, so request a frame
+        // first and read the prepainted bounds on the following frame.
+        cx.notify();
+        cx.on_next_frame(window, move |_, _, cx| {
+            if target.scroll_editor_into_view() {
+                cx.notify();
+            }
+        });
+    });
+}
+
 impl Workbench {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hierarchy_scroll = ScrollHandle::new();
@@ -3331,6 +3573,8 @@ impl Workbench {
             std::array::from_fn(|_| {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
             });
+        let route_draft_action_scroll_target =
+            WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
         let library_role_scroll_anchors: [ScrollAnchor; 4] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(library_scroll.clone()));
         let hierarchy_role_scroll_anchors: [ScrollAnchor; 4] =
@@ -3395,6 +3639,7 @@ impl Workbench {
                     ),
                 ],
                 route_point_draft: RoutePointDraft::default(),
+                route_draft_navigation: RouteDraftNavigationGuard::default(),
                 ambient_temperature_input: model.config().ambient_temperature.get().to_string(),
                 ambient_temperature_error: None,
                 convection_input: model.config().convection_coefficient.get().to_string(),
@@ -3404,6 +3649,7 @@ impl Workbench {
                 component_ids: ProjectComponentIds::fixed_model_defaults(),
                 model_error: None,
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
+                viewport_pending_role: Rc::new(Cell::new(None)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
                 viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
                 viewport_pending_ui_update: Rc::new(Cell::new(false)),
@@ -3475,6 +3721,7 @@ impl Workbench {
                 wire_inspector_scroll_anchors,
                 wire_inspector_scroll_targets: wire_inspector_scroll_targets.clone(),
                 route_point_scroll_targets: route_point_scroll_targets.clone(),
+                route_draft_action_scroll_target: route_draft_action_scroll_target.clone(),
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
                 view_controls_toggle_focus: cx
@@ -3557,6 +3804,14 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(ROUTE_POINT_APPLY_TAB_INDEX)
                     .tab_stop(true),
+                route_draft_action_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_DRAFT_ACTION_TAB_INDEX)
+                    .tab_stop(true),
+                route_draft_keep_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_KEEP_EDITING_TAB_INDEX)
+                    .tab_stop(true),
                 route_point_focus_point_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX)
@@ -3616,6 +3871,7 @@ impl Workbench {
                 battery_cutoff_voltage_input: String::new(),
                 wire_drafts: [WireDraft::default(), WireDraft::default()],
                 route_point_draft: RoutePointDraft::default(),
+                route_draft_navigation: RouteDraftNavigationGuard::default(),
                 ambient_temperature_input: String::new(),
                 ambient_temperature_error: None,
                 convection_input: String::new(),
@@ -3625,6 +3881,7 @@ impl Workbench {
                 component_ids: ProjectComponentIds::fixed_model_defaults(),
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
+                viewport_pending_role: Rc::new(Cell::new(None)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
                 viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
                 viewport_pending_ui_update: Rc::new(Cell::new(false)),
@@ -3696,6 +3953,7 @@ impl Workbench {
                 wire_inspector_scroll_anchors,
                 wire_inspector_scroll_targets,
                 route_point_scroll_targets,
+                route_draft_action_scroll_target,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
                 view_controls_toggle_focus: cx
@@ -3777,6 +4035,14 @@ impl Workbench {
                 route_point_apply_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                route_draft_action_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_DRAFT_ACTION_TAB_INDEX)
+                    .tab_stop(true),
+                route_draft_keep_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_KEEP_EDITING_TAB_INDEX)
                     .tab_stop(true),
                 route_point_focus_point_focus: cx
                     .focus_handle()
@@ -4354,7 +4620,11 @@ impl Workbench {
         if self.worker_command.is_some() {
             self.project_error = Some("Open is unavailable while simulation is running".to_owned());
             self.project_notice = None;
-        } else if self.project_is_dirty() {
+        } else if project_open_requires_confirmation(
+            self.project_is_dirty(),
+            self.route_point_draft
+                .differs_from_saved_point(self.project_geometry.as_ref()),
+        ) {
             self.project_error = None;
             self.project_notice = None;
             self.project_open_canceled = false;
@@ -4384,6 +4654,8 @@ impl Workbench {
             self.project_baseline_config = Some(model.config().clone());
             self.project_geometry = geometry.clone();
             self.route_point_draft.reset();
+            self.route_draft_navigation.pending = None;
+            self.viewport_pending_role.set(None);
             self.camera.set(
                 geometry
                     .as_ref()
@@ -4843,7 +5115,123 @@ impl Workbench {
         changed
     }
 
+    fn request_route_point_navigation(
+        &mut self,
+        target: RouteDraftNavigationTarget,
+    ) -> RouteDraftNavigationRequest {
+        // Explicit point/role navigation is newer than an unconsumed viewport
+        // pick. Do not let a delayed render overwrite the user's latest intent.
+        self.viewport_pending_role.set(None);
+        request_route_draft_navigation(
+            &self.route_point_draft,
+            self.project_geometry.as_ref(),
+            &mut self.route_draft_navigation,
+            target,
+        )
+    }
+
+    fn request_role_selection(&mut self, role: DischargeRoleId) -> bool {
+        self.viewport_pending_role.set(None);
+        if self.selected.get() == role {
+            self.route_draft_navigation.pending = None;
+            return false;
+        }
+        let request = self.request_route_point_navigation(RouteDraftNavigationTarget::Role(role));
+        if request == RouteDraftNavigationRequest::ConfirmationRequired {
+            return false;
+        }
+        self.selected.set(role);
+        self.route_point_draft
+            .synchronize(self.project_geometry.as_ref(), role);
+        true
+    }
+
+    fn request_role_selection_from_control(
+        &mut self,
+        role: DischargeRoleId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        self.request_role_selection(role);
+        let confirmation_pending = self.route_draft_navigation.pending.is_some();
+        if confirmation_pending {
+            window.focus(&self.route_draft_action_focus, cx);
+            reveal_inspector_target_after_frame(
+                self.route_draft_action_scroll_target.clone(),
+                window,
+                cx,
+            );
+        }
+        confirmation_pending
+    }
+
+    fn resolve_route_draft_navigation(
+        &mut self,
+        discard: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let reveal_target =
+            match resolve_route_draft_navigation(&mut self.route_draft_navigation, discard) {
+                RouteDraftNavigationResolution::DiscardAndContinue(target) => {
+                    apply_route_draft_navigation_target(
+                        &mut self.route_point_draft,
+                        self.project_geometry.as_ref(),
+                        &self.selected,
+                        target,
+                    );
+                    match target {
+                        RouteDraftNavigationTarget::Point { .. } => {
+                            window.focus(&self.route_point_coordinate_focus[0], cx);
+                            Some(
+                                self.route_point_scroll_targets[RoutePointFocusStop::X.index()]
+                                    .clone(),
+                            )
+                        }
+                        RouteDraftNavigationTarget::Role(role) => {
+                            window.focus(&self.hierarchy_focus[role.order_index()], cx);
+                            None
+                        }
+                    }
+                }
+                RouteDraftNavigationResolution::KeepEditing => {
+                    window.focus(&self.route_point_coordinate_focus[0], cx);
+                    Some(self.route_point_scroll_targets[RoutePointFocusStop::X.index()].clone())
+                }
+                RouteDraftNavigationResolution::NothingPending => return,
+            };
+        cx.notify();
+        if let Some(target) = reveal_target {
+            reveal_inspector_target_after_frame(target, window, cx);
+        }
+    }
+
+    fn reset_route_point_draft(&mut self, cx: &mut Context<Self>) {
+        self.route_draft_navigation.pending = None;
+        if let Some(role) = self.route_point_draft.role {
+            if let Some(route) = self
+                .project_geometry
+                .as_ref()
+                .and_then(|geometry| route_for_role(geometry, role))
+            {
+                let point_index = self
+                    .route_point_draft
+                    .point_index
+                    .min(route.points().len() - 1);
+                self.route_point_draft.load_point(route, role, point_index);
+            } else {
+                self.route_point_draft.reset();
+            }
+        } else {
+            self.route_point_draft.reset();
+        }
+        cx.notify();
+    }
+
     fn jump_route_point_from_control(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // An explicit Go request supersedes any role queued by an earlier
+        // viewport event, even if the entered point number later proves invalid.
+        self.viewport_pending_role.set(None);
         let Some(role) = self.route_point_draft.role else {
             self.route_point_draft.jump_error =
                 Some("Open a V2 routed project and select an outbound or return wire".to_owned());
@@ -4860,23 +5248,39 @@ impl Workbench {
             cx.notify();
             return;
         };
-        if !jump_route_point(&mut self.route_point_draft, route, role) {
-            cx.notify();
-            let scroll_target =
-                self.route_point_scroll_targets[RoutePointFocusStop::Go.index()].clone();
-            cx.on_next_frame(window, move |_, window, cx| {
-                // Pinned GPUI invokes next-frame callbacks before drawing. Request
-                // a frame with the new error first, then reveal its recorded bounds.
+        let request = match request_route_point_jump(
+            &mut self.route_point_draft,
+            self.project_geometry.as_ref(),
+            route,
+            role,
+            &mut self.route_draft_navigation,
+        ) {
+            Ok(request) => request,
+            Err(_) => {
                 cx.notify();
-                cx.on_next_frame(window, move |_, _, cx| {
-                    if scroll_target.scroll_editor_into_view() {
-                        cx.notify();
-                    }
+                let scroll_target =
+                    self.route_point_scroll_targets[RoutePointFocusStop::Go.index()].clone();
+                cx.on_next_frame(window, move |_, window, cx| {
+                    cx.notify();
+                    cx.on_next_frame(window, move |_, _, cx| {
+                        if scroll_target.scroll_editor_into_view() {
+                            cx.notify();
+                        }
+                    });
                 });
-            });
+                return;
+            }
+        };
+        if request == RouteDraftNavigationRequest::ConfirmationRequired {
+            window.focus(&self.route_draft_action_focus, cx);
+            cx.notify();
+            reveal_inspector_target_after_frame(
+                self.route_draft_action_scroll_target.clone(),
+                window,
+                cx,
+            );
             return;
         }
-
         window.focus(&self.route_point_coordinate_focus[0], cx);
         let scroll_target = self.route_point_scroll_targets[RoutePointFocusStop::X.index()].clone();
         if scroll_target.scroll_editor_into_view() {
@@ -4907,15 +5311,13 @@ impl Workbench {
         }
     }
 
-    fn move_route_point_selection(&mut self, delta: isize) -> bool {
+    fn move_route_point_selection(&mut self, delta: isize) -> Option<RouteDraftNavigationRequest> {
         let role = self.selected.get();
-        let Some(route) = self
+        let point_count = self
             .project_geometry
             .as_ref()
             .and_then(|geometry| route_for_role(geometry, role))
-        else {
-            return false;
-        };
+            .map(|route| route.points().len())?;
         let next_index = if delta < 0 {
             self.route_point_draft
                 .point_index
@@ -4925,11 +5327,23 @@ impl Workbench {
                 .point_index
                 .checked_add(delta as usize)
         };
-        let Some(next_index) = next_index.filter(|index| *index < route.points().len()) else {
-            return false;
-        };
-        self.route_point_draft.load_point(route, role, next_index);
-        true
+        let next_index = next_index.filter(|index| *index < point_count)?;
+        let request = self.request_route_point_navigation(RouteDraftNavigationTarget::Point {
+            role,
+            point_index: next_index,
+        });
+        if request == RouteDraftNavigationRequest::Proceed
+            && self.route_point_draft.point_index != next_index
+        {
+            if let Some(route) = self
+                .project_geometry
+                .as_ref()
+                .and_then(|geometry| route_for_role(geometry, role))
+            {
+                self.route_point_draft.load_point(route, role, next_index);
+            }
+        }
+        Some(request)
     }
 
     fn move_route_point_selection_from_control(
@@ -4939,8 +5353,18 @@ impl Workbench {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        if !self.move_route_point_selection(delta) {
+        let Some(request) = self.move_route_point_selection(delta) else {
             return false;
+        };
+        if request == RouteDraftNavigationRequest::ConfirmationRequired {
+            window.focus(&self.route_draft_action_focus, cx);
+            cx.notify();
+            reveal_inspector_target_after_frame(
+                self.route_draft_action_scroll_target.clone(),
+                window,
+                cx,
+            );
+            return true;
         }
         let route = self
             .project_geometry
@@ -5000,6 +5424,7 @@ impl Workbench {
         );
         match result {
             Ok(ModelEditOutcome::Changed) => {
+                self.route_draft_navigation.pending = None;
                 self.route_point_draft.error = None;
                 if let Some(geometry) = self.project_geometry.as_ref() {
                     if let Ok(camera) = viewport::CameraState::for_project_geometry(geometry) {
@@ -5021,6 +5446,7 @@ impl Workbench {
                 true
             }
             Ok(ModelEditOutcome::Unchanged) => {
+                self.route_draft_navigation.pending = None;
                 self.route_point_draft.error = None;
                 cx.notify();
                 true
@@ -5656,6 +6082,9 @@ fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
 
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(role) = self.viewport_pending_role.take() {
+            self.request_role_selection_from_control(role, window, cx);
+        }
         self.route_point_draft
             .synchronize(self.project_geometry.as_ref(), self.selected.get());
         let selected_point_for_viewport = selected_route_point_index(
@@ -5704,7 +6133,6 @@ impl Render for Workbench {
                     HierarchyRowOptions {
                         part,
                         selected: self.selected.get() == part,
-                        selected_part: self.selected.clone(),
                         model: self.model.as_ref(),
                         focus,
                         sibling_focus: hierarchy_focus.clone(),
@@ -5732,10 +6160,13 @@ impl Render for Workbench {
             .aria_description("Pointer shortcut to select Battery and reveal its hierarchy row.")
             .on_click(cx.listener(|this, _, window, cx| {
                 let target = HIERARCHY_BATTERY_SHORTCUT_TARGET;
-                this.selected.set(target);
-                this.keyboard_focused_hierarchy_role = Some(target);
-                this.reveal_hierarchy_target(target, window, cx);
-                window.focus(&this.hierarchy_focus[target.order_index()], cx);
+                let confirmation_pending =
+                    this.request_role_selection_from_control(target, window, cx);
+                if !confirmation_pending {
+                    this.keyboard_focused_hierarchy_role = Some(target);
+                    this.reveal_hierarchy_target(target, window, cx);
+                    window.focus(&this.hierarchy_focus[target.order_index()], cx);
+                }
                 cx.notify();
             }))
             .child("Battery");
@@ -5905,37 +6336,42 @@ impl Render for Workbench {
             .border_color(rgb(BORDER))
             .rounded_md()
             // Project's local stops 1–7 precede root-level workbench controls.
-            .child(div().tab_group().child(project_panel(
-                cx,
-                ProjectPanelOptions {
-                    compact: compact_sidebar,
-                    has_design: self.model.is_some(),
-                    name: &self.project_name,
-                    path: &self.project_path_input,
-                    name_edit: &self.project_name_edit,
-                    path_edit: &self.project_path_edit,
-                    name_focused: self.project_name_focus.is_focused(window),
-                    path_focused: self.project_path_focus.is_focused(window),
-                    dirty: project_dirty,
-                    saved: self.project_saved_path.is_some(),
-                    target_matches_saved: self.project_saved_path.as_ref().is_some_and(|saved| {
-                        saved == &PathBuf::from(self.project_path_input.trim())
-                    }),
-                    active: self.worker_command.is_some(),
-                    confirmation: self.project_open_confirmation,
-                    open_canceled: self.project_open_canceled,
-                    path_expanded: self.project_path_expanded,
-                    error: self.project_error.as_deref(),
-                    notice: self.project_notice.as_deref(),
-                    name_focus: self.project_name_focus.clone(),
-                    path_focus: self.project_path_focus.clone(),
-                    path_toggle_focus: self.project_path_toggle_focus.clone(),
-                    save_focus: self.project_save_focus.clone(),
-                    open_focus: self.project_open_focus.clone(),
-                    replace_focus: self.project_replace_focus.clone(),
-                    keep_focus: self.project_keep_focus.clone(),
-                },
-            )))
+            .child(
+                div().tab_group().child(project_panel(
+                    cx,
+                    ProjectPanelOptions {
+                        compact: compact_sidebar,
+                        has_design: self.model.is_some(),
+                        name: &self.project_name,
+                        path: &self.project_path_input,
+                        name_edit: &self.project_name_edit,
+                        path_edit: &self.project_path_edit,
+                        name_focused: self.project_name_focus.is_focused(window),
+                        path_focused: self.project_path_focus.is_focused(window),
+                        dirty: project_dirty,
+                        route_draft_dirty: self
+                            .route_point_draft
+                            .differs_from_saved_point(self.project_geometry.as_ref()),
+                        saved: self.project_saved_path.is_some(),
+                        target_matches_saved: self.project_saved_path.as_ref().is_some_and(
+                            |saved| saved == &PathBuf::from(self.project_path_input.trim()),
+                        ),
+                        active: self.worker_command.is_some(),
+                        confirmation: self.project_open_confirmation,
+                        open_canceled: self.project_open_canceled,
+                        path_expanded: self.project_path_expanded,
+                        error: self.project_error.as_deref(),
+                        notice: self.project_notice.as_deref(),
+                        name_focus: self.project_name_focus.clone(),
+                        path_focus: self.project_path_focus.clone(),
+                        path_toggle_focus: self.project_path_toggle_focus.clone(),
+                        save_focus: self.project_save_focus.clone(),
+                        open_focus: self.project_open_focus.clone(),
+                        replace_focus: self.project_replace_focus.clone(),
+                        keep_focus: self.project_keep_focus.clone(),
+                    },
+                )),
+            )
             .child(separator())
             .child(sidebar_tabs)
             .child(library_copy_feedback_status)
@@ -5951,6 +6387,7 @@ impl Render for Workbench {
                 viewport_error.clone(),
                 viewport_fault.clone(),
                 self.selected.clone(),
+                self.viewport_pending_role.clone(),
                 selected_point_for_viewport,
                 camera.clone(),
                 self.project_geometry.clone(),
@@ -6094,6 +6531,11 @@ impl Render for Workbench {
                 },
                 route_point: RoutePointEditorOptions {
                     draft: &self.route_point_draft,
+                    pending_navigation: self.route_draft_navigation.pending,
+                    draft_action_focus: self.route_draft_action_focus.clone(),
+                    keep_editing_focus: self.route_draft_keep_focus.clone(),
+                    draft_action_scroll_target: self.route_draft_action_scroll_target.clone(),
+                    compact,
                     enabled: self.worker_command.is_none(),
                     point_number_focus: self.route_point_number_focus.clone(),
                     go_focus: self.route_point_go_focus.clone(),
@@ -6415,7 +6857,7 @@ fn component_catalog_card(
             .aria_description(format!("{} · {}", role.title(), role.subtitle(model)))
             .aria_selected(appearance.selected)
             .on_click(cx.listener(move |this, _, window, cx| {
-                this.selected.set(role);
+                this.request_role_selection_from_control(role, window, cx);
                 this.select_sidebar_tab(LeftSidebarTab::Design, window, cx);
                 cx.notify();
             }))
@@ -7097,7 +7539,6 @@ fn header_bar(
 struct HierarchyRowOptions<'a> {
     part: DischargeRoleId,
     selected: bool,
-    selected_part: Rc<Cell<DischargeRoleId>>,
     model: Option<&'a SimulationModel>,
     focus: FocusHandle,
     sibling_focus: [FocusHandle; 4],
@@ -7139,7 +7580,6 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
     let HierarchyRowOptions {
         part,
         selected,
-        selected_part,
         model,
         focus,
         sibling_focus,
@@ -7147,8 +7587,6 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
         is_focused,
     } = row;
     let appearance = hierarchy_row_appearance(selected, is_focused);
-    let selected_for_click = selected_part.clone();
-    let selected_for_key = selected_part;
     div()
         .w_full()
         .flex()
@@ -7175,7 +7613,7 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
         .aria_label(format!("{}: {}", part.title(), part.subtitle(model)))
         .aria_description("Use Enter or Space to select. Up and Down move between hierarchy items.")
         .on_click(cx.listener(move |this, _, window, cx| {
-            selected_for_click.set(part);
+            this.request_role_selection_from_control(part, window, cx);
             this.keyboard_focused_hierarchy_role = None;
             this.reveal_hierarchy_target(part, window, cx);
             cx.notify();
@@ -7208,10 +7646,13 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
                     };
                     let next = (part.order_index() + offset) % ROLE_ORDER.len();
                     let role = ROLE_ORDER[next];
-                    selected_for_key.set(role);
-                    this.keyboard_focused_hierarchy_role = Some(role);
-                    window.focus(&sibling_focus[next], cx);
-                    this.reveal_hierarchy_target(role, window, cx);
+                    let confirmation_pending =
+                        this.request_role_selection_from_control(role, window, cx);
+                    if !confirmation_pending {
+                        this.keyboard_focused_hierarchy_role = Some(role);
+                        window.focus(&sibling_focus[next], cx);
+                        this.reveal_hierarchy_target(role, window, cx);
+                    }
                     cx.notify();
                 }
                 _ => {}
@@ -7269,6 +7710,7 @@ struct ProjectPanelOptions<'a> {
     name_focused: bool,
     path_focused: bool,
     dirty: bool,
+    route_draft_dirty: bool,
     saved: bool,
     target_matches_saved: bool,
     active: bool,
@@ -7738,6 +8180,7 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
         name_focused,
         path_focused,
         dirty,
+        route_draft_dirty,
         saved,
         target_matches_saved,
         active,
@@ -7883,7 +8326,7 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
                 .rounded_md()
                 .text_xs()
                 .text_color(rgb(BODY))
-                .child("Unsaved design changes will be replaced. Continue?")
+                .child(project_open_confirmation_message(dirty, route_draft_dirty))
                 .child(
                     div()
                         .flex()
@@ -7895,7 +8338,10 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
                             project_action_labels(ProjectAction::Replace, compact, false)
                                 .accessible,
                             "project-confirm-open-button",
-                            "Discard unsaved design changes and open the selected project.",
+                            project_open_confirmation_action_description(
+                                dirty,
+                                route_draft_dirty,
+                            ),
                             ProjectAction::Replace,
                             replace_focus,
                             project_action_tab_index(ProjectAction::Replace),
@@ -7907,7 +8353,7 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
                             project_action_labels(ProjectAction::Keep, compact, false).visible,
                             project_action_labels(ProjectAction::Keep, compact, false).accessible,
                             "project-cancel-open-button",
-                            "Cancel opening the project and preserve the current design.",
+                            "Cancel opening the project and preserve the current design, selection, and any unapplied route-coordinate draft.",
                             ProjectAction::Keep,
                             keep_focus,
                             project_action_tab_index(ProjectAction::Keep),
@@ -8284,9 +8730,11 @@ fn project_action_button(
                         ProjectAction::Open => this.request_open_project(),
                         ProjectAction::Replace => this.open_project_file(),
                         ProjectAction::Keep => {
-                            this.project_open_confirmation = false;
                             this.project_notice = None;
-                            this.project_open_canceled = true;
+                            keep_current_project_after_open_prompt(
+                                &mut this.project_open_confirmation,
+                                &mut this.project_open_canceled,
+                            );
                         }
                         ProjectAction::TogglePath => {
                             this.project_path_expanded = !this.project_path_expanded;
@@ -8339,6 +8787,44 @@ fn project_design_is_dirty(
         }
         _ => true,
     }
+}
+
+fn project_open_requires_confirmation(design_dirty: bool, route_draft_dirty: bool) -> bool {
+    design_dirty || route_draft_dirty
+}
+
+fn project_open_confirmation_message(design_dirty: bool, route_draft_dirty: bool) -> &'static str {
+    match (design_dirty, route_draft_dirty) {
+        (true, true) => {
+            "Unsaved design changes and an unapplied route-coordinate draft will be discarded. Continue?"
+        }
+        (true, false) => "Unsaved design changes will be replaced. Continue?",
+        (false, true) => {
+            "The unapplied route-coordinate draft will be discarded. Open the selected project?"
+        }
+        (false, false) => "Open the selected project?",
+    }
+}
+
+fn project_open_confirmation_action_description(
+    design_dirty: bool,
+    route_draft_dirty: bool,
+) -> &'static str {
+    match (design_dirty, route_draft_dirty) {
+        (true, true) => {
+            "Discard unsaved design changes and the unapplied route-coordinate draft, then open the selected project."
+        }
+        (true, false) => "Discard unsaved design changes and open the selected project.",
+        (false, true) => {
+            "Discard the unapplied route-coordinate draft and open the selected project."
+        }
+        (false, false) => "Open the selected project.",
+    }
+}
+
+fn keep_current_project_after_open_prompt(confirmation: &mut bool, open_canceled: &mut bool) {
+    *confirmation = false;
+    *open_canceled = true;
 }
 
 #[cfg(test)]
@@ -8737,6 +9223,106 @@ mod project_file_tests {
                 single_line: false,
             })
         );
+    }
+
+    #[test]
+    fn project_open_confirms_route_drafts_without_marking_saved_design_dirty() {
+        let project = routed_project_fixture(0.0);
+        let (_, model, geometry, _) = project.clone().into_all_parts();
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(
+            geometry.as_ref().unwrap().outbound(),
+            DischargeRoleId::OutboundConductor,
+            1,
+        );
+        draft.coordinates_m[0] = "3.25".to_owned();
+
+        let saved_design_dirty = project_design_is_dirty(
+            Some(&model),
+            geometry.as_ref(),
+            project.name(),
+            Some(model.config()),
+            geometry.as_ref(),
+            Some(project.name()),
+        );
+        let route_draft_dirty = draft.differs_from_saved_point(geometry.as_ref());
+
+        assert!(!saved_design_dirty);
+        assert!(route_draft_dirty);
+        assert!(project_open_requires_confirmation(
+            saved_design_dirty,
+            route_draft_dirty
+        ));
+        assert_eq!(
+            project_open_confirmation_message(saved_design_dirty, route_draft_dirty),
+            "The unapplied route-coordinate draft will be discarded. Open the selected project?"
+        );
+        assert_eq!(
+            project_open_confirmation_action_description(saved_design_dirty, route_draft_dirty),
+            "Discard the unapplied route-coordinate draft and open the selected project."
+        );
+
+        // A clean draft does not add a confirmation to an otherwise clean saved
+        // project. Existing design edits still use the same replacement prompt.
+        draft.load_point(
+            geometry.as_ref().unwrap().outbound(),
+            DischargeRoleId::OutboundConductor,
+            1,
+        );
+        assert!(!draft.differs_from_saved_point(geometry.as_ref()));
+        assert!(!project_open_requires_confirmation(
+            saved_design_dirty,
+            false
+        ));
+
+        let mut changed_config = model.config().clone();
+        changed_config.load_resistance = Ohms::new(12.0).unwrap();
+        let changed_model = SimulationModel::new(changed_config).unwrap();
+        let design_dirty = project_design_is_dirty(
+            Some(&changed_model),
+            geometry.as_ref(),
+            project.name(),
+            Some(model.config()),
+            geometry.as_ref(),
+            Some(project.name()),
+        );
+        assert!(design_dirty);
+        assert!(project_open_requires_confirmation(design_dirty, false));
+        assert_eq!(
+            project_open_confirmation_message(design_dirty, false),
+            "Unsaved design changes will be replaced. Continue?"
+        );
+        assert_eq!(
+            project_open_confirmation_message(design_dirty, true),
+            "Unsaved design changes and an unapplied route-coordinate draft will be discarded. Continue?"
+        );
+    }
+
+    #[test]
+    fn keeping_current_project_after_open_prompt_preserves_model_selection_and_route_draft() {
+        let project = routed_project_fixture(0.0);
+        let (_, model, geometry, _) = project.into_all_parts();
+        let geometry = geometry.unwrap();
+        let model_before = model.config().clone();
+        let geometry_before = geometry.clone();
+        let role = DischargeRoleId::OutboundConductor;
+        let selected = Cell::new(role);
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), role, 1);
+        draft.coordinates_m[0] = "3.25".to_owned();
+        let draft_before = draft.clone();
+        let mut confirmation = true;
+        let mut open_canceled = false;
+
+        keep_current_project_after_open_prompt(&mut confirmation, &mut open_canceled);
+
+        assert!(!confirmation);
+        assert!(open_canceled);
+        assert_eq!(model.config(), &model_before);
+        assert_eq!(geometry, geometry_before);
+        assert_eq!(selected.get(), role);
+        assert_eq!(draft, draft_before);
+        assert!(draft.differs_from_saved_point(Some(&geometry)));
     }
 
     #[test]
@@ -9380,6 +9966,265 @@ mod project_file_tests {
         assert_eq!(draft.error, None);
         draft.synchronize(None, DischargeRoleId::OutboundConductor);
         assert_eq!(draft, RoutePointDraft::default());
+    }
+
+    #[test]
+    fn route_point_draft_reports_clean_valid_changed_and_invalid_coordinates() {
+        let geometry = geometry_fixture(0.0);
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), role, 1);
+        assert!(!draft.differs_from_saved_point(Some(&geometry)));
+
+        draft.coordinates_m[0] = "3.25".to_owned();
+        assert!(draft.differs_from_saved_point(Some(&geometry)));
+        draft.coordinates_m[0] = "unfinished".to_owned();
+        assert!(draft.differs_from_saved_point(Some(&geometry)));
+        draft.coordinates_m[0] = "3".to_owned();
+        assert!(!draft.differs_from_saved_point(Some(&geometry)));
+    }
+
+    #[test]
+    fn changed_route_point_navigation_requires_confirmation_but_same_point_go_preserves_draft() {
+        let geometry = geometry_fixture(0.0);
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), role, 0);
+        draft.coordinates_m[0] = "0.5".to_owned();
+        let changed_draft = draft.clone();
+        let mut guard = RouteDraftNavigationGuard::default();
+
+        assert_eq!(
+            request_route_draft_navigation(
+                &draft,
+                Some(&geometry),
+                &mut guard,
+                RouteDraftNavigationTarget::Point {
+                    role,
+                    point_index: 1,
+                },
+            ),
+            RouteDraftNavigationRequest::ConfirmationRequired
+        );
+        assert_eq!(draft, changed_draft);
+        assert_eq!(
+            guard.pending,
+            Some(RouteDraftNavigationTarget::Point {
+                role,
+                point_index: 1,
+            })
+        );
+
+        draft.point_number_input = "01".to_owned();
+        draft.jump_error = Some("old jump error".to_owned());
+        assert_eq!(
+            request_route_point_jump(
+                &mut draft,
+                Some(&geometry),
+                geometry.outbound(),
+                role,
+                &mut guard,
+            ),
+            Ok(RouteDraftNavigationRequest::Proceed)
+        );
+        assert_eq!(draft.point_index, 0);
+        assert_eq!(draft.point_number_input, "1");
+        assert_eq!(draft.coordinates_m[0], "0.5");
+        assert_eq!(draft.jump_error, None);
+        assert_eq!(draft.error, changed_draft.error);
+        assert_eq!(guard.pending, None);
+    }
+
+    #[test]
+    fn invalid_and_out_of_range_go_preserve_changed_route_draft_and_selection() {
+        let geometry = geometry_fixture(0.0);
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), role, 1);
+        draft.coordinates_m[0] = "unfinished".to_owned();
+        let saved_coordinates = draft.coordinates_m.clone();
+        let mut guard = RouteDraftNavigationGuard::default();
+
+        for input in ["", "0", "4", "1.5", "bad"] {
+            draft.point_number_input = input.to_owned();
+            guard.pending = Some(RouteDraftNavigationTarget::Point {
+                role,
+                point_index: 0,
+            });
+            assert!(request_route_point_jump(
+                &mut draft,
+                Some(&geometry),
+                geometry.outbound(),
+                role,
+                &mut guard,
+            )
+            .is_err());
+            assert_eq!(draft.role, Some(role));
+            assert_eq!(draft.point_index, 1);
+            assert_eq!(draft.coordinates_m, saved_coordinates);
+            assert!(draft.jump_error.is_some());
+            assert_eq!(guard.pending, None);
+        }
+    }
+
+    #[test]
+    fn explicit_keep_and_discard_resolve_pending_route_navigation() {
+        let geometry = geometry_fixture(0.0);
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), role, 0);
+        draft.coordinates_m[0] = "0.5".to_owned();
+        let changed_draft = draft.clone();
+        let selected = Cell::new(role);
+        let mut guard = RouteDraftNavigationGuard::default();
+        let target = RouteDraftNavigationTarget::Point {
+            role,
+            point_index: 1,
+        };
+
+        assert_eq!(
+            request_route_draft_navigation(&draft, Some(&geometry), &mut guard, target),
+            RouteDraftNavigationRequest::ConfirmationRequired
+        );
+        assert_eq!(
+            resolve_route_draft_navigation(&mut guard, false),
+            RouteDraftNavigationResolution::KeepEditing
+        );
+        assert_eq!(draft, changed_draft);
+        assert_eq!(selected.get(), role);
+
+        assert_eq!(
+            request_route_draft_navigation(&draft, Some(&geometry), &mut guard, target),
+            RouteDraftNavigationRequest::ConfirmationRequired
+        );
+        let RouteDraftNavigationResolution::DiscardAndContinue(target) =
+            resolve_route_draft_navigation(&mut guard, true)
+        else {
+            panic!("discard must return the deferred target");
+        };
+        apply_route_draft_navigation_target(&mut draft, Some(&geometry), &selected, target);
+        assert_eq!(selected.get(), role);
+        assert_eq!(draft.point_index, 1);
+        assert_eq!(draft.coordinates_m, ["3", "0", "0"]);
+        assert!(!draft.differs_from_saved_point(Some(&geometry)));
+    }
+
+    #[test]
+    fn selecting_another_role_requires_discard_and_loads_that_roles_saved_point() {
+        let geometry = geometry_fixture(0.0);
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), DischargeRoleId::OutboundConductor, 0);
+        draft.coordinates_m[0] = "0.5".to_owned();
+        let selected = Cell::new(DischargeRoleId::OutboundConductor);
+        let target_role = DischargeRoleId::ReturnConductor;
+        let mut guard = RouteDraftNavigationGuard::default();
+
+        assert_eq!(
+            request_route_draft_navigation(
+                &draft,
+                Some(&geometry),
+                &mut guard,
+                RouteDraftNavigationTarget::Role(target_role),
+            ),
+            RouteDraftNavigationRequest::ConfirmationRequired
+        );
+        assert_eq!(selected.get(), DischargeRoleId::OutboundConductor);
+
+        let RouteDraftNavigationResolution::DiscardAndContinue(target) =
+            resolve_route_draft_navigation(&mut guard, true)
+        else {
+            panic!("role selection must remain pending until explicit discard");
+        };
+        apply_route_draft_navigation_target(&mut draft, Some(&geometry), &selected, target);
+        assert_eq!(selected.get(), target_role);
+        assert_eq!(draft.role, Some(target_role));
+        assert_eq!(draft.point_index, 0);
+        assert_eq!(draft.coordinates_m, ["0", "0", "0"]);
+    }
+
+    #[test]
+    fn deferred_viewport_role_checks_the_latest_route_draft_before_selection() {
+        let geometry = geometry_fixture(0.0);
+        let original_role = DischargeRoleId::OutboundConductor;
+        let target_role = DischargeRoleId::ResistiveLoad;
+        let selected = Cell::new(original_role);
+        let pending_role = Cell::new(None);
+        let pending_ui_update = Cell::new(false);
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), original_role, 0);
+
+        // The event callback can be created while the draft is clean. A
+        // pointer event queues only its intent; an edit that arrives before
+        // Workbench renders must still be visible to the navigation guard.
+        assert!(apply_viewport_pick(
+            &selected,
+            Some(target_role),
+            &pending_ui_update,
+            &pending_role,
+        ));
+        draft.coordinates_m[0] = "0.25".to_owned();
+
+        let queued_role = pending_role.take().expect("viewport role is deferred");
+        assert_eq!(queued_role, target_role);
+        let mut guard = RouteDraftNavigationGuard::default();
+        assert_eq!(
+            request_route_draft_navigation(
+                &draft,
+                Some(&geometry),
+                &mut guard,
+                RouteDraftNavigationTarget::Role(queued_role),
+            ),
+            RouteDraftNavigationRequest::ConfirmationRequired
+        );
+        assert_eq!(
+            guard.pending,
+            Some(RouteDraftNavigationTarget::Role(target_role))
+        );
+        assert_eq!(selected.get(), original_role);
+        assert_eq!(draft.coordinates_m[0], "0.25");
+        assert!(draft.differs_from_saved_point(Some(&geometry)));
+    }
+
+    #[test]
+    fn guarded_navigation_leaves_saved_geometry_results_and_project_dirty_state_unchanged() {
+        let project = routed_project_fixture(0.0);
+        let mut harness = RouteEditHarness::new(&project);
+        harness.run.status = "Completed prior run".to_owned();
+        harness.show_results = true;
+        harness.visible_run_id = Some(17);
+        let model_before = harness.model.as_ref().unwrap().config().clone();
+        let geometry_before = harness.geometry.clone();
+        let baseline_geometry = harness.geometry.clone();
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(harness.geometry.as_ref().unwrap().outbound(), role, 0);
+        draft.coordinates_m[0] = "0.5".to_owned();
+        draft.point_number_input = "2".to_owned();
+        let mut guard = RouteDraftNavigationGuard::default();
+
+        assert_eq!(
+            request_route_point_jump(
+                &mut draft,
+                harness.geometry.as_ref(),
+                harness.geometry.as_ref().unwrap().outbound(),
+                role,
+                &mut guard,
+            ),
+            Ok(RouteDraftNavigationRequest::ConfirmationRequired)
+        );
+        assert_eq!(harness.model.as_ref().unwrap().config(), &model_before);
+        assert_eq!(harness.geometry, geometry_before);
+        assert_eq!(harness.run.status, "Completed prior run");
+        assert!(harness.show_results);
+        assert_eq!(harness.visible_run_id, Some(17));
+        assert!(!project_design_is_dirty(
+            harness.model.as_ref(),
+            harness.geometry.as_ref(),
+            project.name(),
+            Some(&model_before),
+            baseline_geometry.as_ref(),
+            Some(project.name()),
+        ));
     }
 
     #[test]
@@ -10855,6 +11700,11 @@ fn route_point_editor(
     };
     let RoutePointEditorOptions {
         draft,
+        pending_navigation,
+        draft_action_focus,
+        keep_editing_focus,
+        draft_action_scroll_target,
+        compact,
         enabled,
         point_number_focus,
         go_focus,
@@ -10869,6 +11719,7 @@ fn route_point_editor(
     let can_next = point_index + 1 < route.points().len();
     let point_number = draft.point_number_input.clone();
     let point_number_error = draft.jump_error.as_deref();
+    let draft_has_changes = draft.differs_from_saved_point(Some(geometry));
     let point_number_focus_for_click = point_number_focus.clone();
     let point_number_focus_for_track = point_number_focus.clone();
     let point_number_input = div()
@@ -11029,6 +11880,166 @@ fn route_point_editor(
             point_number_scroll_target.remember_editor_bounds(bounds);
             go_scroll_target.remember_editor_bounds(bounds);
         });
+    let draft_status = draft_has_changes.then(|| {
+        let status_message = match pending_navigation {
+            Some(target) => format!(
+                "Unapplied route-coordinate draft. Confirm to discard it and continue to {}; Keep editing preserves these values. Project geometry and results are unchanged until Apply.",
+                route_draft_destination_label(target)
+            ),
+            None => "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.".to_owned(),
+        };
+        let status = div()
+            .px_2()
+            .py_1()
+            .bg(rgb(0x30271e))
+            .border_1()
+            .border_color(rgb(0x805a32))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(0xf2c28c))
+            .id("route-point-draft-status")
+            .role(gpui::accesskit::Role::Status)
+            .aria_label(status_message.clone())
+            .child(status_message)
+            .into_any_element();
+        let actions = if pending_navigation.is_some() {
+            let discard_focus = draft_action_focus.clone();
+            let discard = div()
+                .px_2()
+                .py_1()
+                .bg(rgb(0x3b2c20))
+                .border_1()
+                .border_color(rgb(0x9b6531))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(0xf2c28c))
+                .id("route-point-discard-and-continue")
+                .tab_index(ROUTE_POINT_DRAFT_ACTION_TAB_INDEX)
+                .track_focus(&discard_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .role(gpui::accesskit::Role::Button)
+                .aria_label("Discard route-coordinate draft and continue")
+                .aria_description("Discard the unapplied coordinates, load the requested saved point or role, and leave project geometry and results unchanged.")
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.resolve_route_draft_navigation(true, window, cx);
+                }))
+                .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+                .child("Discard and continue");
+            let keep_focus = keep_editing_focus.clone();
+            let keep = div()
+                .px_2()
+                .py_1()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .id("route-point-keep-editing")
+                .tab_index(ROUTE_POINT_KEEP_EDITING_TAB_INDEX)
+                .track_focus(&keep_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .role(gpui::accesskit::Role::Button)
+                .aria_label("Keep editing route-coordinate draft")
+                .aria_description("Cancel the requested navigation and preserve the unapplied coordinates.")
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.resolve_route_draft_navigation(false, window, cx);
+                }))
+                .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+                .child("Keep editing");
+            match route_draft_actions_layout(compact) {
+                RouteDraftActionsLayout::Stacked => div()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .w_full()
+                    .child(discard.w_full())
+                    .child(keep.w_full())
+                    .into_any_element(),
+                RouteDraftActionsLayout::SideBySide => div()
+                    .flex()
+                    .gap_2()
+                    .w_full()
+                    .child(discard.flex_1().min_w(px(0.0)))
+                    .child(keep.flex_1().min_w(px(0.0)))
+                    .into_any_element(),
+            }
+        } else {
+            let reset_focus = draft_action_focus.clone();
+            div()
+                .px_2()
+                .py_1()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .id("route-point-reset-draft")
+                .tab_index(ROUTE_POINT_DRAFT_ACTION_TAB_INDEX)
+                .track_focus(&reset_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .role(gpui::accesskit::Role::Button)
+                .aria_label("Reset route-coordinate draft to selected saved point")
+                .aria_description("Discard the unapplied coordinates and reload the currently selected saved point without changing the project or results.")
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.reset_route_point_draft(cx);
+                    window.focus(&this.route_point_coordinate_focus[0], cx);
+                    reveal_inspector_target_after_frame(
+                        this.route_point_scroll_targets[RoutePointFocusStop::X.index()].clone(),
+                        window,
+                        cx,
+                    );
+                }))
+                .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+                .child("Reset draft")
+                .into_any_element()
+        };
+        let scroll_target = draft_action_scroll_target.clone();
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(status)
+            .child(actions)
+            .on_children_prepainted(move |children, _, _| {
+                let Some(first) = children.first() else {
+                    return;
+                };
+                let mut bounds = *first;
+                for child in children.iter().skip(1) {
+                    bounds = union_editor_reveal_bounds(bounds, *child);
+                }
+                scroll_target.remember_editor_bounds(bounds);
+            })
+    });
     let previous_name = format!(
         "Previous point before {} of {}",
         point_index + 1,
@@ -11416,6 +12427,7 @@ fn route_point_editor(
                 )),
         )
         .children(context_row)
+        .children(draft_status)
         .child(point_jump_section)
         .child(previous_next_row)
         .children(coordinate_inputs)
@@ -11613,6 +12625,7 @@ fn viewport_panel(
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
     viewport_fault: Arc<ViewportFaultInjector>,
     selected: Rc<Cell<DischargeRoleId>>,
+    pending_role: Rc<Cell<Option<DischargeRoleId>>>,
     selected_point_index: Option<usize>,
     camera: Rc<Cell<viewport::CameraState>>,
     project_geometry: Option<ProjectGeometry>,
@@ -11696,6 +12709,7 @@ fn viewport_panel(
 
     let camera_for_input = camera.clone();
     let selected_for_pick = selected.clone();
+    let pending_role_for_pick = pending_role.clone();
     let geometry_for_pick = project_geometry.clone();
     let canvas_bounds_for_pick = viewport_canvas_bounds.clone();
     let error_for_pick = viewport_error.clone();
@@ -11809,7 +12823,12 @@ fn viewport_panel(
                         )
                     }
                 });
-                apply_viewport_pick(&selected_for_pick, picked, &pending_ui_update_for_input);
+                apply_viewport_pick(
+                    &selected_for_pick,
+                    picked,
+                    &pending_ui_update_for_input,
+                    &pending_role_for_pick,
+                );
             }
         }
         SurfaceEvent::Scroll { delta, .. } => {
@@ -14614,14 +15633,36 @@ mod library_catalog_tests {
     }
 
     #[test]
-    fn route_point_focus_button_stays_between_apply_and_command_palette_in_tab_order() {
+    fn route_draft_actions_and_focus_button_follow_apply_in_tab_order() {
         assert_eq!(
             ROUTE_POINT_APPLY_TAB_INDEX + 1,
+            ROUTE_POINT_DRAFT_ACTION_TAB_INDEX
+        );
+        assert_eq!(
+            ROUTE_POINT_DRAFT_ACTION_TAB_INDEX + 1,
+            ROUTE_POINT_KEEP_EDITING_TAB_INDEX
+        );
+        assert_eq!(
+            ROUTE_POINT_KEEP_EDITING_TAB_INDEX + 1,
             ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX
         );
         assert_eq!(
             ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX + 1,
             COMMAND_PALETTE_FIELD_TAB_INDEX
+        );
+    }
+
+    #[test]
+    fn route_draft_decision_actions_stack_at_compact_widths_to_keep_both_buttons_visible() {
+        assert_eq!(
+            route_draft_actions_layout(true),
+            RouteDraftActionsLayout::Stacked,
+            "the 1000 px layout must provide full-width Discard and Keep actions"
+        );
+        assert_eq!(
+            route_draft_actions_layout(false),
+            RouteDraftActionsLayout::SideBySide,
+            "the wide layout keeps both actions on one row"
         );
     }
 
