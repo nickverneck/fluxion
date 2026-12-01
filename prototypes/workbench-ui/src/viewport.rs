@@ -24,6 +24,11 @@ const SELECTED_MARKER_VERTEX_COUNT: usize = 16;
 const VERTEX_CAPACITY: usize = ROUTE_VERTEX_CAPACITY + SELECTED_MARKER_VERTEX_COUNT;
 const ROUTE_PICK_TOLERANCE_PX: f32 = 8.0;
 const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
+const CAMERA_MIN_ZOOM: f32 = 0.25;
+const CAMERA_MAX_ZOOM: f32 = 3.0;
+const CAMERA_NEAR_PLANE: f32 = 0.05;
+const CAMERA_MIN_NEAR_PLANE: f32 = 1.0e-6;
+const CAMERA_FAR_PLANE: f32 = 100.0;
 // Marker dimensions are specified in window-logical pixels and converted to
 // backing pixels at draw time. The shader applies these offsets after world
 // projection, keeping the selected point readable at every camera depth.
@@ -79,7 +84,10 @@ pub struct CameraState {
     distance: f32,
     target: Vec3,
     fit_target: Vec3,
+    /// Radius used by the current framing. Local inspection changes this value.
     fit_radius: f32,
+    /// Whole-project radius retained so Fit scene exits a local inspection.
+    scene_fit_radius: f32,
 }
 
 /// A view-only metric ruler measured on the camera target plane.
@@ -103,6 +111,7 @@ impl Default for CameraState {
             target: SCENE_TARGET,
             fit_target: SCENE_TARGET,
             fit_radius: (SCENE_BOUND_MAX - SCENE_BOUND_MIN).length() * 0.5,
+            scene_fit_radius: (SCENE_BOUND_MAX - SCENE_BOUND_MIN).length() * 0.5,
         }
     }
 }
@@ -226,17 +235,22 @@ impl CameraState {
 
     pub fn pan(&mut self, delta_x: f32, delta_y: f32) {
         let (_, right, up) = self.basis();
-        let scale = self.distance * 0.014;
+        // Preserve the original whole-scene pan rate while scaling the pan
+        // distance with the active local framing radius during inspection.
+        let local_frame_ratio = self.fit_radius / self.scene_fit_radius;
+        let scale = self.distance * 0.014 * local_frame_ratio;
         self.target += right * (-delta_x * scale) + up * (delta_y * scale);
     }
 
     pub fn zoom(&mut self, wheel_delta: f32) {
-        self.distance = (self.distance * (-wheel_delta * 0.12).exp()).clamp(0.25, 3.0);
+        self.distance =
+            (self.distance * (-wheel_delta * 0.12).exp()).clamp(CAMERA_MIN_ZOOM, CAMERA_MAX_ZOOM);
     }
 
     /// Frames the active scene bounds while preserving the current orbit.
     pub fn fit_scene(&mut self) {
         self.target = self.fit_target;
+        self.fit_radius = self.scene_fit_radius;
         self.distance = 1.0;
     }
 
@@ -245,6 +259,7 @@ impl CameraState {
             target: Vec3::ZERO,
             fit_target: Vec3::ZERO,
             fit_radius: bounds.radius(),
+            scene_fit_radius: bounds.radius(),
             ..Self::default()
         }
     }
@@ -331,6 +346,59 @@ impl CameraState {
         Ok(true)
     }
 
+    /// Centers a saved route vertex and frames its adjacent saved segment(s).
+    /// Camera orientation is preserved. The whole-project fit target/radius and
+    /// all project geometry remain unchanged, so `fit_scene` restores the full
+    /// route after inspection.
+    pub fn inspect_route_point(
+        &mut self,
+        geometry: &ProjectGeometry,
+        role: DischargeRoleId,
+        point_index: usize,
+    ) -> Result<bool> {
+        let display = route_display_geometry(geometry)?;
+        let route = match role {
+            DischargeRoleId::OutboundConductor => &display.outbound,
+            DischargeRoleId::ReturnConductor => &display.return_conductor,
+            DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => return Ok(false),
+        };
+        let Some(point) = route.points.get(point_index).copied() else {
+            return Ok(false);
+        };
+
+        let radius = point_index
+            .checked_sub(1)
+            .and_then(|previous_index| route.points.get(previous_index))
+            .map(|neighbor| stable_distance(point, *neighbor))
+            .into_iter()
+            .chain(
+                route
+                    .points
+                    .get(point_index + 1)
+                    .map(|neighbor| stable_distance(point, *neighbor)),
+            )
+            .fold(0.0_f32, f32::max);
+        if !radius.is_finite() || radius <= 0.0 {
+            return Ok(false);
+        }
+        if !Self::local_camera_offset_is_resolvable(point, radius) {
+            anyhow::bail!(
+                "local camera offset is below f32 position precision at the selected route point"
+            );
+        }
+        let nearest_near_plane = CAMERA_MIN_ZOOM * Self::fit_distance(radius, 2.0) * 0.25;
+        if !nearest_near_plane.is_finite() || nearest_near_plane < CAMERA_MIN_NEAR_PLANE {
+            anyhow::bail!(
+                "adjacent saved segments are too short for the viewport camera's supported local scale"
+            );
+        }
+
+        self.target = point;
+        self.fit_radius = radius;
+        self.distance = 1.0;
+        Ok(true)
+    }
+
     /// Snaps the camera to a deterministic view from one signed axis side.
     /// Distance and target are preserved, so this changes orientation only.
     pub fn snap_to_axis(&mut self, side: AxisSide) {
@@ -405,7 +473,17 @@ impl CameraState {
         let (forward, _, up) = self.basis();
         let eye = self.target - forward * fitted_distance;
         let view = Mat4::look_at_rh(eye, self.target, up);
-        let projection = Mat4::perspective_rh(CAMERA_FOV_RADIANS, aspect.max(0.05), 0.05, 100.0);
+        // Keep a close local-inspection target in front of the near plane. The
+        // ordinary full-scene view retains the 0.05-unit near plane; only a
+        // deliberately close local frame reduces it, keeping target depth at
+        // least four near-plane distances from the camera.
+        let near_plane = (fitted_distance * 0.25).clamp(CAMERA_MIN_NEAR_PLANE, CAMERA_NEAR_PLANE);
+        let projection = Mat4::perspective_rh(
+            CAMERA_FOV_RADIANS,
+            aspect.max(0.05),
+            near_plane,
+            CAMERA_FAR_PLANE,
+        );
         projection * view
     }
 
@@ -446,6 +524,16 @@ impl CameraState {
         let limiting_half_fov = half_vertical_fov.min(half_horizontal_fov);
         radius / limiting_half_fov.sin() * 1.12
     }
+
+    fn local_camera_offset_is_resolvable(target: Vec3, fit_radius: f32) -> bool {
+        let minimum_view_distance = CAMERA_MIN_ZOOM * Self::fit_distance(fit_radius, 2.0);
+        // Keep the minimum-zoom eye position several f32 ulps away from a
+        // normalized target near the edge of the local display frame. This
+        // conservative bound prevents `eye == target` after f32 rounding.
+        let coordinate_scale = target.abs().max_element().max(1.0);
+        let minimum_resolvable_offset = 4.0 * 3.0_f32.sqrt() * f32::EPSILON * coordinate_scale;
+        minimum_view_distance.is_finite() && minimum_view_distance >= minimum_resolvable_offset
+    }
 }
 
 fn unproject(inverse_view_projection: Mat4, x: f32, y: f32, depth: f32) -> Option<Vec3> {
@@ -455,6 +543,17 @@ fn unproject(inverse_view_projection: Mat4, x: f32, y: f32, depth: f32) -> Optio
     }
     let result = point.truncate() / point.w;
     result.is_finite().then_some(result)
+}
+
+/// Euclidean distance with scaling to avoid squaring tiny f32 coordinates into zero.
+fn stable_distance(left: Vec3, right: Vec3) -> f32 {
+    let delta = (left - right).abs();
+    let scale = delta.max_element();
+    if scale == 0.0 {
+        0.0
+    } else {
+        scale * (delta / scale).length()
+    }
 }
 
 /// Window-logical-pixel bounds of the GPU canvas. Mouse event positions and
@@ -1923,6 +2022,234 @@ mod tests {
     }
 
     #[test]
+    fn local_route_inspection_frames_saved_neighbors_and_fit_restores_whole_scene() {
+        let geometry = project_geometry(1.0e12);
+        let original_geometry = geometry.clone();
+        let display = route_display_geometry(&geometry).unwrap();
+        let cases = [
+            (DischargeRoleId::OutboundConductor, &display.outbound),
+            (DischargeRoleId::ReturnConductor, &display.return_conductor),
+        ];
+        let viewports = [(1000.0_f32, 700.0_f32), (1256.0, 756.0)];
+
+        for (role, route) in cases {
+            for point_index in 0..route.points.len() {
+                let point = route.points[point_index];
+                let mut neighbors = Vec::new();
+                if let Some(previous_index) = point_index.checked_sub(1) {
+                    neighbors.push(route.points[previous_index]);
+                }
+                if let Some(next) = route.points.get(point_index + 1) {
+                    neighbors.push(*next);
+                }
+                assert!(!neighbors.is_empty());
+                let expected_local_radius = neighbors
+                    .iter()
+                    .map(|neighbor| point.distance(*neighbor))
+                    .fold(0.0_f32, f32::max);
+
+                for starting_zoom in [0.25_f32, 3.0] {
+                    let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+                    camera.orbit(13.0, -9.0);
+                    camera.distance = starting_zoom;
+                    let (yaw, pitch, fit_target, scene_fit_radius) = (
+                        camera.yaw,
+                        camera.pitch,
+                        camera.fit_target,
+                        camera.scene_fit_radius,
+                    );
+
+                    assert!(camera
+                        .inspect_route_point(&geometry, role, point_index)
+                        .unwrap());
+                    assert_eq!(camera.target, point, "{role:?} P{}", point_index + 1);
+                    assert_eq!(camera.yaw, yaw);
+                    assert_eq!(camera.pitch, pitch);
+                    assert_eq!(camera.distance, 1.0);
+                    assert_eq!(camera.fit_radius, expected_local_radius);
+                    assert_eq!(camera.fit_target, fit_target);
+                    assert_eq!(camera.scene_fit_radius, scene_fit_radius);
+
+                    for (width, height) in viewports {
+                        for neighbor in &neighbors {
+                            let (x, y) = project_point(camera, *neighbor, width, height)
+                                .expect("adjacent saved point remains in near/far depth");
+                            assert!(
+                                x >= width * 0.02 && x <= width * 0.98,
+                                "{role:?} P{} neighbor x={x} at {width}x{height}",
+                                point_index + 1
+                            );
+                            assert!(
+                                y >= height * 0.02 && y <= height * 0.98,
+                                "{role:?} P{} neighbor y={y} at {width}x{height}",
+                                point_index + 1
+                            );
+                        }
+                    }
+
+                    assert_eq!(geometry, original_geometry);
+                    camera.fit_scene();
+                    assert_eq!(camera.target, fit_target);
+                    assert_eq!(camera.fit_radius, scene_fit_radius);
+                    assert_eq!(camera.distance, 1.0);
+                    assert_eq!(camera.yaw, yaw);
+                    assert_eq!(camera.pitch, pitch);
+                    for (width, height) in viewports {
+                        for route_point in display
+                            .outbound
+                            .points
+                            .iter()
+                            .chain(&display.return_conductor.points)
+                        {
+                            let (x, y) = project_point(camera, *route_point, width, height)
+                                .expect("Fit scene restores route points inside clip depth");
+                            assert!((0.0..=width).contains(&x));
+                            assert!((0.0..=height).contains(&y));
+                        }
+                    }
+                }
+            }
+        }
+
+        // Both routed roles pass through the same exact saved-coordinate
+        // crossing, but have different adjacent segment lengths. The selected
+        // role must determine which neighbors define the local camera radius.
+        let crossing_geometry = ProjectGeometry::new(
+            route(&[[-1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
+            route(&[[-10.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 2.0, 0.0]]),
+        );
+        let original_crossing_geometry = crossing_geometry.clone();
+        let crossing_display = route_display_geometry(&crossing_geometry).unwrap();
+        let outbound_crossing = crossing_display.outbound.points[1];
+        let return_crossing = crossing_display.return_conductor.points[1];
+        assert_eq!(
+            crossing_display.bounds.max.x - crossing_display.bounds.min.x,
+            1.0
+        );
+        assert_eq!(outbound_crossing, return_crossing);
+
+        let outbound_radius =
+            super::stable_distance(outbound_crossing, crossing_display.outbound.points[0]).max(
+                super::stable_distance(outbound_crossing, crossing_display.outbound.points[2]),
+            );
+        let return_radius =
+            super::stable_distance(return_crossing, crossing_display.return_conductor.points[0])
+                .max(super::stable_distance(
+                    return_crossing,
+                    crossing_display.return_conductor.points[2],
+                ));
+        assert!((outbound_radius - 0.1).abs() < 1.0e-6);
+        assert!((return_radius - 1.0).abs() < 1.0e-6);
+
+        for (role, target, expected_radius) in [
+            (
+                DischargeRoleId::OutboundConductor,
+                outbound_crossing,
+                outbound_radius,
+            ),
+            (
+                DischargeRoleId::ReturnConductor,
+                return_crossing,
+                return_radius,
+            ),
+        ] {
+            let mut camera = CameraState::for_project_geometry(&crossing_geometry).unwrap();
+            assert!(camera
+                .inspect_route_point(&crossing_geometry, role, 1)
+                .unwrap());
+            assert_eq!(camera.target, target);
+            assert_eq!(camera.fit_radius, expected_radius);
+        }
+        assert_eq!(crossing_geometry, original_crossing_geometry);
+    }
+
+    #[test]
+    fn camera_pan_distance_scales_with_active_local_frame() {
+        let geometry = project_geometry(0.0);
+        let mut full_frame = CameraState::for_project_geometry(&geometry).unwrap();
+        let original_target = full_frame.target;
+        let mut local_frame = full_frame;
+        local_frame.fit_radius *= 0.2;
+
+        full_frame.pan(1.0, -0.5);
+        local_frame.pan(1.0, -0.5);
+        let full_delta = full_frame.target - original_target;
+        let local_delta = local_frame.target - original_target;
+        assert!((local_delta.length() - full_delta.length() * 0.2).abs() < 1.0e-6);
+    }
+
+    #[test]
+    fn local_route_inspection_rejects_non_route_roles_and_bad_indices_unchanged() {
+        let geometry = project_geometry(0.0);
+        for (role, point_index) in [
+            (DischargeRoleId::Battery, 0),
+            (DischargeRoleId::ResistiveLoad, 0),
+            (DischargeRoleId::OutboundConductor, usize::MAX),
+            (DischargeRoleId::ReturnConductor, usize::MAX),
+        ] {
+            let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+            let before = camera;
+            assert!(!camera
+                .inspect_route_point(&geometry, role, point_index)
+                .unwrap());
+            assert_eq!(camera, before);
+        }
+    }
+
+    #[test]
+    fn local_route_inspection_reports_segments_below_near_plane_resolution() {
+        let geometry = ProjectGeometry::new(
+            route(&[[0.0, 0.0, 0.0], [4.0e-6, 0.0, 0.0], [1.0, 0.0, 0.0]]),
+            route(&[[0.0, 1.0, 0.0], [1.0, 1.0, 0.0]]),
+        );
+        let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+        let before = camera;
+        let error = camera
+            .inspect_route_point(&geometry, DischargeRoleId::OutboundConductor, 0)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("too short for the viewport camera"));
+        assert_eq!(camera, before);
+    }
+
+    #[test]
+    fn local_route_camera_rejects_offsets_lost_to_f32_ulp_at_nonzero_targets() {
+        let geometry = ProjectGeometry::new(
+            route(&[[0.0, 0.25, 0.0], [1.0e-30, 0.25, 0.0]]),
+            route(&[[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]]),
+        );
+        let original_geometry = geometry.clone();
+        let display = route_display_geometry(&geometry).unwrap();
+        let selected = display.outbound.points[0];
+        let adjacent = display.outbound.points[1];
+
+        // The global extent is exactly 1 m, so the saved point normalizes to
+        // (0, 0.25, 0) and the 1e-30 m segment remains distinct in f32 because
+        // it lies on the zero-valued X axis. A scale-safe norm is needed here:
+        // squaring this delta in ordinary f32 arithmetic would underflow to 0.
+        assert_eq!(display.bounds.max.x - display.bounds.min.x, 1.0);
+        assert_eq!(selected, Vec3::new(0.0, 0.25, 0.0));
+        assert_ne!(selected, adjacent);
+        assert_eq!(super::stable_distance(selected, adjacent), 1.0e-30);
+
+        let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+        let before = camera;
+        let error = camera
+            .inspect_route_point(&geometry, DischargeRoleId::OutboundConductor, 0)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("f32 position precision"));
+        assert_eq!(
+            camera, before,
+            "rejected local framing must not mutate the camera"
+        );
+        assert_eq!(
+            geometry, original_geometry,
+            "inspection must not mutate design geometry"
+        );
+    }
+
+    #[test]
     fn selected_marker_is_centered_on_normalized_saved_vertex_and_keeps_geometry_immutable() {
         let geometry = project_geometry(1.0e12);
         let original_geometry = geometry.clone();
@@ -2110,12 +2437,13 @@ mod tests {
         camera.orbit(24.0, -18.0);
         camera.pan(30.0, -12.0);
         camera.zoom(0.3);
-        let (yaw, pitch, distance, fit_target, fit_radius) = (
+        let (yaw, pitch, distance, fit_target, fit_radius, scene_fit_radius) = (
             camera.yaw,
             camera.pitch,
             camera.distance,
             camera.fit_target,
             camera.fit_radius,
+            camera.scene_fit_radius,
         );
         let marker = selected_vertex_marker_vertices(center, 1.0);
         let top_pixel = project_marker_vertex(camera, marker[8], 640.0, 480.0).unwrap();
@@ -2132,6 +2460,7 @@ mod tests {
         assert_eq!(camera.distance, distance);
         assert_eq!(camera.fit_target, fit_target);
         assert_eq!(camera.fit_radius, fit_radius);
+        assert_eq!(camera.scene_fit_radius, scene_fit_radius);
         assert_eq!(geometry, original_geometry);
     }
 

@@ -55,6 +55,7 @@ const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 62;
 const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 63;
 const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 64;
 const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 65;
+const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 66;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 9;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 10;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
@@ -2813,6 +2814,29 @@ struct RoutePointEditorOptions<'a> {
     scroll_targets: &'a [WireInspectorScrollTarget; 8],
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct RouteInspectionNotice {
+    project_revision: u64,
+    role: DischargeRoleId,
+    point_index: usize,
+    message: String,
+}
+
+fn route_inspection_notice_for_point(
+    notice: Option<&RouteInspectionNotice>,
+    project_revision: u64,
+    role: DischargeRoleId,
+    point_index: Option<usize>,
+) -> Option<&str> {
+    notice
+        .filter(|notice| {
+            notice.project_revision == project_revision
+                && notice.role == role
+                && Some(notice.point_index) == point_index
+        })
+        .map(|notice| notice.message.as_str())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RouteDraftActionsLayout {
     Stacked,
@@ -2832,6 +2856,8 @@ struct InspectorEditors<'a> {
     battery: BatteryEditorOptions<'a>,
     wire: WireEditorOptions<'a>,
     route_point: RoutePointEditorOptions<'a>,
+    route_point_inspect_local_focus: FocusHandle,
+    route_inspection_notice: Option<&'a str>,
     properties_scroll_focus: [FocusHandle; 2],
     project_geometry: Option<&'a ProjectGeometry>,
 }
@@ -3197,6 +3223,8 @@ struct Workbench {
     wire_drafts: [WireDraft; 2],
     route_point_draft: RoutePointDraft,
     route_draft_navigation: RouteDraftNavigationGuard,
+    project_revision: u64,
+    route_inspection_notice: Option<RouteInspectionNotice>,
     ambient_temperature_input: String,
     ambient_temperature_error: Option<String>,
     convection_input: String,
@@ -3222,6 +3250,7 @@ struct Workbench {
     route_draft_action_focus: FocusHandle,
     route_draft_keep_focus: FocusHandle,
     route_point_focus_point_focus: FocusHandle,
+    route_point_inspect_local_focus: FocusHandle,
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
@@ -3854,6 +3883,8 @@ impl Workbench {
                 ],
                 route_point_draft: RoutePointDraft::default(),
                 route_draft_navigation: RouteDraftNavigationGuard::default(),
+                project_revision: 0,
+                route_inspection_notice: None,
                 ambient_temperature_input: model.config().ambient_temperature.get().to_string(),
                 ambient_temperature_error: None,
                 convection_input: model.config().convection_coefficient.get().to_string(),
@@ -4038,6 +4069,10 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX)
                     .tab_stop(true),
+                route_point_inspect_local_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX)
+                    .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -4094,6 +4129,8 @@ impl Workbench {
                 wire_drafts: [WireDraft::default(), WireDraft::default()],
                 route_point_draft: RoutePointDraft::default(),
                 route_draft_navigation: RouteDraftNavigationGuard::default(),
+                project_revision: 0,
+                route_inspection_notice: None,
                 ambient_temperature_input: String::new(),
                 ambient_temperature_error: None,
                 convection_input: String::new(),
@@ -4277,6 +4314,10 @@ impl Workbench {
                 route_point_focus_point_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_inspect_local_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX)
                     .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
@@ -4927,6 +4968,8 @@ impl Workbench {
             // and simulation result untouched.
             let (project_name, model, geometry, component_ids) = project.into_all_parts();
             self.sync_project_model_inputs(&model);
+            self.project_revision = self.project_revision.wrapping_add(1);
+            self.route_inspection_notice = None;
             self.project_name = project_name;
             self.component_ids = component_ids;
             self.project_baseline_config = Some(model.config().clone());
@@ -5589,6 +5632,40 @@ impl Workbench {
         }
     }
 
+    fn inspect_selected_route_point(&mut self, cx: &mut Context<Self>) -> bool {
+        let role = self.selected.get();
+        let Some(point_index) = selected_route_point_index(
+            &self.route_point_draft,
+            role,
+            self.project_geometry.as_ref(),
+        ) else {
+            return false;
+        };
+        let Some(geometry) = self.project_geometry.as_ref() else {
+            return false;
+        };
+        let mut camera = self.camera.get();
+        match camera.inspect_route_point(geometry, role, point_index) {
+            Ok(true) => {
+                self.route_inspection_notice = None;
+                self.camera.set(camera);
+                cx.notify();
+                true
+            }
+            Ok(false) => false,
+            Err(error) => {
+                self.route_inspection_notice = Some(RouteInspectionNotice {
+                    project_revision: self.project_revision,
+                    role,
+                    point_index,
+                    message: format!("Local view unavailable: {error:#}"),
+                });
+                cx.notify();
+                false
+            }
+        }
+    }
+
     fn move_route_point_selection(&mut self, delta: isize) -> Option<RouteDraftNavigationRequest> {
         let role = self.selected.get();
         let point_count = self
@@ -5704,6 +5781,7 @@ impl Workbench {
             Ok(ModelEditOutcome::Changed) => {
                 self.route_draft_navigation.pending = None;
                 self.route_point_draft.error = None;
+                self.route_inspection_notice = None;
                 if let Some(geometry) = self.project_geometry.as_ref() {
                     if let Ok(camera) = viewport::CameraState::for_project_geometry(geometry) {
                         self.camera.set(camera);
@@ -6762,6 +6840,12 @@ impl Render for Workbench {
                     self.properties_scroll_down_focus.clone(),
                 ],
                 project_geometry: self.project_geometry.as_ref(),
+                route_inspection_notice: route_inspection_notice_for_point(
+                    self.route_inspection_notice.as_ref(),
+                    self.project_revision,
+                    self.selected.get(),
+                    selected_point_for_viewport,
+                ),
                 load: LoadEditorOptions {
                     value: &self.load_resistance_input,
                     error: self.load_resistance_error.as_deref(),
@@ -6835,6 +6919,7 @@ impl Render for Workbench {
                     apply_focus: self.route_point_apply_focus.clone(),
                     scroll_targets: &self.route_point_scroll_targets,
                 },
+                route_point_inspect_local_focus: self.route_point_inspect_local_focus.clone(),
             },
         );
 
@@ -9188,6 +9273,66 @@ mod project_file_tests {
     }
 
     #[test]
+    fn route_inspection_notice_is_persistent_for_its_exact_saved_point_context() {
+        let notice = RouteInspectionNotice {
+            project_revision: 7,
+            role: DischargeRoleId::OutboundConductor,
+            point_index: 1,
+            message: "Local view unavailable: adjacent segment is below camera range".to_owned(),
+        };
+
+        assert_eq!(
+            route_inspection_notice_for_point(
+                Some(&notice),
+                7,
+                DischargeRoleId::OutboundConductor,
+                Some(1),
+            ),
+            Some("Local view unavailable: adjacent segment is below camera range")
+        );
+        assert_eq!(
+            route_inspection_notice_for_point(
+                Some(&notice),
+                7,
+                DischargeRoleId::OutboundConductor,
+                Some(0),
+            ),
+            None,
+            "a different selected vertex must not inherit the diagnostic"
+        );
+        assert_eq!(
+            route_inspection_notice_for_point(
+                Some(&notice),
+                7,
+                DischargeRoleId::ReturnConductor,
+                Some(1),
+            ),
+            None,
+            "the same index on the other conductor is a different physical point"
+        );
+        assert_eq!(
+            route_inspection_notice_for_point(
+                Some(&notice),
+                7,
+                DischargeRoleId::OutboundConductor,
+                None,
+            ),
+            None,
+            "the diagnostic is hidden when no saved point is selected"
+        );
+        assert_eq!(
+            route_inspection_notice_for_point(
+                Some(&notice),
+                8,
+                DischargeRoleId::OutboundConductor,
+                Some(1),
+            ),
+            None,
+            "opening/replacing a project invalidates its prior inspection diagnostic"
+        );
+    }
+
+    #[test]
     fn pinned_route_summary_uses_saved_si_point_and_names_its_role_and_index() {
         let geometry = geometry_fixture(0.0);
         let summary =
@@ -11146,6 +11291,8 @@ fn inspector_panel(
         battery: battery_editor,
         wire: wire_editor,
         route_point: route_point_editor_options,
+        route_point_inspect_local_focus,
+        route_inspection_notice,
         properties_scroll_focus,
         project_geometry,
     } = editors;
@@ -11170,9 +11317,74 @@ fn inspector_panel(
         route_point_editor_options.draft.point_index,
         project_geometry,
     );
-    let pinned_saved_context = saved_point_summary
-        .as_ref()
-        .map(saved_route_point_summary_element);
+    let pinned_saved_context = saved_point_summary.as_ref().map(|summary| {
+        let focus_for_click = route_point_inspect_local_focus.clone();
+        let role_name = summary.role.title();
+        let point_number = summary.point_index + 1;
+        let inspect = div()
+            .w_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .px_2()
+            .py_1()
+            .bg(rgb(0x17202a))
+            .border_1()
+            .border_color(rgb(BORDER))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(ACCENT))
+            .id("route-point-inspect-local")
+            .tab_index(ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX)
+            .track_focus(&route_point_inspect_local_focus)
+            .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .role(gpui::accesskit::Role::Button)
+            .aria_label(format!("Inspect local route around {role_name} P{point_number}"))
+            .aria_description(format!(
+                "Center saved {role_name} point P{point_number} and zoom to show its adjacent saved route segment or segments with margin. This changes only the view; geometry, simulation state, and results remain unchanged. Fit scene restores the whole route."
+            ))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.inspect_selected_route_point(cx);
+                window.focus(&focus_for_click, cx);
+            }))
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "tab" {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                }
+            }))
+            .child("Inspect local route");
+        let mut pinned_context = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(saved_route_point_summary_element(summary))
+            .child(inspect);
+        if let Some(message) = route_inspection_notice {
+            let message = message.to_owned();
+            pinned_context = pinned_context.child(
+                div()
+                    .w_full()
+                    .text_xs()
+                    .text_color(rgb(ORANGE))
+                    .id("route-point-inspection-notice")
+                    .role(gpui::accesskit::Role::Status)
+                    .aria_label(format!(
+                        "Local route inspection status for {role_name} P{point_number}"
+                    ))
+                    .a11y_synthetic_children(|builder| {
+                        set_project_feedback_live_region(builder.parent_node());
+                    })
+                    .child(message),
+            );
+        }
+        pinned_context.into_any_element()
+    });
     let config = model.config();
     let values = match selected {
         DischargeRoleId::Battery => battery_summary_values(model),
@@ -16526,7 +16738,7 @@ mod library_catalog_tests {
     }
 
     #[test]
-    fn route_draft_actions_and_focus_button_follow_apply_in_tab_order() {
+    fn route_draft_actions_and_camera_inspection_buttons_follow_apply_in_tab_order() {
         assert_eq!(
             ROUTE_POINT_APPLY_TAB_INDEX + 1,
             ROUTE_POINT_DRAFT_ACTION_TAB_INDEX
@@ -16542,6 +16754,10 @@ mod library_catalog_tests {
         assert_eq!(
             ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX + 1,
             COMMAND_PALETTE_FIELD_TAB_INDEX
+        );
+        assert_eq!(
+            COMMAND_PALETTE_FIELD_TAB_INDEX + 1,
+            ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX
         );
     }
 
