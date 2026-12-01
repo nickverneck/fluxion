@@ -61,6 +61,66 @@ const ROLE_ORDER: [DischargeRoleId; 4] = DischargeRoleId::ALL;
 const HIERARCHY_BATTERY_SHORTCUT_TAB_INDEX: isize = -1;
 const HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP: bool = false;
 const HIERARCHY_BATTERY_SHORTCUT_TARGET: DischargeRoleId = DischargeRoleId::Battery;
+const HIERARCHY_SCROLL_CONTROL_TAB_INDEX: isize = -1;
+const HIERARCHY_SCROLL_CONTROL_IS_TAB_STOP: bool = false;
+const HIERARCHY_SCROLL_STEP_PX: f32 = 64.0;
+const HIERARCHY_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HierarchyScrollDirection {
+    Up,
+    Down,
+}
+
+impl HierarchyScrollDirection {
+    const fn accessible_name(self) -> &'static str {
+        match self {
+            Self::Up => "Scroll hierarchy upward",
+            Self::Down => "Scroll hierarchy downward",
+        }
+    }
+
+    const fn glyph(self) -> &'static str {
+        match self {
+            Self::Up => "↑",
+            Self::Down => "↓",
+        }
+    }
+
+    const fn element_id(self) -> &'static str {
+        match self {
+            Self::Up => "hierarchy-scroll-up",
+            Self::Down => "hierarchy-scroll-down",
+        }
+    }
+}
+
+fn hierarchy_scroll_can_step(
+    current_offset: Pixels,
+    max_offset: Pixels,
+    direction: HierarchyScrollDirection,
+) -> bool {
+    let limit = max_offset.max(px(0.0));
+    let current = current_offset.clamp(-limit, px(0.0));
+    match direction {
+        HierarchyScrollDirection::Up => current < px(0.0),
+        HierarchyScrollDirection::Down => current > -limit,
+    }
+}
+
+fn hierarchy_scroll_offset_after_step(
+    current_offset: Pixels,
+    max_offset: Pixels,
+    direction: HierarchyScrollDirection,
+) -> Pixels {
+    let limit = max_offset.max(px(0.0));
+    let current = current_offset.clamp(-limit, px(0.0));
+    let delta = match direction {
+        HierarchyScrollDirection::Up => px(HIERARCHY_SCROLL_STEP_PX),
+        HierarchyScrollDirection::Down => px(-HIERARCHY_SCROLL_STEP_PX),
+    };
+    (current + delta).clamp(-limit, px(0.0))
+}
 
 #[cfg(debug_assertions)]
 const VIEWPORT_FAULT_ENV: &str = "ELECTROCAD_VIEWPORT_FAULT";
@@ -3880,6 +3940,20 @@ impl Workbench {
         }
     }
 
+    fn scroll_hierarchy_by(&mut self, direction: HierarchyScrollDirection, cx: &mut Context<Self>) {
+        let current = self.hierarchy_scroll.offset();
+        let next_y = hierarchy_scroll_offset_after_step(
+            current.y,
+            self.hierarchy_scroll.max_offset().y,
+            direction,
+        );
+        if next_y == current.y {
+            return;
+        }
+        self.hierarchy_scroll.set_offset(point(current.x, next_y));
+        cx.notify();
+    }
+
     fn reveal_selected_hierarchy_role_after_frame(
         &self,
         window: &mut Window,
@@ -5665,18 +5739,42 @@ impl Render for Workbench {
                 cx.notify();
             }))
             .child("Battery");
+        let hierarchy_scroll_offset = self.hierarchy_scroll.offset().y;
+        let hierarchy_scroll_max = self.hierarchy_scroll.max_offset().y;
+        let hierarchy_scroll_up = hierarchy_scroll_button(
+            cx,
+            HierarchyScrollDirection::Up,
+            hierarchy_scroll_can_step(
+                hierarchy_scroll_offset,
+                hierarchy_scroll_max,
+                HierarchyScrollDirection::Up,
+            ),
+        );
+        let hierarchy_scroll_down = hierarchy_scroll_button(
+            cx,
+            HierarchyScrollDirection::Down,
+            hierarchy_scroll_can_step(
+                hierarchy_scroll_offset,
+                hierarchy_scroll_max,
+                HierarchyScrollDirection::Down,
+            ),
+        );
         let hierarchy_scroll_hint = div()
             .flex()
             .flex_row()
             .items_center()
             .justify_between()
+            .child(div().text_xs().text_color(rgb(DIM)).child("Scroll"))
             .child(
                 div()
-                    .text_xs()
-                    .text_color(rgb(DIM))
-                    .child("Scroll for roles"),
-            )
-            .child(battery_hierarchy_shortcut);
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(2.0))
+                    .child(hierarchy_scroll_up)
+                    .child(hierarchy_scroll_down)
+                    .child(battery_hierarchy_shortcut),
+            );
         let hierarchy_header = div()
             .flex_none()
             .flex()
@@ -13885,6 +13983,45 @@ fn absolute_time_field(
         .into_any_element()
 }
 
+fn hierarchy_scroll_button(
+    cx: &mut Context<Workbench>,
+    direction: HierarchyScrollDirection,
+    can_scroll: bool,
+) -> AnyElement {
+    let accessible_name = direction.accessible_name();
+    div()
+        .w(px(HIERARCHY_SCROLL_CONTROL_SIZE_PX))
+        .h(px(HIERARCHY_SCROLL_CONTROL_SIZE_PX))
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if can_scroll { BORDER } else { PANEL_ALT }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if can_scroll { ACCENT } else { DIM }))
+        .id(direction.element_id())
+        .tab_index(HIERARCHY_SCROLL_CONTROL_TAB_INDEX)
+        .tab_stop(HIERARCHY_SCROLL_CONTROL_IS_TAB_STOP)
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(simulation_action_accessible_name(
+            accessible_name,
+            !can_scroll,
+        ))
+        .aria_description(format!(
+            "Scroll the physical component hierarchy by up to {HIERARCHY_SCROLL_STEP_PX:.0} pixels. This does not change component selection or the viewport camera."
+        ))
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !can_scroll);
+        })
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.scroll_hierarchy_by(direction, cx);
+        }))
+        .child(direction.glyph())
+        .into_any_element()
+}
+
 fn section_label(label: &'static str) -> AnyElement {
     div()
         .text_xs()
@@ -14158,6 +14295,76 @@ mod library_catalog_tests {
             [3, 4, 5, 6],
             "the hierarchy's four keyboard rows retain their established order"
         );
+    }
+
+    #[test]
+    fn hierarchy_scroll_controls_move_by_a_bounded_step() {
+        let top = px(0.0);
+        let maximum = px(160.0);
+        assert!(!hierarchy_scroll_can_step(
+            top,
+            maximum,
+            HierarchyScrollDirection::Up
+        ));
+        assert!(hierarchy_scroll_can_step(
+            top,
+            maximum,
+            HierarchyScrollDirection::Down
+        ));
+        assert_eq!(
+            hierarchy_scroll_offset_after_step(top, maximum, HierarchyScrollDirection::Up),
+            top
+        );
+        assert_eq!(
+            hierarchy_scroll_offset_after_step(top, maximum, HierarchyScrollDirection::Down),
+            px(-64.0)
+        );
+
+        let near_bottom = px(-150.0);
+        assert_eq!(
+            hierarchy_scroll_offset_after_step(
+                near_bottom,
+                maximum,
+                HierarchyScrollDirection::Down
+            ),
+            px(-160.0)
+        );
+        assert_eq!(
+            hierarchy_scroll_offset_after_step(px(-160.0), maximum, HierarchyScrollDirection::Up),
+            px(-96.0)
+        );
+        assert!(!hierarchy_scroll_can_step(
+            px(-160.0),
+            maximum,
+            HierarchyScrollDirection::Down
+        ));
+        assert_eq!(
+            hierarchy_scroll_offset_after_step(px(-220.0), maximum, HierarchyScrollDirection::Up),
+            px(-96.0),
+            "stale offsets are normalized before stepping"
+        );
+        assert_eq!(
+            hierarchy_scroll_offset_after_step(px(-40.0), px(0.0), HierarchyScrollDirection::Down),
+            px(0.0),
+            "a non-scrollable hierarchy stays at the top"
+        );
+    }
+
+    #[test]
+    fn hierarchy_scroll_controls_are_named_pointer_shortcuts_outside_tab_order() {
+        assert_eq!(
+            HierarchyScrollDirection::Up.accessible_name(),
+            "Scroll hierarchy upward"
+        );
+        assert_eq!(
+            HierarchyScrollDirection::Down.accessible_name(),
+            "Scroll hierarchy downward"
+        );
+        assert_eq!(HIERARCHY_SCROLL_CONTROL_TAB_INDEX, -1);
+        assert_eq!(HIERARCHY_SCROLL_CONTROL_SIZE_PX, 24.0);
+        const {
+            assert!(!HIERARCHY_SCROLL_CONTROL_IS_TAB_STOP);
+        }
     }
 
     #[test]
