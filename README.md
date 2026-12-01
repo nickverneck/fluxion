@@ -22,9 +22,10 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-The headless `electrocad-project` crate provides strict V1/V2 JSON encode/decode
-for the current design inputs, including optional SI conductor routes, and
-validates loaded configurations through the simulation model. The isolated
+The headless `electrocad-project` crate reads strict V1/V2/V3 JSON and writes
+V3 for the current design inputs, including optional SI conductor routes and
+project-local IDs for the four fixed named roles. It validates loaded
+configurations through the simulation model. The isolated
 workbench prototype provides typed-path desktop Save/Open. See the [project
 format](docs/project-format.md).
 

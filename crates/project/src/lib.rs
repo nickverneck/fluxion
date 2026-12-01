@@ -21,9 +21,11 @@ use serde::{Deserialize, Serialize};
 /// Top-level discriminator for ElectroCAD project files.
 pub const PROJECT_FORMAT: &str = "electrocad-project";
 /// Latest supported serialized document schema version.
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 /// Previous document schema retained for length-only projects.
 pub const LEGACY_SCHEMA_VERSION: u32 = 1;
+/// Previous routed document schema.
+pub const ROUTED_SCHEMA_VERSION: u32 = 2;
 /// Physics-model identifier supported by this project schema.
 pub const MODEL_KIND: &str = "lumped_resistive_discharge";
 /// Physics assumption revision supported by this project schema.
@@ -35,6 +37,152 @@ pub struct Project {
     name: String,
     model: SimulationModel,
     geometry: Option<ProjectGeometry>,
+    component_ids: ProjectComponentIds,
+}
+
+/// Opaque, project-local identity for one physical component instance.
+///
+/// IDs are case-sensitive ASCII tokens (up to 128 bytes) and must be unique
+/// within the containing project. They are persisted independently of role
+/// names and storage order so later project formats can add or duplicate
+/// instances without treating a vector index as identity.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ComponentInstanceId(String);
+
+impl ComponentInstanceId {
+    pub fn new(value: impl Into<String>) -> Result<Self, ComponentInstanceIdError> {
+        let value = value.into();
+        if value.is_empty() {
+            return Err(ComponentInstanceIdError::Empty);
+        }
+        if value.len() > 128 {
+            return Err(ComponentInstanceIdError::TooLong);
+        }
+        if !value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_.:".contains(&byte))
+        {
+            return Err(ComponentInstanceIdError::InvalidCharacter);
+        }
+        Ok(Self(value))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for ComponentInstanceId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl Serialize for ComponentInstanceId {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ComponentInstanceId {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        Self::new(value).map_err(serde::de::Error::custom)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ComponentInstanceIdError {
+    Empty,
+    TooLong,
+    InvalidCharacter,
+}
+
+impl fmt::Display for ComponentInstanceIdError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Empty => f.write_str("component instance ID must not be empty"),
+            Self::TooLong => f.write_str("component instance ID must be at most 128 bytes"),
+            Self::InvalidCharacter => f.write_str(
+                "component instance ID must contain only ASCII letters, digits, - _ . :",
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ComponentInstanceIdError {}
+
+/// Stable IDs for the four named instances in the current fixed discharge
+/// model. These fields are role-based; conductor array positions are not IDs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProjectComponentIds {
+    battery: ComponentInstanceId,
+    outbound_conductor: ComponentInstanceId,
+    return_conductor: ComponentInstanceId,
+    resistive_load: ComponentInstanceId,
+}
+
+impl ProjectComponentIds {
+    pub fn new(
+        battery: ComponentInstanceId,
+        outbound_conductor: ComponentInstanceId,
+        return_conductor: ComponentInstanceId,
+        resistive_load: ComponentInstanceId,
+    ) -> Result<Self, ProjectError> {
+        let ids = [
+            &battery,
+            &outbound_conductor,
+            &return_conductor,
+            &resistive_load,
+        ];
+        for (index, id) in ids.iter().enumerate() {
+            if ids[..index].contains(id) {
+                return Err(ProjectError::DuplicateComponentInstanceId(
+                    id.as_str().to_owned(),
+                ));
+            }
+        }
+        Ok(Self {
+            battery,
+            outbound_conductor,
+            return_conductor,
+            resistive_load,
+        })
+    }
+
+    /// Deterministic IDs used when creating a new fixed-model project or
+    /// migrating a V1/V2 named-role project. They are unique within a project.
+    pub fn fixed_model_defaults() -> Self {
+        Self::new(
+            ComponentInstanceId::new("electrocad:fixed:battery:v1").unwrap(),
+            ComponentInstanceId::new("electrocad:fixed:outbound-conductor:v1").unwrap(),
+            ComponentInstanceId::new("electrocad:fixed:return-conductor:v1").unwrap(),
+            ComponentInstanceId::new("electrocad:fixed:resistive-load:v1").unwrap(),
+        )
+        .expect("built-in component IDs are distinct")
+    }
+
+    pub fn battery(&self) -> &ComponentInstanceId {
+        &self.battery
+    }
+
+    pub fn outbound_conductor(&self) -> &ComponentInstanceId {
+        &self.outbound_conductor
+    }
+
+    pub fn return_conductor(&self) -> &ComponentInstanceId {
+        &self.return_conductor
+    }
+
+    pub fn resistive_load(&self) -> &ComponentInstanceId {
+        &self.resistive_load
+    }
 }
 
 /// Physical routes for the fixed outbound and return conductor roles.
@@ -74,6 +222,7 @@ impl Project {
             name,
             model,
             geometry: None,
+            component_ids: ProjectComponentIds::fixed_model_defaults(),
         })
     }
 
@@ -92,6 +241,7 @@ impl Project {
             name,
             model,
             geometry: Some(geometry),
+            component_ids: ProjectComponentIds::fixed_model_defaults(),
         })
     }
 
@@ -129,9 +279,10 @@ impl Project {
                     name,
                     model,
                     geometry: None,
+                    component_ids: ProjectComponentIds::fixed_model_defaults(),
                 })
             }
-            version if version == u64::from(SCHEMA_VERSION) => {
+            version if version == u64::from(ROUTED_SCHEMA_VERSION) => {
                 let document: ProjectFileV2 =
                     serde_json::from_str(json).map_err(ProjectError::Json)?;
                 validate_model_identity(
@@ -146,22 +297,34 @@ impl Project {
                     name,
                     model,
                     geometry: Some(geometry),
+                    component_ids: ProjectComponentIds::fixed_model_defaults(),
+                })
+            }
+            version if version == u64::from(SCHEMA_VERSION) => {
+                let document: ProjectFileV3 =
+                    serde_json::from_str(json).map_err(ProjectError::Json)?;
+                validate_model_identity(
+                    &document.project.model.kind,
+                    document.project.model.revision,
+                )?;
+                let name = validate_name(document.project.name)?;
+                let (config, geometry, component_ids) = document.project.model.into_parts()?;
+                let model = SimulationModel::new(config).map_err(ProjectError::InvalidModel)?;
+                Ok(Self {
+                    name,
+                    model,
+                    geometry,
+                    component_ids,
                 })
             }
             _ => Err(ProjectError::UnsupportedSchemaVersion(schema_version)),
         }
     }
 
-    /// Encodes a geometry-free design as V1 JSON, or a routed design as V2.
-    /// Both encodings are deterministic and pretty-printed.
+    /// Encodes the current design and its persistent component IDs as V3 JSON.
+    /// Both geometry-free and routed designs use the same deterministic DTO.
     pub fn to_json_pretty(&self) -> Result<String, ProjectError> {
-        match self.geometry.as_ref() {
-            None => serde_json::to_string_pretty(&ProjectFileV1::from_project(self)),
-            Some(geometry) => {
-                serde_json::to_string_pretty(&ProjectFileV2::from_project(self, geometry))
-            }
-        }
-        .map_err(ProjectError::Json)
+        serde_json::to_string_pretty(&ProjectFileV3::from_project(self)).map_err(ProjectError::Json)
     }
 
     pub fn name(&self) -> &str {
@@ -172,20 +335,49 @@ impl Project {
         &self.model
     }
 
-    /// Physical routes, when this project carries schema V2 geometry.
+    /// Physical routes, when this project carries routed conductor geometry.
     pub fn geometry(&self) -> Option<&ProjectGeometry> {
         self.geometry.as_ref()
     }
 
+    /// Persistent, project-local IDs for the current four named component
+    /// instances.
+    pub fn component_ids(&self) -> &ProjectComponentIds {
+        &self.component_ids
+    }
+
+    /// Replaces the fixed-model instance IDs. IDs must already be valid and
+    /// unique; [`ProjectComponentIds::new`] enforces that invariant.
+    pub fn with_component_ids(mut self, component_ids: ProjectComponentIds) -> Self {
+        self.component_ids = component_ids;
+        self
+    }
+
     /// Consumes the project while preserving its optional physical routes.
+    /// Component IDs are discarded for compatibility; callers preserving a
+    /// complete V3 design should use [`Self::into_all_parts`].
     pub fn into_parts(self) -> (String, SimulationModel, Option<ProjectGeometry>) {
         (self.name, self.model, self.geometry)
     }
 
+    /// Consumes the project and returns all design data, including persistent
+    /// IDs, without dropping optional physical routes.
+    pub fn into_all_parts(
+        self,
+    ) -> (
+        String,
+        SimulationModel,
+        Option<ProjectGeometry>,
+        ProjectComponentIds,
+    ) {
+        (self.name, self.model, self.geometry, self.component_ids)
+    }
+
     /// Consumes the project and returns its simulation model.
     ///
-    /// This legacy convenience method discards optional physical geometry;
-    /// callers that must preserve all project data should use [`Self::into_parts`].
+    /// This legacy convenience method discards optional physical geometry and
+    /// component IDs; callers preserving all project data should use
+    /// [`Self::into_all_parts`].
     pub fn into_model(self) -> SimulationModel {
         self.model
     }
@@ -223,6 +415,9 @@ pub enum ProjectError {
     UnsupportedModelRevision(u32),
     UnknownMaterialProfile(String),
     InvalidProjectName,
+    DuplicateComponentInstanceId(String),
+    InvalidConductorGeometryEncoding,
+    InconsistentConductorGeometry,
     InvalidQuantity(QuantityError),
     InvalidGeometry(GeometryError),
     InvalidModel(SimError),
@@ -250,6 +445,17 @@ impl fmt::Display for ProjectError {
             Self::InvalidProjectName => write!(
                 f,
                 "project name must be non-empty and contain no control characters"
+            ),
+            Self::DuplicateComponentInstanceId(id) => {
+                write!(f, "duplicate component instance ID {id:?}")
+            }
+            Self::InvalidConductorGeometryEncoding => write!(
+                f,
+                "each V3 conductor must contain exactly one of length_m or route"
+            ),
+            Self::InconsistentConductorGeometry => write!(
+                f,
+                "V3 outbound and return conductors must either both have routes or both be length-only"
             ),
             Self::InvalidQuantity(error) => write!(f, "invalid project quantity: {error}"),
             Self::InvalidGeometry(error) => write!(f, "invalid project geometry: {error}"),
@@ -288,9 +494,24 @@ struct ProjectFileV2 {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ProjectFileV3 {
+    format: String,
+    schema_version: u32,
+    project: ProjectBodyV3,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ProjectBodyV2 {
     name: String,
     model: ModelV2,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectBodyV3 {
+    name: String,
+    model: ModelV3,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -301,6 +522,18 @@ struct ModelV2 {
     battery: BatteryV1,
     conductors: ConductorsV2,
     load_resistance_ohm: f64,
+    ambient_temperature_c: f64,
+    convection_coefficient_w_m2_k: f64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ModelV3 {
+    kind: String,
+    revision: u32,
+    battery: BatteryV3,
+    conductors: ConductorsV3,
+    resistive_load: ResistiveLoadV3,
     ambient_temperature_c: f64,
     convection_coefficient_w_m2_k: f64,
 }
@@ -360,6 +593,47 @@ struct ConductorsV2 {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ConductorsV3 {
+    outbound: ConductorV3,
+    return_conductor: ConductorV3,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BatteryV3 {
+    instance_id: ComponentInstanceId,
+    nominal_voltage_v: f64,
+    capacity_ah: f64,
+    internal_resistance_ohm: f64,
+    cutoff_voltage_v: f64,
+    cutoff_soc: f64,
+    initial_soc: f64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConductorV3 {
+    instance_id: ComponentInstanceId,
+    material_profile_id: String,
+    awg: u8,
+    /// Exactly one of `length_m` or `route` is present. Geometry-free legacy
+    /// designs migrate without inventing route coordinates.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    length_m: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    route: Option<RouteV2>,
+    initial_temperature_c: f64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ResistiveLoadV3 {
+    instance_id: ComponentInstanceId,
+    resistance_ohm: f64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ConductorV2 {
     material_profile_id: String,
     awg: u8,
@@ -381,94 +655,7 @@ struct PointV2 {
     z_m: f64,
 }
 
-impl ProjectFileV1 {
-    fn from_project(project: &Project) -> Self {
-        let config = project.model.config();
-        Self {
-            format: PROJECT_FORMAT.to_owned(),
-            schema_version: LEGACY_SCHEMA_VERSION,
-            project: ProjectBodyV1 {
-                name: project.name.clone(),
-                model: ModelV1 {
-                    kind: MODEL_KIND.to_owned(),
-                    revision: MODEL_REVISION,
-                    battery: BatteryV1 {
-                        nominal_voltage_v: config.battery.nominal_voltage.get(),
-                        capacity_ah: config.battery.capacity.get(),
-                        internal_resistance_ohm: config.battery.internal_resistance.get(),
-                        cutoff_voltage_v: config.battery.cutoff_voltage.get(),
-                        cutoff_soc: config.battery.cutoff_soc,
-                        initial_soc: config.battery.initial_soc,
-                    },
-                    conductors: ConductorsV1 {
-                        outbound: ConductorV1::from_config(
-                            config.conductors[0],
-                            config.initial_wire_temperatures[0],
-                        ),
-                        return_conductor: ConductorV1::from_config(
-                            config.conductors[1],
-                            config.initial_wire_temperatures[1],
-                        ),
-                    },
-                    load_resistance_ohm: config.load_resistance.get(),
-                    ambient_temperature_c: config.ambient_temperature.get(),
-                    convection_coefficient_w_m2_k: config.convection_coefficient.get(),
-                },
-            },
-        }
-    }
-}
-
-impl ProjectFileV2 {
-    fn from_project(project: &Project, geometry: &ProjectGeometry) -> Self {
-        let config = project.model.config();
-        Self {
-            format: PROJECT_FORMAT.to_owned(),
-            schema_version: SCHEMA_VERSION,
-            project: ProjectBodyV2 {
-                name: project.name.clone(),
-                model: ModelV2 {
-                    kind: MODEL_KIND.to_owned(),
-                    revision: MODEL_REVISION,
-                    battery: BatteryV1 {
-                        nominal_voltage_v: config.battery.nominal_voltage.get(),
-                        capacity_ah: config.battery.capacity.get(),
-                        internal_resistance_ohm: config.battery.internal_resistance.get(),
-                        cutoff_voltage_v: config.battery.cutoff_voltage.get(),
-                        cutoff_soc: config.battery.cutoff_soc,
-                        initial_soc: config.battery.initial_soc,
-                    },
-                    conductors: ConductorsV2 {
-                        outbound: ConductorV2::from_config(
-                            config.conductors[0],
-                            config.initial_wire_temperatures[0],
-                            geometry.outbound(),
-                        ),
-                        return_conductor: ConductorV2::from_config(
-                            config.conductors[1],
-                            config.initial_wire_temperatures[1],
-                            geometry.return_conductor(),
-                        ),
-                    },
-                    load_resistance_ohm: config.load_resistance.get(),
-                    ambient_temperature_c: config.ambient_temperature.get(),
-                    convection_coefficient_w_m2_k: config.convection_coefficient.get(),
-                },
-            },
-        }
-    }
-}
-
 impl ConductorV1 {
-    fn from_config(wire: WireConfig, initial_temperature: Celsius) -> Self {
-        Self {
-            material_profile_id: wire.material.profile().stable_id.to_owned(),
-            awg: wire.awg,
-            length_m: wire.length.get(),
-            initial_temperature_c: initial_temperature.get(),
-        }
-    }
-
     fn into_config(self) -> Result<(WireConfig, Celsius), ProjectError> {
         let material = material_from_profile_id(&self.material_profile_id)?;
         let length = Meters::new(self.length_m).map_err(ProjectError::InvalidQuantity)?;
@@ -482,15 +669,6 @@ impl ConductorV1 {
 }
 
 impl ConductorV2 {
-    fn from_config(wire: WireConfig, initial_temperature: Celsius, route: &Polyline3) -> Self {
-        Self {
-            material_profile_id: wire.material.profile().stable_id.to_owned(),
-            awg: wire.awg,
-            route: RouteV2::from_polyline(route),
-            initial_temperature_c: initial_temperature.get(),
-        }
-    }
-
     fn into_config(self) -> Result<(WireConfig, Celsius, Polyline3), ProjectError> {
         let material = material_from_profile_id(&self.material_profile_id)?;
         let initial_temperature =
@@ -530,6 +708,152 @@ impl RouteV2 {
             })
             .collect::<Result<Vec<_>, _>>()?;
         Polyline3::new(points).map_err(ProjectError::InvalidGeometry)
+    }
+}
+
+impl ProjectFileV3 {
+    fn from_project(project: &Project) -> Self {
+        let config = project.model.config();
+        let geometry = project.geometry.as_ref();
+        Self {
+            format: PROJECT_FORMAT.to_owned(),
+            schema_version: SCHEMA_VERSION,
+            project: ProjectBodyV3 {
+                name: project.name.clone(),
+                model: ModelV3 {
+                    kind: MODEL_KIND.to_owned(),
+                    revision: MODEL_REVISION,
+                    battery: BatteryV3 {
+                        instance_id: project.component_ids.battery.clone(),
+                        nominal_voltage_v: config.battery.nominal_voltage.get(),
+                        capacity_ah: config.battery.capacity.get(),
+                        internal_resistance_ohm: config.battery.internal_resistance.get(),
+                        cutoff_voltage_v: config.battery.cutoff_voltage.get(),
+                        cutoff_soc: config.battery.cutoff_soc,
+                        initial_soc: config.battery.initial_soc,
+                    },
+                    conductors: ConductorsV3 {
+                        outbound: ConductorV3::from_config(
+                            config.conductors[0],
+                            config.initial_wire_temperatures[0],
+                            geometry.map(ProjectGeometry::outbound),
+                            project.component_ids.outbound_conductor.clone(),
+                        ),
+                        return_conductor: ConductorV3::from_config(
+                            config.conductors[1],
+                            config.initial_wire_temperatures[1],
+                            geometry.map(ProjectGeometry::return_conductor),
+                            project.component_ids.return_conductor.clone(),
+                        ),
+                    },
+                    resistive_load: ResistiveLoadV3 {
+                        instance_id: project.component_ids.resistive_load.clone(),
+                        resistance_ohm: config.load_resistance.get(),
+                    },
+                    ambient_temperature_c: config.ambient_temperature.get(),
+                    convection_coefficient_w_m2_k: config.convection_coefficient.get(),
+                },
+            },
+        }
+    }
+}
+
+impl ConductorV3 {
+    fn from_config(
+        wire: WireConfig,
+        initial_temperature: Celsius,
+        route: Option<&Polyline3>,
+        instance_id: ComponentInstanceId,
+    ) -> Self {
+        Self {
+            instance_id,
+            material_profile_id: wire.material.profile().stable_id.to_owned(),
+            awg: wire.awg,
+            length_m: route.is_none().then(|| wire.length.get()),
+            route: route.map(RouteV2::from_polyline),
+            initial_temperature_c: initial_temperature.get(),
+        }
+    }
+
+    fn into_parts(
+        self,
+    ) -> Result<(ComponentInstanceId, WireConfig, Celsius, Option<Polyline3>), ProjectError> {
+        let material = material_from_profile_id(&self.material_profile_id)?;
+        let initial_temperature =
+            Celsius::new(self.initial_temperature_c).map_err(ProjectError::InvalidQuantity)?;
+        let (length, route) = match (self.length_m, self.route) {
+            (Some(length), None) => (
+                Meters::new(length).map_err(ProjectError::InvalidQuantity)?,
+                None,
+            ),
+            (None, Some(route)) => {
+                let route = route.into_polyline()?;
+                (route.total_length(), Some(route))
+            }
+            _ => return Err(ProjectError::InvalidConductorGeometryEncoding),
+        };
+        Ok((
+            self.instance_id,
+            WireConfig::from_awg(material, self.awg, length),
+            initial_temperature,
+            route,
+        ))
+    }
+}
+
+impl ModelV3 {
+    fn into_parts(
+        self,
+    ) -> Result<
+        (
+            SimulationConfig,
+            Option<ProjectGeometry>,
+            ProjectComponentIds,
+        ),
+        ProjectError,
+    > {
+        let (outbound_id, outbound, outbound_initial_temperature, outbound_route) =
+            self.conductors.outbound.into_parts()?;
+        let (return_id, return_conductor, return_initial_temperature, return_route) =
+            self.conductors.return_conductor.into_parts()?;
+        let geometry = match (outbound_route, return_route) {
+            (Some(outbound), Some(return_conductor)) => {
+                Some(ProjectGeometry::new(outbound, return_conductor))
+            }
+            (None, None) => None,
+            _ => return Err(ProjectError::InconsistentConductorGeometry),
+        };
+        let component_ids = ProjectComponentIds::new(
+            self.battery.instance_id,
+            outbound_id,
+            return_id,
+            self.resistive_load.instance_id,
+        )?;
+        let config = SimulationConfig {
+            battery: BatteryConfig {
+                nominal_voltage: Volts::new(self.battery.nominal_voltage_v)
+                    .map_err(ProjectError::InvalidQuantity)?,
+                capacity: AmpHours::new(self.battery.capacity_ah)
+                    .map_err(ProjectError::InvalidQuantity)?,
+                internal_resistance: Ohms::new(self.battery.internal_resistance_ohm)
+                    .map_err(ProjectError::InvalidQuantity)?,
+                cutoff_voltage: Volts::new(self.battery.cutoff_voltage_v)
+                    .map_err(ProjectError::InvalidQuantity)?,
+                cutoff_soc: self.battery.cutoff_soc,
+                initial_soc: self.battery.initial_soc,
+            },
+            conductors: [outbound, return_conductor],
+            load_resistance: Ohms::new(self.resistive_load.resistance_ohm)
+                .map_err(ProjectError::InvalidQuantity)?,
+            ambient_temperature: Celsius::new(self.ambient_temperature_c)
+                .map_err(ProjectError::InvalidQuantity)?,
+            initial_wire_temperatures: [outbound_initial_temperature, return_initial_temperature],
+            convection_coefficient: WattsPerSquareMeterKelvin::new(
+                self.convection_coefficient_w_m2_k,
+            )
+            .map_err(ProjectError::InvalidQuantity)?,
+        };
+        Ok((config, geometry, component_ids))
     }
 }
 
@@ -653,6 +977,48 @@ mod tests {
             .unwrap()
     }
 
+    fn legacy_v1_value() -> serde_json::Value {
+        let mut value: serde_json::Value =
+            serde_json::from_str(&project().to_json_pretty().unwrap()).unwrap();
+        value["schema_version"] = LEGACY_SCHEMA_VERSION.into();
+        let model = value["project"]["model"].as_object_mut().unwrap();
+        let load_resistance = model["resistive_load"]["resistance_ohm"].clone();
+        model.insert("load_resistance_ohm".to_owned(), load_resistance);
+        model.remove("resistive_load");
+        model["battery"]
+            .as_object_mut()
+            .unwrap()
+            .remove("instance_id");
+        for role in ["outbound", "return_conductor"] {
+            model["conductors"][role]
+                .as_object_mut()
+                .unwrap()
+                .remove("instance_id");
+        }
+        value
+    }
+
+    fn legacy_v2_value() -> serde_json::Value {
+        let mut value: serde_json::Value =
+            serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
+        value["schema_version"] = ROUTED_SCHEMA_VERSION.into();
+        let model = value["project"]["model"].as_object_mut().unwrap();
+        let load_resistance = model["resistive_load"]["resistance_ohm"].clone();
+        model.insert("load_resistance_ohm".to_owned(), load_resistance);
+        model.remove("resistive_load");
+        model["battery"]
+            .as_object_mut()
+            .unwrap()
+            .remove("instance_id");
+        for role in ["outbound", "return_conductor"] {
+            model["conductors"][role]
+                .as_object_mut()
+                .unwrap()
+                .remove("instance_id");
+        }
+        value
+    }
+
     fn json_value() -> serde_json::Value {
         serde_json::from_str(&project().to_json_pretty().unwrap()).unwrap()
     }
@@ -695,7 +1061,127 @@ mod tests {
             value["project"]["model"]["conductors"]["return_conductor"]["material_profile_id"],
             ALUMINUM_1350_EC_H1X_PROFILE_ID
         );
-        assert_eq!(value["schema_version"], LEGACY_SCHEMA_VERSION);
+        assert_eq!(value["schema_version"], SCHEMA_VERSION);
+        assert_eq!(
+            loaded.component_ids().battery().as_str(),
+            "electrocad:fixed:battery:v1"
+        );
+    }
+
+    #[test]
+    fn migrates_v1_named_roles_to_v3_ids_without_fabricating_geometry() {
+        let v1 = serde_json::to_string(&legacy_v1_value()).unwrap();
+        let loaded = Project::from_json(&v1).unwrap();
+        assert!(loaded.geometry().is_none());
+        assert_eq!(loaded.model().config(), project().model().config());
+        assert_eq!(
+            loaded.component_ids(),
+            &ProjectComponentIds::fixed_model_defaults()
+        );
+
+        let migrated: serde_json::Value =
+            serde_json::from_str(&loaded.to_json_pretty().unwrap()).unwrap();
+        assert_eq!(migrated["schema_version"], SCHEMA_VERSION);
+        assert_eq!(
+            migrated["project"]["model"]["battery"]["instance_id"],
+            "electrocad:fixed:battery:v1"
+        );
+        assert!(migrated["project"]["model"]["conductors"]["outbound"]
+            .get("route")
+            .is_none());
+        assert_eq!(
+            migrated["project"]["model"]["conductors"]["outbound"]["length_m"],
+            3.25
+        );
+    }
+
+    #[test]
+    fn migrates_v2_named_routes_to_v3_ids_and_preserves_coordinates() {
+        let v2 = serde_json::to_string(&legacy_v2_value()).unwrap();
+        let loaded = Project::from_json(&v2).unwrap();
+        assert_eq!(loaded.geometry(), Some(&physical_geometry()));
+        assert_eq!(
+            loaded.component_ids(),
+            &ProjectComponentIds::fixed_model_defaults()
+        );
+
+        let migrated: serde_json::Value =
+            serde_json::from_str(&loaded.to_json_pretty().unwrap()).unwrap();
+        assert_eq!(migrated["schema_version"], SCHEMA_VERSION);
+        assert_eq!(
+            migrated["project"]["model"]["conductors"]["outbound"]["route"]["points"][1]["z_m"],
+            12.0
+        );
+        assert!(migrated["project"]["model"]["conductors"]["outbound"]
+            .get("length_m")
+            .is_none());
+    }
+
+    #[test]
+    fn custom_component_ids_are_named_unique_and_persist_across_round_trip() {
+        let ids = ProjectComponentIds::new(
+            ComponentInstanceId::new("battery-red").unwrap(),
+            ComponentInstanceId::new("wire-out-17").unwrap(),
+            ComponentInstanceId::new("wire-return-29").unwrap(),
+            ComponentInstanceId::new("load-main").unwrap(),
+        )
+        .unwrap();
+        let original = project().with_component_ids(ids.clone());
+        let value: serde_json::Value =
+            serde_json::from_str(&original.to_json_pretty().unwrap()).unwrap();
+        assert_eq!(
+            value["project"]["model"]["conductors"]["outbound"]["instance_id"],
+            "wire-out-17"
+        );
+        assert_eq!(
+            value["project"]["model"]["conductors"]["return_conductor"]["instance_id"],
+            "wire-return-29"
+        );
+
+        let loaded = Project::from_json(&original.to_json_pretty().unwrap()).unwrap();
+        assert_eq!(loaded.component_ids(), &ids);
+    }
+
+    #[test]
+    fn rejects_invalid_or_duplicate_component_ids() {
+        assert!(matches!(
+            ComponentInstanceId::new(""),
+            Err(ComponentInstanceIdError::Empty)
+        ));
+        assert!(matches!(
+            ComponentInstanceId::new("has whitespace"),
+            Err(ComponentInstanceIdError::InvalidCharacter)
+        ));
+        assert!(matches!(
+            ComponentInstanceId::new("x".repeat(129)),
+            Err(ComponentInstanceIdError::TooLong)
+        ));
+
+        let repeated = ComponentInstanceId::new("duplicate").unwrap();
+        assert!(matches!(
+            ProjectComponentIds::new(
+                repeated.clone(),
+                repeated.clone(),
+                ComponentInstanceId::new("return").unwrap(),
+                ComponentInstanceId::new("load").unwrap(),
+            ),
+            Err(ProjectError::DuplicateComponentInstanceId(id)) if id == "duplicate"
+        ));
+
+        let mut invalid = json_value();
+        invalid["project"]["model"]["battery"]["instance_id"] = "bad id".into();
+        assert!(matches!(
+            parse_modified(invalid),
+            Err(ProjectError::Json(_))
+        ));
+
+        let mut duplicate = json_value();
+        duplicate["project"]["model"]["resistive_load"]["instance_id"] =
+            duplicate["project"]["model"]["battery"]["instance_id"].clone();
+        assert!(matches!(
+            parse_modified(duplicate),
+            Err(ProjectError::DuplicateComponentInstanceId(_))
+        ));
     }
 
     #[test]
@@ -706,16 +1192,16 @@ mod tests {
         assert_eq!(first, second);
         assert!(first.contains("\n  \"format\": \"electrocad-project\""));
         assert!(!first.ends_with('\n'));
-        assert!(first.contains("\"schema_version\": 1"));
+        assert!(first.contains("\"schema_version\": 3"));
     }
 
     #[test]
-    fn routed_v2_is_deterministic_and_round_trips_geometry_and_derived_lengths() {
+    fn routed_v3_is_deterministic_and_round_trips_geometry_and_derived_lengths() {
         let original = routed_project();
         let first = original.to_json_pretty().unwrap();
         let second = original.to_json_pretty().unwrap();
         assert_eq!(first, second);
-        assert!(first.contains("\"schema_version\": 2"));
+        assert!(first.contains("\"schema_version\": 3"));
 
         let loaded = Project::from_json(&first).unwrap();
         assert_eq!(loaded.name(), original.name());
@@ -728,18 +1214,77 @@ mod tests {
     }
 
     #[test]
-    fn v2_routed_conductors_have_no_duplicate_scalar_length() {
+    fn v3_routed_conductors_have_no_duplicate_scalar_length() {
         let value: serde_json::Value =
             serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
         for role in ["outbound", "return_conductor"] {
             let conductor = &value["project"]["model"]["conductors"][role];
             assert!(conductor.get("route").is_some());
             assert!(conductor.get("length_m").is_none());
+            assert!(conductor["instance_id"].as_str().is_some());
         }
         assert_eq!(
             value["project"]["model"]["conductors"]["outbound"]["route"]["points"][1]["z_m"],
             12.0
         );
+    }
+
+    #[test]
+    fn v3_geometry_free_conductors_serialize_only_scalar_length() {
+        let value: serde_json::Value =
+            serde_json::from_str(&project().to_json_pretty().unwrap()).unwrap();
+        for role in ["outbound", "return_conductor"] {
+            let conductor = &value["project"]["model"]["conductors"][role];
+            assert!(conductor.get("route").is_none());
+            assert!(conductor["length_m"].is_number());
+            assert!(conductor["instance_id"].as_str().is_some());
+        }
+    }
+
+    #[test]
+    fn rejects_v3_missing_or_conflicting_conductor_geometry_representations() {
+        let mut value: serde_json::Value =
+            serde_json::from_str(&project().to_json_pretty().unwrap()).unwrap();
+        value["project"]["model"]["conductors"]["outbound"]
+            .as_object_mut()
+            .unwrap()
+            .remove("length_m");
+        assert!(matches!(
+            parse_modified(value),
+            Err(ProjectError::InvalidConductorGeometryEncoding)
+        ));
+
+        let mut value: serde_json::Value =
+            serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
+        value["project"]["model"]["conductors"]["outbound"]["length_m"] = 13.0.into();
+        assert!(matches!(
+            parse_modified(value),
+            Err(ProjectError::InvalidConductorGeometryEncoding)
+        ));
+
+        let mut value: serde_json::Value =
+            serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
+        let return_conductor = &mut value["project"]["model"]["conductors"]["return_conductor"];
+        return_conductor.as_object_mut().unwrap().remove("route");
+        return_conductor["length_m"] = 5.0.into();
+        assert!(matches!(
+            parse_modified(value),
+            Err(ProjectError::InconsistentConductorGeometry)
+        ));
+    }
+
+    #[test]
+    fn into_all_parts_preserves_component_ids() {
+        let ids = ProjectComponentIds::new(
+            ComponentInstanceId::new("battery-1").unwrap(),
+            ComponentInstanceId::new("wire-out-1").unwrap(),
+            ComponentInstanceId::new("wire-return-1").unwrap(),
+            ComponentInstanceId::new("load-1").unwrap(),
+        )
+        .unwrap();
+        let project = project().with_component_ids(ids.clone());
+        let (_, _, _, returned_ids) = project.into_all_parts();
+        assert_eq!(returned_ids, ids);
     }
 
     #[test]
@@ -831,8 +1376,8 @@ mod tests {
         ));
 
         let duplicated_header = project().to_json_pretty().unwrap().replacen(
-            "\"schema_version\": 1,",
-            "\"schema_version\": 2,\n  \"schema_version\": 1,",
+            "\"schema_version\": 3,",
+            "\"schema_version\": 2,\n  \"schema_version\": 3,",
             1,
         );
         assert!(matches!(
@@ -850,7 +1395,7 @@ mod tests {
             Err(ProjectError::Json(_))
         ));
 
-        for version in [0, 3, u64::MAX] {
+        for version in [0, 4, u64::MAX] {
             let mut value = json_value();
             value["schema_version"] = version.into();
             assert!(matches!(
@@ -900,7 +1445,7 @@ mod tests {
         let mut value = json_value();
         set(
             &mut value,
-            &["project", "model", "load_resistance_ohm"],
+            &["project", "model", "resistive_load", "resistance_ohm"],
             0.into(),
         );
         assert!(matches!(
@@ -951,8 +1496,7 @@ mod tests {
                 { "x_m": -8.0e307, "y_m": 0.0, "z_m": 0.0 }
             ]),
         ] {
-            let mut value: serde_json::Value =
-                serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
+            let mut value: serde_json::Value = legacy_v2_value();
             set(
                 &mut value,
                 &[
@@ -971,8 +1515,7 @@ mod tests {
             ));
         }
 
-        let mut value: serde_json::Value =
-            serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
+        let mut value: serde_json::Value = legacy_v2_value();
         set(
             &mut value,
             &["project", "model", "conductors", "outbound", "length_m"],
@@ -983,8 +1526,7 @@ mod tests {
 
     #[test]
     fn rejects_v2_unknown_fields_and_unsupported_versions() {
-        let mut value: serde_json::Value =
-            serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
+        let mut value: serde_json::Value = legacy_v2_value();
         value["project"]["model"]["conductors"]["outbound"]["length_m"] = 13.into();
         assert!(matches!(parse_modified(value), Err(ProjectError::Json(_))));
 
@@ -995,17 +1537,17 @@ mod tests {
 
         let mut value: serde_json::Value =
             serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
-        value["schema_version"] = 3.into();
+        value["schema_version"] = 4.into();
         assert!(matches!(
             parse_modified(value),
-            Err(ProjectError::UnsupportedSchemaVersion(3))
+            Err(ProjectError::UnsupportedSchemaVersion(4))
         ));
 
         let mut value: serde_json::Value =
             serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
         set(
             &mut value,
-            &["project", "model", "load_resistance_ohm"],
+            &["project", "model", "resistive_load", "resistance_ohm"],
             0.into(),
         );
         assert!(matches!(

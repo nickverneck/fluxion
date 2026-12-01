@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use electrocad_geometry::{Point3, Polyline3};
-use electrocad_project::{Project, ProjectGeometry};
+use electrocad_project::{Project, ProjectComponentIds, ProjectGeometry};
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
     EnergyAssessment, EnergyLedger, EnergyTolerance, Material, MaterialProfile, SimError,
@@ -2185,6 +2185,7 @@ fn route_segment_display_label(segment_index: usize, length_m: f64) -> String {
 fn apply_route_point_edit_to_design(
     model: &mut Option<SimulationModel>,
     geometry: &mut Option<ProjectGeometry>,
+    component_ids: &ProjectComponentIds,
     wire_drafts: &mut [WireDraft; 2],
     run: &mut DeliveredRun,
     show_results: &mut bool,
@@ -2253,8 +2254,9 @@ fn apply_route_point_edit_to_design(
         current_model.config().clone(),
         candidate_geometry,
     )
-    .map_err(|error| format!("Edited route is invalid for this design: {error}"))?;
-    let (_, candidate_model, candidate_geometry) = candidate.into_parts();
+    .map_err(|error| format!("Edited route is invalid for this design: {error}"))?
+    .with_component_ids(component_ids.clone());
+    let (_, candidate_model, candidate_geometry, _) = candidate.into_all_parts();
     let candidate_geometry = candidate_geometry.expect("geometry constructor preserves V2 routes");
     if candidate_geometry == *current_geometry && candidate_model.config() == current_model.config()
     {
@@ -2583,6 +2585,7 @@ fn apply_viewport_pick(
 struct Workbench {
     model: Option<SimulationModel>,
     project_geometry: Option<ProjectGeometry>,
+    component_ids: ProjectComponentIds,
     model_error: Option<String>,
     project_name: String,
     project_path_input: String,
@@ -3265,6 +3268,7 @@ impl Workbench {
                 convection_error: None,
                 model: Some(model),
                 project_geometry: None,
+                component_ids: ProjectComponentIds::fixed_model_defaults(),
                 model_error: None,
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
@@ -3478,6 +3482,7 @@ impl Workbench {
                 convection_error: None,
                 model: None,
                 project_geometry: None,
+                component_ids: ProjectComponentIds::fixed_model_defaults(),
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
@@ -4157,6 +4162,7 @@ impl Workbench {
             self.project_name.clone(),
             model,
             self.project_geometry.clone(),
+            &self.component_ids,
         ) {
             Ok(project) => project,
             Err(error) => {
@@ -4210,9 +4216,10 @@ impl Workbench {
             // The loader completes parsing and physical validation before this
             // closure is called, so failed reads leave every active design view
             // and simulation result untouched.
-            let (project_name, model, geometry) = project.into_parts();
+            let (project_name, model, geometry, component_ids) = project.into_all_parts();
             self.sync_project_model_inputs(&model);
             self.project_name = project_name;
+            self.component_ids = component_ids;
             self.project_baseline_config = Some(model.config().clone());
             self.project_geometry = geometry.clone();
             self.route_point_draft.reset();
@@ -4790,6 +4797,7 @@ impl Workbench {
         let result = apply_route_point_edit_to_design(
             &mut self.model,
             &mut self.project_geometry,
+            &self.component_ids,
             &mut self.wire_drafts,
             &mut self.run,
             &mut self.show_results,
@@ -5418,11 +5426,13 @@ fn project_from_workbench_design(
     name: impl Into<String>,
     model: &SimulationModel,
     geometry: Option<ProjectGeometry>,
+    component_ids: &ProjectComponentIds,
 ) -> Result<Project, electrocad_project::ProjectError> {
-    match geometry {
+    let project = match geometry {
         Some(geometry) => Project::new_with_geometry(name, model.config().clone(), geometry),
         None => Project::new(name, model.config().clone()),
-    }
+    }?;
+    Ok(project.with_component_ids(component_ids.clone()))
 }
 
 fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
@@ -8120,6 +8130,7 @@ fn project_design_is_dirty(
 #[cfg(test)]
 mod project_file_tests {
     use super::*;
+    use electrocad_project::ComponentInstanceId;
 
     fn geometry_fixture(x_offset_m: f64) -> ProjectGeometry {
         let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
@@ -8147,9 +8158,20 @@ mod project_file_tests {
         .unwrap()
     }
 
+    fn custom_component_ids() -> ProjectComponentIds {
+        ProjectComponentIds::new(
+            ComponentInstanceId::new("bench-battery-17").unwrap(),
+            ComponentInstanceId::new("bench-outbound-23").unwrap(),
+            ComponentInstanceId::new("bench-return-41").unwrap(),
+            ComponentInstanceId::new("bench-load-8").unwrap(),
+        )
+        .unwrap()
+    }
+
     struct RouteEditHarness {
         model: Option<SimulationModel>,
         geometry: Option<ProjectGeometry>,
+        component_ids: ProjectComponentIds,
         wire_drafts: [WireDraft; 2],
         run: DeliveredRun,
         show_results: bool,
@@ -8161,7 +8183,7 @@ mod project_file_tests {
 
     impl RouteEditHarness {
         fn new(project: &Project) -> Self {
-            let (_, model, geometry) = project.clone().into_parts();
+            let (_, model, geometry, component_ids) = project.clone().into_all_parts();
             let wire_drafts = std::array::from_fn(|index| WireDraft {
                 length_input: model.config().conductors[index].length.get().to_string(),
                 ..Default::default()
@@ -8169,6 +8191,7 @@ mod project_file_tests {
             Self {
                 model: Some(model),
                 geometry,
+                component_ids,
                 wire_drafts,
                 run: DeliveredRun::default(),
                 show_results: false,
@@ -8197,6 +8220,7 @@ mod project_file_tests {
             apply_route_point_edit_to_design(
                 &mut self.model,
                 &mut self.geometry,
+                &self.component_ids,
                 &mut self.wire_drafts,
                 &mut self.run,
                 &mut self.show_results,
@@ -8675,8 +8699,12 @@ mod project_file_tests {
 
         assert_eq!(loaded.name(), "Thermal discharge study");
         assert_eq!(loaded.model().config(), model.config());
+        assert_eq!(
+            loaded.component_ids(),
+            &ProjectComponentIds::fixed_model_defaults()
+        );
         let json = fs::read_to_string(&path).unwrap();
-        assert!(json.contains("\"schema_version\": 1"));
+        assert!(json.contains("\"schema_version\": 3"));
         assert!(!json.contains("simulation_state"));
         fs::remove_dir_all(directory).unwrap();
     }
@@ -8758,6 +8786,11 @@ mod project_file_tests {
 
         let loaded = load_workbench_project_file(&path).unwrap();
         let loaded_geometry = loaded.geometry().cloned().unwrap();
+        assert_eq!(
+            loaded.component_ids(),
+            &ProjectComponentIds::fixed_model_defaults(),
+            "V2 migration assigns deterministic IDs by named role"
+        );
         assert_eq!(loaded.model().config().conductors[0].length.get(), 1.0);
         assert_eq!(loaded.model().config().conductors[1].length.get(), 1.0);
         assert_eq!(
@@ -8795,6 +8828,7 @@ mod project_file_tests {
             loaded.name(),
             &edited_model,
             Some(loaded_geometry.clone()),
+            loaded.component_ids(),
         )
         .unwrap();
         save_project_file(&path, &workbench_design).unwrap();
@@ -8802,8 +8836,12 @@ mod project_file_tests {
         assert_eq!(saved.geometry(), Some(&loaded_geometry));
         assert_eq!(saved.model().config().conductors[0].awg, 10);
         assert_eq!(saved.model().config().conductors[0].length.get(), 1.0);
+        assert_eq!(
+            saved.component_ids(),
+            &ProjectComponentIds::fixed_model_defaults()
+        );
         let saved_json = fs::read_to_string(&path).unwrap();
-        assert!(saved_json.contains("\"schema_version\": 2"));
+        assert!(saved_json.contains("\"schema_version\": 3"));
         assert!(!saved_json.contains("\"length_m\""));
 
         let v1 = Project::new(
@@ -8861,9 +8899,11 @@ mod project_file_tests {
     }
 
     #[test]
-    fn route_point_edit_updates_geometry_and_derived_length_then_round_trips_v2() {
+    fn route_point_edit_updates_geometry_and_derived_length_then_round_trips_v3() {
         let (path, directory) = temporary_project_path();
-        let project = routed_project_fixture(0.0);
+        let project = routed_project_fixture(0.0).with_component_ids(custom_component_ids());
+        save_project_file(&path, &project).unwrap();
+        let project = load_workbench_project_file(&path).unwrap();
         let baseline_config = project.model().config().clone();
         let baseline_geometry = project.geometry().unwrap().clone();
         let mut harness = RouteEditHarness::new(&project);
@@ -8932,17 +8972,23 @@ mod project_file_tests {
             project.name(),
             harness.model.as_ref().unwrap(),
             harness.geometry.clone(),
+            &harness.component_ids,
         )
         .unwrap();
         save_project_file(&path, &saved_project).unwrap();
         let reopened = load_workbench_project_file(&path).unwrap();
         assert_eq!(reopened.geometry(), harness.geometry.as_ref());
         assert_eq!(
+            reopened.component_ids(),
+            &custom_component_ids(),
+            "V3 IDs survive load, route editing, and workbench reconstruction/save"
+        );
+        assert_eq!(
             reopened.model().config().conductors[0].length.get(),
             expected_length
         );
         let json = fs::read_to_string(&path).unwrap();
-        assert!(json.contains("\"schema_version\": 2"));
+        assert!(json.contains("\"schema_version\": 3"));
         assert!(!json.contains("\"length_m\""));
         fs::remove_dir_all(directory).unwrap();
     }

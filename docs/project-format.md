@@ -5,15 +5,16 @@
 `electrocad-project` owns a versioned JSON DTO for the current lumped
 battery/two-conductor/resistive-load design. The DTO is intentionally separate
 from `SimulationConfig`; `electrocad-simulation` and `electrocad-units` remain
-Serde-free and usable without desktop or renderer dependencies. Both versions
+Serde-free and usable without desktop or renderer dependencies. V1, V2, and V3
 record design inputs only. They do not store simulation state, run history,
-checkpoints, reports, or cached results.
+checkpoints, reports, or cached results. Readers accept all three versions;
+the writer emits V3 for both geometry-free and routed projects.
 
 The document has two version identifiers with different meanings:
 
 - `schema_version` describes the JSON document structure.
 - `model.kind` and `model.revision` identify the physics model and its
-  assumptions. V1 and V2 accept `lumped_resistive_discharge`, revision `1`.
+  assumptions. V1, V2, and V3 accept `lumped_resistive_discharge`, revision `1`.
 
 Unknown fields are rejected in each version. A reader rejects other schema
 versions, model kinds/revisions, and material profile IDs instead of guessing
@@ -22,8 +23,8 @@ quantity; state of charge remains dimensionless and AWG remains a discrete
 gauge value. The complete configuration is passed through
 `SimulationModel::new` before a `Project` is returned. JSON object field order
 is fixed by the DTO, making `Project::to_json_pretty` deterministic for a given
-project. Geometry-free projects continue to serialize as V1 so existing
-length-only files retain their original schema.
+project. Saving a V1 or V2 project upgrades its document to V3 while preserving
+its length-only or routed geometry representation.
 
 ## Fields
 
@@ -138,20 +139,91 @@ length-only schema; loading it never fabricates or infers route coordinates.
 The solver still consumes only total conductor length, so `model.kind` and
 `model.revision` remain unchanged at revision 1.
 
-## Fixed-model role IDs and V1 compatibility
+## V3 persistent component instance IDs
+
+V3 adds a project-local `instance_id` to the battery, each named conductor,
+and resistive load. IDs are case-sensitive ASCII tokens of 1–128 bytes using
+letters, digits, `-`, `_`, `.`, or `:`. They must be unique within one project;
+they are not globally unique identifiers. The named V3 fields determine each
+component's current role. The IDs are stable identities for future add/duplicate
+support and are never inferred from array positions.
+
+V3 retains the V1/V2 physical representation rules: a conductor contains
+exactly one of `length_m` or `route`. New geometry-free projects and migrated
+V1 files use `length_m`; routed projects and migrated V2 files retain their SI
+route points. The other V3 fields keep the same units and validation rules as
+the earlier versions. A routed V3 project has this structure:
+
+```json
+{
+  "format": "electrocad-project",
+  "schema_version": 3,
+  "project": {
+    "name": "Routed discharge",
+    "model": {
+      "kind": "lumped_resistive_discharge",
+      "revision": 1,
+      "battery": {
+        "instance_id": "electrocad:fixed:battery:v1",
+        "nominal_voltage_v": 48.0,
+        "capacity_ah": 20.0,
+        "internal_resistance_ohm": 0.08,
+        "cutoff_voltage_v": 40.0,
+        "cutoff_soc": 0.05,
+        "initial_soc": 1.0
+      },
+      "conductors": {
+        "outbound": {
+          "instance_id": "electrocad:fixed:outbound-conductor:v1",
+          "material_profile_id": "copper_iacs_standard_annealed_v1",
+          "awg": 12,
+          "route": {
+            "points": [
+              { "x_m": 0.0, "y_m": 0.0, "z_m": 0.0 },
+              { "x_m": 0.0, "y_m": 0.0, "z_m": 1.0 }
+            ]
+          },
+          "initial_temperature_c": 25.0
+        },
+        "return_conductor": {
+          "instance_id": "electrocad:fixed:return-conductor:v1",
+          "material_profile_id": "copper_iacs_standard_annealed_v1",
+          "awg": 12,
+          "route": {
+            "points": [
+              { "x_m": 0.0, "y_m": 0.0, "z_m": 0.0 },
+              { "x_m": 1.0, "y_m": 0.0, "z_m": 0.0 }
+            ]
+          },
+          "initial_temperature_c": 25.0
+        }
+      },
+      "resistive_load": {
+        "instance_id": "electrocad:fixed:resistive-load:v1",
+        "resistance_ohm": 24.0
+      },
+      "ambient_temperature_c": 25.0,
+      "convection_coefficient_w_m2_k": 10.0
+    }
+  }
+}
+```
+
+V1 and V2 readers assign deterministic IDs to their existing named roles when
+loading. That migration preserves routed V2 geometry and does not invent route
+coordinates for length-only V1 files. Saving the migrated project writes those
+IDs in V3.
+
+## Fixed-model role IDs and legacy compatibility
 
 The simulation API defines stable semantic role keys `battery`,
 `outbound_conductor`, `return_conductor`, and `resistive_load`. They identify
 the four named roles in the current fixed model and are shared with the
 workbench and illustrative renderer. V1's `battery`, `conductors.outbound`,
-`conductors.return_conductor`, and `load_resistance_ohm` fields and V2's named
-route roles map to them during conversion.
-
-These keys do not identify arbitrary component instances. If a later schema
-supports adding or duplicating components, it must introduce persistent
-instance IDs through an explicit schema-version migration. The fixed two-wire
-array slots are only the current solver's storage mapping for outbound and
-return roles; array position is not identity.
+`conductors.return_conductor`, and `load_resistance_ohm` fields, V2's named
+route roles, and V3's named roles map explicitly during conversion. V3
+instance IDs add project identity to these roles without changing the current
+solver's fixed two-conductor storage mapping.
 
 ## Stable material profile IDs
 
@@ -172,17 +244,22 @@ and exposed by the built-in profile.
 ## API and boundaries
 
 The crate exposes `Project::new`, `Project::new_with_geometry`,
-`Project::from_json`, `Project::to_json_pretty`, access to optional geometry,
-and `Project::into_parts` for consuming a project without dropping geometry.
-`Project::into_model` remains for compatibility and drops optional geometry.
+`Project::with_component_ids`, `Project::from_json`, `Project::to_json_pretty`,
+access to optional geometry and component IDs, and `Project::into_all_parts`
+for consuming a project without dropping its name, model, geometry, or IDs.
+New projects use deterministic named-role IDs by default; callers that already
+own validated custom IDs can apply them with `with_component_ids`.
+`Project::into_parts` remains for compatibility and drops IDs;
+`Project::into_model` also drops optional geometry and IDs.
 The crate itself does not provide filesystem APIs, a file chooser, or a
 project library. The
 separate GPUI prototype uses this codec for typed-path Save/Open; native file
 selection and the project library remain open under P1 #5. Keep a typed-path
 fallback while Linux Wayland/XDG portal behavior is evaluated. This codec is a
 headless persistence boundary, not part of the UI layer. The workbench loads
-and saves V2 routes and includes route geometry in its dirty-state comparison.
+V1/V2/V3 and writes V3; it preserves component IDs through project load, route
+point edits, and save. It includes route geometry in its dirty-state comparison.
 Conductor length is read-only when a route is present because the solver length
-is derived from that route. Route point editing and physical wgpu rendering
-remain open; the viewport stays explicitly illustrative and does not imply
-that it depicts the saved coordinates.
+is derived from that route. The viewport renders normalized route centerlines
+and does not imply physical conductor solids, terminal placement, or dimensional
+scale.
