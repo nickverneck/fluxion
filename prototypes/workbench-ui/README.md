@@ -12,6 +12,16 @@ Use Rust 1.97.1 and a working X11 or Wayland desktop with the native libraries r
 
 The wrapper uses an independent directory at the root ignored `target/workbench-ui` path by default. `Cargo.toml` pins Bite GPUI 1.25.203, `gpui_interop` 0.2.1, and direct `wgpu` 30.0.2. Its generated `Cargo.lock` is local to this nested workspace. The UI depends on the root `electrocad-geometry`, `electrocad-project`, `electrocad-simulation`, and `electrocad-units` crates by path; it is not a member of the main Cargo workspace.
 
+### Debug viewport frame diagnostics
+
+Opt in on a debug build by setting the environment variable when launching the prototype:
+
+```sh
+ELECTROCAD_FRAME_DIAGNOSTICS=1 ./prototypes/workbench-ui/run.sh
+```
+
+The recorder emits at most one batch of 60 successful `Viewport::draw` calls during an active viewport pointer gesture. It reports 59 intervals between draw-entry timestamps plus CPU wall times for preparation/encoding, the queue-submit call, `paint_texture`, and the full `Viewport::draw` method. Draw-entry intervals are not compositor presentation intervals or FPS, and CPU timings are not GPU execution times. The recorder does not add frame scheduling. It is compiled out of release builds. If the operating system cancels a pointer gesture without delivering `PointerUp`, collection can remain active until the next pointer interaction; this is a debug-only limitation.
+
 ## What the slice does
 
 - Shows the demo model's battery, outbound and return conductors, and resistive load in a selectable hierarchy. The inspector reflects the selected entity and engine configuration (48 V, 20 Ah, 0.08 Ω internal resistance, 40 V terminal cutoff, copper AWG 12, 2 m per conductor, 25 °C ambient, 10 W/(m²·K) convection). Load resistance, battery capacity/internal resistance/nominal voltage/terminal cutoff, and selected-conductor material, AWG, and initial temperature are editable, as are one explicitly shared ambient temperature and one shared convection coefficient. Conductor length is editable in geometry-free projects (legacy V1 and V3); routed V2/V3 projects display route-derived length as read-only and edit route points through the Geometry inspector. Each candidate is checked against the complete model and material profile ranges. Zero convection is valid and means no convective exchange in this lumped model; the battery SOC cutoff remains read-only. The project name is editable and stored in the project file.

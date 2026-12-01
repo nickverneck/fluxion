@@ -1,0 +1,1 @@
+Fresh-process PTY output after `ELECTROCAD_FRAME_DIAGNOSTICS=1` and the 70-step middle-drag plus five-second static wait contained no complete `[frame-diagnostics]` batch. The UI camera changed; Battery remained selected. Buffered partial draw count is not exposed.

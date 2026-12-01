@@ -14404,10 +14404,19 @@ fn viewport_panel(
             .child("Focus point")
             .into_any_element()
     });
+    #[cfg(debug_assertions)]
+    let scene_for_frame_diagnostics = scene.clone();
+    // GPUI exposes element focus-out, but no reliable window-deactivation/capture-cancel event
+    // here. If the OS cancels a drag without PointerUp, diagnostics can remain active until the
+    // next viewport interaction; pointer-up outside the surface is handled by gpui_interop.
     let canvas = surface_input(canvas, move |input| match input.event {
         SurfaceEvent::PointerDown {
             position, button, ..
         } => {
+            #[cfg(debug_assertions)]
+            if let Some(viewport) = scene_for_frame_diagnostics.borrow_mut().as_mut() {
+                viewport.begin_frame_diagnostics_interaction();
+            }
             if let Some(position) = logical_surface_point(input, position) {
                 pointer_state_for_input
                     .borrow_mut()
@@ -14435,6 +14444,10 @@ fn viewport_panel(
         SurfaceEvent::PointerUp {
             position, button, ..
         } => {
+            #[cfg(debug_assertions)]
+            if let Some(viewport) = scene_for_frame_diagnostics.borrow_mut().as_mut() {
+                viewport.end_frame_diagnostics_interaction();
+            }
             let Some(position) = logical_surface_point(input, position) else {
                 pointer_state_for_input.borrow_mut().cancel(button);
                 return;

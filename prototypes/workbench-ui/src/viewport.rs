@@ -6,6 +6,9 @@
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
+#[cfg(debug_assertions)]
+use std::time::{Duration, Instant};
+
 use anyhow::{Context as _, Result};
 use bytemuck::{Pod, Zeroable};
 use electrocad_geometry::Polyline3;
@@ -29,6 +32,12 @@ const CAMERA_MAX_ZOOM: f32 = 3.0;
 const CAMERA_NEAR_PLANE: f32 = 0.05;
 const CAMERA_MIN_NEAR_PLANE: f32 = 1.0e-6;
 const CAMERA_FAR_PLANE: f32 = 100.0;
+// Opt-in timing samples observe existing draws only; these are not
+// compositor presentation intervals or GPU execution timings.
+#[cfg(debug_assertions)]
+const FRAME_DIAGNOSTICS_ENV: &str = "ELECTROCAD_FRAME_DIAGNOSTICS";
+#[cfg(debug_assertions)]
+const FRAME_DIAGNOSTICS_BATCH_SIZE: usize = 60;
 // Marker dimensions are specified in window-logical pixels and converted to
 // backing pixels at draw time. The shader applies these offsets after world
 // projection, keeping the selected point readable at every camera depth.
@@ -732,9 +741,249 @@ pub struct Viewport {
     camera_bind_group: wgpu::BindGroup,
     vertices: wgpu::Buffer,
     size: (u32, u32),
+    #[cfg(debug_assertions)]
+    frame_diagnostics: Option<FrameDiagnostics>,
+}
+
+#[cfg(debug_assertions)]
+#[derive(Clone, Copy, Debug, Default)]
+struct FrameTimingSample {
+    draw_interval: Option<Duration>,
+    cpu_prepare_encode: Option<Duration>,
+    cpu_queue_submit: Option<Duration>,
+    cpu_paint_texture: Option<Duration>,
+    cpu_viewport_draw_total: Option<Duration>,
+}
+
+#[cfg(debug_assertions)]
+/// Passive timing data for naturally occurring `Viewport::draw` calls.
+struct FrameDiagnostics {
+    samples: Vec<FrameTimingSample>,
+    previous_draw_start: Option<Instant>,
+    collecting: bool,
+}
+
+#[cfg(debug_assertions)]
+impl FrameDiagnostics {
+    fn from_environment() -> Option<Self> {
+        frame_diagnostics_enabled(std::env::var(FRAME_DIAGNOSTICS_ENV).ok().as_deref()).then(|| {
+            Self {
+                samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
+                previous_draw_start: None,
+                collecting: false,
+            }
+        })
+    }
+
+    fn begin_interaction(&mut self) {
+        self.samples.clear();
+        self.previous_draw_start = None;
+        self.collecting = true;
+    }
+
+    fn end_interaction(&mut self) {
+        self.samples.clear();
+        self.previous_draw_start = None;
+        self.collecting = false;
+    }
+
+    fn record(&mut self, draw_started: Instant, sample: FrameTimingSample) {
+        if let Some(summary) =
+            self.record_sample(draw_started, sample, FRAME_DIAGNOSTICS_BATCH_SIZE)
+        {
+            use std::io::Write as _;
+            let _ = writeln!(std::io::stderr().lock(), "{summary}");
+        }
+    }
+
+    fn record_sample(
+        &mut self,
+        draw_started: Instant,
+        sample: FrameTimingSample,
+        batch_size: usize,
+    ) -> Option<String> {
+        debug_assert!(batch_size > 0);
+        if !self.collecting {
+            return None;
+        }
+
+        let mut sample = sample;
+        sample.draw_interval = self
+            .previous_draw_start
+            .map(|previous| draw_started.saturating_duration_since(previous));
+        self.previous_draw_start = Some(draw_started);
+        self.samples.push(sample);
+
+        if self.samples.len() == batch_size {
+            let summary = format_frame_diagnostics(&self.samples);
+            self.samples.clear();
+            // Writing the summary can delay the UI thread. Do not let that
+            // diagnostic overhead appear in the next draw-interval sample.
+            self.previous_draw_start = None;
+            self.collecting = false;
+            Some(summary)
+        } else {
+            None
+        }
+    }
+}
+
+#[cfg(debug_assertions)]
+fn frame_diagnostics_enabled(value: Option<&str>) -> bool {
+    matches!(value, Some("1" | "true"))
+}
+
+#[cfg(debug_assertions)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct DurationSummary {
+    count: usize,
+    min: Duration,
+    mean_seconds: f64,
+    p50: Duration,
+    p95: Duration,
+    max: Duration,
+}
+
+#[cfg(debug_assertions)]
+impl DurationSummary {
+    fn from_samples(samples: impl IntoIterator<Item = Duration>) -> Option<Self> {
+        let mut values: Vec<_> = samples.into_iter().collect();
+        if values.is_empty() {
+            return None;
+        }
+
+        values.sort_unstable();
+        let total_seconds: f64 = values.iter().map(Duration::as_secs_f64).sum();
+        let nearest_rank = |percentile: f64| {
+            let rank = (percentile * values.len() as f64).ceil() as usize;
+            values[rank.saturating_sub(1).min(values.len() - 1)]
+        };
+
+        Some(Self {
+            count: values.len(),
+            min: values[0],
+            mean_seconds: total_seconds / values.len() as f64,
+            p50: nearest_rank(0.50),
+            p95: nearest_rank(0.95),
+            max: values[values.len() - 1],
+        })
+    }
+}
+
+#[cfg(debug_assertions)]
+fn summarize_metric(
+    samples: &[FrameTimingSample],
+    metric: impl Fn(&FrameTimingSample) -> Option<Duration>,
+) -> Option<DurationSummary> {
+    DurationSummary::from_samples(samples.iter().filter_map(metric))
+}
+
+#[cfg(debug_assertions)]
+fn format_frame_diagnostics(samples: &[FrameTimingSample]) -> String {
+    fn format_metric(label: &str, summary: Option<DurationSummary>) -> String {
+        let Some(summary) = summary else {
+            return format!("{label}=n/a");
+        };
+        format!(
+            "{label}[n={}]_ms[min/mean/p50/p95/max]={:.3}/{:.3}/{:.3}/{:.3}/{:.3}",
+            summary.count,
+            summary.min.as_secs_f64() * 1_000.0,
+            summary.mean_seconds * 1_000.0,
+            summary.p50.as_secs_f64() * 1_000.0,
+            summary.p95.as_secs_f64() * 1_000.0,
+            summary.max.as_secs_f64() * 1_000.0,
+        )
+    }
+
+    let interval = summarize_metric(samples, |sample| sample.draw_interval);
+    let prepare_encode = summarize_metric(samples, |sample| sample.cpu_prepare_encode);
+    let queue_submit = summarize_metric(samples, |sample| sample.cpu_queue_submit);
+    let paint_texture = summarize_metric(samples, |sample| sample.cpu_paint_texture);
+    let draw_total = summarize_metric(samples, |sample| sample.cpu_viewport_draw_total);
+
+    format!(
+        "[frame-diagnostics] viewport_draw_calls={} scope=active-viewport-pointer-gesture; interval=Viewport::draw-entry-not-presentation; timings=CPU-wall-time-not-GPU-duration {} {} {} {} {}",
+        samples.len(),
+        format_metric("draw_interval", interval),
+        format_metric("cpu_prepare_encode", prepare_encode),
+        format_metric("cpu_queue_submit_call", queue_submit),
+        format_metric("cpu_paint_texture_call", paint_texture),
+        format_metric("cpu_viewport_draw_total", draw_total),
+    )
+}
+
+#[cfg(debug_assertions)]
+struct DrawTimingRecorder<'a> {
+    diagnostics: &'a mut FrameDiagnostics,
+    sample: FrameTimingSample,
+    started: Instant,
+    succeeded: bool,
+}
+
+#[cfg(debug_assertions)]
+impl<'a> DrawTimingRecorder<'a> {
+    fn new(diagnostics: &'a mut FrameDiagnostics) -> Self {
+        Self::new_at(diagnostics, Instant::now())
+    }
+
+    fn new_at(diagnostics: &'a mut FrameDiagnostics, started: Instant) -> Self {
+        Self {
+            diagnostics,
+            sample: FrameTimingSample::default(),
+            started,
+            succeeded: false,
+        }
+    }
+
+    fn mark_success(&mut self) {
+        self.succeeded = true;
+    }
+
+    fn mark_prepare_encode(&mut self) {
+        self.sample.cpu_prepare_encode = Some(self.started.elapsed());
+    }
+
+    fn start_phase(&self) -> Instant {
+        Instant::now()
+    }
+
+    fn finish_queue_submit(&mut self, started: Instant) {
+        self.sample.cpu_queue_submit = Some(started.elapsed());
+    }
+
+    fn finish_paint_texture(&mut self, started: Instant) {
+        self.sample.cpu_paint_texture = Some(started.elapsed());
+    }
+}
+
+#[cfg(debug_assertions)]
+impl Drop for DrawTimingRecorder<'_> {
+    fn drop(&mut self) {
+        if self.succeeded {
+            self.sample.cpu_viewport_draw_total = Some(self.started.elapsed());
+            self.diagnostics.record(self.started, self.sample);
+        } else {
+            // Keep valid samples from this gesture, but never bridge the interval across a failed draw.
+            self.diagnostics.previous_draw_start = None;
+        }
+    }
 }
 
 impl Viewport {
+    #[cfg(debug_assertions)]
+    pub fn begin_frame_diagnostics_interaction(&mut self) {
+        if let Some(diagnostics) = self.frame_diagnostics.as_mut() {
+            diagnostics.begin_interaction();
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    pub fn end_frame_diagnostics_interaction(&mut self) {
+        if let Some(diagnostics) = self.frame_diagnostics.as_mut() {
+            diagnostics.end_interaction();
+        }
+    }
+
     pub fn new(gpu: &mut GpuCanvasContext, width: u32, height: u32) -> Result<Self> {
         let interop = attach(gpu.try_device::<WgpuRenderer>())
             .map_err(|e| anyhow::anyhow!("GPUI wgpu device unavailable: {e:?}"))?;
@@ -803,6 +1052,9 @@ impl Viewport {
             mapped_at_creation: false,
         });
 
+        #[cfg(debug_assertions)]
+        let frame_diagnostics = FrameDiagnostics::from_environment();
+
         Ok(Self {
             device,
             queue,
@@ -815,6 +1067,8 @@ impl Viewport {
             camera_bind_group,
             vertices,
             size,
+            #[cfg(debug_assertions)]
+            frame_diagnostics,
         })
     }
 
@@ -829,6 +1083,13 @@ impl Viewport {
         camera: CameraState,
         geometry: Option<&ProjectGeometry>,
     ) -> Result<()> {
+        #[cfg(debug_assertions)]
+        let mut timing = self
+            .frame_diagnostics
+            .as_mut()
+            .filter(|diagnostics| diagnostics.collecting)
+            .map(DrawTimingRecorder::new);
+
         let size = (width.max(1), height.max(1));
         if size != self.size {
             self.surface.resize(&self.device, size.0, size.1)?;
@@ -914,13 +1175,32 @@ impl Viewport {
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(0..vertices.len() as u32, 0..1);
         }
-        self.queue.submit(Some(encoder.finish()));
-        gpu.paint_texture(
-            self.surface.view().to_imported_handle()?,
-            Corners::default(),
-            1.0,
-            false,
-        );
+        let command_buffer = encoder.finish();
+
+        #[cfg(debug_assertions)]
+        if let Some(timing) = timing.as_mut() {
+            timing.mark_prepare_encode();
+        }
+        #[cfg(debug_assertions)]
+        let submit_started = timing.as_ref().map(DrawTimingRecorder::start_phase);
+        self.queue.submit(Some(command_buffer));
+        #[cfg(debug_assertions)]
+        if let (Some(timing), Some(submit_started)) = (timing.as_mut(), submit_started) {
+            timing.finish_queue_submit(submit_started);
+        }
+
+        let imported_texture = self.surface.view().to_imported_handle()?;
+        #[cfg(debug_assertions)]
+        let paint_started = timing.as_ref().map(DrawTimingRecorder::start_phase);
+        gpu.paint_texture(imported_texture, Corners::default(), 1.0, false);
+        #[cfg(debug_assertions)]
+        if let (Some(timing), Some(paint_started)) = (timing.as_mut(), paint_started) {
+            timing.finish_paint_texture(paint_started);
+        }
+        #[cfg(debug_assertions)]
+        if let Some(timing) = timing.as_mut() {
+            timing.mark_success();
+        }
         Ok(())
     }
 }
@@ -1769,6 +2049,273 @@ mod tests {
     use electrocad_geometry::{Point3, Polyline3};
     use electrocad_project::ProjectGeometry;
     use glam::Vec3;
+    #[cfg(debug_assertions)]
+    use std::time::{Duration, Instant};
+
+    #[cfg(debug_assertions)]
+    use super::{
+        format_frame_diagnostics, frame_diagnostics_enabled, summarize_metric, DrawTimingRecorder,
+        DurationSummary, FrameDiagnostics, FrameTimingSample, FRAME_DIAGNOSTICS_BATCH_SIZE,
+    };
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn frame_diagnostics_environment_gate_requires_an_explicit_true_value() {
+        assert!(frame_diagnostics_enabled(Some("1")));
+        assert!(frame_diagnostics_enabled(Some("true")));
+        assert!(!frame_diagnostics_enabled(None));
+        assert!(!frame_diagnostics_enabled(Some("")));
+        assert!(!frame_diagnostics_enabled(Some("0")));
+        assert!(!frame_diagnostics_enabled(Some("TRUE")));
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn duration_summary_uses_nearest_rank_percentiles_and_reports_count() {
+        let summary = DurationSummary::from_samples([
+            Duration::from_millis(10),
+            Duration::from_millis(20),
+            Duration::from_millis(30),
+            Duration::from_millis(40),
+            Duration::from_millis(50),
+        ])
+        .unwrap();
+
+        assert_eq!(summary.count, 5);
+        assert_eq!(summary.min, Duration::from_millis(10));
+        assert!((summary.mean_seconds - 0.03).abs() < f64::EPSILON);
+        assert_eq!(summary.p50, Duration::from_millis(30));
+        assert_eq!(summary.p95, Duration::from_millis(50));
+        assert_eq!(summary.max, Duration::from_millis(50));
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn frame_diagnostics_summarize_available_metrics_without_claiming_presentation() {
+        let samples = [
+            FrameTimingSample {
+                draw_interval: None,
+                cpu_prepare_encode: Some(Duration::from_millis(2)),
+                cpu_queue_submit: Some(Duration::from_millis(1)),
+                cpu_paint_texture: Some(Duration::from_millis(1)),
+                cpu_viewport_draw_total: Some(Duration::from_millis(4)),
+            },
+            FrameTimingSample {
+                draw_interval: Some(Duration::from_millis(33)),
+                cpu_prepare_encode: Some(Duration::from_millis(4)),
+                cpu_queue_submit: Some(Duration::from_millis(2)),
+                cpu_paint_texture: Some(Duration::from_millis(2)),
+                cpu_viewport_draw_total: Some(Duration::from_millis(8)),
+            },
+        ];
+
+        let intervals = summarize_metric(&samples, |sample| sample.draw_interval).unwrap();
+        assert_eq!(intervals.count, 1);
+        assert_eq!(intervals.mean_seconds, 0.033);
+
+        let summary = format_frame_diagnostics(&samples);
+        assert!(summary.contains("viewport_draw_calls=2"));
+        assert!(summary.contains("draw_interval[n=1]_ms"));
+        assert!(summary.contains("cpu_prepare_encode[n=2]_ms"));
+        assert!(summary.contains("cpu_viewport_draw_total[n=2]_ms"));
+        assert!(summary.contains("CPU-wall-time-not-GPU-duration"));
+        assert!(summary.contains("scope=active-viewport-pointer-gesture"));
+        assert!(summary.contains("interval=Viewport::draw-entry-not-presentation"));
+        assert!(!summary.contains("FPS"));
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn frame_diagnostics_exclude_idle_time_before_and_between_gestures() {
+        let base = Instant::now();
+        let mut diagnostics = FrameDiagnostics {
+            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
+            previous_draw_start: None,
+            collecting: false,
+        };
+
+        assert!(diagnostics
+            .record_sample(
+                base + Duration::from_secs(30),
+                FrameTimingSample::default(),
+                FRAME_DIAGNOSTICS_BATCH_SIZE,
+            )
+            .is_none());
+        assert!(diagnostics.samples.is_empty());
+
+        diagnostics.begin_interaction();
+        let gesture_start = base + Duration::from_secs(3_600);
+        for offset_ms in [0, 10] {
+            diagnostics.record_sample(
+                gesture_start + Duration::from_millis(offset_ms),
+                FrameTimingSample::default(),
+                FRAME_DIAGNOSTICS_BATCH_SIZE,
+            );
+        }
+        assert_eq!(diagnostics.samples[0].draw_interval, None);
+        assert_eq!(
+            diagnostics.samples[1].draw_interval,
+            Some(Duration::from_millis(10))
+        );
+
+        diagnostics.end_interaction();
+        let next_gesture_start = gesture_start + Duration::from_secs(6 * 60 * 60);
+        assert!(diagnostics
+            .record_sample(
+                next_gesture_start,
+                FrameTimingSample::default(),
+                FRAME_DIAGNOSTICS_BATCH_SIZE,
+            )
+            .is_none());
+        diagnostics.begin_interaction();
+        diagnostics.record_sample(
+            next_gesture_start + Duration::from_secs(1),
+            FrameTimingSample::default(),
+            FRAME_DIAGNOSTICS_BATCH_SIZE,
+        );
+        diagnostics.record_sample(
+            next_gesture_start + Duration::from_secs(1) + Duration::from_millis(8),
+            FrameTimingSample::default(),
+            FRAME_DIAGNOSTICS_BATCH_SIZE,
+        );
+        assert_eq!(diagnostics.samples[0].draw_interval, None);
+        assert_eq!(
+            diagnostics.samples[1].draw_interval,
+            Some(Duration::from_millis(8))
+        );
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn frame_diagnostics_emit_one_batch_after_sixty_draw_calls_with_fifty_nine_intervals() {
+        let base = Instant::now();
+        let mut diagnostics = FrameDiagnostics {
+            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
+            previous_draw_start: None,
+            collecting: false,
+        };
+        diagnostics.begin_interaction();
+
+        let mut summary = None;
+        for draw_index in 0..FRAME_DIAGNOSTICS_BATCH_SIZE {
+            summary = diagnostics
+                .record_sample(
+                    base + Duration::from_millis(draw_index as u64 * 16),
+                    FrameTimingSample::default(),
+                    FRAME_DIAGNOSTICS_BATCH_SIZE,
+                )
+                .or(summary);
+        }
+
+        let summary = summary.expect("the 60th natural draw should complete one batch");
+        assert!(summary.contains("viewport_draw_calls=60"));
+        assert!(summary.contains("draw_interval[n=59]_ms"));
+        assert!(!diagnostics.collecting);
+        assert!(diagnostics.samples.is_empty());
+
+        for draw_index in 60..65 {
+            assert!(diagnostics
+                .record_sample(
+                    base + Duration::from_millis(draw_index as u64 * 16),
+                    FrameTimingSample::default(),
+                    FRAME_DIAGNOSTICS_BATCH_SIZE,
+                )
+                .is_none());
+        }
+        assert!(diagnostics.samples.is_empty());
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn frame_diagnostics_discard_partial_batch_and_reset_at_gesture_end() {
+        let base = Instant::now();
+        let mut diagnostics = FrameDiagnostics {
+            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
+            previous_draw_start: None,
+            collecting: false,
+        };
+        diagnostics.begin_interaction();
+        for draw_index in 0..4 {
+            diagnostics.record_sample(
+                base + Duration::from_millis(draw_index * 16),
+                FrameTimingSample::default(),
+                FRAME_DIAGNOSTICS_BATCH_SIZE,
+            );
+        }
+        assert_eq!(diagnostics.samples.len(), 4);
+        assert!(diagnostics.previous_draw_start.is_some());
+
+        diagnostics.end_interaction();
+        assert!(diagnostics.samples.is_empty());
+        assert!(diagnostics.previous_draw_start.is_none());
+        assert!(!diagnostics.collecting);
+
+        let later_gesture_start = base + Duration::from_secs(3_600);
+        assert!(diagnostics
+            .record_sample(
+                later_gesture_start,
+                FrameTimingSample::default(),
+                FRAME_DIAGNOSTICS_BATCH_SIZE,
+            )
+            .is_none());
+        diagnostics.begin_interaction();
+        diagnostics.record_sample(
+            later_gesture_start + Duration::from_millis(25),
+            FrameTimingSample::default(),
+            FRAME_DIAGNOSTICS_BATCH_SIZE,
+        );
+        assert_eq!(diagnostics.samples.len(), 1);
+        assert_eq!(diagnostics.samples[0].draw_interval, None);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn draw_timing_recorder_excludes_failures_and_starts_a_new_interval_segment() {
+        let base = Instant::now();
+        let mut diagnostics = FrameDiagnostics {
+            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
+            previous_draw_start: None,
+            collecting: true,
+        };
+
+        let mut first = DrawTimingRecorder::new_at(&mut diagnostics, base);
+        first.mark_success();
+        drop(first);
+        assert_eq!(diagnostics.samples.len(), 1);
+        assert_eq!(diagnostics.samples[0].draw_interval, None);
+        assert_eq!(diagnostics.previous_draw_start, Some(base));
+
+        drop(DrawTimingRecorder::new_at(
+            &mut diagnostics,
+            base + Duration::from_millis(16),
+        ));
+        assert_eq!(diagnostics.samples.len(), 1, "failed draws are excluded");
+        assert_eq!(
+            diagnostics.previous_draw_start, None,
+            "a failed draw must break the interval sequence"
+        );
+
+        let next_healthy_start = base + Duration::from_millis(32);
+        let mut next_healthy = DrawTimingRecorder::new_at(&mut diagnostics, next_healthy_start);
+        next_healthy.mark_success();
+        drop(next_healthy);
+        assert_eq!(diagnostics.samples.len(), 2);
+        assert_eq!(
+            diagnostics.samples[1].draw_interval, None,
+            "the first healthy draw after a failure starts a new segment"
+        );
+
+        let following_healthy_start = next_healthy_start + Duration::from_millis(16);
+        let mut following_healthy =
+            DrawTimingRecorder::new_at(&mut diagnostics, following_healthy_start);
+        following_healthy.mark_success();
+        drop(following_healthy);
+        assert_eq!(diagnostics.samples.len(), 3);
+        assert_eq!(
+            diagnostics.samples[2].draw_interval,
+            Some(Duration::from_millis(16))
+        );
+    }
 
     fn route(points: &[[f64; 3]]) -> Polyline3 {
         Polyline3::new(
