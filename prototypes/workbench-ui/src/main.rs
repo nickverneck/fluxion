@@ -75,6 +75,10 @@ const HIERARCHY_SCROLL_STEP_PX: f32 = 64.0;
 const HIERARCHY_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const PROPERTIES_SCROLL_STEP_PX: f32 = 64.0;
 const PROPERTIES_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
+const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
+const RESULTS_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
+const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger + tolerance";
+const ASSESS_ENERGY_TOLERANCE_TAB_INDEX: isize = 29;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum HierarchyScrollDirection {
@@ -86,6 +90,220 @@ enum HierarchyScrollDirection {
 enum PropertiesScrollDirection {
     Up,
     Down,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResultsScrollDirection {
+    Up,
+    Down,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResultsScrollEdge {
+    Top,
+    Bottom,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResultsScrollKeyAction {
+    ToTop,
+    ToBottom,
+    None,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResultsFocusStop {
+    SingleStepAction,
+    CancelAction,
+    AbsoluteTolerance,
+    RelativeTolerance,
+    ApplyTolerance,
+    ViewportTab,
+    ResultsTab,
+}
+
+fn results_focus_target_after_tab(
+    source: ResultsFocusStop,
+    reverse: bool,
+    cancel_available: bool,
+) -> Option<ResultsFocusStop> {
+    const TAB_ORDER_WITH_CANCEL: [ResultsFocusStop; 7] = [
+        ResultsFocusStop::SingleStepAction,
+        ResultsFocusStop::CancelAction,
+        ResultsFocusStop::AbsoluteTolerance,
+        ResultsFocusStop::RelativeTolerance,
+        ResultsFocusStop::ApplyTolerance,
+        ResultsFocusStop::ViewportTab,
+        ResultsFocusStop::ResultsTab,
+    ];
+    const TAB_ORDER_WITHOUT_CANCEL: [ResultsFocusStop; 6] = [
+        ResultsFocusStop::SingleStepAction,
+        ResultsFocusStop::AbsoluteTolerance,
+        ResultsFocusStop::RelativeTolerance,
+        ResultsFocusStop::ApplyTolerance,
+        ResultsFocusStop::ViewportTab,
+        ResultsFocusStop::ResultsTab,
+    ];
+    let tab_order: &[ResultsFocusStop] = if cancel_available {
+        &TAB_ORDER_WITH_CANCEL
+    } else {
+        &TAB_ORDER_WITHOUT_CANCEL
+    };
+    let index = tab_order.iter().position(|stop| *stop == source)?;
+    if reverse {
+        index.checked_sub(1).map(|previous| tab_order[previous])
+    } else {
+        tab_order.get(index + 1).copied()
+    }
+}
+
+fn results_focus_reveal_edge_before_tab(
+    results_selected: bool,
+    source: ResultsFocusStop,
+    reverse: bool,
+    cancel_available: bool,
+) -> Option<ResultsScrollEdge> {
+    if !results_selected {
+        return None;
+    }
+    let target = results_focus_target_after_tab(source, reverse, cancel_available)?;
+    matches!(
+        (source, target),
+        (
+            ResultsFocusStop::ViewportTab,
+            ResultsFocusStop::ApplyTolerance
+        ) | (
+            ResultsFocusStop::CancelAction,
+            ResultsFocusStop::AbsoluteTolerance
+        ) | (
+            ResultsFocusStop::SingleStepAction,
+            ResultsFocusStop::AbsoluteTolerance
+        )
+    )
+    .then_some(ResultsScrollEdge::Bottom)
+}
+
+fn results_focus_reveal_edge_on_focus(
+    results_selected: bool,
+    target: ResultsFocusStop,
+) -> Option<ResultsScrollEdge> {
+    (results_selected
+        && matches!(
+            target,
+            ResultsFocusStop::AbsoluteTolerance
+                | ResultsFocusStop::RelativeTolerance
+                | ResultsFocusStop::ApplyTolerance
+        ))
+    .then_some(ResultsScrollEdge::Bottom)
+}
+
+fn results_scroll_key_action(key: &str) -> ResultsScrollKeyAction {
+    match key {
+        "home" => ResultsScrollKeyAction::ToTop,
+        "end" => ResultsScrollKeyAction::ToBottom,
+        _ => ResultsScrollKeyAction::None,
+    }
+}
+
+fn results_scroll_key_action_for_view(
+    key: &str,
+    is_results_tab: bool,
+    results_selected: bool,
+) -> ResultsScrollKeyAction {
+    if is_results_tab && results_selected {
+        results_scroll_key_action(key)
+    } else {
+        ResultsScrollKeyAction::None
+    }
+}
+
+fn results_scroll_edge_offset(max_offset: Pixels, edge: ResultsScrollEdge) -> Pixels {
+    let limit = max_offset.max(px(0.0));
+    match edge {
+        ResultsScrollEdge::Top => px(0.0),
+        ResultsScrollEdge::Bottom => -limit,
+    }
+}
+
+impl ResultsScrollDirection {
+    const fn accessible_name(self) -> &'static str {
+        match self {
+            Self::Up => "Scroll Results upward",
+            Self::Down => "Scroll Results downward",
+        }
+    }
+
+    const fn glyph(self) -> &'static str {
+        match self {
+            Self::Up => "↑",
+            Self::Down => "↓",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResultsScrollPosition {
+    AllVisible,
+    Top,
+    Middle,
+    Bottom,
+}
+
+impl ResultsScrollPosition {
+    const fn label(self) -> &'static str {
+        match self {
+            Self::AllVisible => "all visible",
+            Self::Top => "top",
+            Self::Middle => "middle",
+            Self::Bottom => "bottom",
+        }
+    }
+}
+
+fn results_scroll_position_accessible_name(position: ResultsScrollPosition) -> String {
+    format!("Results scroll position: {}", position.label())
+}
+
+fn results_scroll_can_step(
+    current_offset: Pixels,
+    max_offset: Pixels,
+    direction: ResultsScrollDirection,
+) -> bool {
+    let limit = max_offset.max(px(0.0));
+    let current = current_offset.clamp(-limit, px(0.0));
+    match direction {
+        ResultsScrollDirection::Up => current < px(0.0),
+        ResultsScrollDirection::Down => current > -limit,
+    }
+}
+
+fn results_scroll_offset_after_step(
+    current_offset: Pixels,
+    max_offset: Pixels,
+    direction: ResultsScrollDirection,
+) -> Pixels {
+    let limit = max_offset.max(px(0.0));
+    let current = current_offset.clamp(-limit, px(0.0));
+    let delta = match direction {
+        ResultsScrollDirection::Up => px(RESULTS_SCROLL_STEP_PX),
+        ResultsScrollDirection::Down => px(-RESULTS_SCROLL_STEP_PX),
+    };
+    (current + delta).clamp(-limit, px(0.0))
+}
+
+fn results_scroll_position(current_offset: Pixels, max_offset: Pixels) -> ResultsScrollPosition {
+    let limit = max_offset.max(px(0.0));
+    if limit == px(0.0) {
+        return ResultsScrollPosition::AllVisible;
+    }
+    let current = current_offset.clamp(-limit, px(0.0));
+    if current == px(0.0) {
+        ResultsScrollPosition::Top
+    } else if current == -limit {
+        ResultsScrollPosition::Bottom
+    } else {
+        ResultsScrollPosition::Middle
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3383,8 +3601,9 @@ mod viewport_interaction_tests {
         apply_viewport_zoom, flush_viewport_ui_update, logical_surface_point,
         pan_motion_from_window_move, pick_role_if_viewport_ready, simulation_action_tab_index,
         tolerance_field_tab_index, view_tab_index, LeftPointerGesture, SimulationAction,
-        ToleranceField, ViewportPointerMotion, ViewportPointerState, FIRST_RUN_ACTION_TAB_INDEX,
-        TARGET_TIME_TAB_INDEX, VIEW_CONTROLS_TOGGLE_TAB_INDEX, VIEW_SNAP_FIRST_TAB_INDEX,
+        ToleranceField, ViewportPointerMotion, ViewportPointerState,
+        ASSESS_ENERGY_TOLERANCE_TAB_INDEX, FIRST_RUN_ACTION_TAB_INDEX, TARGET_TIME_TAB_INDEX,
+        VIEW_CONTROLS_TOGGLE_TAB_INDEX, VIEW_SNAP_FIRST_TAB_INDEX,
     };
     use crate::{viewport, DischargeRoleId, SurfaceButton};
     use gpui::MouseButton;
@@ -3408,6 +3627,7 @@ mod viewport_interaction_tests {
         assert_eq!(view_tab_index(true), 31);
         assert_eq!(tolerance_field_tab_index(ToleranceField::Absolute), 27);
         assert_eq!(tolerance_field_tab_index(ToleranceField::Relative), 28);
+        assert_eq!(ASSESS_ENERGY_TOLERANCE_TAB_INDEX, 29);
         assert_eq!(
             simulation_action_tab_index(SimulationAction::RunOneHour),
             20
@@ -4211,7 +4431,10 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(tolerance_field_tab_index(ToleranceField::Relative))
                     .tab_stop(true),
-                assess_tolerance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
+                assess_tolerance_focus: cx
+                    .focus_handle()
+                    .tab_index(ASSESS_ENERGY_TOLERANCE_TAB_INDEX)
+                    .tab_stop(true),
                 viewport_tab_focus: cx
                     .focus_handle()
                     .tab_index(view_tab_index(false))
@@ -4467,7 +4690,10 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(tolerance_field_tab_index(ToleranceField::Relative))
                     .tab_stop(true),
-                assess_tolerance_focus: cx.focus_handle().tab_index(29).tab_stop(true),
+                assess_tolerance_focus: cx
+                    .focus_handle()
+                    .tab_index(ASSESS_ENERGY_TOLERANCE_TAB_INDEX)
+                    .tab_stop(true),
                 viewport_tab_focus: cx
                     .focus_handle()
                     .tab_index(view_tab_index(false))
@@ -4479,6 +4705,28 @@ impl Workbench {
                 results_scroll: ScrollHandle::new(),
             },
         };
+
+        for (focus, target) in [
+            (
+                &workbench.absolute_tolerance_focus,
+                ResultsFocusStop::AbsoluteTolerance,
+            ),
+            (
+                &workbench.relative_tolerance_focus,
+                ResultsFocusStop::RelativeTolerance,
+            ),
+            (
+                &workbench.assess_tolerance_focus,
+                ResultsFocusStop::ApplyTolerance,
+            ),
+        ] {
+            cx.on_focus(focus, window, move |this, _, cx| {
+                if let Some(edge) = results_focus_reveal_edge_on_focus(this.show_results, target) {
+                    this.scroll_results_to_edge(edge, cx);
+                }
+            })
+            .detach();
+        }
 
         // gpu_canvas's draw callback has no GPUI entity context. Poll its tiny
         // error slot and notify only when the visible error state changes.
@@ -4634,6 +4882,46 @@ impl Workbench {
         }
         self.inspector_scroll.set_offset(point(current.x, next_y));
         cx.notify();
+    }
+
+    fn scroll_results_by(&mut self, direction: ResultsScrollDirection, cx: &mut Context<Self>) {
+        let current = self.results_scroll.offset();
+        let next_y = results_scroll_offset_after_step(
+            current.y,
+            self.results_scroll.max_offset().y,
+            direction,
+        );
+        if next_y == current.y {
+            return;
+        }
+        self.results_scroll.set_offset(point(current.x, next_y));
+        cx.notify();
+    }
+
+    fn scroll_results_to_edge(&mut self, edge: ResultsScrollEdge, cx: &mut Context<Self>) {
+        let current = self.results_scroll.offset();
+        let next_y = results_scroll_edge_offset(self.results_scroll.max_offset().y, edge);
+        if next_y == current.y {
+            return;
+        }
+        self.results_scroll.set_offset(point(current.x, next_y));
+        cx.notify();
+    }
+
+    fn cancel_action_available(&self) -> bool {
+        cancel_action_unavailable_reason(
+            self.worker_command.as_deref().map(WorkerCommand::pending),
+            self.run.session.is_some(),
+            self.run
+                .session
+                .as_ref()
+                .is_some_and(|session| session.state.stop_event().is_some()),
+            self.run
+                .session
+                .as_ref()
+                .is_some_and(RunSession::target_complete),
+        )
+        .is_none()
     }
 
     fn focus_properties_target(
@@ -15220,13 +15508,44 @@ fn view_tab(
         .role(gpui::accesskit::Role::Button)
         .aria_label(format!("Show {label} view"))
         .aria_selected(selected)
+        .aria_description(if show_results {
+            "In Results view, Home scrolls to the plot header and End scrolls to the final energy ledger and tolerance controls. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute."
+        } else {
+            "Show the 3D viewport."
+        })
         .on_click(cx.listener(move |this, _, _, cx| {
             this.show_results = show_results;
             cx.notify();
         }))
         .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            match results_scroll_key_action_for_view(
+                &event.keystroke.key,
+                show_results,
+                this.show_results,
+            ) {
+                ResultsScrollKeyAction::ToTop => {
+                    this.scroll_results_to_edge(ResultsScrollEdge::Top, cx);
+                    window.prevent_default();
+                    return;
+                }
+                ResultsScrollKeyAction::ToBottom => {
+                    this.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                    window.prevent_default();
+                }
+                ResultsScrollKeyAction::None => {}
+            }
             if event.keystroke.key == "tab" {
                 let reverse = event.keystroke.modifiers.shift;
+                let source = if show_results {
+                    ResultsFocusStop::ResultsTab
+                } else {
+                    ResultsFocusStop::ViewportTab
+                };
+                if let Some(edge) =
+                    results_focus_reveal_edge_before_tab(this.show_results, source, reverse, false)
+                {
+                    this.scroll_results_to_edge(edge, cx);
+                }
                 if show_results && !reverse {
                     this.reveal_wire_focus_entry(window, cx);
                 }
@@ -15327,35 +15646,140 @@ fn results_panel(
         relative_focus,
         assess_focus,
     );
+    let position = results_scroll_position(scroll_handle.offset().y, scroll_handle.max_offset().y);
+    let scroll_controls = results_scroll_controls(cx, scroll_handle, position);
+    let scroll_content =
+        div()
+            .flex_1()
+            .min_w(px(0.0))
+            .min_h(px(0.0))
+            .id("results-scroll-content")
+            .overflow_y_scroll()
+            .track_scroll(scroll_handle)
+            .on_scroll_wheel(cx.listener(|_, _, _, cx| {
+                cx.notify();
+                cx.stop_propagation();
+            }))
+            .flex()
+            .flex_col()
+            .gap_3()
+            .pb_2()
+            .child(
+                div()
+                    .flex_none()
+                    .text_xs()
+                    .text_color(rgb(MUTED))
+                    .child(result.header()),
+            )
+            .when(result.reports.len() > DIRECT_SAMPLE_LIMIT, |panel| {
+                panel.child(div().flex_none().text_xs().text_color(rgb(BODY)).child(
+                    "Charts show a min/max envelope of actual samples. All reports retained.",
+                ))
+            })
+            .child(charts)
+            .child(ledger)
+            .child(tolerance);
     div()
         .flex_1()
         .min_w(px(0.0))
         .min_h(px(0.0))
-        .id("results-scroll")
-        .overflow_y_scroll()
-        .track_scroll(scroll_handle)
-        .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.stop_propagation()))
         .flex()
         .flex_col()
-        .gap_3()
-        .pb_2()
+        .gap_1()
         .child(
             div()
+                .w_full()
                 .flex_none()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .text_xs()
+                        .text_color(rgb(MUTED))
+                        .child(RESULTS_SCROLL_VISIBLE_HINT),
+                )
+                .child(scroll_controls),
+        )
+        .child(scroll_content)
+        .into_any_element()
+}
+
+fn results_scroll_controls(
+    cx: &mut Context<Workbench>,
+    scroll_handle: &ScrollHandle,
+    position: ResultsScrollPosition,
+) -> AnyElement {
+    let offset = scroll_handle.offset().y;
+    let max_offset = scroll_handle.max_offset().y;
+    div()
+        .flex()
+        .items_center()
+        .gap(px(4.0))
+        .child(
+            div()
                 .text_xs()
                 .text_color(rgb(MUTED))
-                .child(result.header()),
+                .id("results-scroll-position")
+                .role(gpui::accesskit::Role::Group)
+                .aria_label(results_scroll_position_accessible_name(position))
+                .child(position.label()),
         )
-        .when(result.reports.len() > DIRECT_SAMPLE_LIMIT, |panel| {
-            panel.child(
-                div().flex_none().text_xs().text_color(rgb(BODY)).child(
-                    "Charts show a min/max envelope of actual samples. All reports retained.",
-                ),
-            )
+        .child(results_scroll_button(
+            cx,
+            ResultsScrollDirection::Up,
+            results_scroll_can_step(offset, max_offset, ResultsScrollDirection::Up),
+        ))
+        .child(results_scroll_button(
+            cx,
+            ResultsScrollDirection::Down,
+            results_scroll_can_step(offset, max_offset, ResultsScrollDirection::Down),
+        ))
+        .into_any_element()
+}
+
+fn results_scroll_button(
+    cx: &mut Context<Workbench>,
+    direction: ResultsScrollDirection,
+    can_scroll: bool,
+) -> AnyElement {
+    let accessible_name = direction.accessible_name();
+    div()
+        .w(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
+        .h(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if can_scroll { BORDER } else { PANEL_ALT }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if can_scroll { ACCENT } else { DIM }))
+        .id(match direction {
+            ResultsScrollDirection::Up => "results-scroll-up",
+            ResultsScrollDirection::Down => "results-scroll-down",
         })
-        .child(charts)
-        .child(ledger)
-        .child(tolerance)
+        .tab_index(-1)
+        .tab_stop(false)
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(simulation_action_accessible_name(
+            accessible_name,
+            !can_scroll,
+        ))
+        .aria_description(format!(
+            "Scroll the Results panel by up to {RESULTS_SCROLL_STEP_PX:.0} pixels. This changes only Results scroll position, not simulation data or the viewport camera."
+        ))
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !can_scroll);
+        })
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.scroll_results_by(direction, cx);
+        }))
+        .child(direction.glyph())
         .into_any_element()
 }
 
@@ -15795,7 +16219,7 @@ fn tolerance_panel(
         .text_xs()
         .text_color(rgb(ACCENT))
         .id("assess-energy-tolerance")
-        .tab_index(29)
+        .tab_index(ASSESS_ENERGY_TOLERANCE_TAB_INDEX)
         .track_focus(&assess_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
@@ -16245,6 +16669,24 @@ fn simulation_action_button(
                 .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                     if event.keystroke.key == "tab" {
                         let reverse = event.keystroke.modifiers.shift;
+                        let source = match action {
+                            SimulationAction::SingleStep => {
+                                Some(ResultsFocusStop::SingleStepAction)
+                            }
+                            SimulationAction::Cancel => Some(ResultsFocusStop::CancelAction),
+                            _ => None,
+                        };
+                        if let Some(source) = source {
+                            let cancel_available = this.cancel_action_available();
+                            if let Some(edge) = results_focus_reveal_edge_before_tab(
+                                this.show_results,
+                                source,
+                                reverse,
+                                cancel_available,
+                            ) {
+                                this.scroll_results_to_edge(edge, cx);
+                            }
+                        }
                         if action == SimulationAction::SingleStep
                             && !reverse
                             && this.run.result.is_none()
@@ -17486,6 +17928,300 @@ mod result_view_tests {
             wire_stored_heat: Joules::new(5.0).unwrap(),
             wire_heat_to_ambient: Joules::new(4.0).unwrap(),
         }
+    }
+
+    #[test]
+    fn results_scroll_steps_are_bounded_to_the_scrollable_extent() {
+        let maximum = px(300.0);
+
+        assert!(!results_scroll_can_step(
+            px(0.0),
+            maximum,
+            ResultsScrollDirection::Up
+        ));
+        assert!(results_scroll_can_step(
+            px(0.0),
+            maximum,
+            ResultsScrollDirection::Down
+        ));
+        assert_eq!(
+            results_scroll_offset_after_step(px(-80.0), maximum, ResultsScrollDirection::Up),
+            px(0.0),
+            "scroll-up clamps at the plot/header origin"
+        );
+        assert_eq!(
+            results_scroll_offset_after_step(px(-250.0), maximum, ResultsScrollDirection::Down),
+            px(-300.0),
+            "scroll-down clamps at the final ledger/tolerance extent"
+        );
+        assert!(!results_scroll_can_step(
+            px(-300.0),
+            maximum,
+            ResultsScrollDirection::Down
+        ));
+        assert_eq!(
+            results_scroll_offset_after_step(px(-450.0), maximum, ResultsScrollDirection::Up),
+            px(-140.0),
+            "an out-of-range current offset is clamped before stepping"
+        );
+    }
+
+    #[test]
+    fn results_scroll_position_reports_fit_top_middle_and_bottom() {
+        assert_eq!(
+            results_scroll_position(px(0.0), px(0.0)),
+            ResultsScrollPosition::AllVisible
+        );
+        assert_eq!(
+            results_scroll_position(px(0.0), px(400.0)),
+            ResultsScrollPosition::Top
+        );
+        assert_eq!(
+            results_scroll_position(px(-160.0), px(400.0)),
+            ResultsScrollPosition::Middle
+        );
+        assert_eq!(
+            results_scroll_position(px(-400.0), px(400.0)),
+            ResultsScrollPosition::Bottom
+        );
+        assert_eq!(ResultsScrollPosition::Top.label(), "top");
+        assert_eq!(ResultsScrollPosition::Bottom.label(), "bottom");
+        assert_eq!(
+            results_scroll_position_accessible_name(ResultsScrollPosition::Middle),
+            "Results scroll position: middle"
+        );
+        assert!(RESULTS_SCROLL_VISIBLE_HINT.chars().count() <= 50);
+        assert!(RESULTS_SCROLL_VISIBLE_HINT.contains("Home: plots"));
+        assert!(RESULTS_SCROLL_VISIBLE_HINT.contains("End: ledger + tolerance"));
+    }
+
+    #[test]
+    fn results_home_and_end_keys_select_only_the_results_scroll_edges() {
+        assert_eq!(
+            results_scroll_key_action("home"),
+            ResultsScrollKeyAction::ToTop
+        );
+        assert_eq!(
+            results_scroll_key_action("end"),
+            ResultsScrollKeyAction::ToBottom
+        );
+        assert_eq!(
+            results_scroll_key_action("tab"),
+            ResultsScrollKeyAction::None
+        );
+        assert_eq!(
+            results_scroll_key_action("enter"),
+            ResultsScrollKeyAction::None
+        );
+        for (key, expected) in [
+            ("home", ResultsScrollKeyAction::ToTop),
+            ("end", ResultsScrollKeyAction::ToBottom),
+        ] {
+            assert_eq!(
+                results_scroll_key_action_for_view(key, true, true),
+                expected,
+                "{key} is handled while the selected Results tab has focus"
+            );
+            assert_eq!(
+                results_scroll_key_action_for_view(key, true, false),
+                ResultsScrollKeyAction::None,
+                "{key} is ignored when the Results tab is not selected"
+            );
+            assert_eq!(
+                results_scroll_key_action_for_view(key, false, false),
+                ResultsScrollKeyAction::None,
+                "{key} on the Viewport tab does not scroll hidden Results content"
+            );
+        }
+    }
+
+    #[test]
+    fn results_home_and_end_offsets_reach_plot_header_and_final_tolerance_panel() {
+        let maximum = px(420.0);
+        assert_eq!(
+            results_scroll_edge_offset(maximum, ResultsScrollEdge::Top),
+            px(0.0)
+        );
+        assert_eq!(
+            results_scroll_edge_offset(maximum, ResultsScrollEdge::Bottom),
+            px(-420.0)
+        );
+        assert_eq!(
+            results_scroll_edge_offset(px(-20.0), ResultsScrollEdge::Bottom),
+            px(0.0),
+            "invalid negative extents clamp to a non-scrollable top"
+        );
+    }
+
+    #[test]
+    fn results_keyboard_paths_reveal_tolerance_controls_before_focus_moves() {
+        let tab_index = |stop| match stop {
+            ResultsFocusStop::SingleStepAction => {
+                simulation_action_tab_index(SimulationAction::SingleStep)
+            }
+            ResultsFocusStop::CancelAction => simulation_action_tab_index(SimulationAction::Cancel),
+            ResultsFocusStop::AbsoluteTolerance => {
+                tolerance_field_tab_index(ToleranceField::Absolute)
+            }
+            ResultsFocusStop::RelativeTolerance => {
+                tolerance_field_tab_index(ToleranceField::Relative)
+            }
+            ResultsFocusStop::ApplyTolerance => ASSESS_ENERGY_TOLERANCE_TAB_INDEX,
+            ResultsFocusStop::ViewportTab => view_tab_index(false),
+            ResultsFocusStop::ResultsTab => view_tab_index(true),
+        };
+        let reverse_path = [
+            ResultsFocusStop::ResultsTab,
+            ResultsFocusStop::ViewportTab,
+            ResultsFocusStop::ApplyTolerance,
+            ResultsFocusStop::RelativeTolerance,
+            ResultsFocusStop::AbsoluteTolerance,
+        ];
+        assert_eq!(
+            reverse_path.map(tab_index),
+            [31, 30, 29, 28, 27],
+            "reverse Tab moves through Results, Viewport, Apply, Relative, and Absolute"
+        );
+        assert_eq!(
+            results_focus_target_after_tab(ResultsFocusStop::ResultsTab, true, false),
+            Some(ResultsFocusStop::ViewportTab)
+        );
+        assert_eq!(
+            results_focus_reveal_edge_before_tab(true, ResultsFocusStop::ResultsTab, true, false,),
+            None,
+            "Results to Viewport leaves the current Results position alone"
+        );
+        assert_eq!(
+            results_focus_target_after_tab(ResultsFocusStop::ViewportTab, true, false),
+            Some(ResultsFocusStop::ApplyTolerance)
+        );
+        assert_eq!(
+            results_focus_reveal_edge_before_tab(true, ResultsFocusStop::ViewportTab, true, false,),
+            Some(ResultsScrollEdge::Bottom),
+            "scroll to the bottom before focus moves to Apply"
+        );
+        for source in [
+            ResultsFocusStop::ApplyTolerance,
+            ResultsFocusStop::RelativeTolerance,
+        ] {
+            assert_eq!(
+                results_focus_reveal_edge_before_tab(true, source, true, false),
+                None,
+                "subsequent reverse Tabs keep the revealed tolerance panel in place"
+            );
+        }
+
+        let forward_path_with_cancel = [
+            ResultsFocusStop::SingleStepAction,
+            ResultsFocusStop::CancelAction,
+            ResultsFocusStop::AbsoluteTolerance,
+            ResultsFocusStop::RelativeTolerance,
+            ResultsFocusStop::ApplyTolerance,
+            ResultsFocusStop::ViewportTab,
+            ResultsFocusStop::ResultsTab,
+        ];
+        assert_eq!(
+            forward_path_with_cancel.map(tab_index),
+            [25, 26, 27, 28, 29, 30, 31],
+            "when Cancel is enabled, forward Tab reaches it before entering Absolute"
+        );
+        assert_eq!(
+            results_focus_target_after_tab(ResultsFocusStop::SingleStepAction, false, true),
+            Some(ResultsFocusStop::CancelAction)
+        );
+        assert_eq!(
+            results_focus_reveal_edge_before_tab(
+                true,
+                ResultsFocusStop::SingleStepAction,
+                false,
+                true,
+            ),
+            None,
+            "Single Step does not jump the viewport when enabled Cancel is the next focus stop"
+        );
+        assert_eq!(
+            results_focus_target_after_tab(ResultsFocusStop::CancelAction, false, true),
+            Some(ResultsFocusStop::AbsoluteTolerance)
+        );
+        assert_eq!(
+            results_focus_reveal_edge_before_tab(true, ResultsFocusStop::CancelAction, false, true,),
+            Some(ResultsScrollEdge::Bottom),
+            "scroll to the bottom before forward focus enters Absolute"
+        );
+        for source in [
+            ResultsFocusStop::AbsoluteTolerance,
+            ResultsFocusStop::RelativeTolerance,
+            ResultsFocusStop::ApplyTolerance,
+        ] {
+            assert_eq!(
+                results_focus_reveal_edge_before_tab(true, source, false, true),
+                None,
+                "forward traversal keeps all following tolerance controls at the revealed position"
+            );
+        }
+
+        let forward_path_without_cancel = [
+            ResultsFocusStop::SingleStepAction,
+            ResultsFocusStop::AbsoluteTolerance,
+            ResultsFocusStop::RelativeTolerance,
+            ResultsFocusStop::ApplyTolerance,
+            ResultsFocusStop::ViewportTab,
+            ResultsFocusStop::ResultsTab,
+        ];
+        assert_eq!(
+            forward_path_without_cancel.map(tab_index),
+            [25, 27, 28, 29, 30, 31],
+            "disabled Cancel is omitted from sequential focus"
+        );
+        assert_eq!(
+            results_focus_target_after_tab(ResultsFocusStop::SingleStepAction, false, false),
+            Some(ResultsFocusStop::AbsoluteTolerance)
+        );
+        assert_eq!(
+            results_focus_reveal_edge_before_tab(
+                true,
+                ResultsFocusStop::SingleStepAction,
+                false,
+                false,
+            ),
+            Some(ResultsScrollEdge::Bottom),
+            "completed-run Single Step scrolls before focus enters Absolute when Cancel is omitted"
+        );
+        assert_eq!(
+            results_focus_reveal_edge_before_tab(false, ResultsFocusStop::ViewportTab, true, false,),
+            None,
+            "the explicit Results reveal is inactive when Results is not selected"
+        );
+        assert_eq!(
+            results_scroll_edge_offset(px(420.0), ResultsScrollEdge::Bottom),
+            px(-420.0),
+            "the explicit reveal changes only the Results scroll offset"
+        );
+    }
+
+    #[test]
+    fn focusing_any_tolerance_control_reveals_results_even_when_predecessors_are_skipped() {
+        for target in [
+            ResultsFocusStop::AbsoluteTolerance,
+            ResultsFocusStop::RelativeTolerance,
+            ResultsFocusStop::ApplyTolerance,
+        ] {
+            assert_eq!(
+                results_focus_reveal_edge_on_focus(true, target),
+                Some(ResultsScrollEdge::Bottom),
+                "focusing {target:?} while Results is selected reveals the full tolerance panel"
+            );
+            assert_eq!(
+                results_focus_reveal_edge_on_focus(false, target),
+                None,
+                "focusing {target:?} while Results is hidden does not scroll hidden content"
+            );
+        }
+        assert_eq!(
+            results_focus_reveal_edge_on_focus(true, ResultsFocusStop::ViewportTab),
+            None,
+            "non-tolerance focus targets do not move the Results scroll handle"
+        );
     }
 
     #[test]
