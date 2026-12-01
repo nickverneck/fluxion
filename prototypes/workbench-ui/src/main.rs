@@ -8,9 +8,7 @@ use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-#[cfg(test)]
-use electrocad_geometry::Point3;
-use electrocad_geometry::Polyline3;
+use electrocad_geometry::{Point3, Polyline3};
 use electrocad_project::{Project, ProjectGeometry};
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
@@ -47,6 +45,11 @@ const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
+const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 54;
+const ROUTE_POINT_NEXT_TAB_INDEX: isize = 55;
+const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [56, 57, 58];
+const ROUTE_POINT_APPLY_TAB_INDEX: isize = 59;
+const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "ROUTE CENTERLINES · NOT TO SCALE\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
 
@@ -668,7 +671,7 @@ fn cancel_action_unavailable_reason(
     }
 }
 
-fn is_palette_button_activation_key(key: &str) -> bool {
+fn is_button_activation_key(key: &str) -> bool {
     matches!(key, "enter" | "space")
 }
 
@@ -1039,10 +1042,10 @@ mod command_palette_tests {
 
     #[test]
     fn command_button_supports_standard_keyboard_activation_keys() {
-        assert!(is_palette_button_activation_key("enter"));
-        assert!(is_palette_button_activation_key("space"));
-        assert!(!is_palette_button_activation_key("escape"));
-        assert!(!is_palette_button_activation_key("tab"));
+        assert!(is_button_activation_key("enter"));
+        assert!(is_button_activation_key("space"));
+        assert!(!is_button_activation_key("escape"));
+        assert!(!is_button_activation_key("tab"));
     }
 }
 
@@ -1407,14 +1410,18 @@ fn labeled_editor_reveal_bounds(
     label: Bounds<Pixels>,
     control_row: Bounds<Pixels>,
 ) -> Bounds<Pixels> {
+    union_editor_reveal_bounds(label, control_row)
+}
+
+fn union_editor_reveal_bounds(first: Bounds<Pixels>, second: Bounds<Pixels>) -> Bounds<Pixels> {
     Bounds::from_corners(
         point(
-            px(label.left().0.min(control_row.left().0)),
-            px(label.top().0.min(control_row.top().0)),
+            px(first.left().0.min(second.left().0)),
+            px(first.top().0.min(second.top().0)),
         ),
         point(
-            px(label.right().0.max(control_row.right().0)),
-            px(label.bottom().0.max(control_row.bottom().0)),
+            px(first.right().0.max(second.right().0)),
+            px(first.bottom().0.max(second.bottom().0)),
         ),
     )
 }
@@ -1448,8 +1455,8 @@ fn inspector_reveal_offset(
 #[cfg(test)]
 mod inspector_focus_reveal_tests {
     use super::{
-        inspector_reveal_offset, labeled_editor_reveal_bounds, BatteryFocusAction,
-        BatteryFocusStop, BatteryParameter, Bounds, Pixels,
+        inspector_reveal_offset, labeled_editor_reveal_bounds, union_editor_reveal_bounds,
+        BatteryFocusAction, BatteryFocusStop, BatteryParameter, Bounds, Pixels,
     };
     use gpui::{point, px};
 
@@ -1536,6 +1543,46 @@ mod inspector_focus_reveal_tests {
     }
 
     #[test]
+    fn apply_reveal_target_includes_validation_error_below_the_button() {
+        let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
+        let apply = pixel_bounds(12.0, 310.0, 276.0, 44.0);
+        let error = pixel_bounds(12.0, 354.0, 276.0, 50.0);
+        let apply_and_error = union_editor_reveal_bounds(apply, error);
+
+        assert_eq!(apply_and_error.top().0, apply.top().0);
+        assert_eq!(apply_and_error.bottom().0, error.bottom().0);
+        assert_eq!(
+            inspector_reveal_offset(
+                viewport,
+                apply_and_error,
+                point(px(0.0), px(0.0)),
+                point(px(0.0), px(500.0)),
+            ),
+            Some(point(px(0.0), px(-8.0))),
+            "the Apply target scrolls far enough to show the validation message below it"
+        );
+    }
+
+    #[test]
+    fn compact_route_validation_reveal_fits_fresh_error_bounds() {
+        // A compact 1000×700 workbench leaves a short Properties viewport. Once
+        // the error row has been laid out, revealing the combined Apply/error
+        // bounds must keep the complete message inside that viewport.
+        let viewport = pixel_bounds(660.0, 260.0, 320.0, 330.0);
+        let apply = pixel_bounds(672.0, 540.0, 296.0, 40.0);
+        let error = pixel_bounds(672.0, 584.0, 296.0, 66.0);
+        let apply_and_error = union_editor_reveal_bounds(apply, error);
+        let current = point(px(0.0), px(0.0));
+        let max_offset = point(px(0.0), px(400.0));
+        let next = inspector_reveal_offset(viewport, apply_and_error, current, max_offset)
+            .expect("the validation message is clipped below the compact inspector viewport");
+
+        assert_eq!(next, point(px(0.0), px(-64.0)));
+        assert!(apply_and_error.top() + next.y >= viewport.top() + px(4.0));
+        assert!(apply_and_error.bottom() + next.y <= viewport.bottom() - px(4.0));
+    }
+
+    #[test]
     fn labeled_wire_editor_reveal_keeps_label_and_control_row_visible_together() {
         let viewport = pixel_bounds(0.0, 100.0, 300.0, 300.0);
         let label = pixel_bounds(12.0, 90.0, 180.0, 16.0);
@@ -1593,6 +1640,132 @@ enum WireFocusStop {
     AmbientTemperatureApply,
     ConvectionInput,
     ConvectionApply,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RoutePointFocusStop {
+    Previous,
+    Next,
+    X,
+    Y,
+    Z,
+    Apply,
+}
+
+impl RoutePointFocusStop {
+    const ALL: [Self; 6] = [
+        Self::Previous,
+        Self::Next,
+        Self::X,
+        Self::Y,
+        Self::Z,
+        Self::Apply,
+    ];
+
+    const fn coordinate(axis: usize) -> Self {
+        match axis {
+            0 => Self::X,
+            1 => Self::Y,
+            _ => Self::Z,
+        }
+    }
+
+    const fn index(self) -> usize {
+        match self {
+            Self::Previous => 0,
+            Self::Next => 1,
+            Self::X => 2,
+            Self::Y => 3,
+            Self::Z => 4,
+            Self::Apply => 5,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InspectorFocusStop {
+    Wire(WireFocusStop),
+    Route(RoutePointFocusStop),
+}
+
+fn route_point_focus_target_after_tab(
+    stop: RoutePointFocusStop,
+    reverse: bool,
+    previous_enabled: bool,
+    next_enabled: bool,
+) -> Option<RoutePointFocusStop> {
+    let active_stops = std::array::from_fn::<_, 6, _>(|index| {
+        let candidate = RoutePointFocusStop::ALL[index];
+        let enabled = match candidate {
+            RoutePointFocusStop::Previous => previous_enabled,
+            RoutePointFocusStop::Next => next_enabled,
+            RoutePointFocusStop::X
+            | RoutePointFocusStop::Y
+            | RoutePointFocusStop::Z
+            | RoutePointFocusStop::Apply => true,
+        };
+        enabled.then_some(candidate)
+    });
+    let index = active_stops
+        .iter()
+        .position(|candidate| *candidate == Some(stop))?;
+    if reverse {
+        index.checked_sub(1).and_then(|previous| {
+            active_stops[..=previous]
+                .iter()
+                .rev()
+                .find_map(|stop| *stop)
+        })
+    } else {
+        active_stops.iter().skip(index + 1).find_map(|stop| *stop)
+    }
+}
+
+fn inspector_focus_target_after_tab(
+    stop: InspectorFocusStop,
+    reverse: bool,
+    has_route: bool,
+    route_previous_enabled: bool,
+    route_next_enabled: bool,
+) -> Option<InspectorFocusStop> {
+    match stop {
+        InspectorFocusStop::Wire(WireFocusStop::ConvectionApply) if !reverse && has_route => {
+            let first_route_stop = if route_previous_enabled {
+                RoutePointFocusStop::Previous
+            } else if route_next_enabled {
+                RoutePointFocusStop::Next
+            } else {
+                return None;
+            };
+            Some(InspectorFocusStop::Route(first_route_stop))
+        }
+        InspectorFocusStop::Wire(mut wire_stop) => {
+            let mut target = wire_focus_target_after_tab(wire_stop, reverse)?;
+            while has_route
+                && matches!(
+                    target,
+                    WireFocusStop::LengthInput | WireFocusStop::LengthApply
+                )
+            {
+                wire_stop = target;
+                target = wire_focus_target_after_tab(wire_stop, reverse)?;
+            }
+            Some(InspectorFocusStop::Wire(target))
+        }
+        InspectorFocusStop::Route(route_stop) => {
+            let target = route_point_focus_target_after_tab(
+                route_stop,
+                reverse,
+                route_previous_enabled,
+                route_next_enabled,
+            );
+            if reverse && target.is_none() {
+                Some(InspectorFocusStop::Wire(WireFocusStop::ConvectionApply))
+            } else {
+                target.map(InspectorFocusStop::Route)
+            }
+        }
+    }
 }
 
 impl WireFocusStop {
@@ -1664,6 +1837,7 @@ fn wire_focus_scroll_row_after_tab(stop: WireFocusStop, reverse: bool) -> Option
     (target.row() != stop.row()).then_some(target.row())
 }
 
+#[cfg(test)]
 fn wire_focus_scroll_row_after_tab_with_routes(
     stop: WireFocusStop,
     reverse: bool,
@@ -1693,7 +1867,7 @@ enum WireEdit {
 
 fn wire_edit_block_reason(edit: WireEdit, has_physical_route: bool) -> Option<&'static str> {
     (has_physical_route && edit == WireEdit::Length).then_some(
-        "Conductor length is derived from its physical route. Route editing is not available yet.",
+        "Conductor length is derived from its physical route. Edit the route points in Geometry.",
     )
 }
 
@@ -1805,6 +1979,228 @@ impl WireDraft {
     }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct RoutePointDraft {
+    role: Option<DischargeRoleId>,
+    point_index: usize,
+    coordinates_m: [String; 3],
+    error: Option<String>,
+}
+
+impl RoutePointDraft {
+    fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    fn synchronize(&mut self, geometry: Option<&ProjectGeometry>, role: DischargeRoleId) {
+        let Some(route) = geometry.and_then(|geometry| route_for_role(geometry, role)) else {
+            self.reset();
+            return;
+        };
+        let point_index = self.point_index.min(route.points().len() - 1);
+        if self.role != Some(role) || self.point_index != point_index {
+            self.load_point(route, role, point_index);
+        }
+    }
+
+    fn load_point(&mut self, route: &Polyline3, role: DischargeRoleId, point_index: usize) {
+        let point = route.points()[point_index];
+        self.role = Some(role);
+        self.point_index = point_index;
+        self.coordinates_m = [
+            point.x().get().to_string(),
+            point.y().get().to_string(),
+            point.z().get().to_string(),
+        ];
+        self.error = None;
+    }
+}
+
+fn route_for_role(geometry: &ProjectGeometry, role: DischargeRoleId) -> Option<&Polyline3> {
+    match role {
+        DischargeRoleId::OutboundConductor => Some(geometry.outbound()),
+        DischargeRoleId::ReturnConductor => Some(geometry.return_conductor()),
+        DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => None,
+    }
+}
+
+fn route_point_display_label(point_index: usize) -> String {
+    format!("P{}", point_index + 1)
+}
+
+// Route labels use six significant digits with an explicit approximation
+// marker; the design and accessible value keep the full f64 measurement.
+fn route_length_display_m(length_m: f64) -> String {
+    let magnitude_m = length_m.abs();
+    if magnitude_m == 0.0 {
+        return "0".to_owned();
+    }
+    let exponent = magnitude_m.log10().floor() as i32;
+    let mut display = if (-4..6).contains(&exponent) {
+        let fractional_digits = (5 - exponent).max(0) as usize;
+        format!("{length_m:.fractional_digits$}")
+    } else {
+        format!("{length_m:.5e}")
+    };
+    if let Some((mantissa, exponent)) = display.split_once('e') {
+        let mut mantissa = mantissa.to_owned();
+        trim_route_length_fraction(&mut mantissa);
+        display = format!("{mantissa}e{exponent}");
+    } else {
+        trim_route_length_fraction(&mut display);
+    }
+    format!("≈{display}")
+}
+
+fn trim_route_length_fraction(display: &mut String) {
+    if !display.contains('.') {
+        return;
+    }
+    while display.ends_with('0') {
+        display.pop();
+    }
+    if display.ends_with('.') {
+        display.pop();
+    }
+}
+
+fn route_point_focus_after_navigation(
+    activated_stop: RoutePointFocusStop,
+    selected_index: usize,
+    point_count: usize,
+) -> Option<RoutePointFocusStop> {
+    if point_count < 2 || selected_index >= point_count {
+        return None;
+    }
+    match activated_stop {
+        RoutePointFocusStop::Previous if selected_index == 0 => Some(RoutePointFocusStop::X),
+        RoutePointFocusStop::Next if selected_index + 1 == point_count => {
+            Some(RoutePointFocusStop::X)
+        }
+        RoutePointFocusStop::Previous | RoutePointFocusStop::Next => None,
+        RoutePointFocusStop::X
+        | RoutePointFocusStop::Y
+        | RoutePointFocusStop::Z
+        | RoutePointFocusStop::Apply => None,
+    }
+}
+
+// Route buttons already have `on_click`; GPUI synthesizes that click for
+// focused Enter/Space activation. Keep their keydown path limited to Tab
+// navigation so one activation cannot run twice.
+fn route_point_tab_navigation_direction(key: &str, shift: bool) -> Option<bool> {
+    (key == "tab").then_some(shift)
+}
+
+fn route_segment_display_label(segment_index: usize, length_m: f64) -> String {
+    let segment_number = segment_index + 1;
+    format!(
+        "Segment {segment_number} (P{segment_number} → P{next_point}) · {length} m",
+        next_point = segment_number + 1,
+        length = route_length_display_m(length_m)
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_route_point_edit_to_design(
+    model: &mut Option<SimulationModel>,
+    geometry: &mut Option<ProjectGeometry>,
+    wire_drafts: &mut [WireDraft; 2],
+    run: &mut DeliveredRun,
+    show_results: &mut bool,
+    absolute_tolerance_input: &mut String,
+    relative_tolerance_input: &mut String,
+    tolerance_applied: &mut bool,
+    visible_run_id: &mut Option<u64>,
+    project_name: &str,
+    role: DischargeRoleId,
+    point_index: usize,
+    coordinates_m: [&str; 3],
+    worker_active: bool,
+) -> Result<ModelEditOutcome, String> {
+    if worker_active {
+        return Err("Route editing is unavailable while simulation is running".to_owned());
+    }
+    let current_model = model
+        .as_ref()
+        .ok_or_else(|| "No valid simulation model is available".to_owned())?;
+    let current_geometry = geometry.as_ref().ok_or_else(|| {
+        "This project has no saved conductor routes. Open a V2 routed project to edit geometry."
+            .to_owned()
+    })?;
+    let route = route_for_role(current_geometry, role)
+        .ok_or_else(|| "Select an outbound or return conductor route to edit".to_owned())?;
+    let current_point = route.points().get(point_index).ok_or_else(|| {
+        format!(
+            "Point {} is outside the saved {role:?} route",
+            point_index + 1
+        )
+    })?;
+
+    let mut coordinates = [0.0; 3];
+    for (axis, value) in coordinates_m.into_iter().enumerate() {
+        coordinates[axis] = value
+            .trim()
+            .parse::<f64>()
+            .map_err(|_| "Route coordinates must be finite SI metres".to_owned())?;
+        if !coordinates[axis].is_finite() {
+            return Err("Route coordinates must be finite SI metres".to_owned());
+        }
+    }
+    let point = Point3::from_meters(coordinates[0], coordinates[1], coordinates[2])
+        .map_err(|error| format!("Invalid route point: {error}"))?;
+    if *current_point == point {
+        return Ok(ModelEditOutcome::Unchanged);
+    }
+
+    let mut points = route.points().to_vec();
+    points[point_index] = point;
+    let edited_route =
+        Polyline3::new(points).map_err(|error| format!("Edited route is invalid: {error}"))?;
+    let candidate_geometry = match role {
+        DischargeRoleId::OutboundConductor => {
+            ProjectGeometry::new(edited_route, current_geometry.return_conductor().clone())
+        }
+        DischargeRoleId::ReturnConductor => {
+            ProjectGeometry::new(current_geometry.outbound().clone(), edited_route)
+        }
+        DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => {
+            return Err("Select an outbound or return conductor route to edit".to_owned());
+        }
+    };
+    let candidate = Project::new_with_geometry(
+        project_name,
+        current_model.config().clone(),
+        candidate_geometry,
+    )
+    .map_err(|error| format!("Edited route is invalid for this design: {error}"))?;
+    let (_, candidate_model, candidate_geometry) = candidate.into_parts();
+    let candidate_geometry = candidate_geometry.expect("geometry constructor preserves V2 routes");
+    if candidate_geometry == *current_geometry && candidate_model.config() == current_model.config()
+    {
+        return Ok(ModelEditOutcome::Unchanged);
+    }
+    let wire_index = role
+        .conductor_index()
+        .expect("only conductor roles can select a physical route");
+    wire_drafts[wire_index].length_input = candidate_model.config().conductors[wire_index]
+        .length
+        .get()
+        .to_string();
+    *model = Some(candidate_model);
+    *geometry = Some(candidate_geometry);
+    *run = DeliveredRun {
+        status: "Route point updated · next run starts at t = 0 s".to_owned(),
+        ..Default::default()
+    };
+    *show_results = false;
+    absolute_tolerance_input.clear();
+    relative_tolerance_input.clear();
+    *tolerance_applied = false;
+    *visible_run_id = None;
+    Ok(ModelEditOutcome::Changed)
+}
+
 struct WireEditorOptions<'a> {
     drafts: &'a [WireDraft; 2],
     route_summaries: [Option<String>; 2],
@@ -1830,10 +2226,21 @@ struct WireEditorOptions<'a> {
     material_scroll_target: WireMaterialScrollTarget,
 }
 
+struct RoutePointEditorOptions<'a> {
+    draft: &'a RoutePointDraft,
+    enabled: bool,
+    previous_focus: FocusHandle,
+    next_focus: FocusHandle,
+    coordinate_focus: [FocusHandle; 3],
+    apply_focus: FocusHandle,
+    scroll_targets: &'a [WireInspectorScrollTarget; 6],
+}
+
 struct InspectorEditors<'a> {
     load: LoadEditorOptions<'a>,
     battery: BatteryEditorOptions<'a>,
     wire: WireEditorOptions<'a>,
+    route_point: RoutePointEditorOptions<'a>,
     project_geometry: Option<&'a ProjectGeometry>,
 }
 
@@ -2150,6 +2557,7 @@ struct Workbench {
     wire_material_scroll_target: WireMaterialScrollTarget,
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
     wire_inspector_scroll_targets: [WireInspectorScrollTarget; 6],
+    route_point_scroll_targets: [WireInspectorScrollTarget; 6],
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
     view_controls_toggle_focus: FocusHandle,
@@ -2182,6 +2590,7 @@ struct Workbench {
     battery_cutoff_voltage_input: String,
     battery_cutoff_voltage_error: Option<String>,
     wire_drafts: [WireDraft; 2],
+    route_point_draft: RoutePointDraft,
     ambient_temperature_input: String,
     ambient_temperature_error: Option<String>,
     convection_input: String,
@@ -2198,6 +2607,10 @@ struct Workbench {
     wire_ambient_temperature_apply_focus: FocusHandle,
     wire_convection_focus: FocusHandle,
     wire_convection_apply_focus: FocusHandle,
+    route_point_previous_focus: FocusHandle,
+    route_point_next_focus: FocusHandle,
+    route_point_coordinate_focus: [FocusHandle; 3],
+    route_point_apply_focus: FocusHandle,
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
@@ -2694,6 +3107,10 @@ impl Workbench {
             std::array::from_fn(|_| {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
             });
+        let route_point_scroll_targets: [WireInspectorScrollTarget; 6] =
+            std::array::from_fn(|_| {
+                WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
+            });
         let library_role_scroll_anchors: [ScrollAnchor; 4] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(library_scroll.clone()));
         let hierarchy_role_scroll_anchors: [ScrollAnchor; 4] =
@@ -2757,6 +3174,7 @@ impl Workbench {
                         model.config().initial_wire_temperatures[1],
                     ),
                 ],
+                route_point_draft: RoutePointDraft::default(),
                 ambient_temperature_input: model.config().ambient_temperature.get().to_string(),
                 ambient_temperature_error: None,
                 convection_input: model.config().convection_coefficient.get().to_string(),
@@ -2832,6 +3250,7 @@ impl Workbench {
                 wire_material_scroll_target: wire_material_scroll_target.clone(),
                 wire_inspector_scroll_anchors,
                 wire_inspector_scroll_targets: wire_inspector_scroll_targets.clone(),
+                route_point_scroll_targets: route_point_scroll_targets.clone(),
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
                 view_controls_toggle_focus: cx
@@ -2889,6 +3308,23 @@ impl Workbench {
                     .tab_stop(true),
                 wire_convection_focus: cx.focus_handle().tab_index(52).tab_stop(true),
                 wire_convection_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                route_point_previous_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_PREVIOUS_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_next_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_NEXT_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_coordinate_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ROUTE_POINT_COORDINATE_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                route_point_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -2943,6 +3379,7 @@ impl Workbench {
                 battery_nominal_voltage_input: String::new(),
                 battery_cutoff_voltage_input: String::new(),
                 wire_drafts: [WireDraft::default(), WireDraft::default()],
+                route_point_draft: RoutePointDraft::default(),
                 ambient_temperature_input: String::new(),
                 ambient_temperature_error: None,
                 convection_input: String::new(),
@@ -3018,6 +3455,7 @@ impl Workbench {
                 wire_material_scroll_target,
                 wire_inspector_scroll_anchors,
                 wire_inspector_scroll_targets,
+                route_point_scroll_targets,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
                 view_controls_toggle_focus: cx
@@ -3075,6 +3513,23 @@ impl Workbench {
                     .tab_stop(true),
                 wire_convection_focus: cx.focus_handle().tab_index(52).tab_stop(true),
                 wire_convection_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                route_point_previous_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_PREVIOUS_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_next_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_NEXT_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_coordinate_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ROUTE_POINT_COORDINATE_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                route_point_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -3279,24 +3734,74 @@ impl Workbench {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.reveal_inspector_target_on_tab(InspectorFocusStop::Wire(stop), reverse, window, cx);
+    }
+
+    fn reveal_route_point_target_on_tab(
+        &self,
+        stop: RoutePointFocusStop,
+        reverse: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.reveal_inspector_target_on_tab(InspectorFocusStop::Route(stop), reverse, window, cx);
+    }
+
+    fn reveal_inspector_target_on_tab(
+        &self,
+        stop: InspectorFocusStop,
+        reverse: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.selected.get().conductor_index().is_none() {
             return;
         }
 
-        let Some(row) = wire_focus_scroll_row_after_tab_with_routes(
+        let route = self
+            .project_geometry
+            .as_ref()
+            .and_then(|geometry| route_for_role(geometry, self.selected.get()));
+        let has_route = route.is_some();
+        let route_previous_enabled = route.is_some_and(|route| {
+            self.route_point_draft.point_index > 0
+                && self.route_point_draft.point_index < route.points().len()
+        });
+        let route_next_enabled = route
+            .is_some_and(|route| self.route_point_draft.point_index + 1 < route.points().len());
+        let Some(target) = inspector_focus_target_after_tab(
             stop,
             reverse,
-            self.project_geometry.is_some(),
+            has_route,
+            route_previous_enabled,
+            route_next_enabled,
         ) else {
             return;
         };
-        if row == 0 {
-            if let Some(anchor) = self.wire_inspector_scroll_anchors.first() {
-                scroll_wire_inspector_anchor(anchor, window, cx);
+
+        match target {
+            InspectorFocusStop::Wire(target_stop) => {
+                if matches!(stop, InspectorFocusStop::Wire(source) if source.row() == target_stop.row())
+                {
+                    return;
+                }
+                let row = target_stop.row();
+                if row == 0 {
+                    if let Some(anchor) = self.wire_inspector_scroll_anchors.first() {
+                        scroll_wire_inspector_anchor(anchor, window, cx);
+                    }
+                } else if let Some(target) = self.wire_inspector_scroll_targets.get(row) {
+                    if target.scroll_editor_into_view() {
+                        cx.on_next_frame(window, |_, _, cx| cx.notify());
+                    }
+                }
             }
-        } else if let Some(target) = self.wire_inspector_scroll_targets.get(row) {
-            if target.scroll_editor_into_view() {
-                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            InspectorFocusStop::Route(target_stop) => {
+                if let Some(target) = self.route_point_scroll_targets.get(target_stop.index()) {
+                    if target.scroll_editor_into_view() {
+                        cx.on_next_frame(window, |_, _, cx| cx.notify());
+                    }
+                }
             }
         }
     }
@@ -3610,6 +4115,7 @@ impl Workbench {
             self.project_name = project_name;
             self.project_baseline_config = Some(model.config().clone());
             self.project_geometry = geometry.clone();
+            self.route_point_draft.reset();
             self.camera.set(
                 geometry
                     .as_ref()
@@ -4045,6 +4551,155 @@ impl Workbench {
         }
         cx.notify();
         result.is_ok()
+    }
+
+    fn update_route_point_coordinate(&mut self, axis: usize, keystroke: &gpui::Keystroke) -> bool {
+        let Some(input) = self.route_point_draft.coordinates_m.get_mut(axis) else {
+            return false;
+        };
+        let changed = update_numeric_input(input, keystroke);
+        if changed {
+            self.route_point_draft.error = None;
+        }
+        changed
+    }
+
+    fn move_route_point_selection(&mut self, delta: isize) -> bool {
+        let role = self.selected.get();
+        let Some(route) = self
+            .project_geometry
+            .as_ref()
+            .and_then(|geometry| route_for_role(geometry, role))
+        else {
+            return false;
+        };
+        let next_index = if delta < 0 {
+            self.route_point_draft
+                .point_index
+                .checked_sub(delta.unsigned_abs())
+        } else {
+            self.route_point_draft
+                .point_index
+                .checked_add(delta as usize)
+        };
+        let Some(next_index) = next_index.filter(|index| *index < route.points().len()) else {
+            return false;
+        };
+        self.route_point_draft.load_point(route, role, next_index);
+        true
+    }
+
+    fn move_route_point_selection_from_control(
+        &mut self,
+        delta: isize,
+        activated_stop: RoutePointFocusStop,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.move_route_point_selection(delta) {
+            return false;
+        }
+        let route = self
+            .project_geometry
+            .as_ref()
+            .and_then(|geometry| route_for_role(geometry, self.selected.get()))
+            .expect("successful route-point navigation has a selected route");
+        if let Some(target) = route_point_focus_after_navigation(
+            activated_stop,
+            self.route_point_draft.point_index,
+            route.points().len(),
+        ) {
+            let focus = match target {
+                RoutePointFocusStop::Previous => &self.route_point_previous_focus,
+                RoutePointFocusStop::Next => &self.route_point_next_focus,
+                RoutePointFocusStop::X => &self.route_point_coordinate_focus[0],
+                RoutePointFocusStop::Y | RoutePointFocusStop::Z | RoutePointFocusStop::Apply => {
+                    return true
+                }
+            };
+            window.focus(focus, cx);
+            let scroll_target = self.route_point_scroll_targets[target.index()].clone();
+            if scroll_target.scroll_editor_into_view() {
+                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            }
+        }
+        true
+    }
+
+    fn apply_route_point_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(role) = self.route_point_draft.role else {
+            self.route_point_draft.error =
+                Some("Open a V2 routed project and select an outbound or return wire".to_owned());
+            cx.notify();
+            return false;
+        };
+        let result = apply_route_point_edit_to_design(
+            &mut self.model,
+            &mut self.project_geometry,
+            &mut self.wire_drafts,
+            &mut self.run,
+            &mut self.show_results,
+            &mut self.absolute_tolerance_input,
+            &mut self.relative_tolerance_input,
+            &mut self.tolerance_applied,
+            &mut self.visible_run_id,
+            &self.project_name,
+            role,
+            self.route_point_draft.point_index,
+            [
+                self.route_point_draft.coordinates_m[0].as_str(),
+                self.route_point_draft.coordinates_m[1].as_str(),
+                self.route_point_draft.coordinates_m[2].as_str(),
+            ],
+            self.worker_command.is_some(),
+        );
+        match result {
+            Ok(ModelEditOutcome::Changed) => {
+                self.route_point_draft.error = None;
+                if let Some(geometry) = self.project_geometry.as_ref() {
+                    if let Ok(camera) = viewport::CameraState::for_project_geometry(geometry) {
+                        self.camera.set(camera);
+                    }
+                }
+                if let Some(route) = self
+                    .project_geometry
+                    .as_ref()
+                    .and_then(|geometry| route_for_role(geometry, role))
+                {
+                    self.route_point_draft.load_point(
+                        route,
+                        role,
+                        self.route_point_draft.point_index,
+                    );
+                }
+                cx.notify();
+                true
+            }
+            Ok(ModelEditOutcome::Unchanged) => {
+                self.route_point_draft.error = None;
+                cx.notify();
+                true
+            }
+            Err(error) => {
+                self.route_point_draft.error = Some(error);
+                cx.notify();
+                let scroll_target =
+                    self.route_point_scroll_targets[RoutePointFocusStop::Apply.index()].clone();
+                cx.on_next_frame(window, move |_, window, cx| {
+                    // Pinned GPUI drains next-frame callbacks before drawing. The
+                    // first callback can therefore run before the error row is
+                    // prepainted; request a frame with the updated editor, then read
+                    // the target bounds captured by that frame's prepaint.
+                    cx.notify();
+                    cx.on_next_frame(window, move |_, _, cx| {
+                        if scroll_target.scroll_editor_into_view() {
+                            cx.notify();
+                        }
+                    });
+                });
+                false
+            }
+        }
     }
 }
 
@@ -4587,8 +5242,8 @@ fn route_summary(route: &Polyline3) -> String {
         "segments"
     };
     format!(
-        "Route centerline: {segment_count} {segment_noun}, {} m. Component placement, terminal locations, and conductor diameter are not modeled; route editing is not available yet.",
-        route.total_length().get()
+        "Route centerline: {segment_count} {segment_noun}, {} m. Edit SI points in Geometry; component placement, terminal locations, and conductor diameter are not modeled.",
+        route_length_display_m(route.total_length().get())
     )
 }
 
@@ -4654,6 +5309,8 @@ fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
 
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.route_point_draft
+            .synchronize(self.project_geometry.as_ref(), self.selected.get());
         let window_width = window.bounds().size.width.0;
         let window_height = window.bounds().size.height.0;
         let window_size = (window_width.to_bits(), window_height.to_bits());
@@ -5056,6 +5713,15 @@ impl Render for Workbench {
                     scroll_anchors: &self.wire_inspector_scroll_anchors,
                     scroll_targets: &self.wire_inspector_scroll_targets,
                     material_scroll_target: self.wire_material_scroll_target.clone(),
+                },
+                route_point: RoutePointEditorOptions {
+                    draft: &self.route_point_draft,
+                    enabled: self.worker_command.is_none(),
+                    previous_focus: self.route_point_previous_focus.clone(),
+                    next_focus: self.route_point_next_focus.clone(),
+                    coordinate_focus: self.route_point_coordinate_focus.clone(),
+                    apply_focus: self.route_point_apply_focus.clone(),
+                    scroll_targets: &self.route_point_scroll_targets,
                 },
             },
         );
@@ -6012,7 +6678,7 @@ fn header_bar(
             );
         }))
         .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-            if is_palette_button_activation_key(&event.keystroke.key) {
+            if is_button_activation_key(&event.keystroke.key) {
                 this.open_command_palette(
                     command_palette_button_focus.clone(),
                     window,
@@ -7325,6 +7991,72 @@ mod project_file_tests {
         .unwrap()
     }
 
+    struct RouteEditHarness {
+        model: Option<SimulationModel>,
+        geometry: Option<ProjectGeometry>,
+        wire_drafts: [WireDraft; 2],
+        run: DeliveredRun,
+        show_results: bool,
+        absolute_tolerance_input: String,
+        relative_tolerance_input: String,
+        tolerance_applied: bool,
+        visible_run_id: Option<u64>,
+    }
+
+    impl RouteEditHarness {
+        fn new(project: &Project) -> Self {
+            let (_, model, geometry) = project.clone().into_parts();
+            let wire_drafts = std::array::from_fn(|index| WireDraft {
+                length_input: model.config().conductors[index].length.get().to_string(),
+                ..Default::default()
+            });
+            Self {
+                model: Some(model),
+                geometry,
+                wire_drafts,
+                run: DeliveredRun::default(),
+                show_results: false,
+                absolute_tolerance_input: String::new(),
+                relative_tolerance_input: String::new(),
+                tolerance_applied: false,
+                visible_run_id: None,
+            }
+        }
+
+        fn without_geometry(project: &Project) -> Self {
+            Self {
+                geometry: None,
+                ..Self::new(project)
+            }
+        }
+
+        fn apply(
+            &mut self,
+            project_name: &str,
+            role: DischargeRoleId,
+            point_index: usize,
+            coordinates_m: [&str; 3],
+            worker_active: bool,
+        ) -> Result<ModelEditOutcome, String> {
+            apply_route_point_edit_to_design(
+                &mut self.model,
+                &mut self.geometry,
+                &mut self.wire_drafts,
+                &mut self.run,
+                &mut self.show_results,
+                &mut self.absolute_tolerance_input,
+                &mut self.relative_tolerance_input,
+                &mut self.tolerance_applied,
+                &mut self.visible_run_id,
+                project_name,
+                role,
+                point_index,
+                coordinates_m,
+                worker_active,
+            )
+        }
+    }
+
     #[test]
     fn rendered_project_controls_share_their_focus_handle_tab_indices() {
         assert_eq!(project_text_field_tab_index(ProjectTextField::Name), 1);
@@ -7935,7 +8667,7 @@ mod project_file_tests {
         let routed_length_error = wire_edit_block_reason(WireEdit::Length, true);
         assert!(routed_length_error
             .unwrap()
-            .contains("derived from its physical route"));
+            .contains("Edit the route points in Geometry"));
         assert_eq!(wire_edit_block_reason(WireEdit::Length, false), None);
         assert_eq!(wire_edit_block_reason(WireEdit::Awg, true), None);
         assert!(!wire_field_edit_enabled(WireField::Length, true, true));
@@ -7961,12 +8693,349 @@ mod project_file_tests {
         );
 
         let summaries = project_geometry_route_summaries(Some(&geometry_fixture(0.0)));
-        assert!(summaries[0].as_deref().unwrap().contains("2 segments, 7 m"));
-        assert!(summaries[1].as_deref().unwrap().contains("1 segment, 5 m"));
+        assert!(summaries[0]
+            .as_deref()
+            .unwrap()
+            .contains("2 segments, ≈7 m"));
+        assert!(summaries[1].as_deref().unwrap().contains("1 segment, ≈5 m"));
         assert!(summaries[0]
             .as_deref()
             .unwrap()
             .contains("terminal locations, and conductor diameter are not modeled"));
+    }
+
+    #[test]
+    fn route_point_edit_updates_geometry_and_derived_length_then_round_trips_v2() {
+        let (path, directory) = temporary_project_path();
+        let project = routed_project_fixture(0.0);
+        let baseline_config = project.model().config().clone();
+        let baseline_geometry = project.geometry().unwrap().clone();
+        let mut harness = RouteEditHarness::new(&project);
+        harness.run.status = "Completed prior run".to_owned();
+        harness.show_results = true;
+        harness.absolute_tolerance_input = "1e-9".to_owned();
+        harness.relative_tolerance_input = "1e-6".to_owned();
+        harness.tolerance_applied = true;
+        harness.visible_run_id = Some(7);
+
+        let outcome = harness.apply(
+            project.name(),
+            DischargeRoleId::OutboundConductor,
+            1,
+            ["3", "0", "2"],
+            false,
+        );
+
+        assert_eq!(outcome, Ok(ModelEditOutcome::Changed));
+        let geometry = harness.geometry.as_ref().unwrap();
+        let edited_point = geometry.outbound().points()[1];
+        assert_eq!(edited_point, Point3::from_meters(3.0, 0.0, 2.0).unwrap());
+        let expected_length = 13.0_f64.sqrt() + 20.0_f64.sqrt();
+        assert!(
+            (harness.model.as_ref().unwrap().config().conductors[0]
+                .length
+                .get()
+                - expected_length)
+                .abs()
+                < 1.0e-12
+        );
+        assert_eq!(
+            harness.wire_drafts[0].length_input,
+            expected_length.to_string(),
+            "the read-only inspector length follows the updated physical route"
+        );
+        assert_eq!(
+            harness.model.as_ref().unwrap().config().conductors[1]
+                .length
+                .get(),
+            5.0
+        );
+        assert_eq!(
+            harness.wire_drafts[1].length_input, "5",
+            "editing outbound geometry leaves the return draft aligned with its model"
+        );
+        assert_eq!(
+            harness.run.status,
+            "Route point updated · next run starts at t = 0 s"
+        );
+        assert!(!harness.show_results);
+        assert!(harness.absolute_tolerance_input.is_empty());
+        assert!(harness.relative_tolerance_input.is_empty());
+        assert!(!harness.tolerance_applied);
+        assert_eq!(harness.visible_run_id, None);
+        assert!(project_design_is_dirty(
+            harness.model.as_ref(),
+            harness.geometry.as_ref(),
+            project.name(),
+            Some(&baseline_config),
+            Some(&baseline_geometry),
+            Some(project.name()),
+        ));
+
+        let saved_project = project_from_workbench_design(
+            project.name(),
+            harness.model.as_ref().unwrap(),
+            harness.geometry.clone(),
+        )
+        .unwrap();
+        save_project_file(&path, &saved_project).unwrap();
+        let reopened = load_workbench_project_file(&path).unwrap();
+        assert_eq!(reopened.geometry(), harness.geometry.as_ref());
+        assert_eq!(
+            reopened.model().config().conductors[0].length.get(),
+            expected_length
+        );
+        let json = fs::read_to_string(&path).unwrap();
+        assert!(json.contains("\"schema_version\": 2"));
+        assert!(!json.contains("\"length_m\""));
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn unchanged_route_point_edit_preserves_design_results_and_dirty_state() {
+        let project = routed_project_fixture(0.0);
+        let mut harness = RouteEditHarness::new(&project);
+        harness.run.status = "Completed prior run".to_owned();
+        harness.show_results = true;
+        harness.absolute_tolerance_input = "1e-9".to_owned();
+        harness.relative_tolerance_input = "1e-6".to_owned();
+        harness.tolerance_applied = true;
+        harness.visible_run_id = Some(7);
+        let model_before = harness.model.as_ref().unwrap().config().clone();
+        let geometry_before = harness.geometry.clone();
+        let wire_drafts_before = harness.wire_drafts.clone();
+
+        assert_eq!(
+            harness.apply(
+                project.name(),
+                DischargeRoleId::OutboundConductor,
+                0,
+                ["0", "0", "0"],
+                false,
+            ),
+            Ok(ModelEditOutcome::Unchanged)
+        );
+        assert_eq!(harness.model.as_ref().unwrap().config(), &model_before);
+        assert_eq!(harness.geometry, geometry_before);
+        assert_eq!(harness.wire_drafts, wire_drafts_before);
+        assert_eq!(harness.run.status, "Completed prior run");
+        assert!(harness.show_results);
+        assert_eq!(harness.absolute_tolerance_input, "1e-9");
+        assert_eq!(harness.relative_tolerance_input, "1e-6");
+        assert!(harness.tolerance_applied);
+        assert_eq!(harness.visible_run_id, Some(7));
+        assert!(!project_design_is_dirty(
+            harness.model.as_ref(),
+            harness.geometry.as_ref(),
+            project.name(),
+            Some(&model_before),
+            geometry_before.as_ref(),
+            Some(project.name()),
+        ));
+    }
+
+    #[test]
+    fn invalid_route_point_edits_are_atomic_and_worker_or_v1_edits_are_rejected() {
+        let project = routed_project_fixture(0.0);
+        for (coordinates, expected_error) in [
+            (["NaN", "0", "0"], "finite SI metres"),
+            (["0", "0", "0"], "zero length"),
+            (["1e308", "0", "0"], "total length"),
+        ] {
+            let mut harness = RouteEditHarness::new(&project);
+            harness.run.status = "Completed prior run".to_owned();
+            harness.show_results = true;
+            harness.absolute_tolerance_input = "1e-9".to_owned();
+            harness.relative_tolerance_input = "1e-6".to_owned();
+            harness.tolerance_applied = true;
+            harness.visible_run_id = Some(7);
+            let model_before = harness.model.as_ref().unwrap().config().clone();
+            let geometry_before = harness.geometry.clone();
+            let wire_drafts_before = harness.wire_drafts.clone();
+
+            let error = harness
+                .apply(
+                    project.name(),
+                    DischargeRoleId::OutboundConductor,
+                    1,
+                    coordinates,
+                    false,
+                )
+                .unwrap_err();
+
+            assert!(error.contains(expected_error), "{error}");
+            assert_eq!(harness.model.as_ref().unwrap().config(), &model_before);
+            assert_eq!(harness.geometry, geometry_before);
+            assert_eq!(harness.wire_drafts, wire_drafts_before);
+            assert_eq!(harness.run.status, "Completed prior run");
+            assert!(harness.show_results);
+            assert_eq!(harness.absolute_tolerance_input, "1e-9");
+            assert_eq!(harness.relative_tolerance_input, "1e-6");
+            assert!(harness.tolerance_applied);
+            assert_eq!(harness.visible_run_id, Some(7));
+        }
+
+        let mut active = RouteEditHarness::new(&project);
+        assert!(active
+            .apply(
+                project.name(),
+                DischargeRoleId::OutboundConductor,
+                1,
+                ["3", "0", "2"],
+                true,
+            )
+            .unwrap_err()
+            .contains("while simulation is running"));
+
+        let mut legacy = RouteEditHarness::without_geometry(&project);
+        assert!(legacy
+            .apply(
+                project.name(),
+                DischargeRoleId::OutboundConductor,
+                1,
+                ["3", "0", "2"],
+                false,
+            )
+            .unwrap_err()
+            .contains("Open a V2 routed project"));
+
+        let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
+        let collapsed_display_project = Project::new_with_geometry(
+            "Unrepresentable route",
+            project.model().config().clone(),
+            ProjectGeometry::new(
+                Polyline3::new(vec![point(0.0, 0.0, 0.0), point(1.0e-50, 0.0, 0.0)]).unwrap(),
+                Polyline3::new(vec![point(0.5e50, 1.0, 0.0), point(1.0e50, 1.0, 0.0)]).unwrap(),
+            ),
+        )
+        .unwrap();
+        let mut collapsed_display = RouteEditHarness::new(&collapsed_display_project);
+        assert_eq!(
+            collapsed_display
+                .apply(
+                    collapsed_display_project.name(),
+                    DischargeRoleId::OutboundConductor,
+                    1,
+                    ["2e-50", "0", "0"],
+                    false,
+                )
+                .unwrap(),
+            ModelEditOutcome::Changed
+        );
+        assert_eq!(
+            collapsed_display
+                .geometry
+                .as_ref()
+                .unwrap()
+                .outbound()
+                .points()[1],
+            point(2.0e-50, 0.0, 0.0)
+        );
+        assert_eq!(
+            collapsed_display
+                .model
+                .as_ref()
+                .unwrap()
+                .config()
+                .conductors[0]
+                .length
+                .get(),
+            2.0e-50
+        );
+    }
+
+    #[test]
+    fn route_point_draft_tracks_role_and_keeps_invalid_draft_until_selection_changes() {
+        let geometry = geometry_fixture(0.0);
+        let mut draft = RoutePointDraft::default();
+        draft.synchronize(Some(&geometry), DischargeRoleId::OutboundConductor);
+        assert_eq!(draft.point_index, 0);
+        assert_eq!(draft.coordinates_m, ["0", "0", "0"]);
+
+        draft.coordinates_m[0] = "not a number".to_owned();
+        draft.error = Some("Invalid route coordinate".to_owned());
+        draft.synchronize(Some(&geometry), DischargeRoleId::OutboundConductor);
+        assert_eq!(draft.coordinates_m[0], "not a number");
+        assert_eq!(draft.error.as_deref(), Some("Invalid route coordinate"));
+
+        draft.synchronize(Some(&geometry), DischargeRoleId::ReturnConductor);
+        assert_eq!(draft.role, Some(DischargeRoleId::ReturnConductor));
+        assert_eq!(draft.coordinates_m, ["0", "0", "0"]);
+        assert_eq!(draft.error, None);
+        draft.synchronize(None, DischargeRoleId::OutboundConductor);
+        assert_eq!(draft, RoutePointDraft::default());
+    }
+
+    #[test]
+    fn route_point_and_segment_labels_use_consistent_one_based_numbers() {
+        assert_eq!(route_point_display_label(0), "P1");
+        assert_eq!(route_point_display_label(1), "P2");
+        assert_eq!(
+            route_segment_display_label(0, 0.75),
+            "Segment 1 (P1 → P2) · ≈0.75 m"
+        );
+        assert_eq!(
+            route_segment_display_label(1, 1.25),
+            "Segment 2 (P2 → P3) · ≈1.25 m"
+        );
+    }
+
+    #[test]
+    fn route_length_labels_are_compact_without_rewriting_si_values() {
+        assert_eq!(route_length_display_m(5.162_277_660_168_379), "≈5.16228");
+        assert_eq!(route_length_display_m(1.25), "≈1.25");
+        assert_eq!(route_length_display_m(1.0e-4), "≈0.0001");
+        assert_eq!(route_length_display_m(0.000_100_4), "≈0.0001004");
+        assert_eq!(route_length_display_m(0.000_100_412_345), "≈0.000100412");
+        assert_eq!(route_length_display_m(1.0e-7), "≈1e-7");
+        assert_eq!(route_length_display_m(1.0e6), "≈1e6");
+        assert_eq!(route_length_display_m(1.0e7), "≈1e7");
+        assert_eq!(route_length_display_m(123_456.789), "≈123457");
+        assert_eq!(route_length_display_m(0.0), "0");
+
+        let exact_si_length = 5.162_277_660_168_379_f64;
+        assert_eq!(exact_si_length.to_string(), "5.162277660168379");
+        assert_eq!(route_length_display_m(exact_si_length), "≈5.16228");
+        assert_eq!(exact_si_length, 5.162_277_660_168_379_f64);
+    }
+
+    #[test]
+    fn route_point_navigation_transfers_focus_when_an_endpoint_control_disables() {
+        assert_eq!(
+            route_point_focus_after_navigation(RoutePointFocusStop::Next, 2, 3),
+            Some(RoutePointFocusStop::X),
+            "Next becomes disabled at the last point, so focus moves to the always-enabled X input"
+        );
+        assert_eq!(
+            route_point_focus_after_navigation(RoutePointFocusStop::Previous, 0, 3),
+            Some(RoutePointFocusStop::X),
+            "Previous becomes disabled at the first point, so focus moves to the always-enabled X input"
+        );
+        assert_eq!(
+            route_point_focus_after_navigation(RoutePointFocusStop::Next, 1, 2),
+            Some(RoutePointFocusStop::X),
+            "in a two-point route, Next reveals an X field that is already attached"
+        );
+        assert_eq!(
+            route_point_focus_after_navigation(RoutePointFocusStop::Previous, 0, 2),
+            Some(RoutePointFocusStop::X),
+            "in a two-point route, Previous reveals an X field that is already attached"
+        );
+        assert_eq!(
+            route_point_focus_after_navigation(RoutePointFocusStop::Next, 1, 3),
+            None,
+            "focus stays on Next while it remains enabled"
+        );
+        assert_eq!(
+            route_point_focus_after_navigation(RoutePointFocusStop::Previous, 1, 3),
+            None,
+            "focus stays on Previous while it remains enabled"
+        );
+        assert_eq!(
+            route_point_focus_after_navigation(RoutePointFocusStop::X, 0, 3),
+            None,
+            "coordinate and Apply focus are unaffected by selection navigation"
+        );
     }
 
     #[test]
@@ -8210,6 +9279,7 @@ fn inspector_panel(
         load: load_editor,
         battery: battery_editor,
         wire: wire_editor,
+        route_point: route_point_editor_options,
         project_geometry,
     } = editors;
     let Some(model) = model else {
@@ -8356,6 +9426,12 @@ fn inspector_panel(
             selected,
             config.conductors[wire_index],
             wire_editor,
+        ));
+        content = content.child(route_point_editor(
+            cx,
+            selected,
+            project_geometry,
+            route_point_editor_options,
         ));
     }
     content = content
@@ -8898,6 +9974,11 @@ fn wire_numeric_editor(
     };
     let displayed_value = if value.is_empty() {
         "Enter value".to_owned()
+    } else if route_length_read_only {
+        value
+            .parse::<f64>()
+            .map(route_length_display_m)
+            .unwrap_or_else(|_| value.to_owned())
     } else {
         value.to_owned()
     };
@@ -9095,6 +10176,420 @@ fn wire_numeric_editor(
                 .child("Applied to both lumped wire thermal nodes; zero means no convection."),
         );
     }
+    editor.into_any_element()
+}
+
+fn route_point_editor(
+    cx: &mut Context<Workbench>,
+    role: DischargeRoleId,
+    geometry: Option<&ProjectGeometry>,
+    options: RoutePointEditorOptions<'_>,
+) -> AnyElement {
+    let Some(geometry) = geometry else {
+        return div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(separator())
+            .child(section_label("Geometry"))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(MUTED))
+                    .child("No saved conductor route. Open a V2 routed project to edit SI points."),
+            )
+            .into_any_element();
+    };
+    let Some(route) = route_for_role(geometry, role) else {
+        return div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(separator())
+            .child(section_label("Geometry"))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(MUTED))
+                    .child("Select Outbound or Return to edit its route points."),
+            )
+            .into_any_element();
+    };
+    let RoutePointEditorOptions {
+        draft,
+        enabled,
+        previous_focus,
+        next_focus,
+        coordinate_focus,
+        apply_focus,
+        scroll_targets,
+    } = options;
+    let point_index = draft.point_index.min(route.points().len() - 1);
+    let can_previous = point_index > 0;
+    let can_next = point_index + 1 < route.points().len();
+    let previous_name = format!(
+        "Previous point before {} of {}",
+        point_index + 1,
+        route.points().len()
+    );
+    let next_name = format!(
+        "Next point after {} of {}",
+        point_index + 1,
+        route.points().len()
+    );
+    let previous_scroll_target = scroll_targets[RoutePointFocusStop::Previous.index()].clone();
+    let previous = div()
+        .px_2()
+        .py_1()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if can_previous { BORDER } else { DIM }))
+        .bg(rgb(PANEL_ALT))
+        .text_xs()
+        .text_color(rgb(if can_previous { BODY } else { DIM }))
+        .id("route-point-previous")
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(previous_name)
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !can_previous);
+        })
+        .when(can_previous, |button| {
+            button
+                .tab_index(ROUTE_POINT_PREVIOUS_TAB_INDEX)
+                .track_focus(&previous_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    if this.move_route_point_selection_from_control(
+                        -1,
+                        RoutePointFocusStop::Previous,
+                        window,
+                        cx,
+                    ) {
+                        cx.notify();
+                    }
+                }))
+                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if let Some(reverse) = route_point_tab_navigation_direction(
+                        &event.keystroke.key,
+                        event.keystroke.modifiers.shift,
+                    ) {
+                        this.reveal_route_point_target_on_tab(
+                            RoutePointFocusStop::Previous,
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child("Previous");
+    let next_scroll_target = scroll_targets[RoutePointFocusStop::Next.index()].clone();
+    let next = div()
+        .px_2()
+        .py_1()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if can_next { BORDER } else { DIM }))
+        .bg(rgb(PANEL_ALT))
+        .text_xs()
+        .text_color(rgb(if can_next { BODY } else { DIM }))
+        .id("route-point-next")
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(next_name)
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !can_next);
+        })
+        .when(can_next, |button| {
+            button
+                .tab_index(ROUTE_POINT_NEXT_TAB_INDEX)
+                .track_focus(&next_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    if this.move_route_point_selection_from_control(
+                        1,
+                        RoutePointFocusStop::Next,
+                        window,
+                        cx,
+                    ) {
+                        cx.notify();
+                    }
+                }))
+                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if let Some(reverse) = route_point_tab_navigation_direction(
+                        &event.keystroke.key,
+                        event.keystroke.modifiers.shift,
+                    ) {
+                        this.reveal_route_point_target_on_tab(
+                            RoutePointFocusStop::Next,
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child("Next");
+
+    let point_rows = route
+        .points()
+        .iter()
+        .take(ROUTE_POINT_TABLE_PREVIEW_LIMIT)
+        .enumerate()
+        .map(|(index, point)| {
+            let selected_point = index == point_index;
+            let segment_summary = route.points().get(index + 1).map(|next| {
+                let length_m = point
+                    .distance_to(*next)
+                    .expect("validated route segment has a representable length")
+                    .get();
+                route_segment_display_label(index, length_m)
+            });
+            let row = div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .p_1()
+                .rounded_md()
+                .border_1()
+                .border_color(rgb(if selected_point { ACCENT } else { BORDER }))
+                .bg(rgb(if selected_point { 0x163038 } else { PANEL_ALT }))
+                .text_xs()
+                .text_color(rgb(if selected_point { TEXT } else { BODY }))
+                .child(format!(
+                    "{} · x {} m · y {} m · z {} m",
+                    route_point_display_label(index),
+                    point.x().get(),
+                    point.y().get(),
+                    point.z().get()
+                ));
+            match segment_summary {
+                Some(segment) => row
+                    .text_color(rgb(if selected_point { TEXT } else { MUTED }))
+                    .child(segment),
+                None => row,
+            }
+        });
+    let preview_note = (route.points().len() > ROUTE_POINT_TABLE_PREVIEW_LIMIT).then(|| {
+        div()
+            .text_xs()
+            .text_color(rgb(DIM))
+            .child(format!(
+                "Showing the first {ROUTE_POINT_TABLE_PREVIEW_LIMIT} points; Previous/Next can reach all {} points.",
+                route.points().len()
+            ))
+    });
+    let point_index_label = format!("Point {} of {}", point_index + 1, route.points().len());
+    let coordinate_labels = ["X coordinate (m)", "Y coordinate (m)", "Z coordinate (m)"];
+    let coordinate_accessible_labels = ["X", "Y", "Z"];
+    let coordinate_inputs = (0..3).map(|axis| {
+        let value = draft.coordinates_m[axis].clone();
+        let focus = coordinate_focus[axis].clone();
+        let focus_for_click = focus.clone();
+        let error = draft.error.as_deref();
+        let input_tab_index = ROUTE_POINT_COORDINATE_TAB_INDICES[axis];
+        let focus_stop = RoutePointFocusStop::coordinate(axis);
+        let scroll_target = scroll_targets[focus_stop.index()].clone();
+        let label = coordinate_labels[axis];
+        let axis_name = coordinate_accessible_labels[axis];
+        let input = div()
+            .flex_1()
+            .min_w(px(0.0))
+            .px_2()
+            .py_1()
+            .bg(rgb(PANEL_ALT))
+            .border_1()
+            .border_color(rgb(if error.is_some() {
+                ORANGE
+            } else if enabled {
+                BORDER
+            } else {
+                DIM
+            }))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(if enabled { TEXT } else { MUTED }))
+            .id(format!(
+                "route-point-{axis_name_lower}-input",
+                axis_name_lower = axis_name.to_lowercase()
+            ))
+            .role(gpui::accesskit::Role::TextInput)
+            .aria_label(format!(
+                "{} point {} {axis_name} coordinate in metres",
+                role.title(),
+                point_index + 1
+            ))
+            .aria_value(value.clone())
+            .aria_description(error.unwrap_or(
+                "Coordinates are SI metres. Apply validates and measures the full edited route.",
+            ))
+            .a11y_synthetic_children(move |builder| {
+                set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
+            })
+            .when(enabled, |input| {
+                input
+                    .tab_index(input_tab_index)
+                    .track_focus(&focus)
+                    .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                    .on_click(cx.listener(move |_, _, window, cx| {
+                        window.focus(&focus_for_click, cx);
+                    }))
+                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                        if this.update_route_point_coordinate(axis, &event.keystroke) {
+                            cx.notify();
+                            window.prevent_default();
+                        } else if event.keystroke.key == "tab" {
+                            let reverse = event.keystroke.modifiers.shift;
+                            this.reveal_route_point_target_on_tab(focus_stop, reverse, window, cx);
+                            if reverse {
+                                window.focus_prev(cx);
+                            } else {
+                                window.focus_next(cx);
+                            }
+                            window.prevent_default();
+                        } else if event.keystroke.key == "enter" {
+                            this.apply_route_point_edit(window, cx);
+                            window.prevent_default();
+                        }
+                    }))
+            })
+            .child(value);
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+            .child(input)
+            .on_children_prepainted(move |children, _, _| {
+                if let (Some(label_bounds), Some(control_bounds)) =
+                    (children.first(), children.get(1))
+                {
+                    scroll_target.remember_editor_bounds(labeled_editor_reveal_bounds(
+                        *label_bounds,
+                        *control_bounds,
+                    ));
+                }
+            })
+    });
+    let apply = div()
+        .flex_1()
+        .px_2()
+        .py_2()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if enabled { ACCENT } else { BORDER }))
+        .bg(rgb(if enabled { 0x163038 } else { PANEL_ALT }))
+        .text_xs()
+        .text_color(rgb(if enabled { ACCENT } else { MUTED }))
+        .id("route-point-apply")
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(format!("Apply {} point {} coordinates", role.title(), point_index + 1))
+        .aria_description(
+            "Validate all SI coordinates, rebuild route measurements, update the authoritative project geometry, and clear results only if the design changes.",
+        )
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
+        })
+        .when(enabled, |button| {
+            button
+                .tab_index(ROUTE_POINT_APPLY_TAB_INDEX)
+                .track_focus(&apply_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.apply_route_point_edit(window, cx);
+                }))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if let Some(reverse) = route_point_tab_navigation_direction(
+                        &event.keystroke.key,
+                        event.keystroke.modifiers.shift,
+                    ) {
+                        this.reveal_route_point_target_on_tab(
+                            RoutePointFocusStop::Apply,
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child("Apply point");
+    let previous_next_row = div()
+        .flex()
+        .gap_2()
+        .child(previous)
+        .child(next)
+        .on_children_prepainted(move |children, _, _| {
+            if let Some(bounds) = children.first() {
+                previous_scroll_target.remember_editor_bounds(*bounds);
+            }
+            if let Some(bounds) = children.get(1) {
+                next_scroll_target.remember_editor_bounds(*bounds);
+            }
+        });
+    let validation_error = draft.error.as_deref().map(|error| {
+        div()
+            .text_xs()
+            .text_color(rgb(ORANGE))
+            .child(error.to_owned())
+    });
+    let apply_scroll_target = scroll_targets[RoutePointFocusStop::Apply.index()].clone();
+    let apply_row = div()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .w_full()
+        .child(apply)
+        .children(validation_error)
+        .on_children_prepainted(move |children, _, _| {
+            let Some(first) = children.first() else {
+                return;
+            };
+            let mut bounds = *first;
+            for child in children.iter().skip(1) {
+                bounds = union_editor_reveal_bounds(bounds, *child);
+            }
+            apply_scroll_target.remember_editor_bounds(bounds);
+        });
+    let mut editor = div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(separator())
+        .child(section_label("Geometry · SI metres"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(point_index_label)
+                .child(format!(
+                    "Total · {} m",
+                    route_length_display_m(route.total_length().get())
+                )),
+        )
+        .child(previous_next_row)
+        .children(coordinate_inputs)
+        .child(apply_row);
+    editor = editor.children(point_rows).children(preview_note);
     editor.into_any_element()
 }
 
@@ -12035,6 +13530,122 @@ mod library_catalog_tests {
         assert_eq!(
             wire_focus_scroll_row_after_tab(WireFocusStop::Copper, true),
             None
+        );
+    }
+
+    #[test]
+    fn route_point_tab_targets_cover_controls_and_wire_boundaries() {
+        for (index, stop) in RoutePointFocusStop::ALL.into_iter().enumerate() {
+            assert_eq!(
+                route_point_focus_target_after_tab(stop, false, true, true),
+                RoutePointFocusStop::ALL.get(index + 1).copied()
+            );
+            assert_eq!(
+                route_point_focus_target_after_tab(stop, true, true, true),
+                index
+                    .checked_sub(1)
+                    .map(|previous| RoutePointFocusStop::ALL[previous])
+            );
+        }
+
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Wire(WireFocusStop::ConvectionApply),
+                false,
+                true,
+                true,
+                true,
+            ),
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::Previous)),
+            "Tab after convection Apply enters the enabled route Previous control"
+        );
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Route(RoutePointFocusStop::Previous),
+                true,
+                true,
+                true,
+                true,
+            ),
+            Some(InspectorFocusStop::Wire(WireFocusStop::ConvectionApply)),
+            "Shift+Tab from route Previous returns to the last wire control"
+        );
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Wire(WireFocusStop::ConvectionApply),
+                false,
+                true,
+                false,
+                true,
+            ),
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::Next)),
+            "the disabled Previous button is skipped at the first route point"
+        );
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Route(RoutePointFocusStop::Next),
+                true,
+                true,
+                false,
+                true,
+            ),
+            Some(InspectorFocusStop::Wire(WireFocusStop::ConvectionApply)),
+            "Shift+Tab from the first enabled route control returns across the boundary"
+        );
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Route(RoutePointFocusStop::Previous),
+                false,
+                true,
+                true,
+                false,
+            ),
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::X)),
+            "the disabled Next button is skipped at the last route point"
+        );
+    }
+
+    #[test]
+    fn route_point_button_keydown_only_handles_tab_navigation() {
+        assert_eq!(
+            route_point_tab_navigation_direction("tab", false),
+            Some(false)
+        );
+        assert_eq!(
+            route_point_tab_navigation_direction("tab", true),
+            Some(true)
+        );
+        assert_eq!(route_point_tab_navigation_direction("enter", false), None);
+        assert_eq!(route_point_tab_navigation_direction("space", false), None);
+        assert_eq!(route_point_tab_navigation_direction("escape", false), None);
+    }
+
+    #[test]
+    fn route_point_tab_reveal_uses_the_clipped_next_coordinate_target() {
+        let InspectorFocusStop::Route(target_stop) = inspector_focus_target_after_tab(
+            InspectorFocusStop::Route(RoutePointFocusStop::Next),
+            false,
+            true,
+            true,
+            true,
+        )
+        .expect("X follows Next in route editor tab order") else {
+            panic!("route editor tab should target another route control");
+        };
+        assert_eq!(target_stop, RoutePointFocusStop::X);
+
+        let viewport = Bounds::from_corners(point(px(0.0), px(100.0)), point(px(300.0), px(400.0)));
+        let clipped_x_control =
+            Bounds::from_corners(point(px(12.0), px(380.0)), point(px(288.0), px(424.0)));
+        assert_eq!(
+            inspector_reveal_offset(
+                viewport,
+                clipped_x_control,
+                point(px(0.0), px(-125.0)),
+                point(px(0.0), px(500.0)),
+            ),
+            Some(point(px(0.0), px(-153.0))),
+            "Tab reveals the clipped X input with only the required 4 px focus margin"
         );
     }
 
