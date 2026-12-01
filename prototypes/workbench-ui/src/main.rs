@@ -107,22 +107,14 @@ fn properties_focus_target_after_tab(
             PropertiesFocusTarget::Fit
         }),
         (PropertiesFocusTarget::Commands, true) | (PropertiesFocusTarget::Fit, false) => None,
-        (PropertiesFocusTarget::Up, false) if can_scroll_down => {
-            Some(PropertiesFocusTarget::Down)
-        }
+        (PropertiesFocusTarget::Up, false) if can_scroll_down => Some(PropertiesFocusTarget::Down),
         (PropertiesFocusTarget::Up, false) => Some(PropertiesFocusTarget::Fit),
         (PropertiesFocusTarget::Down, false) => Some(PropertiesFocusTarget::Fit),
-        (PropertiesFocusTarget::Down, true) if can_scroll_up => {
-            Some(PropertiesFocusTarget::Up)
-        }
+        (PropertiesFocusTarget::Down, true) if can_scroll_up => Some(PropertiesFocusTarget::Up),
         (PropertiesFocusTarget::Down, true) => Some(PropertiesFocusTarget::Commands),
         (PropertiesFocusTarget::Up, true) => Some(PropertiesFocusTarget::Commands),
-        (PropertiesFocusTarget::Fit, true) if can_scroll_down => {
-            Some(PropertiesFocusTarget::Down)
-        }
-        (PropertiesFocusTarget::Fit, true) if can_scroll_up => {
-            Some(PropertiesFocusTarget::Up)
-        }
+        (PropertiesFocusTarget::Fit, true) if can_scroll_down => Some(PropertiesFocusTarget::Down),
+        (PropertiesFocusTarget::Fit, true) if can_scroll_up => Some(PropertiesFocusTarget::Up),
         (PropertiesFocusTarget::Fit, true) => Some(PropertiesFocusTarget::Commands),
     }
 }
@@ -8381,12 +8373,19 @@ fn compact_project_notice(notice: &str) -> Option<String> {
         .filter(|name| !name.is_empty())
         .unwrap_or("project");
     let concise = format!("{action} {filename}");
-    let mut characters = concise.chars();
-    let visible = characters.by_ref().take(27).collect::<String>();
+    Some(compact_project_feedback_text(&concise, 27))
+}
+
+fn compact_project_feedback_text(text: &str, max_visible_chars: usize) -> String {
+    let mut characters = text.chars();
+    let visible = characters
+        .by_ref()
+        .take(max_visible_chars)
+        .collect::<String>();
     if characters.next().is_some() {
-        Some(format!("{visible}…"))
+        format!("{visible}…")
     } else {
-        Some(visible)
+        visible
     }
 }
 
@@ -8414,10 +8413,21 @@ fn compact_project_path_error(error: &str) -> Option<String> {
             } else {
                 path_filename
             };
-            return Some(format!("{action} · {filename}"));
+            return Some(compact_project_feedback_text(
+                &format!("{action} · {filename}"),
+                33,
+            ));
         }
     }
     None
+}
+
+fn set_project_feedback_live_region(node: &mut gpui::accesskit::Node) {
+    node.set_live(gpui::accesskit::Live::Polite);
+}
+
+fn set_project_control_accessibility_disabled(node: &mut gpui::accesskit::Node, disabled: bool) {
+    set_simulation_action_accessibility_disabled(node, disabled);
 }
 
 fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) -> AnyElement {
@@ -8629,9 +8639,16 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
             .id("project-action-feedback")
             .text_xs()
             .text_color(rgb(feedback.color))
+            .role(gpui::accesskit::Role::Status)
             .aria_label(feedback.accessible)
+            .a11y_synthetic_children(|builder| {
+                set_project_feedback_live_region(builder.parent_node());
+            })
             .when(feedback.single_line, |element| {
-                element.whitespace_nowrap().overflow_hidden()
+                element
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    .text_ellipsis()
             })
             .child(feedback.visible);
         panel = panel.child(feedback);
@@ -8682,6 +8699,9 @@ fn project_text_field(
         .aria_description(match field {
             ProjectTextField::Name => "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
             ProjectTextField::Path => "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+        })
+        .a11y_synthetic_children(move |builder| {
+            set_project_control_accessibility_disabled(builder.parent_node(), !enabled);
         })
         .when(enabled, |input| {
             input
@@ -8966,6 +8986,9 @@ fn project_action_button(
         .role(gpui::accesskit::Role::Button)
         .aria_label(accessible_label)
         .aria_description(description)
+        .a11y_synthetic_children(move |builder| {
+            set_project_control_accessibility_disabled(builder.parent_node(), !enabled);
+        })
         .when(
             project_action_has_intrinsic_width(action, compact),
             |button| button.flex_none(),
@@ -15533,8 +15556,12 @@ fn separator() -> AnyElement {
 
 #[cfg(test)]
 mod simulation_action_accessibility_tests {
-    use super::{set_simulation_action_accessibility_disabled, simulation_action_accessible_name};
-    use gpui::accesskit::{Node, Role};
+    use super::{
+        compact_project_path_error, project_panel_feedback,
+        set_project_control_accessibility_disabled, set_project_feedback_live_region,
+        set_simulation_action_accessibility_disabled, simulation_action_accessible_name, ORANGE,
+    };
+    use gpui::accesskit::{Live, Node, Role};
 
     #[test]
     fn simulation_actions_expose_unavailability_in_accessible_name() {
@@ -15560,6 +15587,68 @@ mod simulation_action_accessibility_tests {
 
         set_simulation_action_accessibility_disabled(&mut node, false);
         assert!(!node.is_disabled());
+    }
+
+    #[test]
+    fn project_feedback_is_a_polite_live_status_with_its_full_accessible_name() {
+        let full_error = "Open failed · /tmp/no-such-electrocad-round44-project.json: missing file";
+        let mut node = Node::new(Role::Status);
+        node.set_label(full_error.to_owned());
+
+        set_project_feedback_live_region(&mut node);
+
+        assert_eq!(node.role(), Role::Status);
+        assert_eq!(node.label(), Some(full_error));
+        assert_eq!(node.live(), Some(Live::Polite));
+    }
+
+    #[test]
+    fn project_name_and_path_inputs_and_actions_export_disabled_state() {
+        for role in [Role::TextInput, Role::Button] {
+            let mut node = Node::new(role);
+            set_project_control_accessibility_disabled(&mut node, true);
+            assert!(node.is_disabled(), "{role:?} should be disabled");
+
+            set_project_control_accessibility_disabled(&mut node, false);
+            assert!(!node.is_disabled(), "{role:?} should be enabled");
+        }
+    }
+
+    #[test]
+    fn long_project_errors_are_visibly_ellipsized_but_keep_the_full_accessible_error() {
+        let full_error =
+            "Could not read /tmp/no-such-electrocad-round44-project.json: missing file";
+        let feedback = project_panel_feedback(
+            true,
+            false,
+            false,
+            Some(full_error),
+            false,
+            false,
+            false,
+            None,
+        )
+        .unwrap();
+
+        assert_eq!(feedback.color, ORANGE);
+        assert_eq!(feedback.accessible, full_error);
+        assert!(feedback.visible.starts_with("Open failed · "));
+        assert!(feedback.visible.ends_with('…'));
+        assert_eq!(feedback.visible.chars().count(), 34);
+        assert_eq!(feedback.visible, "Open failed · no-such-electrocad-…");
+        assert!(feedback.single_line);
+        assert_eq!(
+            compact_project_path_error("Could not read /tmp/missing.json: missing file").as_deref(),
+            Some("Open failed · missing.json")
+        );
+
+        assert_eq!(
+            compact_project_path_error(
+                "Could not replace /tmp/very-long-electrocad-project-name.json: Permission denied"
+            )
+            .as_deref(),
+            Some("Save failed · very-long-electroca…")
+        );
     }
 }
 
