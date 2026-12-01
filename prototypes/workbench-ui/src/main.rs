@@ -2181,6 +2181,63 @@ fn route_segment_display_label(segment_index: usize, length_m: f64) -> String {
     )
 }
 
+#[derive(Debug, PartialEq)]
+struct RoutePointContextRow {
+    point_index: usize,
+    coordinates_m: [f64; 3],
+    adjacent_segments: Vec<(usize, f64)>,
+}
+
+fn route_point_context_row(
+    route: &Polyline3,
+    selected_index: usize,
+) -> Option<RoutePointContextRow> {
+    if selected_index < ROUTE_POINT_TABLE_PREVIEW_LIMIT {
+        return None;
+    }
+    let points = route.points();
+    let point = *points.get(selected_index)?;
+    let mut adjacent_segments = Vec::with_capacity(2);
+    if selected_index > 0 {
+        let length_m = points[selected_index - 1]
+            .distance_to(point)
+            .expect("validated route segment has a representable length")
+            .get();
+        adjacent_segments.push((selected_index - 1, length_m));
+    }
+    if let Some(next) = points.get(selected_index + 1) {
+        let length_m = point
+            .distance_to(*next)
+            .expect("validated route segment has a representable length")
+            .get();
+        adjacent_segments.push((selected_index, length_m));
+    }
+    Some(RoutePointContextRow {
+        point_index: selected_index,
+        coordinates_m: [point.x().get(), point.y().get(), point.z().get()],
+        adjacent_segments,
+    })
+}
+
+fn route_point_context_accessible_description(context: &RoutePointContextRow) -> String {
+    let [x_m, y_m, z_m] = context.coordinates_m;
+    let mut description = format!(
+        "Coordinates in SI metres: x {x_m}, y {y_m}, z {z_m}. Adjacent segment lengths in SI metres: "
+    );
+    for (offset, (segment_index, length_m)) in context.adjacent_segments.iter().enumerate() {
+        if offset > 0 {
+            description.push_str("; ");
+        }
+        description.push_str(&format!(
+            "Segment {} (P{} to P{}) is {length_m} m",
+            segment_index + 1,
+            segment_index + 1,
+            segment_index + 2
+        ));
+    }
+    description
+}
+
 #[allow(clippy::too_many_arguments)]
 fn apply_route_point_edit_to_design(
     model: &mut Option<SimulationModel>,
@@ -9283,6 +9340,64 @@ mod project_file_tests {
     }
 
     #[test]
+    fn selected_point_context_does_not_duplicate_the_last_preview_point() {
+        let points: Vec<_> = (0..80)
+            .map(|index| Point3::from_meters(index as f64, 0.0, 0.0).unwrap())
+            .collect();
+        let route = Polyline3::new(points).unwrap();
+
+        assert!(route_point_context_row(&route, 63).is_none());
+    }
+
+    #[test]
+    fn selected_point_context_shows_point_65_and_both_exact_adjacent_segments() {
+        let points: Vec<_> = (0..80)
+            .map(|index| Point3::from_meters(index as f64, 0.0, 0.0).unwrap())
+            .collect();
+        let route = Polyline3::new(points).unwrap();
+        let context = route_point_context_row(&route, 64).unwrap();
+
+        assert_eq!(context.point_index, 64);
+        assert_eq!(context.coordinates_m, [64.0, 0.0, 0.0]);
+        assert_eq!(context.adjacent_segments, vec![(63, 1.0), (64, 1.0)]);
+        assert_eq!(
+            route_point_context_accessible_description(&context),
+            "Coordinates in SI metres: x 64, y 0, z 0. Adjacent segment lengths in SI metres: Segment 64 (P64 to P65) is 1 m; Segment 65 (P65 to P66) is 1 m"
+        );
+    }
+
+    #[test]
+    fn selected_final_point_context_keeps_full_f64_values_and_previous_segment() {
+        let mut points: Vec<_> = (0..79)
+            .map(|index| Point3::from_meters(index as f64, 0.0, 0.0).unwrap())
+            .collect();
+        points.push(Point3::from_meters(79.123_456_789_012_3, -0.25, 0.000_000_008).unwrap());
+        let route = Polyline3::new(points).unwrap();
+        let context = route_point_context_row(&route, 79).unwrap();
+        let exact_previous_length_m = route.points()[78]
+            .distance_to(route.points()[79])
+            .unwrap()
+            .get();
+
+        assert_eq!(context.point_index, 79);
+        assert_eq!(
+            context.coordinates_m,
+            [79.123_456_789_012_3, -0.25, 0.000_000_008]
+        );
+        assert_eq!(
+            context.adjacent_segments,
+            vec![(78, exact_previous_length_m)]
+        );
+        let accessible_description = route_point_context_accessible_description(&context);
+        assert!(accessible_description.contains("x 79.1234567890123"));
+        assert!(accessible_description.contains("y -0.25"));
+        assert!(accessible_description.contains("z 0.000000008"));
+        assert!(accessible_description.contains(&format!(
+            "Segment 79 (P79 to P80) is {exact_previous_length_m} m"
+        )));
+    }
+
+    #[test]
     fn route_point_number_input_accepts_digits_and_rejects_non_numeric_keys() {
         let mut input = String::new();
         assert!(update_route_point_number_input(
@@ -10880,6 +10995,33 @@ fn route_point_editor(
                 None => row,
             }
         });
+    let context_row = route_point_context_row(route, point_index).map(|context| {
+        let point_number = context.point_index + 1;
+        let [x_m, y_m, z_m] = context.coordinates_m;
+        let accessible_description = route_point_context_accessible_description(&context);
+        let mut row = div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .p_1()
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(ACCENT))
+            .bg(rgb(0x163038))
+            .text_xs()
+            .text_color(rgb(TEXT))
+            .id("route-point-selected-context")
+            .role(gpui::accesskit::Role::Group)
+            .aria_label(format!("Selected route point context, P{point_number}"))
+            .aria_description(accessible_description)
+            .child(format!(
+                "Selected point context · P{point_number} · x {x_m} m · y {y_m} m · z {z_m} m"
+            ));
+        for (segment_index, length_m) in context.adjacent_segments {
+            row = row.child(route_segment_display_label(segment_index, length_m));
+        }
+        row
+    });
     let preview_note = (route.points().len() > ROUTE_POINT_TABLE_PREVIEW_LIMIT).then(|| {
         div()
             .text_xs()
@@ -11085,6 +11227,7 @@ fn route_point_editor(
                     route_length_display_m(route.total_length().get())
                 )),
         )
+        .children(context_row)
         .child(point_jump_section)
         .child(previous_next_row)
         .children(coordinate_inputs)
