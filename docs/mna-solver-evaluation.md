@@ -214,8 +214,47 @@ env \
 
 In one unoptimized Linux x86_64 run with Arch `suitesparse 7.14.1-1` (KLU 2.3.6), all six same-pattern refactors succeeded. Maximum fresh/refactor componentwise backward error was `7.228014e-17`; maximum analytic voltage error was `2.220446e-16 V`; maximum source- or load-current error was `1.734723e-18 A`. KLU reported maximum estimated 1-norm condition number `9.930713e2`, `rcond = 1`, and reciprocal pivot growth `1` over the sweep. These are fixture observations; the KLU diagnostics are not formal rank tests or error bounds. The single-run timings are execution evidence only: refactor-call timing excludes the adapter's defensive CSC copies and post-refactor `klu_rcond` guard, and no backend performance claim follows. The experiment covers one small loaded-divider family and one Linux native-library setup; it does not establish general refactor stability or backend preference.
 
+### Three-stage backward-Euler RC ladder bake-off
+
+The `sparse_rc_ladder_bakeoff` example adds a five-unknown, multi-node circuit family to the one-shot and same-pattern refactor comparison. It contains an ideal `12 V` source, three series `1 kΩ` resistors, and one `1 µF` capacitor from each of three downstream nodes to ground. Unknowns are `[Vsource, V1, V2, V3, Isource]`, with source current positive from the source's positive terminal to ground. Rows 0–3 are KCL equations in amperes; row 4 is the ideal-source voltage constraint in volts.
+
+Each fixture represents the first backward-Euler step after a `12 V` source is applied at `t = 0`, with all three capacitor initial voltages zero. The capacitor companion conductance is `Gc = C/dt`; its history-current source is zero for these initial conditions. With `G = 1/R` and `alpha = Gc/G = RC/dt`, the node equations reduce to:
+
+```text
+D  = 1 + 6 alpha + 5 alpha^2 + alpha^3
+V1 = Vs (1 + 3 alpha + alpha^2) / D
+V2 = Vs (1 + alpha) / D
+V3 = Vs / D
+Is = -G (Vs - V1)
+```
+
+The negative source branch current indicates that the ideal source supplies current under the declared positive-to-ground convention. This closed form is a reference for the assembled backward-Euler ladder equations. The sweep is a numerical matrix-solver experiment, not a time-domain circuit validation or a simulated multi-step trajectory.
+
+The time-step sweep is `dt = 0.1, 0.25, 1, 4, 10 ms`, corresponding to `alpha = 10, 4, 1, 0.25, 0.1`. All fixtures have dimension 5 and the same 12-entry CSC pattern. The example checks every accepted solution against the original, unfactored SI rows using componentwise backward error `eta <= 1e-12`, maximum node-voltage error `<= 1e-10 V`, and source-current error `<= 1e-13 A`. The absolute forward-error gates are roughly four orders of magnitude above the maximum observed f64 errors (`5.33e-15 V` and `2.60e-18 A`) in the seven-repetition run; they remain about `1.3e-8` relative to the smallest reference node voltage and `4.1e-11` relative to the smallest absolute source current in this sweep. They are fixture gates for this moderate parameter range, not general solver bounds. The independent per-row backward-error gate also checks the assembled equations without mixing ampere and volt rows. Tests check the reference state against the original CSC equations and verify pattern invariance across the sweep.
+
+Faer and rsparse perform one-shot solves at each time step. Faer's row reports CSC conversion, numeric factorization, and solve separately; rsparse's `lusol` does not expose a factor/solve split, so its `solve_ms` includes both operations. With `--features klu-benchmark`, the example additionally compares a fresh KLU analyze/factor/solve with KLU same-pattern refactor from a `dt = 1 ms` factorization. The KLU refactor rows report conversion of both the seed and target CSC matrices in the combined `conversion_ms` field, followed by setup, symbolic analysis, and numeric factorization of the seed matrix, then the refactor and solve for the target matrix. `workflow_total_ms` includes this seed work; compare the separate `refactor_ms` and `solve_ms` for the steady-state update cost. KLU's reported condition, U-diagonal ratio, and reciprocal pivot growth are diagnostics, not rank tests or accuracy guarantees. The adapter's defensive CSC copies and post-refactor `klu_rcond` check are outside `refactor_ms`, as with the earlier KLU examples.
+
+Reproduce the pure-Rust run with:
+
+```sh
+cargo run -p electrocad-circuit --example sparse_rc_ladder_bakeoff -- --repetitions 7
+```
+
+On Linux x86_64 with the local Arch `suitesparse 7.14.1-1` package (KLU 2.3.6), the optional KLU run used:
+
+```sh
+env \
+  SUITESPARSE_INCLUDE_DIR=/tmp/electrocad-suitesparse-7.14.1-1/usr/include/suitesparse \
+  SUITESPARSE_LIBRARY_DIR=/tmp/electrocad-suitesparse-7.14.1-1/usr/lib \
+  LD_LIBRARY_PATH=/tmp/electrocad-suitesparse-7.14.1-1/usr/lib \
+  cargo run -p electrocad-circuit --features klu-benchmark \
+    --example sparse_rc_ladder_bakeoff -- --repetitions 7
+```
+
+In one unoptimized local run, all five time steps passed for faer, rsparse, fresh KLU, and KLU refactor. Maximum observed componentwise backward error was `1.603e-16`; maximum node-voltage error was `5.330e-15 V`; maximum source-current error was `2.603e-18 A`. KLU's maximum estimated 1-norm condition number was `3.952e3`, with minimum reported `rcond = 0.4401` and reciprocal pivot growth `1.0`. The recorded timings were from a tiny five-unknown development-build case and are dominated by local implementation and measurement overhead; they are execution evidence only and do not support a backend speed ranking. This adds one passive RC ladder family and one Linux KLU environment; it does not establish general refactor stability, transient accuracy beyond this one-step analytic reference, formal rank diagnosis, or production backend preference.
+
 ## Current conclusion and uncertainty
 
 No production solver selection is made. Keep **faer as the provisional production LU backend**: the new one-host grid results favor KLU performance at larger sizes, but the evidence is limited to one generated resistor-grid family and one Linux machine. **KLU is now a measured benchmark candidate** with explicit analyze/factor/refactor and useful diagnostics; it still brings LGPL/build/distribution costs, and fast refactor retains pivot order. **SuperLU is a credible BSD-licensed general sparse LU comparison**, with strong scaling and error-estimation tools, but its BLAS/CMake integration may be disproportionate for the first circuit sizes.
 
-The benchmark establishes performance and accuracy observations only for the generated resistor-grid, two-node resistor, loaded-divider MNA fixtures, and the tested host. Keep the solver boundary replaceable. Next evaluate formal conditioning/rank diagnostics, more representative circuit families, topology-change recovery, additional same-pattern refactor stability cases, and clean Windows/macOS packaging before any production backend decision.
+The benchmark establishes performance and accuracy observations only for the generated resistor-grid, two-node resistor, loaded-divider, three-stage RC-ladder MNA fixtures, and the tested host. Keep the solver boundary replaceable. Next evaluate formal conditioning/rank diagnostics, more representative circuit families, topology-change recovery, additional same-pattern refactor stability cases, and clean Windows/macOS packaging before any production backend decision.
