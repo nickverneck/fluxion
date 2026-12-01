@@ -51,6 +51,8 @@ const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 56;
 const ROUTE_POINT_NEXT_TAB_INDEX: isize = 57;
 const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [58, 59, 60];
 const ROUTE_POINT_APPLY_TAB_INDEX: isize = 61;
+const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 62;
+const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 63;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "ROUTE CENTERLINES · NOT TO SCALE\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
@@ -1061,6 +1063,7 @@ enum ToleranceDisplay {
 struct ViewportOptions {
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
+    focus_point_focus: FocusHandle,
     view_controls_toggle_focus: FocusHandle,
     view_controls_expanded: bool,
     gizmo_focus: [FocusHandle; 6],
@@ -2103,6 +2106,18 @@ fn route_for_role(geometry: &ProjectGeometry, role: DischargeRoleId) -> Option<&
     }
 }
 
+fn selected_route_point_index(
+    draft: &RoutePointDraft,
+    selected: DischargeRoleId,
+    geometry: Option<&ProjectGeometry>,
+) -> Option<usize> {
+    if draft.role != Some(selected) {
+        return None;
+    }
+    let route = geometry.and_then(|geometry| route_for_role(geometry, selected))?;
+    (draft.point_index < route.points().len()).then_some(draft.point_index)
+}
+
 fn route_point_display_label(point_index: usize) -> String {
     format!("P{}", point_index + 1)
 }
@@ -2755,6 +2770,7 @@ struct Workbench {
     route_point_next_focus: FocusHandle,
     route_point_coordinate_focus: [FocusHandle; 3],
     route_point_apply_focus: FocusHandle,
+    route_point_focus_point_focus: FocusHandle,
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
@@ -3338,7 +3354,10 @@ impl Workbench {
                 observed_viewport_error: None,
                 viewport_fault: viewport_fault.clone(),
                 root_focus: cx.focus_handle(),
-                command_palette_focus: cx.focus_handle().tab_index(62).tab_stop(true),
+                command_palette_focus: cx
+                    .focus_handle()
+                    .tab_index(COMMAND_PALETTE_FIELD_TAB_INDEX)
+                    .tab_stop(true),
                 command_palette_button_focus: cx
                     .focus_handle()
                     .tab_index(COMMAND_PALETTE_BUTTON_TAB_INDEX)
@@ -3478,6 +3497,10 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(ROUTE_POINT_APPLY_TAB_INDEX)
                     .tab_stop(true),
+                route_point_focus_point_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX)
+                    .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -3552,7 +3575,10 @@ impl Workbench {
                 observed_viewport_error: None,
                 viewport_fault,
                 root_focus: cx.focus_handle(),
-                command_palette_focus: cx.focus_handle().tab_index(62).tab_stop(true),
+                command_palette_focus: cx
+                    .focus_handle()
+                    .tab_index(COMMAND_PALETTE_FIELD_TAB_INDEX)
+                    .tab_stop(true),
                 command_palette_button_focus: cx
                     .focus_handle()
                     .tab_index(COMMAND_PALETTE_BUTTON_TAB_INDEX)
@@ -3691,6 +3717,10 @@ impl Workbench {
                 route_point_apply_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_focus_point_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX)
                     .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
@@ -4781,6 +4811,28 @@ impl Workbench {
         cx.notify();
     }
 
+    fn focus_selected_route_point(&mut self, cx: &mut Context<Self>) {
+        let role = self.selected.get();
+        let Some(point_index) = selected_route_point_index(
+            &self.route_point_draft,
+            role,
+            self.project_geometry.as_ref(),
+        ) else {
+            return;
+        };
+        let Some(geometry) = self.project_geometry.as_ref() else {
+            return;
+        };
+        let mut camera = self.camera.get();
+        if matches!(
+            camera.focus_route_point(geometry, role, point_index),
+            Ok(true)
+        ) {
+            self.camera.set(camera);
+            cx.notify();
+        }
+    }
+
     fn move_route_point_selection(&mut self, delta: isize) -> bool {
         let role = self.selected.get();
         let Some(route) = self
@@ -5532,6 +5584,11 @@ impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.route_point_draft
             .synchronize(self.project_geometry.as_ref(), self.selected.get());
+        let selected_point_for_viewport = selected_route_point_index(
+            &self.route_point_draft,
+            self.selected.get(),
+            self.project_geometry.as_ref(),
+        );
         let window_width = window.bounds().size.width.0;
         let window_height = window.bounds().size.height.0;
         let window_size = (window_width.to_bits(), window_height.to_bits());
@@ -5796,6 +5853,7 @@ impl Render for Workbench {
                 viewport_error.clone(),
                 viewport_fault.clone(),
                 self.selected.clone(),
+                selected_point_for_viewport,
                 camera.clone(),
                 self.project_geometry.clone(),
                 viewport_pointer_state.clone(),
@@ -5804,6 +5862,7 @@ impl Render for Workbench {
                 ViewportOptions {
                     fit_focus: self.fit_focus.clone(),
                     reset_focus: self.reset_focus.clone(),
+                    focus_point_focus: self.route_point_focus_point_focus.clone(),
                     view_controls_toggle_focus: self.view_controls_toggle_focus.clone(),
                     view_controls_expanded: self.view_controls_expanded,
                     gizmo_focus: self.gizmo_focus.clone(),
@@ -9340,6 +9399,37 @@ mod project_file_tests {
     }
 
     #[test]
+    fn viewport_selected_vertex_uses_saved_role_and_index_not_coordinate_drafts() {
+        let geometry = geometry_fixture(0.0);
+        let original_geometry = geometry.clone();
+        let role = DischargeRoleId::OutboundConductor;
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), role, 1);
+        draft.coordinates_m = ["unfinished".to_owned(), "99".to_owned(), "NaN".to_owned()];
+        draft.error = Some("unapplied coordinate draft".to_owned());
+
+        assert_eq!(
+            selected_route_point_index(&draft, role, Some(&geometry)),
+            Some(1)
+        );
+        assert_eq!(
+            selected_route_point_index(&draft, DischargeRoleId::ReturnConductor, Some(&geometry)),
+            None
+        );
+        assert_eq!(
+            selected_route_point_index(&draft, DischargeRoleId::Battery, Some(&geometry)),
+            None
+        );
+
+        draft.point_index = geometry.outbound().points().len();
+        assert_eq!(
+            selected_route_point_index(&draft, role, Some(&geometry)),
+            None
+        );
+        assert_eq!(geometry, original_geometry);
+    }
+
+    #[test]
     fn selected_point_context_does_not_duplicate_the_last_preview_point() {
         let points: Vec<_> = (0..80)
             .map(|index| Point3::from_meters(index as f64, 0.0, 0.0).unwrap())
@@ -11425,6 +11515,7 @@ fn viewport_panel(
     viewport_error: Arc<std::sync::Mutex<Option<String>>>,
     viewport_fault: Arc<ViewportFaultInjector>,
     selected: Rc<Cell<DischargeRoleId>>,
+    selected_point_index: Option<usize>,
     camera: Rc<Cell<viewport::CameraState>>,
     project_geometry: Option<ProjectGeometry>,
     pointer_state: Rc<RefCell<ViewportPointerState>>,
@@ -11432,6 +11523,12 @@ fn viewport_panel(
     viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
     options: ViewportOptions,
 ) -> AnyElement {
+    let focus_point_index = selected_point_index.filter(|point_index| {
+        project_geometry
+            .as_ref()
+            .and_then(|geometry| route_for_role(geometry, selected.get()))
+            .is_some_and(|route| *point_index < route.points().len())
+    });
     let error_slot = viewport_error.clone();
     let scene_slot = scene.clone();
     let selected_for_draw = selected.clone();
@@ -11485,6 +11582,7 @@ fn viewport_panel(
                 width,
                 height,
                 selected_for_draw.get(),
+                selected_point_index,
                 camera_for_draw.get(),
                 geometry_for_draw.as_ref(),
             ) {
@@ -11509,6 +11607,47 @@ fn viewport_panel(
     let geometry_for_reset = project_geometry.clone();
     let camera_for_fit = camera.clone();
     let camera_for_gizmo = camera.clone();
+    let focus_point_focus_for_click = options.focus_point_focus.clone();
+    let focus_point_button = focus_point_index.map(|point_index| {
+        div()
+            .px_2()
+            .py_1()
+            .bg(rgb(0x17202a))
+            .border_1()
+            .border_color(rgb(BORDER))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(ACCENT))
+            .id("route-point-focus")
+            .tab_index(ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX)
+            .track_focus(&options.focus_point_focus)
+            .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .role(gpui::accesskit::Role::Button)
+            .aria_label(format!("Focus selected route point P{}", point_index + 1))
+            .aria_description(format!(
+                "Center the 3D viewport on saved route point P{}. Camera orientation and zoom stay unchanged; design geometry and simulation results are not modified.",
+                point_index + 1
+            ))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.focus_selected_route_point(cx);
+                // Focusing the camera notifies the workbench and rebuilds this overlay.
+                // Restore this tracked handle after the update so keyboard activation
+                // keeps a stable focus ring and the next Tab follows the declared order.
+                window.focus(&focus_point_focus_for_click, cx);
+            }))
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "tab" {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                }
+            }))
+            .child("Focus point")
+            .into_any_element()
+    });
     let canvas = surface_input(canvas, move |input| match input.event {
         SurfaceEvent::PointerDown {
             position, button, ..
@@ -11695,7 +11834,11 @@ fn viewport_panel(
                 .left(px(12.0))
                 // Reserve the Fit/Reset group at the upper right. The route
                 // disclaimer can wrap here instead of running beneath controls.
-                .right(px(176.0))
+                .right(px(if focus_point_button.is_some() {
+                    250.0
+                } else {
+                    176.0
+                }))
                 .max_w(px(500.0))
                 .px_2()
                 .py_1()
@@ -11814,7 +11957,8 @@ fn viewport_panel(
                             }
                         }))
                         .child("Reset view"),
-                ),
+                )
+                .children(focus_point_button),
         )
         .child(view_gizmo(
             cx,
@@ -14260,6 +14404,18 @@ mod library_catalog_tests {
         assert_eq!(route_point_tab_navigation_direction("enter", false), None);
         assert_eq!(route_point_tab_navigation_direction("space", false), None);
         assert_eq!(route_point_tab_navigation_direction("escape", false), None);
+    }
+
+    #[test]
+    fn route_point_focus_button_stays_between_apply_and_command_palette_in_tab_order() {
+        assert_eq!(
+            ROUTE_POINT_APPLY_TAB_INDEX + 1,
+            ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX
+        );
+        assert_eq!(
+            ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX + 1,
+            COMMAND_PALETTE_FIELD_TAB_INDEX
+        );
     }
 
     #[test]

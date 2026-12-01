@@ -19,9 +19,12 @@ use crate::{DischargeRoleId, ACCENT};
 
 const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
-const VERTEX_CAPACITY: usize = 16_384;
+const ROUTE_VERTEX_CAPACITY: usize = 16_384;
+const SELECTED_MARKER_VERTEX_COUNT: usize = 16;
+const VERTEX_CAPACITY: usize = ROUTE_VERTEX_CAPACITY + SELECTED_MARKER_VERTEX_COUNT;
 const ROUTE_PICK_TOLERANCE_PX: f32 = 8.0;
 const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
+const SELECTED_MARKER_RADIUS_PX: f32 = 6.0;
 const SCENE_TARGET: Vec3 = Vec3::new(-0.2, 0.82, 0.0);
 // Encloses the battery, both conductor routes, the load, terminals, and axis cue.
 // The grid is a view aid and is deliberately excluded from fit-to-scene bounds.
@@ -218,6 +221,27 @@ impl CameraState {
     pub fn for_project_geometry(geometry: &ProjectGeometry) -> Result<Self> {
         let scene = route_display_geometry(geometry)?;
         Ok(Self::for_route_bounds(scene.bounds))
+    }
+
+    /// Centers the view on a saved route vertex without changing camera
+    /// orientation, zoom, fit bounds, or project geometry.
+    pub fn focus_route_point(
+        &mut self,
+        geometry: &ProjectGeometry,
+        role: DischargeRoleId,
+        point_index: usize,
+    ) -> Result<bool> {
+        let display = route_display_geometry(geometry)?;
+        let route = match role {
+            DischargeRoleId::OutboundConductor => &display.outbound,
+            DischargeRoleId::ReturnConductor => &display.return_conductor,
+            DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => return Ok(false),
+        };
+        let Some(point) = route.points.get(point_index).copied() else {
+            return Ok(false);
+        };
+        self.target = point;
+        Ok(true)
     }
 
     /// Snaps the camera to a deterministic view from one signed axis side.
@@ -606,12 +630,14 @@ impl Viewport {
         })
     }
 
+    #[allow(clippy::too_many_arguments)] // Viewport dimensions and view-only selection are independent draw inputs.
     pub fn draw(
         &mut self,
         gpu: &mut GpuCanvasContext,
         width: u32,
         height: u32,
         selected: DischargeRoleId,
+        selected_point_index: Option<usize>,
         camera: CameraState,
         geometry: Option<&ProjectGeometry>,
     ) -> Result<()> {
@@ -630,7 +656,16 @@ impl Viewport {
             .write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
 
         let (vertices, route_only) = if let Some(geometry) = geometry {
-            (route_vertices(geometry, selected)?, true)
+            (
+                route_vertices_with_selected_point(
+                    geometry,
+                    selected,
+                    selected_point_index,
+                    camera,
+                    size,
+                )?,
+                true,
+            )
         } else {
             (scene(selected).vertices, false)
         };
@@ -745,7 +780,18 @@ fn create_pipeline(
     })
 }
 
+#[cfg(test)]
 fn route_vertices(geometry: &ProjectGeometry, selected: DischargeRoleId) -> Result<Vec<Vertex>> {
+    route_vertices_with_selected_point(geometry, selected, None, CameraState::default(), (1, 1))
+}
+
+fn route_vertices_with_selected_point(
+    geometry: &ProjectGeometry,
+    selected: DischargeRoleId,
+    selected_point_index: Option<usize>,
+    camera: CameraState,
+    viewport_size: (u32, u32),
+) -> Result<Vec<Vertex>> {
     let display = route_display_geometry(geometry)?;
     let segment_count =
         display.outbound.points.len() - 1 + display.return_conductor.points.len() - 1;
@@ -768,14 +814,79 @@ fn route_vertices(geometry: &ProjectGeometry, selected: DischargeRoleId) -> Resu
             vertices.extend([vertex(segment[0], tint), vertex(segment[1], tint)]);
         }
     }
+    if let Some(point_index) = selected_point_index {
+        if let Some(route) = match selected {
+            DischargeRoleId::OutboundConductor => Some(&display.outbound),
+            DischargeRoleId::ReturnConductor => Some(&display.return_conductor),
+            DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => None,
+        } {
+            if let Some(center) = route.points.get(point_index).copied() {
+                vertices.extend(selected_vertex_marker_vertices(
+                    camera,
+                    center,
+                    viewport_size,
+                ));
+            }
+        }
+    }
+    anyhow::ensure!(
+        vertices.len() <= VERTEX_CAPACITY,
+        "route scene plus selected marker exceeds the {}-vertex buffer capacity",
+        VERTEX_CAPACITY
+    );
     Ok(vertices)
+}
+
+fn selected_vertex_marker_vertices(
+    camera: CameraState,
+    center: Vec3,
+    viewport_size: (u32, u32),
+) -> [Vertex; SELECTED_MARKER_VERTEX_COUNT] {
+    let (forward, right, up) = camera.basis();
+    let fitted_distance = camera.distance
+        * CameraState::fit_distance(
+            camera.fit_radius,
+            viewport_size.0.max(1) as f32 / viewport_size.1.max(1) as f32,
+        );
+    let eye = camera.target - forward * fitted_distance;
+    let depth = (center - eye).dot(forward).max(0.05);
+    let radius = (2.0 * depth * (CAMERA_FOV_RADIANS * 0.5).tan() * SELECTED_MARKER_RADIUS_PX
+        / viewport_size.1.max(1) as f32)
+        .clamp(0.002, 0.08);
+
+    let diamond = |radius: f32, tint: [f32; 4]| -> [Vertex; 8] {
+        let points = [
+            center + up * radius,
+            center + right * radius,
+            center - up * radius,
+            center - right * radius,
+        ];
+        std::array::from_fn(|vertex_index| {
+            let edge = vertex_index / 2;
+            let point_index = if vertex_index % 2 == 0 {
+                edge
+            } else {
+                (edge + 1) % points.len()
+            };
+            vertex(points[point_index], tint)
+        })
+    };
+    let outer = diamond(radius * 1.45, color(0x0d1118));
+    let inner = diamond(radius, color(0xf3c969));
+    std::array::from_fn::<_, SELECTED_MARKER_VERTEX_COUNT, _>(|index| {
+        if index < outer.len() {
+            outer[index]
+        } else {
+            inner[index - outer.len()]
+        }
+    })
 }
 
 fn validate_route_segment_capacity(segment_count: usize) -> Result<()> {
     anyhow::ensure!(
-        segment_count <= VERTEX_CAPACITY / 2,
+        segment_count <= ROUTE_VERTEX_CAPACITY / 2,
         "route scene exceeds the {}-vertex buffer capacity",
-        VERTEX_CAPACITY
+        ROUTE_VERTEX_CAPACITY
     );
     Ok(())
 }
@@ -1391,8 +1502,9 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 mod tests {
     use super::{
         pick_role_at_window_point, pick_route_role_at_window_point, project_segment_to_canvas,
-        route_display_geometry, route_vertices, validate_route_segment_capacity, AxisDepthCue,
-        AxisSide, CameraState, CanvasBounds, IllustrativeScene, PickableMesh, Ray,
+        route_display_geometry, route_vertices, route_vertices_with_selected_point,
+        selected_vertex_marker_vertices, validate_route_segment_capacity, AxisDepthCue, AxisSide,
+        CameraState, CanvasBounds, IllustrativeScene, PickableMesh, Ray,
     };
     use crate::{DischargeRoleId, ACCENT};
     use electrocad_geometry::{Point3, Polyline3};
@@ -1508,8 +1620,8 @@ mod tests {
 
     #[test]
     fn route_vertex_capacity_is_checked_at_the_boundary() {
-        assert!(validate_route_segment_capacity(super::VERTEX_CAPACITY / 2).is_ok());
-        let error = validate_route_segment_capacity(super::VERTEX_CAPACITY / 2 + 1)
+        assert!(validate_route_segment_capacity(super::ROUTE_VERTEX_CAPACITY / 2).is_ok());
+        let error = validate_route_segment_capacity(super::ROUTE_VERTEX_CAPACITY / 2 + 1)
             .unwrap_err()
             .to_string();
         assert!(error.contains("route scene exceeds the 16384-vertex buffer capacity"));
@@ -1538,6 +1650,103 @@ mod tests {
                 .expect("every route bound point should remain inside camera clipping planes");
             assert!((0.0..=width).contains(&x), "x={x}");
             assert!((0.0..=height).contains(&y), "y={y}");
+        }
+    }
+
+    #[test]
+    fn selected_marker_is_centered_on_normalized_saved_vertex_and_keeps_geometry_immutable() {
+        let geometry = project_geometry(1.0e12);
+        let original_geometry = geometry.clone();
+        let display = route_display_geometry(&geometry).unwrap();
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        let point_index = 1;
+        let expected_center = display.outbound.points[point_index];
+        let base = route_vertices(&geometry, DischargeRoleId::OutboundConductor).unwrap();
+        let rendered = route_vertices_with_selected_point(
+            &geometry,
+            DischargeRoleId::OutboundConductor,
+            Some(point_index),
+            camera,
+            (640, 480),
+        )
+        .unwrap();
+        let marker = &rendered[base.len()..];
+
+        assert_eq!(marker.len(), super::SELECTED_MARKER_VERTEX_COUNT);
+        let center = marker
+            .iter()
+            .map(|vertex| Vec3::from_array(vertex.position))
+            .sum::<Vec3>()
+            / marker.len() as f32;
+        assert!(center.abs_diff_eq(expected_center, 1.0e-6));
+        assert_eq!(marker[8].color, super::color(0xf3c969));
+        assert_eq!(geometry, original_geometry);
+    }
+
+    #[test]
+    fn selected_marker_is_screen_sized_and_focus_moves_only_camera_target() {
+        let geometry = project_geometry(0.0);
+        let original_geometry = geometry.clone();
+        let display = route_display_geometry(&geometry).unwrap();
+        let point_index = 2;
+        let center = display.outbound.points[point_index];
+        let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+        camera.orbit(24.0, -18.0);
+        camera.pan(30.0, -12.0);
+        camera.zoom(0.3);
+        let (yaw, pitch, distance, fit_target, fit_radius) = (
+            camera.yaw,
+            camera.pitch,
+            camera.distance,
+            camera.fit_target,
+            camera.fit_radius,
+        );
+        let marker = selected_vertex_marker_vertices(camera, center, (640, 480));
+        let top = Vec3::from_array(marker[8].position);
+        let bottom = Vec3::from_array(marker[12].position);
+        let top_pixel = project_point(camera, top, 640.0, 480.0).unwrap();
+        let bottom_pixel = project_point(camera, bottom, 640.0, 480.0).unwrap();
+        let marker_height_px = (top_pixel.1 - bottom_pixel.1).abs();
+
+        assert!((marker_height_px - 12.0).abs() < 0.25, "{marker_height_px}");
+        assert!(camera
+            .focus_route_point(&geometry, DischargeRoleId::OutboundConductor, point_index)
+            .unwrap());
+        assert_eq!(camera.target, center);
+        assert_eq!(camera.yaw, yaw);
+        assert_eq!(camera.pitch, pitch);
+        assert_eq!(camera.distance, distance);
+        assert_eq!(camera.fit_target, fit_target);
+        assert_eq!(camera.fit_radius, fit_radius);
+        assert_eq!(geometry, original_geometry);
+    }
+
+    #[test]
+    fn selected_marker_and_focus_ignore_wrong_roles_and_invalid_indices() {
+        let geometry = project_geometry(0.0);
+        let base = route_vertices(&geometry, DischargeRoleId::Battery).unwrap();
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        for (role, point_index) in [
+            (DischargeRoleId::Battery, 0),
+            (DischargeRoleId::ResistiveLoad, 0),
+            (DischargeRoleId::OutboundConductor, usize::MAX),
+            (DischargeRoleId::ReturnConductor, usize::MAX),
+        ] {
+            let rendered = route_vertices_with_selected_point(
+                &geometry,
+                role,
+                Some(point_index),
+                camera,
+                (640, 480),
+            )
+            .unwrap();
+            assert_eq!(rendered.len(), base.len());
+            let mut unchanged = camera;
+            let before = unchanged;
+            assert!(!unchanged
+                .focus_route_point(&geometry, role, point_index)
+                .unwrap());
+            assert_eq!(unchanged, before);
         }
     }
 
