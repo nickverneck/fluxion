@@ -171,6 +171,10 @@ mod ffi_adapter {
                     "klu_defaults returned {initialized}"
                 )));
             }
+            // KLU computes `klu_symbolic.structural_rank` during analysis only
+            // when BTF is enabled. Make that diagnostic contract explicit
+            // instead of relying on a version-specific default.
+            common.btf = 1;
             Ok(Self {
                 dimension,
                 common,
@@ -212,6 +216,41 @@ mod ffi_adapter {
             self.analyzed_column_pointers = matrix.column_pointers.clone();
             self.analyzed_row_indices = matrix.row_indices.clone();
             Ok(elapsed)
+        }
+
+        /// Returns KLU's structural rank for the analyzed CSC pattern.
+        ///
+        /// This is an opt-in symbolic diagnostic. It is computed by KLU's BTF
+        /// maximum-transversal analysis from the CSC pattern only; coefficient
+        /// values do not determine it. Structural rank is an upper bound on
+        /// numerical rank and does not detect value-dependent singularities.
+        pub fn structural_rank(&self, matrix: &CscMatrix) -> Result<usize, KluError> {
+            self.ensure_matrix(matrix)?;
+            if self.symbolic.is_null() {
+                return Err(KluError::new(
+                    "KLU structural rank requires successful symbolic analysis",
+                ));
+            }
+            if self.analyzed_column_pointers != matrix.column_pointers
+                || self.analyzed_row_indices != matrix.row_indices
+            {
+                return Err(KluError::new(
+                    "KLU structural-rank CSC pattern differs from symbolic analysis",
+                ));
+            }
+
+            // SAFETY: `symbolic` is a live `klu_symbolic` returned by
+            // `klu_analyze`; this adapter is built against the matching KLU
+            // header through suitesparse_sys, and BTF was explicitly enabled
+            // before analysis so this field is defined.
+            let structural_rank = unsafe { (*self.symbolic).structural_rank };
+            if structural_rank < 0 || structural_rank > self.dimension {
+                return Err(KluError::new(format!(
+                    "KLU returned invalid or unavailable structural rank {structural_rank} for order {}",
+                    self.dimension
+                )));
+            }
+            Ok(structural_rank as usize)
         }
 
         pub fn factor(&mut self, matrix: &CscMatrix) -> Result<(), KluError> {
@@ -562,6 +601,55 @@ mod tests {
         let solution = session.solve(&[1.0, 1.0]).unwrap();
         assert!((solution[0] - 1.0).abs() < 1.0e-14);
         assert!((solution[1] - 1.0).abs() < 1.0e-14);
+    }
+
+    #[test]
+    fn reports_full_structural_rank_from_analyzed_pattern() {
+        // A diagonal 2x2 CSC pattern has an independent nonzero position in
+        // each row and column, so its maximum transversal has size 2. This
+        // tolerance-free integer result comes directly from KLU's symbolic
+        // BTF analysis; no numeric factorization is needed.
+        let matrix = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[2.0, 4.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&matrix).unwrap();
+
+        assert_eq!(session.structural_rank(&matrix).unwrap(), 2);
+    }
+
+    #[test]
+    fn reports_structural_deficiency_from_missing_pattern_matching() {
+        // Both columns contain an entry only in row 0. The maximum transversal
+        // can therefore match one row/column pair, independent of the values.
+        // This is a structural-pattern reference result, not a floating-point
+        // rank estimate.
+        let matrix = CscMatrix::new(2, &[0, 1, 2], &[0, 0], &[1.0, 1.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&matrix).unwrap();
+
+        assert_eq!(session.structural_rank(&matrix).unwrap(), 1);
+    }
+
+    #[test]
+    fn structural_rank_is_independent_of_coefficient_values() {
+        let analyzed = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[2.0, 4.0]).unwrap();
+        // The same stored diagonal positions with zero coefficients have a
+        // different numerical matrix but the same CSC sparsity pattern.
+        let zero_coefficients = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[0.0, 0.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&analyzed).unwrap();
+
+        assert_eq!(session.structural_rank(&zero_coefficients).unwrap(), 2);
+    }
+
+    #[test]
+    fn structural_rank_requires_analysis_and_the_same_csc_pattern() {
+        let matrix = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[2.0, 4.0]).unwrap();
+        let changed_pattern = CscMatrix::new(2, &[0, 2, 3], &[0, 1, 1], &[2.0, 1.0, 4.0]).unwrap();
+
+        let mut session = KluSession::new(2).unwrap();
+        assert!(session.structural_rank(&matrix).is_err());
+        session.analyze(&matrix).unwrap();
+        assert!(session.structural_rank(&changed_pattern).is_err());
     }
 
     #[test]
