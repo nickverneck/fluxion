@@ -9,6 +9,7 @@ description = "Versioned headless project-file schema for ElectroCAD"
 [dependencies]
 electrocad-simulation = { path = "../simulation" }
 electrocad-units = { path = "../units" }
+electrocad-geometry = { path = "../geometry" }
 serde.workspace = true
 serde_json.workspace = true
 

@@ -3437,7 +3437,7 @@ impl Workbench {
             return;
         }
         let path = PathBuf::from(self.project_path_input.trim());
-        let project = match load_project_file(&path) {
+        let project = match load_workbench_project_file(&path) {
             Ok(project) => project,
             Err(error) => {
                 self.project_error = Some(error);
@@ -4392,6 +4392,17 @@ fn load_project_file(path: &FsPath) -> Result<Project, String> {
         .map_err(|error| format!("Could not read {}: {error}", path.display()))?;
     Project::from_json(&contents)
         .map_err(|error| format!("Could not open {}: {error}", path.display()))
+}
+
+fn load_workbench_project_file(path: &FsPath) -> Result<Project, String> {
+    let project = load_project_file(path)?;
+    if project.geometry().is_some() {
+        return Err(format!(
+            "Project file {} contains physical conductor routes. This workbench cannot preserve or render routed geometry yet; open it with a routed-geometry-capable build. The active project was not changed.",
+            path.display()
+        ));
+    }
+    Ok(project)
 }
 
 fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
@@ -7293,7 +7304,7 @@ mod project_file_tests {
         fs::write(&path, "old project contents").unwrap();
 
         save_project_file(&path, &project).unwrap();
-        let loaded = load_project_file(&path).unwrap();
+        let loaded = load_workbench_project_file(&path).unwrap();
 
         assert_eq!(loaded.name(), "Thermal discharge study");
         assert_eq!(loaded.model().config(), model.config());
@@ -7319,6 +7330,69 @@ mod project_file_tests {
             .unwrap_err()
             .contains("Could not read"));
         assert!(load_project_file(FsPath::new("")).is_err());
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn workbench_opens_v1_but_refuses_v2_routes_before_loading_them_lossily() {
+        let (path, directory) = temporary_project_path();
+        let v2_with_routes = r#"{
+          "format": "electrocad-project",
+          "schema_version": 2,
+          "project": {
+            "name": "Routed design",
+            "model": {
+              "kind": "lumped_resistive_discharge",
+              "revision": 1,
+              "battery": {
+                "nominal_voltage_v": 48.0,
+                "capacity_ah": 20.0,
+                "internal_resistance_ohm": 0.08,
+                "cutoff_voltage_v": 40.0,
+                "cutoff_soc": 0.05,
+                "initial_soc": 1.0
+              },
+              "conductors": {
+                "outbound": {
+                  "material_profile_id": "copper_iacs_standard_annealed_v1",
+                  "awg": 12,
+                  "route": { "points": [
+                    { "x_m": 0.0, "y_m": 0.0, "z_m": 0.0 },
+                    { "x_m": 1.0, "y_m": 0.0, "z_m": 0.0 }
+                  ]},
+                  "initial_temperature_c": 25.0
+                },
+                "return_conductor": {
+                  "material_profile_id": "copper_iacs_standard_annealed_v1",
+                  "awg": 12,
+                  "route": { "points": [
+                    { "x_m": 0.0, "y_m": 0.0, "z_m": 0.0 },
+                    { "x_m": 0.0, "y_m": 1.0, "z_m": 0.0 }
+                  ]},
+                  "initial_temperature_c": 25.0
+                }
+              },
+              "load_resistance_ohm": 24.0,
+              "ambient_temperature_c": 25.0,
+              "convection_coefficient_w_m2_k": 10.0
+            }
+          }
+        }"#;
+        fs::write(&path, v2_with_routes).unwrap();
+
+        let error = load_workbench_project_file(&path).unwrap_err();
+        assert!(error.contains("physical conductor routes"));
+        assert!(error.contains("cannot preserve or render"));
+
+        let v1 = Project::new(
+            "Legacy project",
+            demonstration_model().unwrap().config().clone(),
+        )
+        .unwrap();
+        save_project_file(&path, &v1).unwrap();
+        let loaded = load_workbench_project_file(&path).unwrap();
+        assert_eq!(loaded.name(), "Legacy project");
+        assert!(loaded.geometry().is_none());
         fs::remove_dir_all(directory).unwrap();
     }
 

@@ -186,6 +186,7 @@ dependencies = [
 name = "electrocad-project"
 version = "0.1.0"
 dependencies = [
+ "electrocad-geometry",
  "electrocad-simulation",
  "electrocad-units",
  "serde",
