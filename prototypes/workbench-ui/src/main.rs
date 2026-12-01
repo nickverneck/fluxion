@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use electrocad_geometry::{Point3, Polyline3};
+use electrocad_geometry::{GeometryError, Point3, Polyline3};
 use electrocad_project::{Project, ProjectComponentIds, ProjectGeometry};
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
@@ -56,6 +56,8 @@ const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 63;
 const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 64;
 const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 65;
 const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 66;
+const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 67;
+const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 68;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 9;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 10;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
@@ -2822,6 +2824,103 @@ struct RouteInspectionNotice {
     message: String,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+enum RouteMeasurementOutcome {
+    Measured {
+        target_point_index: usize,
+        chord_distance: Meters,
+        centerline_distance: Meters,
+    },
+    InvalidTarget {
+        input: String,
+        message: String,
+    },
+    Unavailable {
+        target_point_index: usize,
+        message: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct RouteMeasurementNotice {
+    project_revision: u64,
+    role: DischargeRoleId,
+    source_point_index: usize,
+    outcome: RouteMeasurementOutcome,
+}
+
+fn route_measurement_notice_for_point(
+    notice: Option<&RouteMeasurementNotice>,
+    project_revision: u64,
+    role: DischargeRoleId,
+    source_point_index: Option<usize>,
+) -> Option<&RouteMeasurementNotice> {
+    notice.filter(|notice| {
+        notice.project_revision == project_revision
+            && notice.role == role
+            && Some(notice.source_point_index) == source_point_index
+    })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum RouteMeasurementError {
+    PointOutOfRange { index: usize, point_count: usize },
+    Geometry(GeometryError),
+}
+
+impl std::fmt::Display for RouteMeasurementError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PointOutOfRange { index, point_count } => write!(
+                formatter,
+                "route point index {} is outside the saved route with {point_count} points",
+                index.saturating_add(1)
+            ),
+            Self::Geometry(error) => write!(formatter, "{error}"),
+        }
+    }
+}
+
+fn measure_route_vertices(
+    route: &Polyline3,
+    source_point_index: usize,
+    target_point_index: usize,
+) -> Result<(Meters, Meters), RouteMeasurementError> {
+    let points = route.points();
+    let Some(source) = points.get(source_point_index).copied() else {
+        return Err(RouteMeasurementError::PointOutOfRange {
+            index: source_point_index,
+            point_count: points.len(),
+        });
+    };
+    let Some(target) = points.get(target_point_index).copied() else {
+        return Err(RouteMeasurementError::PointOutOfRange {
+            index: target_point_index,
+            point_count: points.len(),
+        });
+    };
+    let chord_distance = source
+        .distance_to(target)
+        .map_err(RouteMeasurementError::Geometry)?;
+    let start = source_point_index.min(target_point_index);
+    let end = source_point_index.max(target_point_index);
+    let mut centerline_distance_m = 0.0;
+    for pair in points[start..=end].windows(2) {
+        centerline_distance_m += pair[0]
+            .distance_to(pair[1])
+            .map_err(RouteMeasurementError::Geometry)?
+            .get();
+        if !centerline_distance_m.is_finite() {
+            return Err(RouteMeasurementError::Geometry(
+                GeometryError::UnrepresentableTotalLength,
+            ));
+        }
+    }
+    let centerline_distance = Meters::new(centerline_distance_m)
+        .map_err(|_| RouteMeasurementError::Geometry(GeometryError::UnrepresentableTotalLength))?;
+    Ok((chord_distance, centerline_distance))
+}
+
 fn route_inspection_notice_for_point(
     notice: Option<&RouteInspectionNotice>,
     project_revision: u64,
@@ -2858,6 +2957,10 @@ struct InspectorEditors<'a> {
     route_point: RoutePointEditorOptions<'a>,
     route_point_inspect_local_focus: FocusHandle,
     route_inspection_notice: Option<&'a str>,
+    route_measurement_target_input: &'a str,
+    route_measurement_target_focus: FocusHandle,
+    route_measurement_run_focus: FocusHandle,
+    route_measurement_notice: Option<&'a RouteMeasurementNotice>,
     properties_scroll_focus: [FocusHandle; 2],
     project_geometry: Option<&'a ProjectGeometry>,
 }
@@ -3225,6 +3328,8 @@ struct Workbench {
     route_draft_navigation: RouteDraftNavigationGuard,
     project_revision: u64,
     route_inspection_notice: Option<RouteInspectionNotice>,
+    route_measurement_target_input: String,
+    route_measurement_notice: Option<RouteMeasurementNotice>,
     ambient_temperature_input: String,
     ambient_temperature_error: Option<String>,
     convection_input: String,
@@ -3251,6 +3356,8 @@ struct Workbench {
     route_draft_keep_focus: FocusHandle,
     route_point_focus_point_focus: FocusHandle,
     route_point_inspect_local_focus: FocusHandle,
+    route_measurement_target_focus: FocusHandle,
+    route_measurement_run_focus: FocusHandle,
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
@@ -3885,6 +3992,8 @@ impl Workbench {
                 route_draft_navigation: RouteDraftNavigationGuard::default(),
                 project_revision: 0,
                 route_inspection_notice: None,
+                route_measurement_target_input: "1".to_owned(),
+                route_measurement_notice: None,
                 ambient_temperature_input: model.config().ambient_temperature.get().to_string(),
                 ambient_temperature_error: None,
                 convection_input: model.config().convection_coefficient.get().to_string(),
@@ -4073,6 +4182,14 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX)
                     .tab_stop(true),
+                route_measurement_target_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_MEASUREMENT_TARGET_TAB_INDEX)
+                    .tab_stop(true),
+                route_measurement_run_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_MEASUREMENT_RUN_TAB_INDEX)
+                    .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
@@ -4131,6 +4248,8 @@ impl Workbench {
                 route_draft_navigation: RouteDraftNavigationGuard::default(),
                 project_revision: 0,
                 route_inspection_notice: None,
+                route_measurement_target_input: "1".to_owned(),
+                route_measurement_notice: None,
                 ambient_temperature_input: String::new(),
                 ambient_temperature_error: None,
                 convection_input: String::new(),
@@ -4318,6 +4437,14 @@ impl Workbench {
                 route_point_inspect_local_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX)
+                    .tab_stop(true),
+                route_measurement_target_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_MEASUREMENT_TARGET_TAB_INDEX)
+                    .tab_stop(true),
+                route_measurement_run_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_MEASUREMENT_RUN_TAB_INDEX)
                     .tab_stop(true),
                 run_counter: 0,
                 visible_run_id: None,
@@ -4970,6 +5097,7 @@ impl Workbench {
             self.sync_project_model_inputs(&model);
             self.project_revision = self.project_revision.wrapping_add(1);
             self.route_inspection_notice = None;
+            self.route_measurement_notice = None;
             self.project_name = project_name;
             self.component_ids = component_ids;
             self.project_baseline_config = Some(model.config().clone());
@@ -5666,6 +5794,58 @@ impl Workbench {
         }
     }
 
+    fn update_route_measurement_target(&mut self, keystroke: &gpui::Keystroke) -> bool {
+        update_route_point_number_input(&mut self.route_measurement_target_input, keystroke)
+    }
+
+    fn measure_selected_route_to_target(&mut self, cx: &mut Context<Self>) -> bool {
+        let role = self.selected.get();
+        let Some(source_point_index) = selected_route_point_index(
+            &self.route_point_draft,
+            role,
+            self.project_geometry.as_ref(),
+        ) else {
+            return false;
+        };
+        let Some(route) = self
+            .project_geometry
+            .as_ref()
+            .and_then(|geometry| route_for_role(geometry, role))
+        else {
+            return false;
+        };
+        let target_input = self.route_measurement_target_input.clone();
+        let outcome = match parse_route_point_number(&target_input, route.points().len()) {
+            Ok(target_point_index) => {
+                match measure_route_vertices(route, source_point_index, target_point_index) {
+                    Ok((chord_distance, centerline_distance)) => {
+                        RouteMeasurementOutcome::Measured {
+                            target_point_index,
+                            chord_distance,
+                            centerline_distance,
+                        }
+                    }
+                    Err(error) => RouteMeasurementOutcome::Unavailable {
+                        target_point_index,
+                        message: format!("Measurement unavailable · {error}"),
+                    },
+                }
+            }
+            Err(message) => RouteMeasurementOutcome::InvalidTarget {
+                input: target_input,
+                message,
+            },
+        };
+        self.route_measurement_notice = Some(RouteMeasurementNotice {
+            project_revision: self.project_revision,
+            role,
+            source_point_index,
+            outcome,
+        });
+        cx.notify();
+        true
+    }
+
     fn move_route_point_selection(&mut self, delta: isize) -> Option<RouteDraftNavigationRequest> {
         let role = self.selected.get();
         let point_count = self
@@ -5782,6 +5962,7 @@ impl Workbench {
                 self.route_draft_navigation.pending = None;
                 self.route_point_draft.error = None;
                 self.route_inspection_notice = None;
+                self.route_measurement_notice = None;
                 if let Some(geometry) = self.project_geometry.as_ref() {
                     if let Ok(camera) = viewport::CameraState::for_project_geometry(geometry) {
                         self.camera.set(camera);
@@ -6920,6 +7101,15 @@ impl Render for Workbench {
                     scroll_targets: &self.route_point_scroll_targets,
                 },
                 route_point_inspect_local_focus: self.route_point_inspect_local_focus.clone(),
+                route_measurement_target_input: &self.route_measurement_target_input,
+                route_measurement_target_focus: self.route_measurement_target_focus.clone(),
+                route_measurement_run_focus: self.route_measurement_run_focus.clone(),
+                route_measurement_notice: route_measurement_notice_for_point(
+                    self.route_measurement_notice.as_ref(),
+                    self.project_revision,
+                    self.selected.get(),
+                    selected_point_for_viewport,
+                ),
             },
         );
 
@@ -9333,6 +9523,144 @@ mod project_file_tests {
     }
 
     #[test]
+    fn same_route_measurements_match_chord_and_centerline_reference_values_in_both_directions() {
+        let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
+        let route = Polyline3::new(vec![
+            point(0.0, 0.0, 0.0),
+            point(3.0, 4.0, 0.0),
+            point(3.0, 4.0, 12.0),
+        ])
+        .unwrap();
+
+        let (chord, centerline) = measure_route_vertices(&route, 0, 2).unwrap();
+        let (reverse_chord, reverse_centerline) = measure_route_vertices(&route, 2, 0).unwrap();
+        let (same_point_chord, same_point_centerline) =
+            measure_route_vertices(&route, 1, 1).unwrap();
+
+        // Reference: the 3-4-5 and 12 m segments total 17 m; their endpoint
+        // chord is sqrt(3² + 4² + 12²) = 13 m. A same-vertex measurement is
+        // exactly zero. Eight f64 epsilons accommodate the hypot and summation
+        // rounding while remaining far below any displayed engineering unit.
+        let close = |actual: f64, expected: f64| {
+            let tolerance = 8.0 * f64::EPSILON * expected.abs().max(1.0);
+            assert!(
+                (actual - expected).abs() <= tolerance,
+                "actual {actual}, expected {expected}, tolerance {tolerance}"
+            );
+        };
+        close(chord.get(), 13.0);
+        close(centerline.get(), 17.0);
+        close(reverse_chord.get(), 13.0);
+        close(reverse_centerline.get(), 17.0);
+        assert_eq!(same_point_chord.get(), 0.0);
+        assert_eq!(same_point_centerline.get(), 0.0);
+    }
+
+    #[test]
+    fn same_route_measurement_rejects_out_of_range_indices_and_bad_target_text() {
+        let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
+        let route = Polyline3::new(vec![point(0.0, 0.0, 0.0), point(1.0, 0.0, 0.0)]).unwrap();
+
+        assert_eq!(
+            measure_route_vertices(&route, 0, 2),
+            Err(RouteMeasurementError::PointOutOfRange {
+                index: 2,
+                point_count: 2,
+            })
+        );
+        assert_eq!(parse_route_point_number("2", 2), Ok(1));
+        assert_eq!(parse_route_point_number(" 1 ", 2), Ok(0));
+        for malformed in ["", "abc", "1.5", "184467440737095516160"] {
+            assert!(
+                parse_route_point_number(malformed, 2).is_err(),
+                "malformed target {malformed:?} should be rejected"
+            );
+        }
+        assert!(parse_route_point_number("0", 2).is_err());
+        assert!(parse_route_point_number("3", 2).is_err());
+    }
+
+    #[test]
+    fn same_route_measurement_rejects_an_out_of_range_source_index() {
+        let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
+        let route = Polyline3::new(vec![point(0.0, 0.0, 0.0), point(1.0, 0.0, 0.0)]).unwrap();
+
+        assert_eq!(
+            measure_route_vertices(&route, 2, 0),
+            Err(RouteMeasurementError::PointOutOfRange {
+                index: 2,
+                point_count: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn route_measurement_status_persists_only_for_its_saved_source_context() {
+        let notice = RouteMeasurementNotice {
+            project_revision: 7,
+            role: DischargeRoleId::OutboundConductor,
+            source_point_index: 1,
+            outcome: RouteMeasurementOutcome::Measured {
+                target_point_index: 2,
+                chord_distance: Meters::new(13.0).unwrap(),
+                centerline_distance: Meters::new(17.0).unwrap(),
+            },
+        };
+
+        assert_eq!(
+            route_measurement_notice_for_point(
+                Some(&notice),
+                7,
+                DischargeRoleId::OutboundConductor,
+                Some(1),
+            ),
+            Some(&notice)
+        );
+        assert!(
+            route_measurement_notice_for_point(
+                Some(&notice),
+                8,
+                DischargeRoleId::OutboundConductor,
+                Some(1),
+            )
+            .is_none(),
+            "a saved geometry revision change hides the old measurement"
+        );
+        assert!(
+            route_measurement_notice_for_point(
+                Some(&notice),
+                7,
+                DischargeRoleId::ReturnConductor,
+                Some(1),
+            )
+            .is_none(),
+            "the other conductor is a different route"
+        );
+        assert!(
+            route_measurement_notice_for_point(
+                Some(&notice),
+                7,
+                DischargeRoleId::OutboundConductor,
+                Some(0),
+            )
+            .is_none(),
+            "selecting a different source point hides the prior measurement"
+        );
+    }
+
+    #[test]
+    fn route_measurement_controls_follow_the_pinned_local_inspection_action_in_tab_order() {
+        assert_eq!(
+            ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX + 1,
+            ROUTE_MEASUREMENT_TARGET_TAB_INDEX
+        );
+        assert_eq!(
+            ROUTE_MEASUREMENT_TARGET_TAB_INDEX + 1,
+            ROUTE_MEASUREMENT_RUN_TAB_INDEX
+        );
+    }
+
+    #[test]
     fn pinned_route_summary_uses_saved_si_point_and_names_its_role_and_index() {
         let geometry = geometry_fixture(0.0);
         let summary =
@@ -11293,6 +11621,10 @@ fn inspector_panel(
         route_point: route_point_editor_options,
         route_point_inspect_local_focus,
         route_inspection_notice,
+        route_measurement_target_input,
+        route_measurement_target_focus,
+        route_measurement_run_focus,
+        route_measurement_notice,
         properties_scroll_focus,
         project_geometry,
     } = editors;
@@ -11321,6 +11653,106 @@ fn inspector_panel(
         let focus_for_click = route_point_inspect_local_focus.clone();
         let role_name = summary.role.title();
         let point_number = summary.point_index + 1;
+        let target_value = route_measurement_target_input.to_owned();
+        let target_point_count = summary.point_count;
+        let target_focus_for_click = route_measurement_target_focus.clone();
+        let run_focus_for_click = route_measurement_run_focus.clone();
+        let target_input = div()
+            .flex_1()
+            .min_w(px(0.0))
+            .px_2()
+            .py_1()
+            .bg(rgb(PANEL_ALT))
+            .border_1()
+            .border_color(rgb(BORDER))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(TEXT))
+            .id("route-measurement-target-input")
+            .role(gpui::accesskit::Role::TextInput)
+            .aria_label(format!("Target {} route point number", role_name))
+            .aria_value(target_value.clone())
+            .aria_description(format!(
+                "Enter a one-based point from 1 to {target_point_count} on this same saved {role_name} route. Measure reports straight-line chord distance and centerline path distance in SI meters without changing the design or simulation."
+            ))
+            .tab_index(ROUTE_MEASUREMENT_TARGET_TAB_INDEX)
+            .track_focus(&route_measurement_target_focus)
+            .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .on_click(cx.listener(move |_, _, window, cx| {
+                window.focus(&target_focus_for_click, cx);
+            }))
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if this.update_route_measurement_target(&event.keystroke) {
+                    cx.notify();
+                    window.prevent_default();
+                } else if event.keystroke.key == "tab" {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                } else if event.keystroke.key == "enter" {
+                    this.measure_selected_route_to_target(cx);
+                    window.prevent_default();
+                }
+            }))
+            .child(target_value);
+        let measure_button = div()
+            .px_2()
+            .py_1()
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(ACCENT))
+            .bg(rgb(0x163038))
+            .text_xs()
+            .text_color(rgb(ACCENT))
+            .id("route-measurement-run")
+            .tab_index(ROUTE_MEASUREMENT_RUN_TAB_INDEX)
+            .track_focus(&route_measurement_run_focus)
+            .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .role(gpui::accesskit::Role::Button)
+            .aria_label(format!("Measure {role_name} route distance"))
+            .aria_description(format!(
+                "Measure from saved point P{point_number} to the entered one-based point on the same saved {role_name} conductor route. Reports 3D chord and centerline path distances in meters. This is read-only."
+            ))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                window.focus(&run_focus_for_click, cx);
+                this.measure_selected_route_to_target(cx);
+            }))
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "tab" {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                }
+            }))
+            .child("Measure");
+        let measurement_controls = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(MUTED))
+                    .child("Measure to point on same saved route"),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(target_input)
+                    .child(measure_button),
+            )
+            .children(route_measurement_notice.map(|notice| {
+                route_measurement_notice_element(notice, summary)
+            }));
         let inspect = div()
             .w_full()
             .flex()
@@ -11364,7 +11796,8 @@ fn inspector_panel(
             .flex_col()
             .gap_1()
             .child(saved_route_point_summary_element(summary))
-            .child(inspect);
+            .child(inspect)
+            .child(measurement_controls);
         if let Some(message) = route_inspection_notice {
             let message = message.to_owned();
             pinned_context = pinned_context.child(
@@ -13297,6 +13730,83 @@ fn saved_route_point_summary_element(summary: &SavedRoutePointSummary) -> AnyEle
         .aria_description(saved_route_point_summary_accessible_description(summary))
         .child(div().text_color(rgb(ACCENT)).child(location))
         .child(div().text_color(rgb(TEXT)).child(coordinates))
+        .into_any_element()
+}
+
+fn route_measurement_notice_element(
+    notice: &RouteMeasurementNotice,
+    summary: &SavedRoutePointSummary,
+) -> AnyElement {
+    let source_number = summary.point_index + 1;
+    let role_name = summary.role.title();
+    let (color, label, first_line, second_line) = match &notice.outcome {
+        RouteMeasurementOutcome::Measured {
+            target_point_index,
+            chord_distance,
+            centerline_distance,
+        } => {
+            let target_number = target_point_index + 1;
+            (
+                GOOD,
+                format!(
+                    "{role_name} same-route measurement from P{source_number} to P{target_number}"
+                ),
+                format!(
+                    "Chord distance (3D straight line): {:.6e} m",
+                    chord_distance.get()
+                ),
+                format!(
+                    "Centerline path distance: {:.6e} m",
+                    centerline_distance.get()
+                ),
+            )
+        }
+        RouteMeasurementOutcome::InvalidTarget { input, message } => {
+            let shown_input = if input.is_empty() {
+                "empty".to_owned()
+            } else {
+                format!("“{input}”")
+            };
+            (
+                ORANGE,
+                format!("{role_name} same-route measurement from P{source_number} is unavailable"),
+                format!("Target {shown_input} is invalid"),
+                message.clone(),
+            )
+        }
+        RouteMeasurementOutcome::Unavailable {
+            target_point_index,
+            message,
+        } => (
+            ORANGE,
+            format!(
+                "{role_name} same-route measurement from P{source_number} to P{} is unavailable",
+                target_point_index + 1
+            ),
+            "No representable finite distance is available for this saved route.".to_owned(),
+            message.clone(),
+        ),
+    };
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .p_1()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(color))
+        .text_xs()
+        .text_color(rgb(color))
+        .id("route-measurement-status")
+        .role(gpui::accesskit::Role::Status)
+        .aria_label(label.clone())
+        .a11y_synthetic_children(|builder| {
+            set_project_feedback_live_region(builder.parent_node());
+        })
+        .child(label)
+        .child(first_line)
+        .child(second_line)
         .into_any_element()
 }
 
