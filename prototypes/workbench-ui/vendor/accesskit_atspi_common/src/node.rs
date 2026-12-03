@@ -326,6 +326,14 @@ impl NodeWrapper<'_> {
         if state.is_multiselectable() {
             atspi_state.insert(State::Multiselectable);
         }
+        if let Some(expanded) = state.data().is_expanded() {
+            atspi_state.insert(State::Expandable);
+            atspi_state.insert(if expanded {
+                State::Expanded
+            } else {
+                State::Collapsed
+            });
+        }
         if let Some(orientation) = state.orientation() {
             atspi_state.insert(if orientation == Orientation::Horizontal {
                 State::Horizontal
@@ -642,6 +650,69 @@ impl NodeWrapper<'_> {
                 adapter.emit_object_event(self.id(), ObjectEvent::ChildRemoved(child));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod expanded_state_tests {
+    use super::NodeWrapper;
+    use accesskit::{
+        Node as AccessNode, NodeId as LocalNodeId, Role, Tree as AccessTree, TreeId, TreeUpdate,
+    };
+    use accesskit_consumer::Tree;
+    use atspi_common::{State, StateSet};
+
+    fn state_set(expanded: Option<bool>) -> StateSet {
+        let mut node = AccessNode::new(Role::Button);
+        if let Some(expanded) = expanded {
+            node.set_expanded(expanded);
+        }
+        let tree = Tree::new(
+            TreeUpdate {
+                nodes: vec![(LocalNodeId(0), node)],
+                tree: Some(AccessTree::new(LocalNodeId(0))),
+                tree_id: TreeId::ROOT,
+                focus: LocalNodeId(0),
+            },
+            true,
+        );
+        let node = tree.state().root();
+        NodeWrapper(&node).state(true)
+    }
+
+    #[test]
+    fn accesskit_expanded_value_maps_to_atspi_expanded_state() {
+        let state = state_set(Some(true));
+        assert!(state.contains(State::Expandable));
+        assert!(state.contains(State::Expanded));
+        assert!(!state.contains(State::Collapsed));
+    }
+
+    #[test]
+    fn accesskit_collapsed_value_maps_to_atspi_collapsed_state() {
+        let state = state_set(Some(false));
+        assert!(state.contains(State::Expandable));
+        assert!(state.contains(State::Collapsed));
+        assert!(!state.contains(State::Expanded));
+    }
+
+    #[test]
+    fn nodes_without_accesskit_expanded_value_remain_unexpandable() {
+        let state = state_set(None);
+        assert!(!state.contains(State::Expandable));
+        assert!(!state.contains(State::Expanded));
+        assert!(!state.contains(State::Collapsed));
+    }
+
+    #[test]
+    fn expanded_and_collapsed_state_sets_have_distinct_transition_bits() {
+        let collapsed = state_set(Some(false));
+        let expanded = state_set(Some(true));
+        let changed_states = collapsed ^ expanded;
+
+        assert!(changed_states.contains(State::Expanded));
+        assert!(changed_states.contains(State::Collapsed));
+        assert!(!changed_states.contains(State::Expandable));
     }
 }
 

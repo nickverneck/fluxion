@@ -1,0 +1,17 @@
+Orca 51.2 generated speech requests, native Wayland (2026-12-03)
+
+Sample exact-values expansion (one complete paragraph request):
+Hide exact sample values expanded
+Sample 3600 of 3600 · t = 3600 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609875993 °C (end-of-step) · Return · Cu AWG12: 25.327233609875993 °C (end-of-step).
+
+Sample collapse:
+Show exact sample values collapsed
+
+Current chart first expansion:
+Hide exact data details for Current chart expanded
+Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.
+
+Current chart reopen after collapse:
+Ignoring defunct object: Current chart detail Paragraph announcement (510 characters)
+
+These are Orca debug speech requests only. Speech Dispatcher was unavailable; no audible-playback or human-listening result is implied.

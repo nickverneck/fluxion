@@ -11,6 +11,13 @@ released in `accesskit_atspi_common` 0.21.0. The change avoids adding
 read-only roles. This local backport is needed because the pinned
 `accesskit_unix` 0.22.1 dependency requires `accesskit_atspi_common` 0.19.x.
 
+The same file maps AccessKit's optional expanded value to AT-SPI `Expandable`
+plus `Expanded` or `Collapsed`. AccessKit 0.24.1 and `atspi-common` 0.13.0
+provide these values, but the pinned adapter did not expose them. Unit tests
+cover expanded, collapsed, absent, and transition state sets. Keep this patch
+small; remove it when the pinned dependency graph exposes the same mapping and
+the AT-SPI regression check passes.
+
 Keep this patch small. Remove it when the selected GPUI/Bite dependency graph
 uses an AccessKit Unix adapter containing the upstream fix, after verifying
 the private-session AT-SPI regression check.

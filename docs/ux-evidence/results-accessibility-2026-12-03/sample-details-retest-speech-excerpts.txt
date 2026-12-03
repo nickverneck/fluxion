@@ -1,0 +1,19 @@
+Orca 51.2 debug speech output excerpts, native Wayland retest (2026-12-03)
+Captured before the follow-up source change to action-only sample and chart toggle names.
+
+The full-value paragraph was announced exactly once on each of five expansions. These excerpts are representative; the report records all five output lines' counts and the measured AT-SPI object identity.
+
+Sample 3600 of 3600 · t = 3600 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609875993 °C (end-of-step) · Return · Cu AWG12: 25.327233609875993 °C (end-of-step).
+
+Sample 3599 of 3600 · t = 3599 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609873584 °C (end-of-step) · Return · Cu AWG12: 25.327233609873584 °C (end-of-step).
+
+Sample 3597 of 3600 · t = 3597 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609868724 °C (end-of-step) · Return · Cu AWG12: 25.327233609868724 °C (end-of-step).
+
+Concise navigation update after focus settled:
+Sample 3597 of 3600 · t = 3597 s
+
+The accessible button name duplicates the AT-SPI state spoken by Orca:
+Show exact sample values, collapsed collapsed
+Hide exact sample values, expanded expanded
+
+No audible-playback or human-listening result is implied; Speech Dispatcher could not connect.

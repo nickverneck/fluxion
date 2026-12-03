@@ -46,23 +46,24 @@ const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
-const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 62;
-const ROUTE_POINT_GO_TAB_INDEX: isize = 63;
-const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 64;
-const ROUTE_POINT_NEXT_TAB_INDEX: isize = 65;
-const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [66, 67, 68];
-const ROUTE_POINT_APPLY_TAB_INDEX: isize = 69;
-const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 70;
-const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 71;
-const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 72;
-const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 73;
-const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 74;
-const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 75;
-const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 76;
+const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 63;
+const ROUTE_POINT_GO_TAB_INDEX: isize = 64;
+const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 65;
+const ROUTE_POINT_NEXT_TAB_INDEX: isize = 66;
+const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [67, 68, 69];
+const ROUTE_POINT_APPLY_TAB_INDEX: isize = 70;
+const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 71;
+const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 72;
+const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 73;
+const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 74;
+const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 75;
+const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 76;
+const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 77;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
-const LOAD_RESISTANCE_TAB_INDEX: isize = 40;
-const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 41;
+const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
+const LOAD_RESISTANCE_TAB_INDEX: isize = 41;
+const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 42;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
@@ -3748,8 +3749,11 @@ struct Workbench {
     results_chart_detail_content_anchors: [ScrollAnchor; 3],
     results_chart_details_open: [bool; 3],
     results_sample_scroll_anchor: ScrollAnchor,
+    results_sample_details_content_anchor: ScrollAnchor,
     results_previous_sample_focus: FocusHandle,
     results_next_sample_focus: FocusHandle,
+    results_sample_details_focus: FocusHandle,
+    results_sample_details_open: bool,
     selected_result_sample: usize,
 }
 
@@ -4332,6 +4336,8 @@ impl Workbench {
         let results_chart_detail_content_anchors: [ScrollAnchor; 3] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(results_scroll.clone()));
         let results_sample_scroll_anchor = ScrollAnchor::for_handle(results_scroll.clone());
+        let results_sample_details_content_anchor =
+            ScrollAnchor::for_handle(results_scroll.clone());
         let battery_scroll_targets: [BatteryScrollTarget; 4] =
             std::array::from_fn(|_| BatteryScrollTarget::for_handle(inspector_scroll.clone()));
         let wire_material_scroll_target =
@@ -4545,36 +4551,36 @@ impl Workbench {
                     .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
                     .tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(42).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                battery_capacity_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(44).tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(44).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                battery_resistance_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(46).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(48).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(50).tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(50).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(52).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(54).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(55).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(56).tab_stop(true),
+                wire_copper_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(55).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(56).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(57).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(57)
+                    .tab_index(58)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(58).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(59).tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(59)
+                    .tab_index(60)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(60).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(61).tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(61).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(62).tab_stop(true),
                 route_point_number_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
@@ -4666,6 +4672,8 @@ impl Workbench {
                 results_chart_detail_content_anchors: results_chart_detail_content_anchors.clone(),
                 results_chart_details_open: [false; 3],
                 results_sample_scroll_anchor: results_sample_scroll_anchor.clone(),
+                results_sample_details_content_anchor: results_sample_details_content_anchor
+                    .clone(),
                 results_previous_sample_focus: cx
                     .focus_handle()
                     .tab_index(RESULTS_PREVIOUS_SAMPLE_TAB_INDEX)
@@ -4674,6 +4682,11 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(RESULTS_NEXT_SAMPLE_TAB_INDEX)
                     .tab_stop(false),
+                results_sample_details_focus: cx
+                    .focus_handle()
+                    .tab_index(RESULTS_SAMPLE_DETAILS_TAB_INDEX)
+                    .tab_stop(true),
+                results_sample_details_open: false,
                 selected_result_sample: 0,
             },
             Err(error) => Self {
@@ -4832,36 +4845,36 @@ impl Workbench {
                     .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
                     .tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(42).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                battery_capacity_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(44).tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(44).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                battery_resistance_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(46).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(48).tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(48).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(50).tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(50).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(52).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(54).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(55).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(56).tab_stop(true),
+                wire_copper_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(55).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(56).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(57).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(57)
+                    .tab_index(58)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(58).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(59).tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(59)
+                    .tab_index(60)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(60).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(61).tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(61).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(62).tab_stop(true),
                 route_point_number_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
@@ -4953,6 +4966,7 @@ impl Workbench {
                 results_chart_detail_content_anchors,
                 results_chart_details_open: [false; 3],
                 results_sample_scroll_anchor,
+                results_sample_details_content_anchor,
                 results_previous_sample_focus: cx
                     .focus_handle()
                     .tab_index(RESULTS_PREVIOUS_SAMPLE_TAB_INDEX)
@@ -4961,6 +4975,11 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(RESULTS_NEXT_SAMPLE_TAB_INDEX)
                     .tab_stop(false),
+                results_sample_details_focus: cx
+                    .focus_handle()
+                    .tab_index(RESULTS_SAMPLE_DETAILS_TAB_INDEX)
+                    .tab_stop(true),
+                results_sample_details_open: false,
                 selected_result_sample: 0,
             },
         };
@@ -5237,16 +5256,23 @@ impl Workbench {
             .result
             .as_ref()
             .map_or(0, |result| result.reports.len());
-        let Some(next_index) =
-            result_sample_index(self.selected_result_sample, report_count, direction)
-        else {
+        let Some((next_index, details_open)) = result_sample_navigation_transition(
+            self.selected_result_sample,
+            report_count,
+            direction,
+        ) else {
             return;
         };
-        if next_index == self.selected_result_sample {
-            return;
-        }
         self.selected_result_sample = next_index;
+        self.results_sample_details_open = details_open;
         cx.notify();
+    }
+
+    fn toggle_results_sample_details(&mut self, cx: &mut Context<Self>) -> bool {
+        self.results_sample_details_open =
+            toggle_result_sample_details_state(self.results_sample_details_open);
+        cx.notify();
+        self.results_sample_details_open
     }
 
     fn toggle_results_chart_details(&mut self, index: usize, cx: &mut Context<Self>) -> bool {
@@ -6076,6 +6102,7 @@ impl Workbench {
     fn begin_new_session(&mut self, model: SimulationModel, target_time_s: f64) {
         self.run_counter = self.run_counter.saturating_add(1);
         self.visible_run_id = Some(self.run_counter);
+        self.results_sample_details_open = false;
         self.run = DeliveredRun::new_session(RunSession {
             state: model.initial_state(),
             model,
@@ -6086,6 +6113,7 @@ impl Workbench {
 
     fn reset_result_view(&mut self) {
         self.show_results = false;
+        self.results_sample_details_open = false;
         self.absolute_tolerance_input.clear();
         self.relative_tolerance_input.clear();
         self.tolerance_applied = false;
@@ -6180,6 +6208,7 @@ impl Workbench {
 
     fn apply_delivery(&mut self, delivery: DeliveredRun) {
         self.run.update(delivery);
+        self.results_sample_details_open = false;
         self.selected_result_sample = self
             .run
             .result
@@ -7822,7 +7851,10 @@ impl Render for Workbench {
                     self.results_chart_details_open,
                     self.results_previous_sample_focus.clone(),
                     self.results_next_sample_focus.clone(),
+                    self.results_sample_details_focus.clone(),
+                    self.results_sample_details_open,
                     self.results_sample_scroll_anchor.clone(),
+                    self.results_sample_details_content_anchor.clone(),
                     &self.results_scroll,
                 )
             } else {
@@ -16549,7 +16581,10 @@ fn results_panel(
     chart_details_open: [bool; 3],
     previous_sample_focus: FocusHandle,
     next_sample_focus: FocusHandle,
+    sample_details_focus: FocusHandle,
+    sample_details_open: bool,
     sample_scroll_anchor: ScrollAnchor,
+    sample_details_content_anchor: ScrollAnchor,
     scroll_handle: &ScrollHandle,
 ) -> AnyElement {
     let outbound_label = model.map_or_else(
@@ -16672,7 +16707,10 @@ fn results_panel(
         conductor_labels,
         previous_sample_focus,
         next_sample_focus,
+        sample_details_focus,
+        sample_details_open,
         sample_scroll_anchor,
+        sample_details_content_anchor,
     );
 
     let ledger = energy_ledger_panel(result);
@@ -16799,6 +16837,31 @@ fn result_sample_index(
     })
 }
 
+fn result_sample_navigation_transition(
+    selected: usize,
+    report_count: usize,
+    direction: ResultSampleDirection,
+) -> Option<(usize, bool)> {
+    let next = result_sample_index(selected, report_count, direction)?;
+    (next != selected).then_some((next, false))
+}
+
+fn toggle_result_sample_details_state(details_open: bool) -> bool {
+    !details_open
+}
+
+fn result_sample_live_description() -> &'static str {
+    "Visible values are rounded; Show exact sample values reveals full precision."
+}
+
+fn result_sample_exact_details_label(details_open: bool, exact_details: &str) -> String {
+    if details_open {
+        exact_details.to_owned()
+    } else {
+        String::new()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ResultSampleCopy {
     position: String,
@@ -16921,7 +16984,10 @@ fn result_sample_inspector(
     conductor_labels: [String; 2],
     previous_focus: FocusHandle,
     next_focus: FocusHandle,
+    details_focus: FocusHandle,
+    details_open: bool,
     scroll_anchor: ScrollAnchor,
+    details_content_anchor: ScrollAnchor,
 ) -> AnyElement {
     let selected_index =
         normalized_result_sample_index(selected_index, result.reports.len()).unwrap_or(0);
@@ -16935,7 +17001,7 @@ fn result_sample_inspector(
         || "No retained report samples".to_owned(),
         |copy| copy.position.clone(),
     );
-    let accessible_summary = copy.as_ref().map_or_else(
+    let exact_details = copy.as_ref().map_or_else(
         || "No retained report samples are available to inspect.".to_owned(),
         |copy| copy.accessible_summary.clone(),
     );
@@ -16947,7 +17013,109 @@ fn result_sample_inspector(
         || "No conductor temperatures".to_owned(),
         |copy| copy.conductor_temperatures.clone(),
     );
+    let details_enabled = copy.is_some();
+    let details_description = if details_enabled {
+        "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temperatures from this retained sample."
+    } else {
+        "No retained report sample is available to inspect."
+    };
     let workbench = cx.entity().downgrade();
+    let details_focus = details_focus.tab_stop(details_enabled);
+    let details_focus_for_a11y = details_focus.clone();
+    let workbench_for_a11y = workbench.clone();
+    let scroll_anchor_for_a11y = scroll_anchor.clone();
+    let details_anchor_for_click = details_content_anchor.clone();
+    let details_anchor_for_a11y = details_content_anchor.clone();
+    let details_button = div()
+        .px_2()
+        .py_1()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if details_enabled { BORDER } else { PANEL_ALT }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if details_enabled { ACCENT } else { DIM }))
+        .id("results-sample-details-toggle")
+        .tab_index(RESULTS_SAMPLE_DETAILS_TAB_INDEX)
+        .tab_stop(details_enabled)
+        .track_focus(&details_focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(result_sample_details_toggle_name(
+            details_open,
+            details_enabled,
+        ))
+        .aria_description(details_description)
+        .aria_expanded(details_open)
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !details_enabled);
+        })
+        .on_click(cx.listener(move |this, _, window, cx| {
+            if !details_enabled {
+                return;
+            }
+            if this.toggle_results_sample_details(cx) {
+                let anchor = details_anchor_for_click.clone();
+                cx.on_next_frame(window, move |_, window, cx| {
+                    scroll_results_content_anchor(&anchor, window, cx);
+                });
+            }
+        }))
+        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+            if !details_enabled {
+                return;
+            }
+            let anchor = details_anchor_for_a11y.clone();
+            let _ = workbench_for_a11y.update(app, |this, cx| {
+                window.focus(&details_focus_for_a11y, cx);
+                scroll_results_content_anchor(&scroll_anchor_for_a11y, window, cx);
+                if this.toggle_results_sample_details(cx) {
+                    cx.on_next_frame(window, move |_, window, cx| {
+                        scroll_results_content_anchor(&anchor, window, cx);
+                    });
+                }
+            });
+        })
+        .child(if details_open {
+            "Hide exact values"
+        } else {
+            "Show exact values"
+        });
+    let exact_details_label = result_sample_exact_details_label(details_open, &exact_details);
+    // Keep the same AccessKit live-region object mounted across collapse and
+    // reopen. Clearing its name/body prevents exact values from being exposed
+    // until requested; removing this element makes repeated Orca announcements
+    // target a defunct AT-SPI object.
+    let exact_details_paragraph = div()
+        .w_full()
+        .when(details_open, |paragraph| {
+            paragraph
+                .p_2()
+                .bg(rgb(PANEL_ALT))
+                .rounded_md()
+        })
+        .when(!details_open, |paragraph| {
+            paragraph.h(px(0.0)).overflow_hidden()
+        })
+        .text_xs()
+        .text_color(rgb(BODY))
+        .id("results-sample-exact-values")
+        .anchor_scroll(details_open.then_some(details_content_anchor))
+        .role(gpui::accesskit::Role::Paragraph)
+        .aria_label(exact_details_label)
+        .aria_description(if details_open {
+            "Exact shortest round-trip f64 values from the selected retained StepReport; conductor temperatures are end-of-step."
+        } else {
+            ""
+        })
+        .a11y_synthetic_children(|builder| {
+            set_polite_live_region(builder.parent_node());
+        })
+        .child(if details_open {
+            exact_details
+        } else {
+            String::new()
+        });
     div()
         .w_full()
         .flex_none()
@@ -16963,9 +17131,7 @@ fn result_sample_inspector(
         .anchor_scroll(Some(scroll_anchor.clone()))
         .role(gpui::accesskit::Role::Group)
         .aria_label(position.clone())
-        .aria_description(format!(
-            "Selected values are from one retained StepReport. Visible values are rounded to eight significant digits. The exact shortest round-trip f64 values are: {accessible_summary}. Conductor temperatures are after the thermal step; simulation data and energy accounting are not changed by sample selection."
-        ))
+        .aria_description(result_sample_live_description())
         .a11y_synthetic_children(|builder| {
             builder
                 .parent_node()
@@ -17010,13 +17176,7 @@ fn result_sample_inspector(
                         )),
                 ),
         )
-        .child(
-            div()
-                .w_full()
-                .text_xs()
-                .text_color(rgb(BODY))
-                .child(values),
-        )
+        .child(div().w_full().text_xs().text_color(rgb(BODY)).child(values))
         .child(
             div()
                 .w_full()
@@ -17024,7 +17184,19 @@ fn result_sample_inspector(
                 .text_color(rgb(BODY))
                 .child(temperatures),
         )
+        .child(details_button)
+        .child(exact_details_paragraph)
         .into_any_element()
+}
+
+fn result_sample_details_toggle_name(expanded: bool, enabled: bool) -> String {
+    if !enabled {
+        "Show exact sample values, unavailable".to_owned()
+    } else if expanded {
+        "Hide exact sample values".to_owned()
+    } else {
+        "Show exact sample values".to_owned()
+    }
 }
 
 fn result_sample_navigation_button(
@@ -17072,7 +17244,7 @@ fn result_sample_navigation_button(
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
         .aria_label(simulation_action_accessible_name(label, !enabled))
-        .aria_description("Selects the adjacent retained report in the shared Results sample inspector. This does not change simulation state.")
+        .aria_description("Moves only the selected report sample.")
         .a11y_synthetic_children(move |builder| {
             set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
         })
@@ -17566,9 +17738,9 @@ fn plot_accessible_name(
 
 fn chart_details_toggle_name(title: &str, expanded: bool) -> String {
     if expanded {
-        format!("Hide exact data details for {title} chart, expanded")
+        format!("Hide exact data details for {title} chart")
     } else {
-        format!("Show exact data details for {title} chart, collapsed")
+        format!("Show exact data details for {title} chart")
     }
 }
 
@@ -17641,11 +17813,14 @@ fn plot_accessible_description(
 mod results_accessibility_tests {
     use super::{
         chart_details_toggle_name, format_compact_sample_value, format_retained_sample_value,
-        plot_accessible_description, plot_accessible_name, result_sample_copy, result_sample_index,
-        result_sample_navigation_tab_stops, view_tab_index, PlotLine, PlotLinePattern, PlotRange,
-        ResultSampleDirection, DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX,
-        RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
+        plot_accessible_description, plot_accessible_name, result_sample_copy,
+        result_sample_details_toggle_name, result_sample_exact_details_label, result_sample_index,
+        result_sample_live_description, result_sample_navigation_tab_stops,
+        result_sample_navigation_transition, toggle_result_sample_details_state, view_tab_index,
+        PlotLine, PlotLinePattern, PlotRange, ResultSampleDirection, DIRECT_SAMPLE_LIMIT,
+        LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
         RESULTS_NEXT_SAMPLE_TAB_INDEX, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
+        RESULTS_SAMPLE_DETAILS_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
     use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
@@ -17727,11 +17902,11 @@ mod results_accessibility_tests {
         assert!(details.contains("min/max envelope of actual report samples"));
         assert_eq!(
             chart_details_toggle_name("Current", false),
-            "Show exact data details for Current chart, collapsed"
+            "Show exact data details for Current chart"
         );
         assert_eq!(
             chart_details_toggle_name("Current", true),
-            "Hide exact data details for Current chart, expanded"
+            "Hide exact data details for Current chart"
         );
     }
 
@@ -17928,7 +18103,16 @@ mod results_accessibility_tests {
             RESULTS_PREVIOUS_SAMPLE_TAB_INDEX + 1,
             RESULTS_NEXT_SAMPLE_TAB_INDEX
         );
-        assert_eq!(RESULTS_NEXT_SAMPLE_TAB_INDEX + 1, LOAD_RESISTANCE_TAB_INDEX);
+        assert_eq!(
+            RESULTS_NEXT_SAMPLE_TAB_INDEX + 1,
+            RESULTS_SAMPLE_DETAILS_TAB_INDEX,
+            "exact sample disclosure follows both navigation controls"
+        );
+        assert_eq!(
+            RESULTS_SAMPLE_DETAILS_TAB_INDEX + 1,
+            LOAD_RESISTANCE_TAB_INDEX,
+            "design controls follow the sample disclosure"
+        );
         assert_eq!(
             result_sample_navigation_tab_stops(true, 2, 3),
             [true, false],
@@ -17997,6 +18181,72 @@ mod results_accessibility_tests {
         assert!(copy.accessible_summary.contains("Outbound: 25 °C"));
         assert_eq!(format_retained_sample_value(-0.0), "0");
         assert_eq!(format_retained_sample_value(f64::NAN), "Invalid");
+    }
+
+    #[test]
+    fn concise_sample_announcement_keeps_full_precision_in_the_disclosure_copy() {
+        let reports = vec![report(
+            0.000_001_23,
+            0.000_000_123,
+            47.123_456_789,
+            46.987_654_321,
+        )];
+        let copy = result_sample_copy(0, &reports, ["Outbound", "Return"]).unwrap();
+        let announcement = result_sample_live_description();
+
+        assert!(copy
+            .accessible_summary
+            .contains("Circuit current: 0.000000123 A"));
+        assert!(copy
+            .accessible_summary
+            .contains("Battery terminal voltage: 47.123456789 V"));
+        assert!(copy.accessible_summary.contains("Outbound: 25 °C"));
+        assert!(!announcement.contains("0.000000123"));
+        assert!(!announcement.contains("47.123456789"));
+        assert!(!announcement.contains("Outbound: 25 °C"));
+        assert_eq!(
+            announcement,
+            "Visible values are rounded; Show exact sample values reveals full precision."
+        );
+        assert!(announcement.split_whitespace().count() <= 12);
+    }
+
+    #[test]
+    fn exact_sample_details_label_is_empty_when_closed_and_full_when_open() {
+        let exact = "Sample 7 of 3600. Circuit current: 1.234567890123 A.";
+
+        assert_eq!(result_sample_exact_details_label(false, exact), "");
+        assert_eq!(result_sample_exact_details_label(true, exact), exact);
+        assert_eq!(result_sample_exact_details_label(false, exact), "");
+    }
+
+    #[test]
+    fn sample_details_toggle_name_and_navigation_state_are_explicit() {
+        assert_eq!(
+            result_sample_details_toggle_name(false, true),
+            "Show exact sample values"
+        );
+        assert_eq!(
+            result_sample_details_toggle_name(true, true),
+            "Hide exact sample values"
+        );
+        assert_eq!(
+            result_sample_details_toggle_name(false, false),
+            "Show exact sample values, unavailable"
+        );
+
+        assert!(toggle_result_sample_details_state(false));
+        assert!(!toggle_result_sample_details_state(true));
+        assert_eq!(
+            result_sample_navigation_transition(1, 3, ResultSampleDirection::Next),
+            Some((2, false)),
+            "moving to a different report closes the exact-values disclosure"
+        );
+        assert_eq!(
+            result_sample_navigation_transition(2, 3, ResultSampleDirection::Next),
+            None,
+            "an unavailable boundary action does not change sample selection"
+        );
     }
 
     #[test]

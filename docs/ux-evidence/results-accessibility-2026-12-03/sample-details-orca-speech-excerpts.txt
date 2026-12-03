@@ -1,0 +1,29 @@
+Orca 51.2 debug excerpts from the live sample-details review on 2026-12-03.
+These are generated speech requests; Speech Dispatcher could not connect, so audio was not verified.
+
+Single one-hour Run (first fresh app launch with logger active):
+09:32:40.612643 - SPEECH OUTPUT: 'Simulation started.'
+09:32:42.063700 - SPEECH OUTPUT: 'Simulation complete. Results are available.'
+
+Three separate Previous activations from the last sample, each one report:
+09:33:10.418817 - SPEECH OUTPUT: 'Sample 3599 of 3600 · t = 3599 s'
+09:33:31.034794 - SPEECH OUTPUT: 'Sample 3598 of 3600 · t = 3598 s'
+09:33:31.369356 - SPEECH OUTPUT: 'Sample 3597 of 3600 · t = 3597 s'
+
+Initial focus on Previous also spoke the sample Group's full description once:
+09:33:10.295840 - SPEECH OUTPUT: 'Sample 3600 of 3600 · t = 3600 s Selected values are from one retained StepReport. Visible electrical values and end-of-step conductor temperatures are rounded to eight significant digits. Exact values are available on demand. Sample navigation does not change simulation state. panel'
+09:33:10.297054 - SPEECH OUTPUT: 'Previous retained simulation sample button'
+09:33:10.299285 - SPEECH OUTPUT: 'Selects the adjacent retained report in the shared Results sample inspector. This does not change simulation state.'
+
+First exact-values expansion (one full Paragraph speech request):
+09:34:02.698875 - SPEECH OUTPUT: 'Sample 3597 of 3600 · t = 3597 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609868724 °C (end-of-step) · Return · Cu AWG12: 25.327233609868724 °C (end-of-step).'
+
+Repeated expansion at sample 3596: AT-SPI exposed the correct 307-character Paragraph, but no SPEECH OUTPUT for its full text was generated. Orca ignored the announcement event because the paragraph object was defunct:
+09:35:16.565732 - EVENT MANAGER: Ignoring defunct object: [paragraph: 'Sample 3597 of 3600 ·... Cu AWG12: 25.327233609868724 °C (end-of-step). (307 chars.)' ...]
+09:36:23.089516 - EVENT MANAGER: Ignoring defunct object: [paragraph: 'Sample 3597 of 3600 ·... Cu AWG12: 25.327233609868724 °C (end-of-step). (307 chars.)' ...]
+
+Concise sample navigation after the repeated details interaction:
+09:34:52.919138 - SPEECH OUTPUT: 'Sample 3596 of 3600 · t = 3596 s'
+09:37:16.772919 - SPEECH OUTPUT: 'Sample 3597 of 3600 · t = 3597 s'
+09:37:16.894928 - SPEECH OUTPUT: 'Sample 3598 of 3600 · t = 3598 s'
+09:37:17.052587 - SPEECH OUTPUT: 'Sample 3599 of 3600 · t = 3599 s'
