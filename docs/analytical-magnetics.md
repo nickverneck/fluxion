@@ -1,6 +1,6 @@
 # Analytical magnetic field references
 
-The new `electrocad-electromagnetics` crate provides three headless, SI-unit
+The new `electrocad-electromagnetics` crate provides four headless, SI-unit
 models returning magnetic flux density **B** in teslas using `f64` arithmetic.
 They are analytical preview/reference models; they are not general field
 solvers and do not advance in time.
@@ -24,6 +24,46 @@ nonzero current, the wire-axis point is singular and rejected; zero current
 produces zero field at every finite observation point, including the axis. The
 wire is infinitely long and filamentary: finite length, end effects, conductor
 radius, nearby conductors, and material boundaries are not modeled.
+
+### Finite straight current segment
+
+`finite_straight_segment_field` accepts typed XYZ `Meters` for the segment
+start, segment end, and observation point, plus a typed `Amps` current. Positive
+conventional current flows from start to end. The segment is an ideal
+zero-radius filament in vacuum. It contributes to the magnetic field of a
+current path and can be summed with other segment contributions; the API does
+not require or imply that a single segment is a closed circuit. It does not
+model conductor cross-section, material properties, current distribution,
+nearby conductors, time-varying retardation, or field visualization.
+
+For segment length `L`, direction unit vector `u`, and observation offset
+decomposed into axial coordinate `s` and perpendicular vector `rho`, define
+`z1 = -s`, `z2 = L-s`, `r1 = sqrt(|rho|² + z1²)`, and
+`r2 = sqrt(|rho|² + z2²)`. Integrating the Biot–Savart law along the finite
+segment gives
+
+```text
+B = μ₀ I/(4π) (u × rho)/|rho|² * (z2/r2 - z1/r1).
+```
+
+This finite-line integral follows the Biot–Savart law in [OpenStax University
+Physics, The Biot–Savart Law](https://openstax.org/books/university-physics-volume-2/pages/12-1-the-biot-savart-law)
+and the straight-wire evaluation in the [Oregon State finite-wire derivation](https://books.physics.oregonstate.edu/GSF/wire.html).
+For positive current along +Z, an observation point on +X has +Y field by the
+right-hand rule. Reversing current reverses the vector. A zero-length segment
+is rejected. For nonzero current, points on the ideal segment (including
+endpoints) are singular and rejected; points on the supporting line beyond
+either endpoint have zero segment contribution. Zero current returns zero
+after segment geometry is validated.
+
+The routine uses `f64` SI coordinates and computes vector offsets, projections,
+perpendicular distance, endpoint distances, and field direction from an
+arbitrary 3D segment. It rejects non-finite derived geometry or unrepresentable
+field magnitudes. For an observer beyond an endpoint, it evaluates the angular
+factor with a rationalized, scaled form of the direction-cosine difference to
+reduce cancellation. As with every filament model, accuracy degrades
+arbitrarily close to the zero-radius conductor; the function does not
+approximate the finite-radius field inside or near a real conductor.
 
 ### Circular loop on its axis
 
@@ -71,7 +111,11 @@ the function returns `FieldError` instead of silently returning infinity or
 zero. Ordinary finite engineering-scale evaluations use direct formulas;
 log-domain fallback is used only for extreme magnitudes.
 
-Reference tests document their assumptions in the test comments. Ordinary
+Reference tests document their assumptions in the test comments. The finite
+segment midpoint test uses
+`B = μ₀ I L / (4π r sqrt(r² + (L/2)²))`; a 10,000 km segment is compared with
+the infinite-wire model at the same transverse point, along with translation
+and proper-rotation covariance checks. Ordinary
 analytic references are checked at `64 × f64::EPSILON` relative tolerance to
 cover a few rounding operations in `f64`; extreme-value log/exp fallback checks
 use `2 × 10⁻¹³` relative tolerance. These arithmetic tolerances do not imply
@@ -82,6 +126,8 @@ The fixed SI reference values are `1.999 999 999 735 935 × 10⁻⁵ T` for a 3 
 wire observed 3 cm away, `5.026 548 245 08 × 10⁻⁴ T` at the center of a 20-turn,
 5 cm-radius loop carrying 2 A, and `5.026 548 245 08 × 10⁻³ T` inside a 1000-turn,
 0.5 m ideal solenoid carrying 2 A. These values use the stated CODATA μ₀ and
-the ideal model equations above.
-Tests cover right-hand-rule signs, current reversal, loop-center/on-axis
-behavior, solenoid polarity, invalid geometry, and out-of-range fields.
+the ideal model equations above. Tests cover right-hand-rule signs, current
+reversal, finite-segment perpendicular-midpoint and long-wire behavior,
+translation/rotation covariance, collinear-axis and singular-segment cases,
+loop-center/on-axis behavior, solenoid polarity, invalid geometry, and
+out-of-range fields.

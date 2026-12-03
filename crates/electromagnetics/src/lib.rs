@@ -41,6 +41,10 @@ pub enum FieldError {
     /// The observation point lies on the singular axis of a nonzero-current
     /// ideal line wire.
     ObservationOnWireAxis,
+    /// The observation point lies on an ideal finite straight segment.
+    ObservationOnWireSegment,
+    /// A finite straight segment must have nonzero length.
+    InvalidSegmentLength,
     /// A loop radius must be strictly positive.
     InvalidLoopRadius,
     /// A solenoid length must be strictly positive.
@@ -60,6 +64,12 @@ impl fmt::Display for FieldError {
             Self::ObservationOnWireAxis => {
                 f.write_str("the nonzero-current infinite-wire field is singular on its axis")
             }
+            Self::ObservationOnWireSegment => {
+                f.write_str("the nonzero-current finite-segment field is singular on the segment")
+            }
+            Self::InvalidSegmentLength => {
+                f.write_str("finite straight segment length must be positive")
+            }
             Self::InvalidLoopRadius => f.write_str("loop radius must be positive"),
             Self::InvalidSolenoidLength => f.write_str("solenoid length must be positive"),
             Self::ZeroTurns => f.write_str("coil turn count must be positive"),
@@ -74,6 +84,303 @@ impl fmt::Display for FieldError {
 }
 
 impl std::error::Error for FieldError {}
+
+/// Magnetic flux density from an ideal, zero-radius straight current segment.
+///
+/// `start`, `end`, and `observation` are XYZ coordinates in metres. Positive
+/// conventional current flows from `start` to `end`; negative current reverses
+/// the field. The segment is an open filamentary contribution, so a complete
+/// current path must be represented by a collection of compatible segments
+/// whose fields are summed. This is not a closed-circuit, finite-conductor, or
+/// material solver. It assumes vacuum (`μᵣ = 1`) and steady current, with no
+/// retardation or interaction between conductors.
+///
+/// The returned field follows the Biot–Savart closed form. Let `u` be the unit
+/// vector from `start` to `end`, and write the observation offset from `start`
+/// as `rho + s*u`, where `rho` is perpendicular to `u`. With `L` the segment
+/// length, `z1 = -s`, and `z2 = L-s`,
+///
+/// ```text
+/// B = μ₀ I/(4π) (u × rho)/|rho|²
+///     * (z2/sqrt(|rho|² + z2²) - z1/sqrt(|rho|² + z1²)).
+/// ```
+///
+/// Points on the closed segment, including endpoints, are singular for a
+/// nonzero current and return [`FieldError::ObservationOnWireSegment`]. Points
+/// on the collinear extension outside the segment have zero contribution.
+/// Zero current returns zero after validating that the source segment has
+/// positive, representable length.
+pub fn finite_straight_segment_field(
+    start: [Meters; 3],
+    end: [Meters; 3],
+    observation: [Meters; 3],
+    current: Amps,
+) -> Result<MagneticField, FieldError> {
+    let start = meters_xyz(start);
+    let end = meters_xyz(end);
+    let delta = checked_difference(end, start, "finite straight segment")?;
+    let length = norm3(delta);
+    if !length.is_finite() {
+        return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+    }
+    if length == 0.0 {
+        return Err(FieldError::InvalidSegmentLength);
+    }
+
+    let current = current.get();
+    if current == 0.0 {
+        return Ok(MagneticField::default());
+    }
+
+    let segment_scale = delta[0].abs().max(delta[1].abs()).max(delta[2].abs());
+    let normalized_segment = [
+        delta[0] / segment_scale,
+        delta[1] / segment_scale,
+        delta[2] / segment_scale,
+    ];
+    let normalized_segment_length = norm3(normalized_segment);
+    let direction = [
+        normalized_segment[0] / normalized_segment_length,
+        normalized_segment[1] / normalized_segment_length,
+        normalized_segment[2] / normalized_segment_length,
+    ];
+    let offset = checked_difference(meters_xyz(observation), start, "finite straight segment")?;
+    let projection = scaled_dot3(offset, direction);
+    if !projection.is_finite() {
+        return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+    }
+
+    // Use the cross product to find the perpendicular distance and azimuthal
+    // field direction. Subtracting `projection * direction` from a distant
+    // collinear offset can manufacture a tiny nonzero residual through
+    // rounding, so it is preferable to test collinearity directly.
+    let offset_scale = offset[0].abs().max(offset[1].abs()).max(offset[2].abs());
+    let normalized_offset = if offset_scale == 0.0 {
+        [0.0; 3]
+    } else {
+        [
+            offset[0] / offset_scale,
+            offset[1] / offset_scale,
+            offset[2] / offset_scale,
+        ]
+    };
+    let transverse = cross3(normalized_segment, normalized_offset);
+    let transverse_norm = norm3(transverse);
+    if !transverse_norm.is_finite() {
+        return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+    }
+    let lost_offset_coordinate =
+        (0..3).any(|index| offset[index] != 0.0 && normalized_offset[index] == 0.0);
+    if transverse_norm == 0.0 {
+        if lost_offset_coordinate {
+            // Scaling a large axial coordinate can underflow a much smaller,
+            // but still representable, transverse coordinate. Recover in SI
+            // coordinates before classifying the point as collinear.
+            let raw_transverse = cross3(direction, offset);
+            let raw_transverse_norm = norm3(raw_transverse);
+            if !raw_transverse_norm.is_finite() {
+                return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+            }
+            if raw_transverse_norm > 0.0 {
+                let radius = raw_transverse_norm;
+                let unit_field = raw_transverse.map(|component| component / radius);
+                return finite_segment_field_from_radius(
+                    unit_field, radius, length, projection, current,
+                );
+            }
+            // A coordinate was lost in the scaled predicate, and the raw
+            // cross product cannot resolve it either. Do not turn that
+            // ambiguous geometry into a fabricated axis zero.
+            return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+        }
+        if (0.0..=length).contains(&projection) {
+            return Err(FieldError::ObservationOnWireSegment);
+        }
+        return Ok(MagneticField::default());
+    }
+    let radius = offset_scale * (transverse_norm / normalized_segment_length);
+    if !radius.is_finite() {
+        return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+    }
+    if radius == 0.0 {
+        let raw_transverse = cross3(direction, offset);
+        let raw_transverse_norm = norm3(raw_transverse);
+        if raw_transverse_norm.is_finite() && raw_transverse_norm > 0.0 {
+            let unit_field = raw_transverse.map(|component| component / raw_transverse_norm);
+            return finite_segment_field_from_radius(
+                unit_field,
+                raw_transverse_norm,
+                length,
+                projection,
+                current,
+            );
+        }
+        return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+    }
+
+    let unit_field = [
+        transverse[0] / transverse_norm,
+        transverse[1] / transverse_norm,
+        transverse[2] / transverse_norm,
+    ];
+    finite_segment_field_from_radius(unit_field, radius, length, projection, current)
+}
+
+fn finite_segment_field_from_radius(
+    unit_field: [f64; 3],
+    radius: f64,
+    length: f64,
+    projection: f64,
+    current: f64,
+) -> Result<MagneticField, FieldError> {
+    let z1 = -projection;
+    let z2 = length - projection;
+    if !z1.is_finite() || !z2.is_finite() {
+        return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+    }
+    let r1 = radius.hypot(z1);
+    let r2 = radius.hypot(z2);
+    if !r1.is_finite() || !r2.is_finite() {
+        return Err(FieldError::GeometryOutOfRange("finite straight segment"));
+    }
+
+    let angular_factor = segment_angular_factor(radius, length, z1, z2, r1, r2);
+    let field_constant = VACUUM_PERMEABILITY_HENRY_PER_METER / (2.0 * TAU);
+    let direct_magnitude = if angular_factor.is_finite() && angular_factor > 0.0 {
+        field_constant * (current / radius) * angular_factor
+    } else {
+        0.0
+    };
+    let magnitude = if direct_magnitude.is_finite() && direct_magnitude != 0.0 {
+        direct_magnitude.abs()
+    } else {
+        let log_angular_over_radius =
+            segment_log_angular_over_radius(radius, length, z1, z2, r1, r2);
+        let log_magnitude = field_constant.ln() + current.abs().ln() + log_angular_over_radius;
+        value_from_log(1.0, log_magnitude, "finite straight segment")?
+    };
+    let signed_magnitude = current.signum() * magnitude;
+    let components = [
+        unit_field[0] * signed_magnitude,
+        unit_field[1] * signed_magnitude,
+        unit_field[2] * signed_magnitude,
+    ];
+    if components.iter().any(|component| !component.is_finite()) {
+        return Err(FieldError::FieldOutOfRange("finite straight segment"));
+    }
+
+    Ok(MagneticField {
+        x: checked_teslas(components[0], "finite straight segment")?,
+        y: checked_teslas(components[1], "finite straight segment")?,
+        z: checked_teslas(components[2], "finite straight segment")?,
+    })
+}
+
+fn segment_log_angular_over_radius(
+    radius: f64,
+    length: f64,
+    z1: f64,
+    z2: f64,
+    r1: f64,
+    r2: f64,
+) -> f64 {
+    if (z1 <= 0.0 && z2 >= 0.0) || (z1 >= 0.0 && z2 <= 0.0) {
+        // Between the endpoints, the direction-cosine difference is a sum
+        // of positive terms. Keep it in log space so a small endpoint angle
+        // is not lost to division underflow.
+        let first = if z2 == 0.0 {
+            f64::NEG_INFINITY
+        } else {
+            z2.abs().ln() - r2.ln()
+        };
+        let second = if z1 == 0.0 {
+            f64::NEG_INFINITY
+        } else {
+            z1.abs().ln() - r1.ln()
+        };
+        log_sum_exp(first, second) - radius.ln()
+    } else {
+        // Outside the endpoints, rationalize the direction-cosine
+        // difference. Dividing by radius before evaluating its square
+        // removes a rho² term that can underflow even when B is representable.
+        let endpoint_sum = log_sum_exp(z1.abs().ln(), z2.abs().ln());
+        let denominator_sum = log_sum_exp(z2.abs().ln() + r1.ln(), z1.abs().ln() + r2.ln());
+        radius.ln() + length.ln() + endpoint_sum - r1.ln() - r2.ln() - denominator_sum
+    }
+}
+
+fn log_sum_exp(left: f64, right: f64) -> f64 {
+    let larger = left.max(right);
+    let smaller = left.min(right);
+    if larger == f64::NEG_INFINITY {
+        f64::NEG_INFINITY
+    } else {
+        larger + (smaller - larger).exp().ln_1p()
+    }
+}
+
+fn meters_xyz(point: [Meters; 3]) -> [f64; 3] {
+    [point[0].get(), point[1].get(), point[2].get()]
+}
+
+fn checked_difference(
+    left: [f64; 3],
+    right: [f64; 3],
+    model: &'static str,
+) -> Result<[f64; 3], FieldError> {
+    let difference = [left[0] - right[0], left[1] - right[1], left[2] - right[2]];
+    if difference.iter().all(|component| component.is_finite()) {
+        Ok(difference)
+    } else {
+        Err(FieldError::GeometryOutOfRange(model))
+    }
+}
+
+fn norm3(vector: [f64; 3]) -> f64 {
+    vector[0].hypot(vector[1]).hypot(vector[2])
+}
+
+fn scaled_dot3(left: [f64; 3], right: [f64; 3]) -> f64 {
+    // Normalize the coordinate vector before multiplying by the unit axis.
+    // This avoids overflowing individual dot-product terms when large terms
+    // later cancel, while the final scale restores the SI projection.
+    let scale = left[0].abs().max(left[1].abs()).max(left[2].abs());
+    if scale == 0.0 {
+        return 0.0;
+    }
+    let normalized = [left[0] / scale, left[1] / scale, left[2] / scale];
+    scale * (normalized[0] * right[0] + normalized[1] * right[1] + normalized[2] * right[2])
+}
+
+fn cross3(left: [f64; 3], right: [f64; 3]) -> [f64; 3] {
+    [
+        left[1] * right[2] - left[2] * right[1],
+        left[2] * right[0] - left[0] * right[2],
+        left[0] * right[1] - left[1] * right[0],
+    ]
+}
+
+fn segment_angular_factor(radius: f64, length: f64, z1: f64, z2: f64, r1: f64, r2: f64) -> f64 {
+    if (z1 < 0.0 && z2 < 0.0) || (z1 > 0.0 && z2 > 0.0) {
+        // The direct difference of two nearly equal signed direction cosines
+        // loses precision for a distant observer beyond an endpoint. This
+        // rationalized, scale-free form is algebraically equivalent and keeps
+        // the subtraction out of that branch.
+        let scale = radius.max(length).max(z1.abs()).max(z2.abs());
+        let rho = radius / scale;
+        let segment = length / scale;
+        let first = z1 / scale;
+        let second = z2 / scale;
+        let first_radius = r1 / scale;
+        let second_radius = r2 / scale;
+        let numerator = rho * rho * segment * (first + second);
+        let denominator =
+            first_radius * second_radius * (second * first_radius + first * second_radius);
+        numerator / denominator
+    } else {
+        z2 / r2 - z1 / r1
+    }
+}
 
 /// Magnetic flux density from an ideal, infinitely long wire parallel to +Z.
 ///
@@ -277,6 +584,10 @@ mod tests {
         Amps::new(value).unwrap()
     }
 
+    fn point(values: [f64; 3]) -> [Meters; 3] {
+        values.map(m)
+    }
+
     fn assert_close(actual: f64, expected: f64) {
         let tolerance = 64.0 * f64::EPSILON * expected.abs().max(f64::MIN_POSITIVE);
         assert!(
@@ -316,6 +627,280 @@ mod tests {
         assert_close(diagonal.x.get(), -diagonal_magnitude * y / radius);
         assert_close(diagonal.y.get(), diagonal_magnitude * x / radius);
         assert_close(x * diagonal.x.get() + y * diagonal.y.get(), 0.0);
+    }
+
+    #[test]
+    fn finite_segment_matches_perpendicular_midpoint_reference_and_reverses() {
+        // Biot–Savart finite-wire reference: a 1 m segment along +Z, observed
+        // 0.25 m away in its perpendicular bisector plane. The closed form is
+        // μ0 I L / (4π r sqrt(r² + (L/2)²)); 64 eps covers f64 operation order.
+        let current = 3.0;
+        let length = 1.0;
+        let radius = 0.25;
+        let segment = finite_straight_segment_field(
+            point([0.0, 0.0, -0.5]),
+            point([0.0, 0.0, 0.5]),
+            point([radius, 0.0, 0.0]),
+            a(current),
+        )
+        .unwrap();
+        let expected = VACUUM_PERMEABILITY_HENRY_PER_METER * current * length
+            / (2.0 * TAU * radius * radius.hypot(length / 2.0));
+        assert_eq!(segment.x, Teslas::ZERO);
+        assert_close(segment.y.get(), expected);
+        assert_eq!(segment.z, Teslas::ZERO);
+
+        let reversed = finite_straight_segment_field(
+            point([0.0, 0.0, -0.5]),
+            point([0.0, 0.0, 0.5]),
+            point([radius, 0.0, 0.0]),
+            a(-current),
+        )
+        .unwrap();
+        assert_close(reversed.y.get(), -expected);
+        assert_eq!(reversed.x, Teslas::ZERO);
+        assert_eq!(reversed.z, Teslas::ZERO);
+    }
+
+    #[test]
+    fn finite_segment_approaches_infinite_wire_field_for_long_segment() {
+        // The same +Z wire, current, and transverse observation are compared;
+        // segment endpoints are 5,000 km away, making end effects < 1e-15.
+        let x = 0.03;
+        let y = -0.04;
+        let current = 2.0;
+        let finite = finite_straight_segment_field(
+            point([0.0, 0.0, -5.0e6]),
+            point([0.0, 0.0, 5.0e6]),
+            point([x, y, 0.0]),
+            a(current),
+        )
+        .unwrap();
+        let infinite = infinite_straight_wire_field(m(x), m(y), a(current)).unwrap();
+        for (actual, expected) in finite
+            .components()
+            .map(Teslas::get)
+            .into_iter()
+            .zip(infinite.components().map(Teslas::get))
+        {
+            assert!((actual - expected).abs() <= expected.abs() * 1.0e-13);
+        }
+    }
+
+    #[test]
+    fn finite_segment_log_fallback_preserves_a_representable_result() {
+        // `current / radius` overflows for these finite inputs, but the
+        // distant-end angular factor keeps the final field representable.
+        // The expected value uses the rationalized Biot–Savart factor and an
+        // operation order whose intermediates all fit in f64.
+        let current = 1.0e308;
+        let radius: f64 = 0.1;
+        let length = 1.0;
+        let z1 = -10.0;
+        let z2 = -9.0;
+        let r1 = radius.hypot(z1);
+        let r2 = radius.hypot(z2);
+        let angular_factor = radius * radius * length * (z1 + z2) / (r1 * r2 * (z2 * r1 + z1 * r2));
+        let expected = (VACUUM_PERMEABILITY_HENRY_PER_METER / (2.0 * TAU))
+            * current
+            * (angular_factor / radius);
+        let actual = finite_straight_segment_field(
+            point([0.0, 0.0, 0.0]),
+            point([0.0, 0.0, length]),
+            point([radius, 0.0, 10.0]),
+            a(current),
+        )
+        .unwrap();
+        assert_eq!(actual.x, Teslas::ZERO);
+        assert_eq!(actual.z, Teslas::ZERO);
+        assert!((actual.y.get() - expected).abs() / expected < 2.0e-13);
+    }
+
+    #[test]
+    fn finite_segment_keeps_tiny_transverse_offset_at_extreme_distance() {
+        // The transverse offset is a representable subnormal, but scaling it
+        // by the 1e100 m axial distance would round it to zero. The far-field
+        // small-radius limit is B = μ0 I rho/2 (1/d2² - 1/d1²), directed +Y.
+        let transverse_offset: f64 = 1.0e-323;
+        let length: f64 = 1.0e99;
+        let far_distance: f64 = 1.0e100;
+        let near_distance = far_distance - length;
+        let inverse_square_difference =
+            ((far_distance / near_distance).powi(2) - 1.0) / far_distance.powi(2);
+        let expected = (VACUUM_PERMEABILITY_HENRY_PER_METER / (2.0 * TAU))
+            * 1.0e308
+            * transverse_offset
+            * 0.5
+            * inverse_square_difference;
+
+        let actual = finite_straight_segment_field(
+            point([0.0, 0.0, 0.0]),
+            point([0.0, 0.0, length]),
+            point([transverse_offset, 0.0, far_distance]),
+            a(1.0e308),
+        )
+        .unwrap();
+
+        assert!(actual.y.get() > 0.0, "representable field became zero");
+        assert_eq!(actual.x, Teslas::ZERO);
+        assert_eq!(actual.z, Teslas::ZERO);
+        assert!(
+            (actual.y.get() - expected).abs() / expected < 2.0e-12,
+            "actual={:.17e}, expected={expected:.17e}",
+            actual.y.get()
+        );
+    }
+
+    #[test]
+    fn finite_segment_is_translation_and_proper_rotation_covariant() {
+        let start = [0.2, -0.7, 1.1];
+        let end = [1.3, 0.4, 2.6];
+        let observation = [0.8, -0.1, 2.2];
+        let baseline =
+            finite_straight_segment_field(point(start), point(end), point(observation), a(4.5))
+                .unwrap();
+
+        let translation = [12.0, -8.5, 3.25];
+        let translated = finite_straight_segment_field(
+            point(add3(start, translation)),
+            point(add3(end, translation)),
+            point(add3(observation, translation)),
+            a(4.5),
+        )
+        .unwrap();
+        assert_field_close(translated, baseline, 2.0e-13);
+
+        // Proper cyclic axis rotation (x,y,z) -> (y,z,x), determinant +1.
+        let rotated = finite_straight_segment_field(
+            point(rotate_cyclic(start)),
+            point(rotate_cyclic(end)),
+            point(rotate_cyclic(observation)),
+            a(4.5),
+        )
+        .unwrap();
+        let expected_rotation = rotate_cyclic(baseline.components().map(Teslas::get));
+        assert_field_close(
+            rotated,
+            MagneticField {
+                x: m_t(expected_rotation[0]),
+                y: m_t(expected_rotation[1]),
+                z: m_t(expected_rotation[2]),
+            },
+            2.0e-13,
+        );
+    }
+
+    #[test]
+    fn finite_segment_singularity_axis_extensions_and_zero_current_are_explicit() {
+        let start = point([0.0, 0.0, 0.0]);
+        let end = point([0.0, 0.0, 1.0]);
+        assert_eq!(
+            finite_straight_segment_field(start, end, point([0.0, 0.0, 0.5]), a(1.0)),
+            Err(FieldError::ObservationOnWireSegment)
+        );
+        assert_eq!(
+            finite_straight_segment_field(start, end, start, a(1.0)),
+            Err(FieldError::ObservationOnWireSegment)
+        );
+        for outside in [-1.0, 2.0] {
+            assert_eq!(
+                finite_straight_segment_field(start, end, point([0.0, 0.0, outside]), a(1.0))
+                    .unwrap(),
+                MagneticField::default()
+            );
+        }
+        // Axis classification is independent of the segment's orientation;
+        // these exact integer coordinates are collinear with a 3-4-5 vector.
+        assert_eq!(
+            finite_straight_segment_field(
+                point([1.0, 2.0, 3.0]),
+                point([4.0, 6.0, 8.0]),
+                point([7.0, 10.0, 13.0]),
+                a(1.0),
+            )
+            .unwrap(),
+            MagneticField::default()
+        );
+        assert_eq!(
+            finite_straight_segment_field(
+                point([1.0, 2.0, 3.0]),
+                point([4.0, 6.0, 8.0]),
+                point([2.5, 4.0, 5.5]),
+                a(1.0),
+            ),
+            Err(FieldError::ObservationOnWireSegment)
+        );
+        assert_eq!(
+            finite_straight_segment_field(start, end, point([0.0, 0.0, 0.5]), a(0.0)).unwrap(),
+            MagneticField::default()
+        );
+    }
+
+    #[test]
+    fn finite_segment_rejects_invalid_or_unrepresentable_geometry_and_field() {
+        let origin = point([0.0, 0.0, 0.0]);
+        assert_eq!(
+            finite_straight_segment_field(origin, origin, point([1.0, 0.0, 0.0]), a(1.0)),
+            Err(FieldError::InvalidSegmentLength)
+        );
+        assert_eq!(
+            finite_straight_segment_field(
+                point([-f64::MAX, 0.0, 0.0]),
+                point([f64::MAX, 0.0, 0.0]),
+                point([0.0, 1.0, 0.0]),
+                a(1.0),
+            ),
+            Err(FieldError::GeometryOutOfRange("finite straight segment"))
+        );
+        assert_eq!(
+            finite_straight_segment_field(
+                point([-f64::MAX, 0.0, 0.0]),
+                point([-f64::MAX, 0.0, 1.0]),
+                point([f64::MAX, 1.0, 0.0]),
+                a(1.0),
+            ),
+            Err(FieldError::GeometryOutOfRange("finite straight segment"))
+        );
+        assert_eq!(
+            finite_straight_segment_field(
+                point([0.0, 0.0, -0.5]),
+                point([0.0, 0.0, 0.5]),
+                point([f64::MIN_POSITIVE, 0.0, 0.0]),
+                a(f64::MAX),
+            ),
+            Err(FieldError::FieldOutOfRange("finite straight segment"))
+        );
+        assert!(Meters::new(f64::NAN).is_err());
+        assert!(Amps::new(f64::INFINITY).is_err());
+    }
+
+    fn add3(left: [f64; 3], right: [f64; 3]) -> [f64; 3] {
+        [left[0] + right[0], left[1] + right[1], left[2] + right[2]]
+    }
+
+    fn rotate_cyclic(vector: [f64; 3]) -> [f64; 3] {
+        [vector[1], vector[2], vector[0]]
+    }
+
+    fn m_t(value: f64) -> Teslas {
+        Teslas::new(value).unwrap()
+    }
+
+    fn assert_field_close(actual: MagneticField, expected: MagneticField, relative_tolerance: f64) {
+        let expected_components = expected.components().map(Teslas::get);
+        let field_scale = norm3(expected_components).max(f64::MIN_POSITIVE);
+        for (actual, expected) in actual
+            .components()
+            .map(Teslas::get)
+            .into_iter()
+            .zip(expected_components)
+        {
+            let tolerance = relative_tolerance * field_scale;
+            assert!(
+                (actual - expected).abs() <= tolerance,
+                "actual={actual:.17e}, expected={expected:.17e}, tolerance={tolerance:.3e}"
+            );
+        }
     }
 
     #[test]
