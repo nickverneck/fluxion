@@ -461,7 +461,7 @@ impl Circuit {
             solve_sparse_lu(dimension, &entries, &rhs)?
         };
         if solution.iter().any(|value| !value.is_finite()) {
-            return Err(CircuitError::SingularOrIllConditioned);
+            return Err(CircuitError::NonFiniteSolution);
         }
 
         let backward_error = componentwise_backward_error(dimension, &entries, &rhs, &solution);
@@ -1168,7 +1168,11 @@ pub enum CircuitError {
         residual_volts: f64,
     },
     NonFiniteVoltageConstraint(String),
-    SingularOrIllConditioned,
+    /// Faer's symbolic analysis could not find a pivot in the matrix sparsity pattern.
+    /// This is a structural-pattern diagnostic, not an estimate of numerical rank.
+    StructurallySingular {
+        pivot: usize,
+    },
     NonFiniteAssembledSystem,
     NonFiniteSolution,
     SparseBackendFailure(String),
@@ -1248,9 +1252,10 @@ impl fmt::Display for CircuitError {
                 f,
                 "ideal voltage source {element:?} caused non-finite voltage-constraint arithmetic"
             ),
-            Self::SingularOrIllConditioned => {
-                f.write_str("the sparse MNA system is singular or numerically ill-conditioned")
-            }
+            Self::StructurallySingular { pivot } => write!(
+                f,
+                "the sparse MNA matrix pattern has no structural pivot at zero-based index {pivot}"
+            ),
             Self::NonFiniteAssembledSystem => {
                 f.write_str("assembled MNA system contains non-finite values")
             }
@@ -1543,8 +1548,8 @@ fn solve_sparse_lu(
     let matrix = SparseColMat::<usize, f64>::try_new_from_triplets(dimension, dimension, &triplets)
         .map_err(|error| CircuitError::SparseBackendFailure(error.to_string()))?;
     let factorization = matrix.sp_lu().map_err(|error| match error {
-        faer::sparse::linalg::LuError::SymbolicSingular { .. } => {
-            CircuitError::SingularOrIllConditioned
+        faer::sparse::linalg::LuError::SymbolicSingular { index } => {
+            CircuitError::StructurallySingular { pivot: index }
         }
         faer::sparse::linalg::LuError::Generic(error) => {
             CircuitError::SparseBackendFailure(error.to_string())
@@ -1554,7 +1559,7 @@ fn solve_sparse_lu(
     let solution = factorization.solve(&right_hand_side);
     let solution: Vec<f64> = (0..dimension).map(|index| solution[index]).collect();
     if solution.iter().any(|value| !value.is_finite()) {
-        return Err(CircuitError::SingularOrIllConditioned);
+        return Err(CircuitError::NonFiniteSolution);
     }
     Ok(solution)
 }
@@ -2233,10 +2238,23 @@ mod tests {
     }
 
     #[test]
-    fn reports_non_finite_rank_deficient_sparse_lu_result_as_singular() {
+    fn reports_symbolically_structurally_singular_sparse_pattern() {
+        // The second column has no entries, so the symbolic LU phase cannot
+        // find a structural pivot for that variable (zero-based pivot 1).
+        let entries = [(0, 0, 1.0)];
+        let result = solve_sparse_lu(2, &entries, &[1.0, 0.0]);
+        assert_eq!(result, Err(CircuitError::StructurallySingular { pivot: 1 }));
+    }
+
+    #[test]
+    fn reports_non_finite_rank_deficient_sparse_lu_result_as_non_finite_solution() {
+        // This matrix has a full sparsity pattern but is numerically rank one.
+        // Faer does not report structural singularity; it returns non-finite
+        // solution values, which the boundary must reject without claiming a
+        // numerical-rank diagnosis.
         let entries = [(0, 0, 1.0), (0, 1, 1.0), (1, 0, 2.0), (1, 1, 2.0)];
         let result = solve_sparse_lu(2, &entries, &[1.0, 2.0]);
-        assert_eq!(result, Err(CircuitError::SingularOrIllConditioned));
+        assert_eq!(result, Err(CircuitError::NonFiniteSolution));
     }
 
     #[test]

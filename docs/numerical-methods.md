@@ -111,10 +111,19 @@ a voltage reference. If finite source values overflow the weighted-potential
 arithmetic, the solver reports `NonFiniteVoltageConstraint` without placing a
 non-finite voltage residual in the diagnostic.
 
-After faer returns, non-finite solution values are reported as singular or
-ill-conditioned. The solver independently evaluates the preserved pre-LU
-coordinate entries and accepts only when the maximum componentwise backward
-error is at most `1e-12`:
+The pinned faer 0.24.4 sparse LU API distinguishes one structural case:
+`LuError::SymbolicSingular { index }` means symbolic analysis could not find a
+pivot in the sparsity pattern at that zero-based elimination index. The circuit
+API reports `CircuitError::StructurallySingular { pivot }` for that backend
+result. This describes structural deficiency in the represented pattern; it is
+not an exact numerical-rank result or a condition estimate. If a full-pattern
+matrix instead produces non-finite numeric solution values, the circuit API
+reports `CircuitError::NonFiniteSolution`. The backend observation does not
+prove why those values became non-finite.
+
+The solver independently evaluates the preserved pre-LU coordinate entries
+and accepts only when the maximum componentwise backward error is at most
+`1e-12`:
 
 ```text
 η = max_i |b_i - (Ax)_i| / (|b_i| + Σ_j |A_ij x_j|)
@@ -124,12 +133,14 @@ Each equation is scaled by its own right-hand side and product terms, so the
 result is dimensionless and a large voltage constraint cannot hide a poor
 small-current KCL row. A zero denominator is accepted only for an exactly zero
 residual. This backward error checks equation fit, not solution accuracy for an
-ill-conditioned matrix, and does not prove uniqueness. An exact rank-deficient
-backend probe produced non-finite values and is rejected; a finite residual
-alone would not identify every rank-deficient system. The topology checks cover
-known structural singular cases for this restricted component set, but general
-rank-revealing diagnostics and near-singular classification remain open for
-the solver bake-off.
+ill-conditioned matrix, and does not prove uniqueness. Reference probes cover
+both a structurally deficient zero-column pattern and a full-pattern rank-one
+matrix: the first exercises faer's symbolic missing-pivot classification, and
+the second currently yields non-finite solution values. Neither probe
+establishes a general numerical-rank or near-singularity diagnostic. The
+topology checks cover known structural singular cases for this restricted
+component set; broader rank-revealing diagnostics and condition estimates
+remain open for the solver bake-off.
 
 ### Fixed-temperature Shockley diode DC slice
 
@@ -196,7 +207,8 @@ Reference tests and tolerances for the current DC slice:
 | Current source and resistor | A `2 A` source directed node-to-ground in parallel with `4 Ω` gives `V=−IR=−8 V`; the resistor reference current is `−2 A` | `1e-12 V`; `1e-15 A` |
 | Missing ground/floating nodes | A resistor-only network with no ground terminal reports missing reference; a grounded resistor plus a disconnected resistor pair reports the pair as floating | Exact diagnostic variants and node IDs |
 | Ideal voltage-source loops | Parallel identical constraints are reported as redundant; parallel `5 V` and `6 V` constraints report a `−1 V` loop residual and are rejected as inconsistent | Exact diagnostic variant; `64 ε` scaled voltage comparison |
-| Rank-deficient sparse system | `[[1,1],[2,2]] x = [1,2]` is rank one; faer returned non-finite values, which the backend boundary maps to singular/ill-conditioned | Non-finite result must never be accepted |
+| Structural sparse-pattern deficiency | `[[1,0],[0,0]] x = [1,0]` has no structural pivot for column 1; faer 0.24.4 reports `SymbolicSingular { index: 1 }` during symbolic LU analysis | Exact `StructurallySingular { pivot: 1 }` variant; zero-based backend pivot index |
+| Full-pattern rank-one sparse system | `[[1,1],[2,2]] x = [1,2]` is numerically rank one despite every coordinate being present; the observed faer path returns non-finite solution values | Exact `NonFiniteSolution` variant; non-finite values are rejected, with no numerical-rank claim |
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 

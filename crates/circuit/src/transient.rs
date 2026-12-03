@@ -509,7 +509,9 @@ impl LinearRlcCircuit {
         }
 
         let solution = solve_sparse_lu(dimension, &entries, &rhs).map_err(|error| match error {
-            CircuitError::SingularOrIllConditioned => TransientError::InitialStateUnderdetermined,
+            CircuitError::StructurallySingular { .. } => {
+                TransientError::InitialStateUnderdetermined
+            }
             other => TransientError::InitialStateSolveFailure(other),
         })?;
         let backward_error = componentwise_backward_error(dimension, &entries, &rhs, &solution);
@@ -696,9 +698,7 @@ impl LinearRlcCircuit {
             .collect();
         let solution = solve_sparse_lu(dimension, &entries, &rhs)?;
         if solution.iter().any(|value| !value.is_finite()) {
-            return Err(TransientError::Circuit(
-                CircuitError::SingularOrIllConditioned,
-            ));
+            return Err(TransientError::Circuit(CircuitError::NonFiniteSolution));
         }
         let backward_error = componentwise_backward_error(dimension, &entries, &rhs, &solution);
         if !backward_error.is_finite() || backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR {
