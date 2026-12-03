@@ -20,10 +20,10 @@ use electrocad_units::{
 };
 use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, rgba, size, AnyElement, App, Bounds,
-    ClipboardItem, Context, CursorStyle, DispatchPhase, FocusHandle, InteractiveElement,
-    IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent, Path, Pixels, Render,
-    ScrollAnchor, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement, WeakEntity, Window,
-    WindowBounds, WindowOptions,
+    ClipboardItem, Context, CursorStyle, DispatchPhase, FocusHandle, HitboxBehavior,
+    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent, Path,
+    Pixels, Render, ScrollAnchor, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement,
+    WeakEntity, Window, WindowBounds, WindowOptions,
 };
 use gpui_interop::{surface_input, SurfaceButton, SurfaceEvent, SurfaceInput, SurfaceScroll};
 
@@ -3440,6 +3440,10 @@ impl ViewportPointerState {
 
 fn viewport_surface_input_allowed(viewport_error_present: bool) -> bool {
     !viewport_error_present
+}
+
+fn viewport_pick_allowed_at_release_target(viewport_hitbox_is_hovered: Option<bool>) -> bool {
+    viewport_hitbox_is_hovered == Some(true)
 }
 
 fn logical_surface_point(
@@ -14544,6 +14548,26 @@ fn viewport_panel(
     let error_for_pick = viewport_error.clone();
     let pending_ui_update_for_input = pending_ui_update.clone();
     let pointer_state_for_input = pointer_state.clone();
+    let release_target_is_viewport_for_input = Rc::new(Cell::new(None));
+    let release_target_for_hitbox = release_target_is_viewport_for_input.clone();
+    let viewport_release_hitbox = gpui::canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        move |_bounds, viewport_hitbox, window, _| {
+            let target_for_event = release_target_for_hitbox.clone();
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, window, _| {
+                if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
+                    // Capture runs before surface_input delivers PointerUp. This hitbox is
+                    // inserted beneath the viewport controls; an occluding control makes
+                    // it un-hovered at release without disturbing drag ownership.
+                    target_for_event
+                        .set(Some(viewport_hitbox.is_hovered_at(event.position, window)));
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_full();
+    let release_target_for_input = release_target_is_viewport_for_input.clone();
     let camera_for_reset = camera.clone();
     let geometry_for_reset = project_geometry.clone();
     let camera_for_fit = camera.clone();
@@ -14613,6 +14637,9 @@ fn viewport_panel(
                     viewport.begin_frame_diagnostics_interaction();
                 }
                 if let Some(position) = logical_surface_point(input, position) {
+                    if button == SurfaceButton::Left {
+                        release_target_for_input.set(None);
+                    }
                     pointer_state_for_input
                         .borrow_mut()
                         .pointer_down(button, position);
@@ -14650,42 +14677,49 @@ fn viewport_panel(
                 let release = pointer_state_for_input
                     .borrow_mut()
                     .pointer_up(button, position);
+                let release_over_viewport = if button == SurfaceButton::Left {
+                    viewport_pick_allowed_at_release_target(release_target_for_input.replace(None))
+                } else {
+                    false
+                };
                 apply_viewport_release_motion(
                     &camera_for_input,
                     release,
                     &pending_ui_update_for_input,
                 );
-                if let Some((local_x, local_y)) = release.click_position {
-                    let viewport_error_present = error_for_pick.lock().unwrap().is_some();
-                    let picked = pick_role_if_viewport_ready(viewport_error_present, || {
-                        let bounds = canvas_bounds_for_pick.get()?;
-                        let (window_x, window_y) =
-                            bounds.window_point_from_local(local_x, local_y)?;
-                        if let Some(geometry) = geometry_for_pick.as_ref() {
-                            viewport::pick_route_role_at_window_point(
-                                camera_for_input.get(),
-                                bounds,
-                                window_x,
-                                window_y,
-                                geometry,
-                                selected_for_pick.get(),
-                            )
-                        } else {
-                            viewport::pick_role_at_window_point(
-                                camera_for_input.get(),
-                                bounds,
-                                window_x,
-                                window_y,
-                                selected_for_pick.get(),
-                            )
-                        }
-                    });
-                    apply_viewport_pick(
-                        &selected_for_pick,
-                        picked,
-                        &pending_ui_update_for_input,
-                        &pending_role_for_pick,
-                    );
+                if release_over_viewport {
+                    if let Some((local_x, local_y)) = release.click_position {
+                        let viewport_error_present = error_for_pick.lock().unwrap().is_some();
+                        let picked = pick_role_if_viewport_ready(viewport_error_present, || {
+                            let bounds = canvas_bounds_for_pick.get()?;
+                            let (window_x, window_y) =
+                                bounds.window_point_from_local(local_x, local_y)?;
+                            if let Some(geometry) = geometry_for_pick.as_ref() {
+                                viewport::pick_route_role_at_window_point(
+                                    camera_for_input.get(),
+                                    bounds,
+                                    window_x,
+                                    window_y,
+                                    geometry,
+                                    selected_for_pick.get(),
+                                )
+                            } else {
+                                viewport::pick_role_at_window_point(
+                                    camera_for_input.get(),
+                                    bounds,
+                                    window_x,
+                                    window_y,
+                                    selected_for_pick.get(),
+                                )
+                            }
+                        });
+                        apply_viewport_pick(
+                            &selected_for_pick,
+                            picked,
+                            &pending_ui_update_for_input,
+                            &pending_role_for_pick,
+                        );
+                    }
                 }
             }
             SurfaceEvent::Scroll { delta, .. } => {
@@ -14778,6 +14812,7 @@ fn viewport_panel(
                 flush_viewport_ui_update(&pending_ui_update, || cx.notify());
             }
         }))
+        .child(viewport_release_hitbox)
         .child(canvas)
         .child(pan_event_bridge);
 
@@ -17279,18 +17314,25 @@ mod wire_summary_values_tests {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod viewport_error_overlay_hit_test {
-    use super::{viewport_error_overlay, viewport_surface_input_allowed};
-    use gpui::{
-        div, gpu_canvas, point, px, size, AnyWindowHandle, AppContext, Bounds, Context, InputEvent,
-        MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels, Render, Styled,
-        TestAppContext, VisualTestContext, Window,
+    use super::{
+        logical_surface_point, viewport_error_overlay, viewport_pick_allowed_at_release_target,
+        viewport_surface_input_allowed, ViewportPointerMotion, ViewportPointerState,
     };
-    use gpui_interop::surface_input;
+    use gpui::{
+        div, gpu_canvas, point, px, rgb, size, AnyWindowHandle, AppContext, Bounds, Context,
+        DispatchPhase, HitboxBehavior, InputEvent, InteractiveElement, Modifiers, MouseButton,
+        MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Render,
+        StatefulInteractiveElement, Styled, TestAppContext, VisualTestContext, Window,
+    };
+    use gpui_interop::{surface_input, SurfaceEvent};
     use std::cell::Cell;
     use std::rc::Rc;
 
     struct SurfaceInputView {
         raw_input_events: Rc<Cell<usize>>,
+        raw_pointer_down_events: Rc<Cell<usize>>,
+        raw_pointer_up_events: Rc<Cell<usize>>,
+        raw_pointer_enter_events: Rc<Cell<usize>>,
         handled_input_events: Rc<Cell<usize>>,
         canvas_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
         error_visible: bool,
@@ -17304,14 +17346,26 @@ mod viewport_error_overlay_hit_test {
         ) -> impl gpui::IntoElement {
             let bounds = self.canvas_bounds.clone();
             let raw_input_events = self.raw_input_events.clone();
+            let raw_pointer_down_events = self.raw_pointer_down_events.clone();
+            let raw_pointer_up_events = self.raw_pointer_up_events.clone();
+            let raw_pointer_enter_events = self.raw_pointer_enter_events.clone();
             let handled_input_events = self.handled_input_events.clone();
             let error_visible = self.error_visible;
             let canvas = surface_input(
                 gpu_canvas(move |gpu| bounds.set(Some(gpu.bounds())))
                     .absolute()
                     .size_full(),
-                move |_| {
+                move |input| {
                     raw_input_events.set(raw_input_events.get() + 1);
+                    if matches!(input.event, SurfaceEvent::PointerDown { .. }) {
+                        raw_pointer_down_events.set(raw_pointer_down_events.get() + 1);
+                    }
+                    if matches!(input.event, SurfaceEvent::PointerUp { .. }) {
+                        raw_pointer_up_events.set(raw_pointer_up_events.get() + 1);
+                    }
+                    if matches!(input.event, SurfaceEvent::PointerEnter { .. }) {
+                        raw_pointer_enter_events.set(raw_pointer_enter_events.get() + 1);
+                    }
                     if viewport_surface_input_allowed(error_visible) {
                         handled_input_events.set(handled_input_events.get() + 1);
                     }
@@ -17358,18 +17412,46 @@ mod viewport_error_overlay_hit_test {
         .unwrap();
     }
 
+    fn move_pointer(
+        cx: &mut TestAppContext,
+        window: AnyWindowHandle,
+        position: gpui::Point<Pixels>,
+    ) {
+        cx.update_window(window, |_, window, cx| {
+            window.dispatch_event(
+                MouseMoveEvent {
+                    position,
+                    pressed_button: None,
+                    modifiers: Default::default(),
+                }
+                .to_platform_input(),
+                cx,
+            );
+        })
+        .unwrap();
+    }
+
     #[gpui::test]
     fn unavailable_viewport_ignores_surface_input_over_its_error_overlay() {
         let mut cx = TestAppContext::single();
         let raw_events = Rc::new(Cell::new(0));
+        let raw_pointer_down_events = Rc::new(Cell::new(0));
+        let raw_pointer_up_events = Rc::new(Cell::new(0));
+        let raw_pointer_enter_events = Rc::new(Cell::new(0));
         let handled_events = Rc::new(Cell::new(0));
         let canvas_bounds = Rc::new(Cell::new(None));
         let error_window = AnyWindowHandle::from(cx.open_window(size(px(400.0), px(300.0)), {
             let raw_input_events = raw_events.clone();
+            let raw_pointer_down_events = raw_pointer_down_events.clone();
+            let raw_pointer_up_events = raw_pointer_up_events.clone();
+            let raw_pointer_enter_events = raw_pointer_enter_events.clone();
             let handled_input_events = handled_events.clone();
             let canvas_bounds = canvas_bounds.clone();
             move |_, _| SurfaceInputView {
                 raw_input_events,
+                raw_pointer_down_events,
+                raw_pointer_up_events,
+                raw_pointer_enter_events,
                 handled_input_events,
                 canvas_bounds,
                 error_visible: true,
@@ -17395,18 +17477,46 @@ mod viewport_error_overlay_hit_test {
         );
         assert!(
             raw_events.get() > 0,
-            "gpui_interop still delivers the event"
+            "gpui_interop reports the unprimed PointerEnter callback"
+        );
+        assert_eq!(raw_pointer_down_events.get(), 0);
+        assert_eq!(raw_pointer_up_events.get(), 0);
+        assert!(
+            raw_pointer_enter_events.get() > 0,
+            "the no-move probe reports a surface enter, not a click"
         );
 
+        // A normal physical click is preceded by pointer motion, which gives GPUI
+        // a current hit-test before the button events. Over the occluding banner,
+        // that path must not send a surface PointerDown at all.
+        move_pointer(&mut cx, error_window, error_overlay_point);
+        click(&mut cx, error_window, error_overlay_point);
+        assert_eq!(
+            raw_pointer_down_events.get(),
+            0,
+            "hover-primed overlay clicks must not deliver PointerDown to the surface"
+        );
+        assert_eq!(raw_pointer_up_events.get(), 0);
+        assert_eq!(handled_events.get(), 0);
+
         let control_raw_events = Rc::new(Cell::new(0));
+        let control_raw_pointer_down_events = Rc::new(Cell::new(0));
+        let control_raw_pointer_up_events = Rc::new(Cell::new(0));
+        let control_raw_pointer_enter_events = Rc::new(Cell::new(0));
         let control_handled_events = Rc::new(Cell::new(0));
         let control_bounds = Rc::new(Cell::new(None));
         let control_window = AnyWindowHandle::from(cx.open_window(size(px(400.0), px(300.0)), {
             let raw_input_events = control_raw_events.clone();
+            let raw_pointer_down_events = control_raw_pointer_down_events.clone();
+            let raw_pointer_up_events = control_raw_pointer_up_events.clone();
+            let raw_pointer_enter_events = control_raw_pointer_enter_events.clone();
             let handled_input_events = control_handled_events.clone();
             let canvas_bounds = control_bounds.clone();
             move |_, _| SurfaceInputView {
                 raw_input_events,
+                raw_pointer_down_events,
+                raw_pointer_up_events,
+                raw_pointer_enter_events,
                 handled_input_events,
                 canvas_bounds,
                 error_visible: false,
@@ -17414,18 +17524,303 @@ mod viewport_error_overlay_hit_test {
         }));
         draw(&mut cx, control_window);
         let bounds = control_bounds.get().expect("surface input canvas painted");
-        click(
-            &mut cx,
-            control_window,
-            point(
-                bounds.origin.x + px(bounds.size.width.as_f32() / 2.0),
-                bounds.origin.y + px(70.0),
-            ),
+        let canvas_point = point(
+            bounds.origin.x + px(bounds.size.width.as_f32() / 2.0),
+            bounds.origin.y + px(70.0),
         );
+        move_pointer(&mut cx, control_window, canvas_point);
+        click(&mut cx, control_window, canvas_point);
         assert!(
-            control_raw_events.get() > 0 && control_handled_events.get() > 0,
+            control_raw_events.get() > 0
+                && control_raw_pointer_down_events.get() > 0
+                && control_raw_pointer_up_events.get() > 0
+                && control_handled_events.get() > 0,
             "surface input should reach the application when the viewport is available"
         );
+    }
+
+    struct InteractiveOverlayProbe {
+        canvas_pick_events: Rc<Cell<usize>>,
+        canvas_orbit_events: Rc<Cell<usize>>,
+        canvas_pointer_up_events: Rc<Cell<usize>>,
+        canvas_leave_events: Rc<Cell<usize>>,
+        surface_hitbox_hovered_at_up: Rc<Cell<Option<bool>>>,
+        surface_up_target_history: Rc<std::cell::RefCell<Vec<bool>>>,
+        overlay_mouse_up_events: Rc<Cell<usize>>,
+        overlay_action_events: Rc<Cell<usize>>,
+        pointer_state: Rc<std::cell::RefCell<ViewportPointerState>>,
+    }
+
+    impl Render for InteractiveOverlayProbe {
+        fn render(
+            &mut self,
+            _window: &mut Window,
+            _cx: &mut Context<Self>,
+        ) -> impl gpui::IntoElement {
+            let canvas_pick_events = self.canvas_pick_events.clone();
+            let canvas_orbit_events = self.canvas_orbit_events.clone();
+            let canvas_pointer_up_events = self.canvas_pointer_up_events.clone();
+            let canvas_leave_events = self.canvas_leave_events.clone();
+            let surface_hitbox_hovered_at_up = self.surface_hitbox_hovered_at_up.clone();
+            let surface_up_target_history = self.surface_up_target_history.clone();
+            let pointer_state = self.pointer_state.clone();
+            let canvas = surface_input(div().absolute().size_full(), move |input| {
+                match input.event {
+                    SurfaceEvent::PointerDown {
+                        position, button, ..
+                    } => {
+                        if let Some(position) = logical_surface_point(input, position) {
+                            pointer_state.borrow_mut().pointer_down(button, position);
+                        }
+                    }
+                    SurfaceEvent::PointerMove {
+                        position, pressed, ..
+                    } => {
+                        if let Some(position) = logical_surface_point(input, position) {
+                            if matches!(
+                                pointer_state.borrow_mut().pointer_move(pressed, position),
+                                Some(ViewportPointerMotion::Orbit(_, _))
+                            ) {
+                                canvas_orbit_events.set(canvas_orbit_events.get() + 1);
+                            }
+                        }
+                    }
+                    SurfaceEvent::PointerUp {
+                        position, button, ..
+                    } => {
+                        canvas_pointer_up_events.set(canvas_pointer_up_events.get() + 1);
+                        let is_surface_target = surface_hitbox_hovered_at_up
+                            .get()
+                            .expect("capture-phase hitbox check precedes surface PointerUp");
+                        surface_up_target_history
+                            .borrow_mut()
+                            .push(is_surface_target);
+                        if let Some(position) = logical_surface_point(input, position) {
+                            let release = pointer_state.borrow_mut().pointer_up(button, position);
+                            if release.click_position.is_some()
+                                && viewport_pick_allowed_at_release_target(
+                                    surface_hitbox_hovered_at_up.get(),
+                                )
+                            {
+                                // Mirror the app's release-time hitbox gate before its picker.
+                                canvas_pick_events.set(canvas_pick_events.get() + 1);
+                            }
+                            if matches!(release.motion, Some(ViewportPointerMotion::Orbit(_, _))) {
+                                canvas_orbit_events.set(canvas_orbit_events.get() + 1);
+                            }
+                        }
+                    }
+                    SurfaceEvent::PointerEnter { .. } | SurfaceEvent::Scroll { .. } => {}
+                    SurfaceEvent::PointerLeave { .. } => {
+                        canvas_leave_events.set(canvas_leave_events.get() + 1);
+                    }
+                }
+            });
+            let release_target = self.surface_hitbox_hovered_at_up.clone();
+            let viewport_hit_test = gpui::canvas(
+                |bounds, window, _cx| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+                move |_bounds, surface_hitbox, window, _cx| {
+                    let capture_hitbox = surface_hitbox.clone();
+                    let target_at_release = release_target.clone();
+                    window.on_mouse_event(move |event: &MouseUpEvent, phase, window, _cx| {
+                        if phase == DispatchPhase::Capture {
+                            target_at_release
+                                .set(Some(capture_hitbox.is_hovered_at(event.position, window)));
+                        }
+                    });
+                },
+            )
+            .absolute()
+            .size_full();
+            let overlay_action_events = self.overlay_action_events.clone();
+            let overlay_mouse_up_events = self.overlay_mouse_up_events.clone();
+            let overlay = div()
+                .absolute()
+                .left(px(40.0))
+                .top(px(32.0))
+                .w(px(120.0))
+                .h(px(72.0))
+                .bg(rgb(0x35241f))
+                .occlude()
+                .id("interactive-overlay")
+                .on_click(move |_, _, _| overlay_action_events.set(overlay_action_events.get() + 1))
+                .on_mouse_up(MouseButton::Left, move |_, _, _| {
+                    overlay_mouse_up_events.set(overlay_mouse_up_events.get() + 1)
+                })
+                .child("Interactive overlay over scene target");
+            div()
+                .relative()
+                .size_full()
+                .child(viewport_hit_test)
+                .child(canvas)
+                .child(overlay)
+        }
+    }
+
+    #[gpui::test]
+    fn interactive_overlay_handles_its_click_without_canvas_pick_through() {
+        let mut cx = TestAppContext::single();
+        let canvas_pick_events = Rc::new(Cell::new(0));
+        let canvas_orbit_events = Rc::new(Cell::new(0));
+        let canvas_pointer_up_events = Rc::new(Cell::new(0));
+        let canvas_leave_events = Rc::new(Cell::new(0));
+        let surface_hitbox_hovered_at_up = Rc::new(Cell::new(None));
+        let surface_up_target_history = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let overlay_mouse_up_events = Rc::new(Cell::new(0));
+        let overlay_action_events = Rc::new(Cell::new(0));
+        let pointer_state = Rc::new(std::cell::RefCell::new(ViewportPointerState::default()));
+        let window = AnyWindowHandle::from(cx.open_window(size(px(400.0), px(300.0)), {
+            let canvas_pick_events = canvas_pick_events.clone();
+            let canvas_orbit_events = canvas_orbit_events.clone();
+            let canvas_pointer_up_events = canvas_pointer_up_events.clone();
+            let canvas_leave_events = canvas_leave_events.clone();
+            let surface_hitbox_hovered_at_up = surface_hitbox_hovered_at_up.clone();
+            let surface_up_target_history = surface_up_target_history.clone();
+            let overlay_mouse_up_events = overlay_mouse_up_events.clone();
+            let overlay_action_events = overlay_action_events.clone();
+            let pointer_state = pointer_state.clone();
+            move |_, _| InteractiveOverlayProbe {
+                canvas_pick_events,
+                canvas_orbit_events,
+                canvas_pointer_up_events,
+                canvas_leave_events,
+                surface_hitbox_hovered_at_up,
+                surface_up_target_history,
+                overlay_mouse_up_events,
+                overlay_action_events,
+                pointer_state,
+            }
+        }));
+        draw(&mut cx, window);
+        let mut visual = VisualTestContext::from_window(window, &cx);
+
+        // This point is both inside the interactive overlay and over the test's
+        // underlying canvas target region.
+        let over_target = point(px(80.0), px(68.0));
+        visual.simulate_mouse_move(over_target, None::<MouseButton>, Modifiers::none());
+        visual.simulate_click(over_target, Modifiers::none());
+        assert_eq!(
+            overlay_action_events.get(),
+            1,
+            "overlay action receives click"
+        );
+        assert_eq!(
+            canvas_pick_events.get(),
+            0,
+            "the underlying canvas release-time pick path receives no pick"
+        );
+
+        let blank_canvas = point(px(300.0), px(220.0));
+        visual.simulate_mouse_move(blank_canvas, None::<MouseButton>, Modifiers::none());
+        visual.simulate_mouse_down(blank_canvas, MouseButton::Left, Modifiers::none());
+        surface_hitbox_hovered_at_up.set(None);
+        visual.simulate_mouse_up(blank_canvas, MouseButton::Left, Modifiers::none());
+        assert_eq!(overlay_action_events.get(), 1);
+        assert_eq!(
+            canvas_pick_events.get(),
+            1,
+            "a blank-canvas click still reaches the application's pick path"
+        );
+        assert_eq!(surface_up_target_history.borrow().last(), Some(&true));
+
+        // GPUI may report PointerLeave as pressed hover becomes false, even
+        // though a small movement remains inside the surface. That event must
+        // not cancel a normal sub-threshold click.
+        let leave_events_before = canvas_leave_events.get();
+        let moved_click_start = point(px(300.0), px(220.0));
+        let moved_click_end = point(px(301.0), px(220.0));
+        visual.simulate_mouse_down(moved_click_start, MouseButton::Left, Modifiers::none());
+        visual.simulate_mouse_move(moved_click_end, MouseButton::Left, Modifiers::none());
+        surface_hitbox_hovered_at_up.set(None);
+        visual.simulate_mouse_up(moved_click_end, MouseButton::Left, Modifiers::none());
+        assert_eq!(
+            canvas_pick_events.get(),
+            2,
+            "a canvas click with a small in-surface movement remains pick eligible"
+        );
+        assert!(
+            canvas_leave_events.get() > leave_events_before,
+            "GPUI reports PointerLeave while the pressed pointer moves within the canvas"
+        );
+        assert_eq!(surface_up_target_history.borrow().last(), Some(&true));
+        assert!(
+            pointer_state.borrow().left_gesture.is_none(),
+            "the moved canvas click clears its owned gesture on release"
+        );
+        assert_eq!(overlay_action_events.get(), 1);
+
+        // If a canvas-started press moves less than the orbit threshold onto an
+        // overlay, GPUI captures its release for the surface. Record both routes
+        // so this edge case is explicit instead of treating PointerLeave as a
+        // reliable release-target signal.
+        let canvas_up_before = canvas_pointer_up_events.get();
+        let overlay_up_before = overlay_mouse_up_events.get();
+        let near_overlay = point(px(162.0), px(68.0));
+        let just_inside_overlay = point(px(159.0), px(68.0));
+        visual.simulate_mouse_move(near_overlay, None::<MouseButton>, Modifiers::none());
+        visual.simulate_mouse_down(near_overlay, MouseButton::Left, Modifiers::none());
+        visual.simulate_mouse_move(just_inside_overlay, MouseButton::Left, Modifiers::none());
+        surface_hitbox_hovered_at_up.set(None);
+        visual.simulate_mouse_up(just_inside_overlay, MouseButton::Left, Modifiers::none());
+        assert_eq!(canvas_pointer_up_events.get(), canvas_up_before + 1);
+        assert_eq!(overlay_mouse_up_events.get(), overlay_up_before + 1);
+        assert_eq!(surface_up_target_history.borrow().last(), Some(&false));
+        assert_eq!(overlay_action_events.get(), 1);
+        assert_eq!(
+            canvas_pick_events.get(),
+            2,
+            "an occluding overlay release must not reach the canvas pick path"
+        );
+        assert!(pointer_state.borrow().left_gesture.is_none());
+
+        // A real drag can continue across the same control and orbit the camera;
+        // releasing it over the overlay must finish the gesture without a pick.
+        let drag_start = point(px(220.0), px(68.0));
+        let drag_over_overlay = point(px(100.0), px(68.0));
+        visual.simulate_mouse_move(drag_start, None::<MouseButton>, Modifiers::none());
+        visual.simulate_mouse_down(drag_start, MouseButton::Left, Modifiers::none());
+        visual.simulate_mouse_move(drag_over_overlay, MouseButton::Left, Modifiers::none());
+        surface_hitbox_hovered_at_up.set(None);
+        visual.simulate_mouse_up(drag_over_overlay, MouseButton::Left, Modifiers::none());
+        assert!(
+            canvas_orbit_events.get() > 0,
+            "canvas drag continues over overlay"
+        );
+        assert_eq!(canvas_pick_events.get(), 2, "drag release is not a pick");
+        assert_eq!(surface_up_target_history.borrow().last(), Some(&false));
+        assert!(pointer_state.borrow().left_gesture.is_none());
+
+        // The full-viewport target hitbox is regenerated after resize. It still
+        // distinguishes an unobscured canvas release from a release over the
+        // fixed-size overlay.
+        visual.simulate_resize(size(px(500.0), px(360.0)));
+        draw(&mut visual, window);
+        let resized_blank_canvas = point(px(300.0), px(300.0));
+        visual.simulate_mouse_move(resized_blank_canvas, None::<MouseButton>, Modifiers::none());
+        visual.simulate_mouse_down(resized_blank_canvas, MouseButton::Left, Modifiers::none());
+        surface_hitbox_hovered_at_up.set(None);
+        visual.simulate_mouse_up(resized_blank_canvas, MouseButton::Left, Modifiers::none());
+        assert_eq!(canvas_pick_events.get(), 3);
+        assert_eq!(surface_up_target_history.borrow().last(), Some(&true));
+
+        let resized_near_overlay = point(px(162.0), px(68.0));
+        let resized_overlay_release = point(px(159.0), px(68.0));
+        visual.simulate_mouse_move(resized_near_overlay, None::<MouseButton>, Modifiers::none());
+        visual.simulate_mouse_down(resized_near_overlay, MouseButton::Left, Modifiers::none());
+        visual.simulate_mouse_move(
+            resized_overlay_release,
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        surface_hitbox_hovered_at_up.set(None);
+        visual.simulate_mouse_up(
+            resized_overlay_release,
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        assert_eq!(canvas_pick_events.get(), 3);
+        assert_eq!(surface_up_target_history.borrow().last(), Some(&false));
+        assert_eq!(overlay_action_events.get(), 1);
     }
 }
 
