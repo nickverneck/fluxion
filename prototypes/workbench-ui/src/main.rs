@@ -16631,66 +16631,74 @@ fn results_panel(
         },
     ];
     let temperature = wire_temperature_plot_lines(&result.reports, [outbound_label, return_label]);
+    let current_chart = plot_panel(
+        cx,
+        "Current",
+        "A",
+        &result.reports,
+        current,
+        "",
+        ChartFocusTarget {
+            focus: chart_focus[0].clone(),
+            details_focus: chart_details_focus[0].clone(),
+            scroll_anchor: chart_scroll_anchors[0].clone(),
+            detail_content_anchor: chart_detail_content_anchors[0].clone(),
+            tab_index: RESULTS_CHART_TAB_INDICES[0],
+            details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[0],
+            details_open: chart_details_open[0],
+            details_index: 0,
+        },
+    );
+    let voltage_chart = plot_panel(
+        cx,
+        "Terminal/load",
+        "V",
+        &result.reports,
+        voltage,
+        "",
+        ChartFocusTarget {
+            focus: chart_focus[1].clone(),
+            details_focus: chart_details_focus[1].clone(),
+            scroll_anchor: chart_scroll_anchors[1].clone(),
+            detail_content_anchor: chart_detail_content_anchors[1].clone(),
+            tab_index: RESULTS_CHART_TAB_INDICES[1],
+            details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[1],
+            details_open: chart_details_open[1],
+            details_index: 1,
+        },
+    );
+    let temperature_chart = plot_panel(
+        cx,
+        "Wire temp",
+        "°C",
+        &result.reports,
+        temperature,
+        "Conductor temperatures are post-step values at each report time.",
+        ChartFocusTarget {
+            focus: chart_focus[2].clone(),
+            details_focus: chart_details_focus[2].clone(),
+            scroll_anchor: chart_scroll_anchors[2].clone(),
+            detail_content_anchor: chart_detail_content_anchors[2].clone(),
+            tab_index: RESULTS_CHART_TAB_INDICES[2],
+            details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[2],
+            details_open: chart_details_open[2],
+            details_index: 2,
+        },
+    );
     let charts = div()
         .w_full()
         .flex_none()
         .flex()
         .flex_row()
         .gap_2()
-        .child(plot_panel(
-            cx,
-            "Current",
-            "A",
-            &result.reports,
-            current,
-            "",
-            ChartFocusTarget {
-                focus: chart_focus[0].clone(),
-                details_focus: chart_details_focus[0].clone(),
-                scroll_anchor: chart_scroll_anchors[0].clone(),
-                detail_content_anchor: chart_detail_content_anchors[0].clone(),
-                tab_index: RESULTS_CHART_TAB_INDICES[0],
-                details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[0],
-                details_open: chart_details_open[0],
-                details_index: 0,
-            },
-        ))
-        .child(plot_panel(
-            cx,
-            "Terminal/load",
-            "V",
-            &result.reports,
-            voltage,
-            "",
-            ChartFocusTarget {
-                focus: chart_focus[1].clone(),
-                details_focus: chart_details_focus[1].clone(),
-                scroll_anchor: chart_scroll_anchors[1].clone(),
-                detail_content_anchor: chart_detail_content_anchors[1].clone(),
-                tab_index: RESULTS_CHART_TAB_INDICES[1],
-                details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[1],
-                details_open: chart_details_open[1],
-                details_index: 1,
-            },
-        ))
-        .child(plot_panel(
-            cx,
-            "Wire temp",
-            "°C",
-            &result.reports,
-            temperature,
-            "Conductor temperatures are post-step values at each report time.",
-            ChartFocusTarget {
-                focus: chart_focus[2].clone(),
-                details_focus: chart_details_focus[2].clone(),
-                scroll_anchor: chart_scroll_anchors[2].clone(),
-                detail_content_anchor: chart_detail_content_anchors[2].clone(),
-                tab_index: RESULTS_CHART_TAB_INDICES[2],
-                details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[2],
-                details_open: chart_details_open[2],
-                details_index: 2,
-            },
-        ));
+        .child(current_chart.chart)
+        .child(voltage_chart.chart)
+        .child(temperature_chart.chart);
+    let chart_details = chart_details_region([
+        current_chart.details,
+        voltage_chart.details,
+        temperature_chart.details,
+    ]);
 
     let conductor_labels = [
         model.map_or_else(
@@ -16758,6 +16766,7 @@ fn results_panel(
                 ))
             })
             .child(charts)
+            .child(chart_details)
             .child(div().flex_none().text_xs().text_color(rgb(MUTED)).child(
                 "Y* is the displayed axis range after plot padding: 5% of data span, or 5% of max magnitude floored at 1 unit for near-constant data.",
             ))
@@ -17369,6 +17378,27 @@ struct ChartFocusTarget {
     details_index: usize,
 }
 
+struct PlotPanel {
+    chart: AnyElement,
+    details: AnyElement,
+}
+
+fn chart_details_region(details: [AnyElement; 3]) -> AnyElement {
+    div()
+        .w_full()
+        .flex_none()
+        .flex()
+        .flex_col()
+        .id("results-chart-details-region")
+        .debug_selector(|| "results-chart-details-region".to_owned())
+        .children(details)
+        .into_any_element()
+}
+
+fn chart_detail_paragraph_id(index: usize) -> String {
+    format!("results-chart-details-{index}")
+}
+
 fn plot_panel(
     cx: &mut Context<Workbench>,
     title: &'static str,
@@ -17377,7 +17407,7 @@ fn plot_panel(
     lines: Vec<PlotLine>,
     series_semantics: &str,
     focus: ChartFocusTarget,
-) -> AnyElement {
+) -> PlotPanel {
     let range = PlotRange::from_reports(reports, &lines);
     let accessible_description =
         plot_accessible_description(title, unit, reports, &lines, range, series_semantics);
@@ -17631,7 +17661,7 @@ fn plot_panel(
         })
         .text_xs()
         .text_color(rgb(BODY))
-        .id(format!("results-chart-details-{details_index}"))
+        .id(chart_detail_paragraph_id(details_index))
         .anchor_scroll(details_open.then_some(focus.detail_content_anchor.clone()))
         .role(gpui::accesskit::Role::Paragraph)
         .aria_label(details_accessible_text.clone())
@@ -17640,7 +17670,7 @@ fn plot_panel(
         })
         .child(details_accessible_text);
 
-    div()
+    let chart = div()
         .flex_1()
         .min_w(px(0.0))
         .flex()
@@ -17689,8 +17719,12 @@ fn plot_panel(
                 .child(time_label),
         )
         .child(details_button)
-        .child(details_text)
-        .into_any_element()
+        .into_any_element();
+
+    PlotPanel {
+        chart,
+        details: details_text.into_any_element(),
+    }
 }
 
 fn chart_details_accessible_text(details_open: bool, description: &str) -> String {
@@ -17828,14 +17862,14 @@ fn plot_accessible_description(
 #[cfg(test)]
 mod results_accessibility_tests {
     use super::{
-        chart_details_accessible_text, chart_details_toggle_name, close_chart_details,
-        format_compact_sample_value, format_retained_sample_value, plot_accessible_description,
-        plot_accessible_name, result_sample_copy, result_sample_details_toggle_name,
-        result_sample_exact_details_label, result_sample_index, result_sample_live_description,
-        result_sample_navigation_tab_stops, result_sample_navigation_transition,
-        toggle_result_sample_details_state, view_tab_index, PlotLine, PlotLinePattern, PlotRange,
-        ResultSampleDirection, DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX,
-        RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
+        chart_detail_paragraph_id, chart_details_accessible_text, chart_details_toggle_name,
+        close_chart_details, format_compact_sample_value, format_retained_sample_value,
+        plot_accessible_description, plot_accessible_name, result_sample_copy,
+        result_sample_details_toggle_name, result_sample_exact_details_label, result_sample_index,
+        result_sample_live_description, result_sample_navigation_tab_stops,
+        result_sample_navigation_transition, toggle_result_sample_details_state, view_tab_index,
+        PlotLine, PlotLinePattern, PlotRange, ResultSampleDirection, DIRECT_SAMPLE_LIMIT,
+        LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
         RESULTS_NEXT_SAMPLE_TAB_INDEX, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
         RESULTS_SAMPLE_DETAILS_TAB_INDEX,
     };
@@ -17937,6 +17971,15 @@ mod results_accessibility_tests {
         close_chart_details(&mut details_open);
 
         assert_eq!(details_open, [false; 3]);
+    }
+
+    #[test]
+    fn chart_detail_paragraph_ids_remain_stable_and_chart_specific() {
+        assert_eq!(chart_detail_paragraph_id(0), "results-chart-details-0");
+        assert_eq!(chart_detail_paragraph_id(1), "results-chart-details-1");
+        assert_eq!(chart_detail_paragraph_id(2), "results-chart-details-2");
+        assert_ne!(chart_detail_paragraph_id(0), chart_detail_paragraph_id(1));
+        assert_ne!(chart_detail_paragraph_id(1), chart_detail_paragraph_id(2));
     }
 
     #[test]
@@ -19713,6 +19756,88 @@ mod wire_summary_values_tests {
         assert_eq!(
             DischargeRoleId::ReturnConductor.subtitle(Some(&model)),
             "Al · AWG 14 · 7.00 m"
+        );
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod chart_details_layout_tests {
+    use super::{chart_detail_paragraph_id, chart_details_region};
+    use gpui::{
+        div, px, size, AnyWindowHandle, AppContext, Context, InteractiveElement, IntoElement,
+        ParentElement, Render, Styled, TestAppContext, VisualTestContext, Window,
+    };
+
+    struct ChartDetailsLayoutProbe;
+
+    impl Render for ChartDetailsLayoutProbe {
+        fn render(
+            &mut self,
+            _window: &mut Window,
+            _cx: &mut Context<Self>,
+        ) -> impl gpui::IntoElement {
+            let chart_cards = div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .gap_2()
+                .children((0..3).map(|index| {
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .h(px(100.0))
+                        .id(format!("chart-card-{index}"))
+                        .debug_selector(|| format!("chart-card-{index}"))
+                        .into_any_element()
+                }));
+            let details = std::array::from_fn(|index| {
+                div()
+                    .w_full()
+                    .h(px(24.0))
+                    .id(chart_detail_paragraph_id(index))
+                    .debug_selector(|| format!("results-chart-details-{index}"))
+                    .into_any_element()
+            });
+
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(chart_cards)
+                .child(chart_details_region(details))
+        }
+    }
+
+    #[gpui::test]
+    fn chart_details_region_spans_results_width_below_narrow_chart_cards() {
+        let mut cx = TestAppContext::single();
+        let window = AnyWindowHandle::from(
+            cx.open_window(size(px(900.0), px(420.0)), |_, _| ChartDetailsLayoutProbe),
+        );
+        cx.update_window(window, |_, window, cx| window.draw(cx).clear(cx))
+            .unwrap();
+        let mut visual = VisualTestContext::from_window(window, &cx);
+        let first_card = visual
+            .debug_bounds("chart-card-0")
+            .expect("first chart card has painted bounds");
+        let region = visual
+            .debug_bounds("results-chart-details-region")
+            .expect("full-width details section has painted bounds");
+        let first_detail = visual
+            .debug_bounds("results-chart-details-0")
+            .expect("stable detail Paragraph has painted bounds");
+
+        assert!(
+            first_detail.size.width >= region.size.width - px(1.0),
+            "detail Paragraph should use the full section width: {first_detail:?} vs {region:?}"
+        );
+        assert!(
+            first_detail.size.width > first_card.size.width * 2.5,
+            "detail Paragraph should be much wider than an individual chart card"
+        );
+        assert!(
+            first_detail.origin.y >= first_card.origin.y + first_card.size.height,
+            "full-width detail section should follow the chart row"
         );
     }
 }
