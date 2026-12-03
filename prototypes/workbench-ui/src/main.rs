@@ -19087,6 +19087,8 @@ fn absolute_time_field(
     enabled: bool,
     validation_error: Option<&str>,
 ) -> AnyElement {
+    const MIN_INPUT_WIDTH_PX: f32 = 84.0;
+    const MAX_INPUT_WIDTH_PX: f32 = 216.0;
     let input_text = value.to_owned();
     let numeric_value = accessible_numeric_value(&input_text);
     let text_cursor = input_text.chars().count();
@@ -19094,10 +19096,14 @@ fn absolute_time_field(
     let display = if value.is_empty() {
         "seconds".to_owned()
     } else {
-        value.to_owned()
+        absolute_time_input_display(value)
     };
+    let input_width = absolute_time_input_width_px(value, MIN_INPUT_WIDTH_PX, MAX_INPUT_WIDTH_PX);
     let mut input = div()
-        .w(px(84.0))
+        .w(px(input_width))
+        .flex_none()
+        .whitespace_nowrap()
+        .overflow_hidden()
         .px_2()
         .py_2()
         .bg(rgb(PANEL_ALT))
@@ -19171,6 +19177,7 @@ fn absolute_time_field(
     }
     div()
         .flex()
+        .flex_none()
         .flex_row()
         .items_center()
         .gap_1()
@@ -19178,6 +19185,73 @@ fn absolute_time_field(
         .child(input.child(display))
         .child(div().text_xs().text_color(rgb(MUTED)).child("s"))
         .into_any_element()
+}
+
+fn absolute_time_input_width_px(value: &str, min_width_px: f32, max_width_px: f32) -> f32 {
+    const CHARACTER_WIDTH_ESTIMATE_PX: f32 = 8.0;
+    const HORIZONTAL_CHROME_PX: f32 = 20.0;
+    let character_count = value.chars().count();
+    (character_count as f32 * CHARACTER_WIDTH_ESTIMATE_PX + HORIZONTAL_CHROME_PX)
+        .clamp(min_width_px, max_width_px)
+}
+
+fn absolute_time_input_display(value: &str) -> String {
+    const MAX_DISPLAY_CHARACTERS: usize = 24;
+    const PREFIX_CHARACTERS: usize = 10;
+    const SUFFIX_CHARACTERS: usize = MAX_DISPLAY_CHARACTERS - PREFIX_CHARACTERS - 1;
+    let characters: Vec<_> = value.chars().collect();
+    if characters.len() <= MAX_DISPLAY_CHARACTERS {
+        return value.to_owned();
+    }
+    let prefix: String = characters[..PREFIX_CHARACTERS].iter().collect();
+    let suffix: String = characters[characters.len() - SUFFIX_CHARACTERS..]
+        .iter()
+        .collect();
+    format!("{prefix}…{suffix}")
+}
+
+#[cfg(test)]
+mod absolute_time_field_layout_tests {
+    use super::{absolute_time_input_display, absolute_time_input_width_px};
+
+    const MIN_WIDTH_PX: f32 = 84.0;
+    const MAX_WIDTH_PX: f32 = 216.0;
+
+    #[test]
+    fn input_width_expands_for_long_targets_and_counts_numeric_syntax() {
+        let ordinary = absolute_time_input_width_px("3600", MIN_WIDTH_PX, MAX_WIDTH_PX);
+        let ten_digits = absolute_time_input_width_px("1000000000", MIN_WIDTH_PX, MAX_WIDTH_PX);
+        let signed_decimal_exponent =
+            absolute_time_input_width_px("-1.2345e+100", MIN_WIDTH_PX, MAX_WIDTH_PX);
+
+        assert_eq!(ordinary, MIN_WIDTH_PX);
+        assert!(ten_digits > ordinary);
+        assert!(signed_decimal_exponent > ten_digits);
+        assert!(ten_digits >= 100.0);
+    }
+
+    #[test]
+    fn input_width_is_capped_for_malformed_long_drafts() {
+        let long_draft = "9".repeat(1_000);
+
+        assert_eq!(
+            absolute_time_input_width_px(&long_draft, MIN_WIDTH_PX, MAX_WIDTH_PX),
+            MAX_WIDTH_PX
+        );
+    }
+
+    #[test]
+    fn display_preserves_normal_values_and_marks_abbreviated_long_values() {
+        let normal = "1000000000";
+        let long = "1234567890123456789012345";
+
+        assert_eq!(absolute_time_input_display(normal), normal);
+        assert_eq!(
+            absolute_time_input_display(long),
+            "1234567890…3456789012345"
+        );
+        assert_eq!(absolute_time_input_display(long).chars().count(), 24);
+    }
 }
 
 fn hierarchy_scroll_button(
