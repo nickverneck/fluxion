@@ -1,6 +1,6 @@
 # Analytical magnetic field references
 
-The new `electrocad-electromagnetics` crate provides four headless, SI-unit
+The new `electrocad-electromagnetics` crate provides five headless, SI-unit
 models returning magnetic flux density **B** in teslas using `f64` arithmetic.
 They are analytical preview/reference models; they are not general field
 solvers and do not advance in time.
@@ -64,6 +64,34 @@ factor with a rationalized, scaled form of the direction-cosine difference to
 reduce cancellation. As with every filament model, accuracy degrades
 arbitrarily close to the zero-radius conductor; the function does not
 approximate the finite-radius field inside or near a real conductor.
+
+### Ordered polyline current contribution
+
+`polyline_current_field` consumes the geometry crate's ordered `Polyline3`
+and a typed observation `Point3`. Positive conventional current flows from
+the first vertex to the last. The function sums the finite-segment
+Biot–Savart contribution for each adjacent vertex pair using deterministic
+`f64` arithmetic with compensated component accumulation. Reversing the
+vertex order reverses the field.
+
+This function does not require a closed path, infer electrical terminals, or
+add a return conductor. To represent a complete loop, callers must supply and
+sum all current-carrying path contributions. The path remains an ideal
+zero-radius filament in vacuum with prescribed steady current. It has no
+finite conductor radius, material or current-distribution model, skin or
+proximity effects, retardation, or field visualization. An observation on
+any nonzero-current segment is singular and rejected. If a segment field or
+the accumulated vector cannot be represented, the function returns an error
+instead of exposing an infinite or NaN field.
+
+The analytic reference test uses a square loop of half-side `a`: each of its
+four finite straight sides contributes
+`μ₀ I (2a) / (4π a sqrt(a² + a²))` at the center, in +Z for counterclockwise
+current. The test sums this independent closed-form value and allows
+`64 × f64::EPSILON` relative error for the finite-segment and accumulation
+rounding. Other tests compare ordered polyline evaluation with explicit
+segment superposition, reverse the vertex order, reject a point on a segment,
+and reject a sum whose components exceed the representable `f64` range.
 
 ### Circular loop on its axis
 

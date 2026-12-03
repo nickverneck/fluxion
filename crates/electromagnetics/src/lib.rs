@@ -8,6 +8,7 @@
 use core::f64::consts::TAU;
 use core::fmt;
 
+use electrocad_geometry::{Point3, Polyline3};
 use electrocad_units::{Amps, Meters, Teslas};
 
 /// 2022 CODATA recommended vacuum permeability in H/m (equivalently N/A²).
@@ -224,6 +225,81 @@ pub fn finite_straight_segment_field(
         transverse[2] / transverse_norm,
     ];
     finite_segment_field_from_radius(unit_field, radius, length, projection, current)
+}
+
+/// Magnetic flux density contribution from a piecewise-straight current path.
+///
+/// Positive conventional current flows in the order of `path.points()`, from
+/// its first point to its last point. The result is the deterministic sum of
+/// the Biot–Savart contributions from each consecutive segment. `path` may be
+/// open: this function does not assert that it is a closed circuit or add a
+/// return path. Callers representing a complete current loop must include and
+/// sum every path segment carrying that current.
+///
+/// The path is an ideal zero-radius filament in vacuum, with prescribed steady
+/// current. Material properties, conductor cross-section, skin/proximity
+/// effects, retardation, and current distribution are not modeled. A sample on
+/// any nonzero-current segment is singular and returns
+/// [`FieldError::ObservationOnWireSegment`]. Unrepresentable segment fields or
+/// a non-finite accumulated field return [`FieldError::FieldOutOfRange`].
+pub fn polyline_current_field(
+    path: &Polyline3,
+    observation: Point3,
+    current: Amps,
+) -> Result<MagneticField, FieldError> {
+    let observation = [observation.x(), observation.y(), observation.z()];
+    let mut sums = [0.0; 3];
+    let mut corrections = [0.0; 3];
+
+    for pair in path.points().windows(2) {
+        let segment = finite_straight_segment_field(
+            [pair[0].x(), pair[0].y(), pair[0].z()],
+            [pair[1].x(), pair[1].y(), pair[1].z()],
+            observation,
+            current,
+        )?;
+        for (index, value) in segment
+            .components()
+            .map(Teslas::get)
+            .into_iter()
+            .enumerate()
+        {
+            neumaier_add(&mut sums[index], &mut corrections[index], value)?;
+        }
+    }
+
+    let components = [
+        sums[0] + corrections[0],
+        sums[1] + corrections[1],
+        sums[2] + corrections[2],
+    ];
+    if components.iter().any(|component| !component.is_finite()) {
+        return Err(FieldError::FieldOutOfRange("polyline current path"));
+    }
+    Ok(MagneticField {
+        x: checked_teslas(components[0], "polyline current path")?,
+        y: checked_teslas(components[1], "polyline current path")?,
+        z: checked_teslas(components[2], "polyline current path")?,
+    })
+}
+
+fn neumaier_add(sum: &mut f64, correction: &mut f64, value: f64) -> Result<(), FieldError> {
+    let next = *sum + value;
+    if !next.is_finite() {
+        return Err(FieldError::FieldOutOfRange("polyline current path"));
+    }
+    let compensation = if sum.abs() >= value.abs() {
+        (*sum - next) + value
+    } else {
+        (value - next) + *sum
+    };
+    let next_correction = *correction + compensation;
+    if !next_correction.is_finite() {
+        return Err(FieldError::FieldOutOfRange("polyline current path"));
+    }
+    *sum = next;
+    *correction = next_correction;
+    Ok(())
 }
 
 fn finite_segment_field_from_radius(
@@ -588,6 +664,10 @@ mod tests {
         values.map(m)
     }
 
+    fn point3(values: [f64; 3]) -> Point3 {
+        Point3::from_meters(values[0], values[1], values[2]).unwrap()
+    }
+
     fn assert_close(actual: f64, expected: f64) {
         let tolerance = 64.0 * f64::EPSILON * expected.abs().max(f64::MIN_POSITIVE);
         assert!(
@@ -787,6 +867,114 @@ mod tests {
                 z: m_t(expected_rotation[2]),
             },
             2.0e-13,
+        );
+    }
+
+    #[test]
+    fn polyline_path_matches_segment_superposition_and_reverses_with_vertex_order() {
+        let vertices = [
+            [0.1, -0.4, 0.2],
+            [0.8, 0.1, 1.2],
+            [1.4, 1.3, 0.7],
+            [-0.2, 0.9, -0.3],
+        ];
+        let path =
+            Polyline3::new(vertices.iter().copied().map(point3).collect::<Vec<_>>()).unwrap();
+        let observation = point3([2.1, -1.2, 0.3]);
+        let current = 4.0;
+        let actual = polyline_current_field(&path, observation, a(current)).unwrap();
+
+        // Check the path helper against explicit ordered finite-segment
+        // superposition. The same segment formula is used, but this verifies
+        // that every vertex pair and its current orientation are included.
+        let mut expected = [0.0; 3];
+        for pair in path.points().windows(2) {
+            let segment = finite_straight_segment_field(
+                [pair[0].x(), pair[0].y(), pair[0].z()],
+                [pair[1].x(), pair[1].y(), pair[1].z()],
+                [observation.x(), observation.y(), observation.z()],
+                a(current),
+            )
+            .unwrap();
+            for (sum, value) in expected
+                .iter_mut()
+                .zip(segment.components().map(Teslas::get))
+            {
+                *sum += value;
+            }
+        }
+        for (actual, expected) in actual
+            .components()
+            .map(Teslas::get)
+            .into_iter()
+            .zip(expected)
+        {
+            assert_close(actual, expected);
+        }
+
+        let reversed =
+            Polyline3::new(path.points().iter().copied().rev().collect::<Vec<_>>()).unwrap();
+        let reversed_field = polyline_current_field(&reversed, observation, a(current)).unwrap();
+        for (actual, expected) in reversed_field
+            .components()
+            .map(Teslas::get)
+            .into_iter()
+            .zip(actual.components().map(|value| -value.get()))
+        {
+            assert_close(actual, expected);
+        }
+    }
+
+    #[test]
+    fn polyline_closed_square_matches_independent_center_field_reference() {
+        let half_side = 0.5;
+        let path = Polyline3::new(vec![
+            point3([-half_side, -half_side, 0.0]),
+            point3([half_side, -half_side, 0.0]),
+            point3([half_side, half_side, 0.0]),
+            point3([-half_side, half_side, 0.0]),
+            point3([-half_side, -half_side, 0.0]),
+        ])
+        .unwrap();
+        let current = 2.0;
+        let field = polyline_current_field(&path, point3([0.0; 3]), a(current)).unwrap();
+
+        // A square of half-side a has four equal finite-wire contributions at
+        // its center. For each side L=2a, r=a, and endpoint angle is 45°:
+        // B_side = μ0 I L/(4π r sqrt(r²+(L/2)²)). Sum four +Z contributions.
+        // 64 eps allows the rounded finite-segment and summation operations.
+        let side = VACUUM_PERMEABILITY_HENRY_PER_METER * current * (2.0 * half_side)
+            / (2.0 * TAU * half_side * half_side.hypot(half_side));
+        assert_eq!(field.x, Teslas::ZERO);
+        assert_eq!(field.y, Teslas::ZERO);
+        assert_close(field.z.get(), 4.0 * side);
+
+        let reversed =
+            Polyline3::new(path.points().iter().copied().rev().collect::<Vec<_>>()).unwrap();
+        let reversed_field =
+            polyline_current_field(&reversed, point3([0.0; 3]), a(current)).unwrap();
+        assert_close(reversed_field.z.get(), -field.z.get());
+    }
+
+    #[test]
+    fn polyline_field_reports_segment_singularities_and_unrepresentable_sums() {
+        let path = Polyline3::new(vec![
+            point3([0.0, 0.0, -1.0]),
+            point3([0.0, 0.0, 0.0]),
+            point3([0.0, 0.0, 1.0]),
+        ])
+        .unwrap();
+        assert_eq!(
+            polyline_current_field(&path, point3([0.0, 0.0, 0.0]), a(1.0)),
+            Err(FieldError::ObservationOnWireSegment)
+        );
+
+        // Each half-segment contributes a finite value near 1e308 T, but
+        // their same-direction sum exceeds f64. The path result must report
+        // that overflow rather than expose infinity or NaN.
+        assert_eq!(
+            polyline_current_field(&path, point3([1.0e-8, 0.0, 0.0]), a(1.0e307)),
+            Err(FieldError::FieldOutOfRange("polyline current path"))
         );
     }
 
