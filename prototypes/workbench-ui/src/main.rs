@@ -462,6 +462,10 @@ fn hierarchy_scroll_offset_after_step(
 
 #[cfg(debug_assertions)]
 const VIEWPORT_FAULT_ENV: &str = "ELECTROCAD_VIEWPORT_FAULT";
+#[cfg(debug_assertions)]
+const VIEWPORT_FAULT_HOLD_ENV: &str = "ELECTROCAD_VIEWPORT_FAULT_HOLD_MS";
+#[cfg(debug_assertions)]
+const MAX_VIEWPORT_FAULT_HOLD_MS: u64 = 10_000;
 
 #[cfg(debug_assertions)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -487,6 +491,10 @@ impl ViewportFaultMode {
 struct ViewportFaultInjector {
     #[cfg(debug_assertions)]
     pending: AtomicU8,
+    #[cfg(debug_assertions)]
+    hold_for: Duration,
+    #[cfg(debug_assertions)]
+    hold_until: std::sync::Mutex<Option<std::time::Instant>>,
 }
 
 impl ViewportFaultInjector {
@@ -501,6 +509,22 @@ impl ViewportFaultInjector {
             if mode.is_some() && parsed.is_none() {
                 eprintln!("Ignoring unsupported {VIEWPORT_FAULT_ENV}; use init-once or draw-once");
             }
+            let hold_ms = if parsed.is_some() {
+                match std::env::var(VIEWPORT_FAULT_HOLD_ENV) {
+                    Ok(value) => match parse_viewport_fault_hold_ms(Some(&value)) {
+                        Ok(value) => value,
+                        Err(()) => {
+                            eprintln!(
+                                "Ignoring invalid {VIEWPORT_FAULT_HOLD_ENV}; expected milliseconds from 0 to {MAX_VIEWPORT_FAULT_HOLD_MS}; using 0"
+                            );
+                            0
+                        }
+                    },
+                    Err(_) => 0,
+                }
+            } else {
+                0
+            };
             let pending = match parsed {
                 Some(ViewportFaultMode::InitializationOnce) => INITIALIZATION,
                 Some(ViewportFaultMode::DrawOnce) => DRAW,
@@ -508,6 +532,8 @@ impl ViewportFaultInjector {
             };
             Self {
                 pending: AtomicU8::new(pending),
+                hold_for: Duration::from_millis(hold_ms),
+                hold_until: std::sync::Mutex::new(None),
             }
         }
 
@@ -533,6 +559,43 @@ impl ViewportFaultInjector {
     }
 
     #[cfg(debug_assertions)]
+    fn should_hold_failure_visible(&self) -> bool {
+        self.should_hold_failure_visible_at(std::time::Instant::now())
+    }
+
+    #[cfg(debug_assertions)]
+    fn should_hold_failure_visible_at(&self, now: std::time::Instant) -> bool {
+        match self.pending.load(Ordering::Acquire) {
+            3 => true,
+            4 => self
+                .hold_until
+                .lock()
+                .unwrap()
+                .is_some_and(|hold_until| now < hold_until),
+            _ => false,
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    fn take_expired_hold_notification(&self) -> bool {
+        self.take_expired_hold_notification_at(std::time::Instant::now())
+    }
+
+    #[cfg(debug_assertions)]
+    fn take_expired_hold_notification_at(&self, now: std::time::Instant) -> bool {
+        let expired = self
+            .hold_until
+            .lock()
+            .unwrap()
+            .is_some_and(|hold_until| now >= hold_until);
+        expired
+            && self
+                .pending
+                .compare_exchange(4, 5, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+    }
+
+    #[cfg(debug_assertions)]
     fn acknowledge_error_observation(&self) {
         let _ = self
             .pending
@@ -541,16 +604,49 @@ impl ViewportFaultInjector {
 
     #[cfg(debug_assertions)]
     fn take(&self, expected: u8) -> bool {
-        self.pending
+        self.take_at(expected, std::time::Instant::now())
+    }
+
+    #[cfg(debug_assertions)]
+    fn take_at(&self, expected: u8, now: std::time::Instant) -> bool {
+        let taken = self
+            .pending
             .compare_exchange(expected, 3, Ordering::AcqRel, Ordering::Acquire)
-            .is_ok()
+            .is_ok();
+        if taken {
+            *self.hold_until.lock().unwrap() = now.checked_add(self.hold_for);
+        }
+        taken
+    }
+}
+
+#[cfg(debug_assertions)]
+fn parse_viewport_fault_hold_ms(value: Option<&str>) -> Result<u64, ()> {
+    match value {
+        None => Ok(0),
+        Some(value) => value
+            .parse::<u64>()
+            .map(|milliseconds| milliseconds.min(MAX_VIEWPORT_FAULT_HOLD_MS))
+            .map_err(|_| ()),
     }
 }
 
 #[cfg(all(test, debug_assertions))]
 mod viewport_fault_injection_tests {
-    use super::{ViewportFaultInjector, ViewportFaultMode};
+    use super::{
+        parse_viewport_fault_hold_ms, ViewportFaultInjector, ViewportFaultMode,
+        MAX_VIEWPORT_FAULT_HOLD_MS,
+    };
     use std::sync::atomic::AtomicU8;
+    use std::time::{Duration, Instant};
+
+    fn make_injector(pending: u8, hold_for: Duration) -> ViewportFaultInjector {
+        ViewportFaultInjector {
+            pending: AtomicU8::new(pending),
+            hold_for,
+            hold_until: std::sync::Mutex::new(None),
+        }
+    }
 
     #[test]
     fn fault_mode_accepts_only_the_two_documented_values() {
@@ -568,29 +664,56 @@ mod viewport_fault_injection_tests {
 
     #[test]
     fn a_fault_is_one_shot_and_waits_for_error_observation_before_recovery() {
-        let injector = ViewportFaultInjector {
-            pending: AtomicU8::new(1),
-        };
+        let injector = make_injector(1, Duration::ZERO);
 
-        assert!(!injector.awaiting_error_observation());
+        assert!(!injector.should_hold_failure_visible());
         assert!(!injector.take_draw_failure());
         assert!(injector.take_initialization_failure());
-        assert!(injector.awaiting_error_observation());
+        assert!(injector.should_hold_failure_visible());
         assert!(!injector.take_initialization_failure());
 
         injector.acknowledge_error_observation();
-        assert!(!injector.awaiting_error_observation());
+        assert!(!injector.should_hold_failure_visible());
         assert!(!injector.take_initialization_failure());
         assert!(!injector.take_draw_failure());
 
-        let injector = ViewportFaultInjector {
-            pending: AtomicU8::new(2),
-        };
+        let injector = make_injector(2, Duration::ZERO);
         assert!(!injector.take_initialization_failure());
         assert!(injector.take_draw_failure());
-        assert!(injector.awaiting_error_observation());
+        assert!(injector.should_hold_failure_visible());
         injector.acknowledge_error_observation();
+        assert!(!injector.should_hold_failure_visible());
         assert!(!injector.take_draw_failure());
+    }
+
+    #[test]
+    fn configured_fault_hold_keeps_error_visible_after_monitor_acknowledges_it() {
+        let hold_for = Duration::from_millis(750);
+        let failed_at = Instant::now();
+        let injector = make_injector(1, hold_for);
+
+        assert!(injector.take_at(1, failed_at));
+        injector.acknowledge_error_observation();
+        assert!(injector.should_hold_failure_visible_at(failed_at));
+        assert!(injector.should_hold_failure_visible_at(failed_at + hold_for / 2));
+        assert!(!injector.should_hold_failure_visible_at(failed_at + hold_for));
+        assert!(!injector.take_expired_hold_notification_at(failed_at + hold_for / 2));
+        assert!(injector.take_expired_hold_notification_at(failed_at + hold_for));
+        assert!(!injector.should_hold_failure_visible_at(failed_at + hold_for));
+        assert!(!injector.take_expired_hold_notification_at(failed_at + hold_for));
+    }
+
+    #[test]
+    fn fault_hold_duration_defaults_clamps_and_rejects_invalid_values() {
+        assert_eq!(parse_viewport_fault_hold_ms(None), Ok(0));
+        assert_eq!(parse_viewport_fault_hold_ms(Some("0")), Ok(0));
+        assert_eq!(parse_viewport_fault_hold_ms(Some("2500")), Ok(2500));
+        assert_eq!(
+            parse_viewport_fault_hold_ms(Some("999999")),
+            Ok(MAX_VIEWPORT_FAULT_HOLD_MS)
+        );
+        assert!(parse_viewport_fault_hold_ms(Some("-1")).is_err());
+        assert!(parse_viewport_fault_hold_ms(Some("later")).is_err());
     }
 }
 
@@ -4750,6 +4873,13 @@ impl Workbench {
                     if view.viewport_fault.awaiting_error_observation() {
                         view.viewport_fault.acknowledge_error_observation();
                     }
+                }
+                #[cfg(debug_assertions)]
+                if view.viewport_fault.take_expired_hold_notification() {
+                    // GPUI does not continuously draw idle windows. Wake one frame
+                    // after the debug-only fault hold expires so the injected
+                    // one-shot failure can recover without unrelated user input.
+                    cx.notify();
                 }
             });
             if result.is_err() {
@@ -14302,7 +14432,7 @@ fn viewport_panel(
         let width = (bounds.size.width.0 * scale).round().max(1.0) as u32;
         let height = (bounds.size.height.0 * scale).round().max(1.0) as u32;
         #[cfg(debug_assertions)]
-        if viewport_fault.awaiting_error_observation() {
+        if viewport_fault.should_hold_failure_visible() {
             return;
         }
         let mut slot = scene_slot.borrow_mut();
