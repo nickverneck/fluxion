@@ -46,21 +46,23 @@ const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
-const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 54;
-const ROUTE_POINT_GO_TAB_INDEX: isize = 55;
-const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 56;
-const ROUTE_POINT_NEXT_TAB_INDEX: isize = 57;
-const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [58, 59, 60];
-const ROUTE_POINT_APPLY_TAB_INDEX: isize = 61;
-const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 62;
-const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 63;
-const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 64;
-const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 65;
-const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 66;
-const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 67;
-const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 68;
+const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 56;
+const ROUTE_POINT_GO_TAB_INDEX: isize = 57;
+const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 58;
+const ROUTE_POINT_NEXT_TAB_INDEX: isize = 59;
+const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [60, 61, 62];
+const ROUTE_POINT_APPLY_TAB_INDEX: isize = 63;
+const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 64;
+const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 65;
+const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 66;
+const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 67;
+const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 68;
+const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 69;
+const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 70;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 9;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 10;
+const LOAD_RESISTANCE_TAB_INDEX: isize = 34;
+const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 35;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
@@ -82,6 +84,8 @@ const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
 const RESULTS_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger + tolerance";
 const ASSESS_ENERGY_TOLERANCE_TAB_INDEX: isize = 29;
+const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 32;
+const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 33;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum HierarchyScrollDirection {
@@ -3701,6 +3705,10 @@ struct Workbench {
     viewport_tab_focus: FocusHandle,
     results_tab_focus: FocusHandle,
     results_scroll: ScrollHandle,
+    results_sample_scroll_anchor: ScrollAnchor,
+    results_previous_sample_focus: FocusHandle,
+    results_next_sample_focus: FocusHandle,
+    selected_result_sample: usize,
 }
 
 #[cfg(test)]
@@ -4234,6 +4242,15 @@ fn scroll_wire_inspector_anchor(
     cx.on_next_frame(window, |_, _, cx| cx.notify());
 }
 
+fn scroll_results_sample_anchor(
+    anchor: &ScrollAnchor,
+    window: &mut Window,
+    cx: &mut Context<Workbench>,
+) {
+    anchor.scroll_to(window, cx);
+    cx.on_next_frame(window, |_, _, cx| cx.notify());
+}
+
 fn reveal_inspector_target_after_frame(
     target: WireInspectorScrollTarget,
     window: &mut Window,
@@ -4257,6 +4274,8 @@ impl Workbench {
         let hierarchy_scroll = ScrollHandle::new();
         let library_scroll = ScrollHandle::new();
         let inspector_scroll = ScrollHandle::new();
+        let results_scroll = ScrollHandle::new();
+        let results_sample_scroll_anchor = ScrollAnchor::for_handle(results_scroll.clone());
         let battery_scroll_targets: [BatteryScrollTarget; 4] =
             std::array::from_fn(|_| BatteryScrollTarget::for_handle(inspector_scroll.clone()));
         let wire_material_scroll_target =
@@ -4456,39 +4475,45 @@ impl Workbench {
                 resume_focus: cx.focus_handle().tab_index(24).tab_stop(true),
                 single_step_focus: cx.focus_handle().tab_index(25).tab_stop(true),
                 cancel_focus: cx.focus_handle().tab_index(26).tab_stop(true),
-                load_resistance_focus: cx.focus_handle().tab_index(32).tab_stop(true),
-                load_apply_focus: cx.focus_handle().tab_index(33).tab_stop(true),
-                load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(34).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(35).tab_stop(true),
-                battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(36).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(37).tab_stop(true),
-                battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(38).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(39).tab_stop(true),
-                battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(40).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(41).tab_stop(true),
-                battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(42).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(43).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(44).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(46).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(48).tab_stop(true),
-                wire_initial_temperature_apply_focus: cx
+                load_resistance_focus: cx
                     .focus_handle()
-                    .tab_index(49)
+                    .tab_index(LOAD_RESISTANCE_TAB_INDEX)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(50).tab_stop(true),
-                wire_ambient_temperature_apply_focus: cx
+                load_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                load_resistance_error: None,
+                battery_capacity_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                battery_capacity_error: None,
+                battery_resistance_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                battery_resistance_error: None,
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(41).tab_stop(true),
+                battery_nominal_voltage_error: None,
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(42).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                battery_cutoff_voltage_error: None,
+                wire_copper_focus: cx.focus_handle().tab_index(44).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(48).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                wire_initial_temperature_apply_focus: cx
                     .focus_handle()
                     .tab_index(51)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(52).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_ambient_temperature_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(53)
+                    .tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(55).tab_stop(true),
                 route_point_number_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
@@ -4571,7 +4596,17 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(view_tab_index(true))
                     .tab_stop(true),
-                results_scroll: ScrollHandle::new(),
+                results_scroll: results_scroll.clone(),
+                results_sample_scroll_anchor: results_sample_scroll_anchor.clone(),
+                results_previous_sample_focus: cx
+                    .focus_handle()
+                    .tab_index(RESULTS_PREVIOUS_SAMPLE_TAB_INDEX)
+                    .tab_stop(true),
+                results_next_sample_focus: cx
+                    .focus_handle()
+                    .tab_index(RESULTS_NEXT_SAMPLE_TAB_INDEX)
+                    .tab_stop(true),
+                selected_result_sample: 0,
             },
             Err(error) => Self {
                 project_name: "Discharge bench".to_owned(),
@@ -4715,39 +4750,45 @@ impl Workbench {
                 resume_focus: cx.focus_handle().tab_index(24).tab_stop(true),
                 single_step_focus: cx.focus_handle().tab_index(25).tab_stop(true),
                 cancel_focus: cx.focus_handle().tab_index(26).tab_stop(true),
-                load_resistance_focus: cx.focus_handle().tab_index(32).tab_stop(true),
-                load_apply_focus: cx.focus_handle().tab_index(33).tab_stop(true),
-                load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(34).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(35).tab_stop(true),
-                battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(36).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(37).tab_stop(true),
-                battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(38).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(39).tab_stop(true),
-                battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(40).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(41).tab_stop(true),
-                battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(42).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(43).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(44).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(46).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(48).tab_stop(true),
-                wire_initial_temperature_apply_focus: cx
+                load_resistance_focus: cx
                     .focus_handle()
-                    .tab_index(49)
+                    .tab_index(LOAD_RESISTANCE_TAB_INDEX)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(50).tab_stop(true),
-                wire_ambient_temperature_apply_focus: cx
+                load_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                load_resistance_error: None,
+                battery_capacity_focus: cx.focus_handle().tab_index(36).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                battery_capacity_error: None,
+                battery_resistance_focus: cx.focus_handle().tab_index(38).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                battery_resistance_error: None,
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(40).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(41).tab_stop(true),
+                battery_nominal_voltage_error: None,
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(42).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                battery_cutoff_voltage_error: None,
+                wire_copper_focus: cx.focus_handle().tab_index(44).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(45).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(48).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(49).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                wire_initial_temperature_apply_focus: cx
                     .focus_handle()
                     .tab_index(51)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(52).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_ambient_temperature_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(53)
+                    .tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(55).tab_stop(true),
                 route_point_number_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
@@ -4830,7 +4871,17 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(view_tab_index(true))
                     .tab_stop(true),
-                results_scroll: ScrollHandle::new(),
+                results_scroll,
+                results_sample_scroll_anchor,
+                results_previous_sample_focus: cx
+                    .focus_handle()
+                    .tab_index(RESULTS_PREVIOUS_SAMPLE_TAB_INDEX)
+                    .tab_stop(true),
+                results_next_sample_focus: cx
+                    .focus_handle()
+                    .tab_index(RESULTS_NEXT_SAMPLE_TAB_INDEX)
+                    .tab_stop(true),
+                selected_result_sample: 0,
             },
         };
 
@@ -4851,6 +4902,18 @@ impl Workbench {
             cx.on_focus(focus, window, move |this, _, cx| {
                 if let Some(edge) = results_focus_reveal_edge_on_focus(this.show_results, target) {
                     this.scroll_results_to_edge(edge, cx);
+                }
+            })
+            .detach();
+        }
+
+        for focus in [
+            &workbench.results_previous_sample_focus,
+            &workbench.results_next_sample_focus,
+        ] {
+            cx.on_focus(focus, window, move |this, window, cx| {
+                if this.show_results {
+                    scroll_results_sample_anchor(&this.results_sample_scroll_anchor, window, cx);
                 }
             })
             .detach();
@@ -5045,6 +5108,24 @@ impl Workbench {
             return;
         }
         self.results_scroll.set_offset(point(current.x, next_y));
+        cx.notify();
+    }
+
+    fn move_result_sample(&mut self, direction: ResultSampleDirection, cx: &mut Context<Self>) {
+        let report_count = self
+            .run
+            .result
+            .as_ref()
+            .map_or(0, |result| result.reports.len());
+        let Some(next_index) =
+            result_sample_index(self.selected_result_sample, report_count, direction)
+        else {
+            return;
+        };
+        if next_index == self.selected_result_sample {
+            return;
+        }
+        self.selected_result_sample = next_index;
         cx.notify();
     }
 
@@ -5786,6 +5867,11 @@ impl Workbench {
 
     fn apply_delivery(&mut self, delivery: DeliveredRun) {
         self.run.update(delivery);
+        self.selected_result_sample = self
+            .run
+            .result
+            .as_ref()
+            .map_or(0, |result| result.reports.len().saturating_sub(1));
         self.show_results = self.run.result.is_some();
     }
 
@@ -7397,6 +7483,10 @@ impl Render for Workbench {
                     self.absolute_tolerance_focus.clone(),
                     self.relative_tolerance_focus.clone(),
                     self.assess_tolerance_focus.clone(),
+                    self.selected_result_sample,
+                    self.results_previous_sample_focus.clone(),
+                    self.results_next_sample_focus.clone(),
+                    self.results_sample_scroll_anchor.clone(),
                     &self.results_scroll,
                 )
             } else {
@@ -14081,7 +14171,7 @@ fn load_resistance_editor(
         ))
         .when(enabled, |input| {
             input
-                .tab_index(32)
+                .tab_index(LOAD_RESISTANCE_TAB_INDEX)
                 .track_focus(&input_focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(move |_, _, window, cx| {
@@ -14125,7 +14215,7 @@ fn load_resistance_editor(
         .aria_description("Validate and apply the load resistance in ohms.")
         .when(enabled, |button| {
             button
-                .tab_index(33)
+                .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
                 .track_focus(&apply_focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(|this, _, _, cx| this.apply_load_resistance(cx)))
@@ -15942,6 +16032,10 @@ fn results_panel(
     absolute_focus: FocusHandle,
     relative_focus: FocusHandle,
     assess_focus: FocusHandle,
+    selected_sample_index: usize,
+    previous_sample_focus: FocusHandle,
+    next_sample_focus: FocusHandle,
+    sample_scroll_anchor: ScrollAnchor,
     scroll_handle: &ScrollHandle,
 ) -> AnyElement {
     let outbound_label = model.map_or_else(
@@ -15991,9 +16085,42 @@ fn results_panel(
         .flex()
         .flex_row()
         .gap_2()
-        .child(plot_panel("Current", "A", &result.reports, current))
-        .child(plot_panel("Terminal/load", "V", &result.reports, voltage))
-        .child(plot_panel("Wire temp", "°C", &result.reports, temperature));
+        .child(plot_panel("Current", "A", &result.reports, current, ""))
+        .child(plot_panel(
+            "Terminal/load",
+            "V",
+            &result.reports,
+            voltage,
+            "",
+        ))
+        .child(plot_panel(
+            "Wire temp",
+            "°C",
+            &result.reports,
+            temperature,
+            "Conductor temperatures are post-step values at each report time.",
+        ));
+
+    let conductor_labels = [
+        model.map_or_else(
+            || "Outbound wire · conductor 1".to_owned(),
+            |model| wire_series_label(model, 0),
+        ),
+        model.map_or_else(
+            || "Return wire · conductor 2".to_owned(),
+            |model| wire_series_label(model, 1),
+        ),
+    ];
+    let sample_inspector = result_sample_inspector(
+        cx,
+        result,
+        selected_sample_index,
+        result_sample_navigation_tab_stops(true, selected_sample_index, result.reports.len()),
+        conductor_labels,
+        previous_sample_focus,
+        next_sample_focus,
+        sample_scroll_anchor,
+    );
 
     let ledger = energy_ledger_panel(result);
     let tolerance = tolerance_panel(
@@ -16037,6 +16164,10 @@ fn results_panel(
                 ))
             })
             .child(charts)
+            .child(div().flex_none().text_xs().text_color(rgb(MUTED)).child(
+                "Y* is the displayed axis range after plot padding: 5% of data span, or 5% of max magnitude floored at 1 unit for near-constant data.",
+            ))
+            .child(sample_inspector)
             .child(ledger)
             .child(tolerance);
     div()
@@ -16065,6 +16196,265 @@ fn results_panel(
                 .child(scroll_controls),
         )
         .child(scroll_content)
+        .into_any_element()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResultSampleDirection {
+    Previous,
+    Next,
+}
+
+fn normalized_result_sample_index(selected: usize, report_count: usize) -> Option<usize> {
+    (report_count > 0).then(|| selected.min(report_count - 1))
+}
+
+fn result_sample_navigation_tab_stops(
+    show_results: bool,
+    selected: usize,
+    report_count: usize,
+) -> [bool; 2] {
+    if !show_results {
+        return [false, false];
+    }
+    let selected = normalized_result_sample_index(selected, report_count);
+    [
+        result_sample_index(
+            selected.unwrap_or(0),
+            report_count,
+            ResultSampleDirection::Previous,
+        )
+        .is_some_and(|index| Some(index) != selected),
+        result_sample_index(
+            selected.unwrap_or(0),
+            report_count,
+            ResultSampleDirection::Next,
+        )
+        .is_some_and(|index| Some(index) != selected),
+    ]
+}
+
+fn result_sample_index(
+    selected: usize,
+    report_count: usize,
+    direction: ResultSampleDirection,
+) -> Option<usize> {
+    let selected = normalized_result_sample_index(selected, report_count)?;
+    Some(match direction {
+        ResultSampleDirection::Previous => selected.saturating_sub(1),
+        ResultSampleDirection::Next => selected.saturating_add(1).min(report_count - 1),
+    })
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ResultSampleCopy {
+    position: String,
+    electrical_values: String,
+    conductor_temperatures: String,
+    accessible_summary: String,
+}
+
+fn result_sample_copy(
+    selected_index: usize,
+    reports: &[StepReport],
+    conductor_labels: [&str; 2],
+) -> Option<ResultSampleCopy> {
+    let report = reports.get(normalized_result_sample_index(
+        selected_index,
+        reports.len(),
+    )?)?;
+    let position = format!(
+        "Sample {} of {} · t = {} s",
+        selected_index.min(reports.len() - 1) + 1,
+        reports.len(),
+        format_retained_sample_value(report.time.get())
+    );
+    let electrical_values = format!(
+        "Circuit current: {} A · Battery terminal voltage: {} V · Load voltage: {} V",
+        format_retained_sample_value(report.current.get()),
+        format_retained_sample_value(report.battery_terminal_voltage.get()),
+        format_retained_sample_value(report.load_voltage.get())
+    );
+    let conductor_temperatures = format!(
+        "{}: {} °C (end-of-step) · {}: {} °C (end-of-step)",
+        conductor_labels[0],
+        format_retained_sample_value(report.conductor_temperatures[0].get()),
+        conductor_labels[1],
+        format_retained_sample_value(report.conductor_temperatures[1].get())
+    );
+    let accessible_summary = format!(
+        "{position}. {electrical_values}. End-of-step conductor temperatures: {conductor_temperatures}."
+    );
+    Some(ResultSampleCopy {
+        position,
+        electrical_values,
+        conductor_temperatures,
+        accessible_summary,
+    })
+}
+
+fn format_retained_sample_value(value: f64) -> String {
+    if !value.is_finite() {
+        return "Invalid".to_owned();
+    }
+    if value == 0.0 {
+        return "0".to_owned();
+    }
+    value.to_string()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn result_sample_inspector(
+    cx: &mut Context<Workbench>,
+    result: &ResultSnapshot,
+    selected_index: usize,
+    navigation_tab_stops: [bool; 2],
+    conductor_labels: [String; 2],
+    previous_focus: FocusHandle,
+    next_focus: FocusHandle,
+    scroll_anchor: ScrollAnchor,
+) -> AnyElement {
+    let selected_index =
+        normalized_result_sample_index(selected_index, result.reports.len()).unwrap_or(0);
+    let copy = result_sample_copy(
+        selected_index,
+        &result.reports,
+        [&conductor_labels[0], &conductor_labels[1]],
+    );
+    let [previous_enabled, next_enabled] = navigation_tab_stops;
+    let position = copy.as_ref().map_or_else(
+        || "No retained report samples".to_owned(),
+        |copy| copy.position.clone(),
+    );
+    let accessible_summary = copy.as_ref().map_or_else(
+        || "No retained report samples are available to inspect.".to_owned(),
+        |copy| copy.accessible_summary.clone(),
+    );
+    let values = copy.as_ref().map_or_else(
+        || "No sample values".to_owned(),
+        |copy| copy.electrical_values.clone(),
+    );
+    let temperatures = copy.as_ref().map_or_else(
+        || "No conductor temperatures".to_owned(),
+        |copy| copy.conductor_temperatures.clone(),
+    );
+    div()
+        .w_full()
+        .flex_none()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .p_2()
+        .bg(rgb(PANEL))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .id("results-sample-inspector")
+        .anchor_scroll(Some(scroll_anchor))
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(accessible_summary)
+        .aria_description("Selected values are from one retained StepReport. Conductor temperatures are after the thermal step; simulation data and energy accounting are not changed by sample selection.")
+        .a11y_synthetic_children(|builder| {
+            builder
+                .parent_node()
+                .set_live(gpui::accesskit::Live::Polite);
+        })
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .text_xs()
+                        .text_color(rgb(TEXT))
+                        .child(position),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .child(result_sample_navigation_button(
+                            cx,
+                            ResultSampleDirection::Previous,
+                            previous_enabled,
+                            previous_focus,
+                        ))
+                        .child(result_sample_navigation_button(
+                            cx,
+                            ResultSampleDirection::Next,
+                            next_enabled,
+                            next_focus,
+                        )),
+                ),
+        )
+        .child(
+            div()
+                .w_full()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .child(values),
+        )
+        .child(
+            div()
+                .w_full()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .child(temperatures),
+        )
+        .into_any_element()
+}
+
+fn result_sample_navigation_button(
+    cx: &mut Context<Workbench>,
+    direction: ResultSampleDirection,
+    enabled: bool,
+    focus: FocusHandle,
+) -> AnyElement {
+    let (label, tab_index, id, visible_label) = match direction {
+        ResultSampleDirection::Previous => (
+            "Previous retained simulation sample",
+            RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
+            "results-sample-previous",
+            "Previous",
+        ),
+        ResultSampleDirection::Next => (
+            "Next retained simulation sample",
+            RESULTS_NEXT_SAMPLE_TAB_INDEX,
+            "results-sample-next",
+            "Next",
+        ),
+    };
+    div()
+        .px_2()
+        .py_1()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if enabled { BORDER } else { PANEL_ALT }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if enabled { ACCENT } else { DIM }))
+        .id(id)
+        .tab_index(tab_index)
+        .tab_stop(enabled)
+        .track_focus(&focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(simulation_action_accessible_name(label, !enabled))
+        .aria_description("Selects the adjacent retained report in the shared Results sample inspector. This does not change simulation state.")
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
+        })
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.move_result_sample(direction, cx);
+        }))
+        .child(visible_label)
         .into_any_element()
 }
 
@@ -16161,8 +16551,11 @@ fn plot_panel(
     unit: &'static str,
     reports: &[StepReport],
     lines: Vec<PlotLine>,
+    series_semantics: &str,
 ) -> AnyElement {
     let range = PlotRange::from_reports(reports, &lines);
+    let accessible_description =
+        plot_accessible_description(title, unit, reports, &lines, range, series_semantics);
     let range_label = range.map_or_else(
         || "No finite samples".to_owned(),
         |range| {
@@ -16178,8 +16571,8 @@ fn plot_panel(
         |(first, last)| {
             format!(
                 "Time: {}–{} s",
-                format_plot_time(first.time.get()),
-                format_plot_time(last.time.get())
+                format_retained_sample_value(first.time.get()),
+                format_retained_sample_value(last.time.get())
             )
         },
     );
@@ -16363,6 +16756,15 @@ fn plot_panel(
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
+        .id(match title {
+            "Current" => "results-current-chart",
+            "Terminal/load" => "results-voltage-chart",
+            "Wire temp" => "results-temperature-chart",
+            _ => "results-chart",
+        })
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(format!("{title} chart"))
+        .aria_description(accessible_description)
         .child(
             div()
                 .flex_none()
@@ -16375,7 +16777,7 @@ fn plot_panel(
                 .flex_none()
                 .text_xs()
                 .text_color(rgb(MUTED))
-                .child(format!("Y: {range_label}")),
+                .child(format!("Y* {range_label} {unit}")),
         )
         .child(graph_row)
         .child(time_axis)
@@ -16388,6 +16790,345 @@ fn plot_panel(
                 .child(time_label),
         )
         .into_any_element()
+}
+
+fn plot_accessible_description(
+    title: &str,
+    unit: &str,
+    reports: &[StepReport],
+    lines: &[PlotLine],
+    range: Option<PlotRange>,
+    series_semantics: &str,
+) -> String {
+    let report_count = reports.len();
+    let report_label = if report_count == 1 {
+        "report sample"
+    } else {
+        "report samples"
+    };
+    let series = if lines.is_empty() {
+        "No series are available".to_owned()
+    } else {
+        format!(
+            "Series: {}.",
+            lines
+                .iter()
+                .map(|line| line.label.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    let data_time = reports.first().zip(reports.last()).map_or_else(
+        || "Data time range: unavailable".to_owned(),
+        |(first, last)| {
+            format!(
+                "Data time range: {}–{} s.",
+                format_retained_sample_value(first.time.get()),
+                format_retained_sample_value(last.time.get())
+            )
+        },
+    );
+    let displayed_axes = range.map_or_else(
+        || "No finite plotted samples; displayed axis ranges are unavailable.".to_owned(),
+        |range| {
+            format!(
+                "Displayed time axis: {}–{} s. Displayed Y axis range: {}–{} {unit}. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 {unit}.",
+                format_retained_sample_value(range.min_time_s),
+                format_retained_sample_value(range.max_time_s),
+                format_retained_sample_value(range.min_value),
+                format_retained_sample_value(range.max_value),
+            )
+        },
+    );
+    let rendering = if report_count == 0 {
+        "No report samples are retained; no curve is rendered."
+    } else if report_count > DIRECT_SAMPLE_LIMIT {
+        "The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection."
+    } else {
+        "The rendered curve uses every retained report sample."
+    };
+    let semantics = if series_semantics.is_empty() {
+        String::new()
+    } else {
+        format!(" {series_semantics}")
+    };
+    format!(
+        "{title} chart. {report_count} {report_label}. {series} {data_time} {displayed_axes} {rendering}{semantics}"
+    )
+}
+
+#[cfg(test)]
+mod results_accessibility_tests {
+    use super::{
+        format_retained_sample_value, plot_accessible_description, result_sample_copy,
+        result_sample_index, result_sample_navigation_tab_stops, view_tab_index, PlotLine,
+        PlotLinePattern, PlotRange, ResultSampleDirection, DIRECT_SAMPLE_LIMIT,
+        LOAD_RESISTANCE_TAB_INDEX, RESULTS_NEXT_SAMPLE_TAB_INDEX,
+        RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
+    };
+    use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
+    use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
+
+    fn report(time_s: f64, current_a: f64, terminal_v: f64, load_v: f64) -> StepReport {
+        StepReport {
+            time: Seconds::new(time_s).unwrap(),
+            elapsed: Seconds::new(1.0).unwrap(),
+            state_of_charge: 0.9,
+            battery_open_circuit_voltage: Volts::new(48.0).unwrap(),
+            battery_terminal_voltage: Volts::new(terminal_v).unwrap(),
+            current: Amps::new(current_a).unwrap(),
+            load_voltage: Volts::new(load_v).unwrap(),
+            load_power: Watts::new(current_a * load_v).unwrap(),
+            conductor_average_temperatures: [
+                Celsius::new(24.0).unwrap(),
+                Celsius::new(24.5).unwrap(),
+            ],
+            conductor_resistances: [Ohms::new(0.1).unwrap(), Ohms::new(0.1).unwrap()],
+            conductor_voltage_drops: [Volts::new(0.1).unwrap(), Volts::new(0.1).unwrap()],
+            conductor_temperatures: [Celsius::new(25.0).unwrap(), Celsius::new(26.0).unwrap()],
+            conductor_powers: [Watts::new(1.0).unwrap(), Watts::new(1.0).unwrap()],
+            energy: EnergyLedger::default(),
+            energy_accounting_scope: EnergyAccountingScope::BatteryReservoirAndConductors,
+            energy_residual: Joules::ZERO,
+            stop_event: None,
+        }
+    }
+
+    #[test]
+    fn chart_description_reports_data_and_displayed_ranges_for_a_single_sample() {
+        let reports = vec![report(1.0, 2.0, 47.0, 46.0)];
+        let lines = vec![PlotLine {
+            label: "Circuit current".to_owned(),
+            color: 0,
+            pattern: PlotLinePattern::Solid,
+            values: vec![2.0],
+        }];
+        let range = PlotRange::from_reports(&reports, &lines);
+        let description = plot_accessible_description("Current", "A", &reports, &lines, range, "");
+
+        assert!(description.contains("1 report sample"));
+        assert!(description.contains("Series: Circuit current."));
+        assert!(description.contains("Data time range: 1–1 s."));
+        assert!(description.contains("Displayed time axis: 0.5–1.5 s."));
+        assert!(description.contains("Displayed Y axis range: 1.9–2.1 A."));
+        assert!(description.contains("5% of max magnitude floored at 1 A"));
+        assert!(description.contains("every retained report sample"));
+    }
+
+    #[test]
+    fn chart_accessible_description_preserves_submillisecond_data_time_and_expansion_rule() {
+        let time_s = 0.000_001_23;
+        let reports = vec![report(time_s, 2.0, 47.0, 46.0)];
+        let lines = vec![PlotLine {
+            label: "Circuit current".to_owned(),
+            color: 0,
+            pattern: PlotLinePattern::Solid,
+            values: vec![2.0],
+        }];
+        let description = plot_accessible_description(
+            "Current",
+            "A",
+            &reports,
+            &lines,
+            PlotRange::from_reports(&reports, &lines),
+            "",
+        );
+
+        let time = format_retained_sample_value(time_s);
+        assert!(description.contains(&format!("Data time range: {time}–{time} s.")));
+        assert!(description.contains(
+            "The X axis expands by 0.5 s on each side whenever data time bounds coincide."
+        ));
+        assert!(description.contains("Displayed time axis:"));
+    }
+
+    #[test]
+    fn empty_chart_description_reports_no_samples_and_no_rendered_curve() {
+        let lines = vec![PlotLine {
+            label: "Circuit current".to_owned(),
+            color: 0,
+            pattern: PlotLinePattern::Solid,
+            values: Vec::new(),
+        }];
+        let description = plot_accessible_description("Current", "A", &[], &lines, None, "");
+
+        assert!(description.contains("0 report samples"));
+        assert!(description.contains("Data time range: unavailable"));
+        assert!(description.contains("displayed axis ranges are unavailable"));
+        assert!(description.contains("No report samples are retained; no curve is rendered."));
+        assert!(!description.contains("every retained report sample"));
+    }
+
+    #[test]
+    fn chart_description_uses_a_shared_range_for_multiple_series_and_explains_envelopes() {
+        let reports = vec![report(0.0, 1.0, 47.0, 46.0), report(2.0, 2.0, 45.0, 44.0)];
+        let lines = vec![
+            PlotLine {
+                label: "Outbound".to_owned(),
+                color: 0,
+                pattern: PlotLinePattern::Solid,
+                values: vec![25.0, 26.0],
+            },
+            PlotLine {
+                label: "Return".to_owned(),
+                color: 0,
+                pattern: PlotLinePattern::Dashed,
+                values: vec![-10.0, 35.0],
+            },
+        ];
+        let range = PlotRange::from_reports(&reports, &lines).unwrap();
+        assert_eq!(range.min_value, -12.25);
+        assert_eq!(range.max_value, 37.25);
+        let summary = plot_accessible_description(
+            "Wire temp",
+            "°C",
+            &reports,
+            &lines,
+            Some(range),
+            "Conductor temperatures are post-step values.",
+        );
+        assert!(summary.contains("Series: Outbound, Return."));
+        assert!(summary.contains("Displayed Y axis range: -12.25–37.25 °C."));
+        assert!(summary.contains("Conductor temperatures are post-step values."));
+
+        let many_reports: Vec<_> = (0..=DIRECT_SAMPLE_LIMIT)
+            .map(|index| report(index as f64, 1.0, 47.0, 46.0))
+            .collect();
+        let many_lines = vec![PlotLine {
+            label: "Outbound".to_owned(),
+            color: 0,
+            pattern: PlotLinePattern::Solid,
+            values: vec![25.0; many_reports.len()],
+        }];
+        let many_range = PlotRange::from_reports(&many_reports, &many_lines);
+        let envelope = plot_accessible_description(
+            "Wire temp",
+            "°C",
+            &many_reports,
+            &many_lines,
+            many_range,
+            "",
+        );
+        assert!(envelope.contains("513 report samples"));
+        assert!(envelope.contains("min/max envelope of actual report samples"));
+        assert!(envelope.contains("every report remains retained"));
+    }
+
+    #[test]
+    fn chart_range_padding_uses_the_near_constant_one_unit_floor() {
+        let reports = vec![report(0.0, 0.0, 47.0, 46.0), report(1.0, 0.0, 47.0, 46.0)];
+        let lines = vec![PlotLine {
+            label: "Current".to_owned(),
+            color: 0,
+            pattern: PlotLinePattern::Solid,
+            values: vec![0.0, 0.0],
+        }];
+        let range = PlotRange::from_reports(&reports, &lines).unwrap();
+        assert_eq!(range.min_value, -0.05);
+        assert_eq!(range.max_value, 0.05);
+    }
+
+    #[test]
+    fn result_sample_selection_saturates_at_bounds_and_clamps_stale_indices() {
+        assert_eq!(result_sample_index(0, 0, ResultSampleDirection::Next), None);
+        assert_eq!(
+            result_sample_index(0, 1, ResultSampleDirection::Previous),
+            Some(0)
+        );
+        assert_eq!(
+            result_sample_index(0, 1, ResultSampleDirection::Next),
+            Some(0)
+        );
+        assert_eq!(
+            result_sample_index(0, 3, ResultSampleDirection::Previous),
+            Some(0)
+        );
+        assert_eq!(
+            result_sample_index(0, 3, ResultSampleDirection::Next),
+            Some(1)
+        );
+        assert_eq!(
+            result_sample_index(2, 3, ResultSampleDirection::Next),
+            Some(2)
+        );
+        assert_eq!(
+            result_sample_index(usize::MAX, 3, ResultSampleDirection::Previous),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn result_sample_controls_follow_results_and_precede_design_controls() {
+        assert_eq!(view_tab_index(true) + 1, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX);
+        assert_eq!(
+            RESULTS_PREVIOUS_SAMPLE_TAB_INDEX + 1,
+            RESULTS_NEXT_SAMPLE_TAB_INDEX
+        );
+        assert_eq!(RESULTS_NEXT_SAMPLE_TAB_INDEX + 1, LOAD_RESISTANCE_TAB_INDEX);
+        assert_eq!(
+            result_sample_navigation_tab_stops(true, 2, 3),
+            [true, false],
+            "the default last sample exposes Previous and skips unavailable Next"
+        );
+        assert_eq!(
+            result_sample_navigation_tab_stops(true, 0, 3),
+            [false, true],
+            "the first sample skips unavailable Previous and exposes Next"
+        );
+        assert_eq!(
+            result_sample_navigation_tab_stops(true, 0, 1),
+            [false, false],
+            "one sample has no redundant navigation stops"
+        );
+        assert_eq!(
+            result_sample_navigation_tab_stops(false, 2, 3),
+            [false, false],
+            "the non-Results view has no sample navigation tab stops"
+        );
+    }
+
+    #[test]
+    fn selected_sample_copy_uses_one_retained_report_and_names_post_step_temperatures() {
+        let reports = vec![report(0.0, 1.0, 47.0, 46.0), report(1.0, 2.0, 45.0, 44.0)];
+        let copy =
+            result_sample_copy(1, &reports, ["Outbound · Cu AWG14", "Return · Al AWG14"]).unwrap();
+
+        assert_eq!(copy.position, "Sample 2 of 2 · t = 1 s");
+        assert!(copy.electrical_values.contains("Circuit current: 2 A"));
+        assert!(copy
+            .electrical_values
+            .contains("Battery terminal voltage: 45 V"));
+        assert!(copy.electrical_values.contains("Load voltage: 44 V"));
+        assert!(copy
+            .conductor_temperatures
+            .contains("Outbound · Cu AWG14: 25 °C (end-of-step)"));
+        assert!(copy
+            .conductor_temperatures
+            .contains("Return · Al AWG14: 26 °C (end-of-step)"));
+        assert!(copy
+            .accessible_summary
+            .contains("End-of-step conductor temperatures"));
+
+        let stale = result_sample_copy(usize::MAX, &reports, ["Outbound", "Return"]).unwrap();
+        assert_eq!(stale.position, "Sample 2 of 2 · t = 1 s");
+    }
+
+    #[test]
+    fn accessible_sample_values_keep_shortest_round_trip_precision() {
+        let reports = vec![report(
+            0.000_001_23,
+            0.000_000_123,
+            47.123_456_789,
+            46.987_654_321,
+        )];
+        let copy = result_sample_copy(0, &reports, ["Outbound", "Return"]).unwrap();
+
+        assert!(copy.position.contains("t = 0.00000123 s"));
+        assert!(copy.electrical_values.contains("0.000000123 A"));
+        assert!(copy.electrical_values.contains("47.123456789 V"));
+        assert_eq!(format_retained_sample_value(-0.0), "0");
+        assert_eq!(format_retained_sample_value(f64::NAN), "Invalid");
+    }
 }
 
 fn legend_line_swatch(color: u32, pattern: PlotLinePattern) -> AnyElement {
@@ -16421,10 +17162,6 @@ fn paint_chart_line(
     if let Ok(path) = builder.build() {
         window.paint_path(path, rgb(color));
     }
-}
-
-fn format_plot_time(time_s: f64) -> String {
-    format_axis_tick(time_s)
 }
 
 fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
@@ -19265,7 +20002,7 @@ mod result_view_tests {
         assert_eq!(
             time_ticks
                 .iter()
-                .map(|time| format_plot_time(*time))
+                .map(|time| format_axis_tick(*time))
                 .collect::<Vec<_>>(),
             vec!["1", "3600"]
         );
