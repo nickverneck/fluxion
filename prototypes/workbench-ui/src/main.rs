@@ -20,7 +20,7 @@ use electrocad_units::{
     AmpHours, Celsius, Joules, Meters, Ohms, Seconds, Volts, WattsPerSquareMeterKelvin,
 };
 use gpui::{
-    canvas, div, gpu_canvas, point, prelude::*, px, rgb, rgba, size, AnyElement, App, Bounds,
+    canvas, div, gpu_canvas, point, prelude::*, px, rems, rgb, rgba, size, AnyElement, App, Bounds,
     ClipboardItem, Context, CursorStyle, DispatchPhase, FocusHandle, HitboxBehavior,
     InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent, Path,
     PathPromptOptions, Pixels, Render, ScrollAnchor, ScrollHandle, ScrollWheelEvent,
@@ -7791,9 +7791,11 @@ impl Render for Workbench {
             // Project's local stops 1–7 precede root-level workbench controls.
             .child(
                 div().tab_group().child(project_panel(
+                    window,
                     cx,
                     ProjectPanelOptions {
                         compact: compact_sidebar,
+                        sidebar_width: left_width,
                         has_design: self.model.is_some(),
                         name: &self.project_name,
                         path: &self.project_path_input,
@@ -9219,6 +9221,7 @@ fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)
 
 struct ProjectPanelOptions<'a> {
     compact: bool,
+    sidebar_width: f32,
     has_design: bool,
     name: &'a str,
     path: &'a str,
@@ -9785,9 +9788,14 @@ fn set_project_control_accessibility_disabled(node: &mut gpui::accesskit::Node, 
     set_simulation_action_accessibility_disabled(node, disabled);
 }
 
-fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) -> AnyElement {
+fn project_panel(
+    window: &Window,
+    cx: &mut Context<Workbench>,
+    options: ProjectPanelOptions<'_>,
+) -> AnyElement {
     let ProjectPanelOptions {
         compact,
+        sidebar_width,
         has_design,
         name,
         path,
@@ -9831,8 +9839,10 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
         .gap(px(if compact { 5.0 } else { 8.0 }))
         .child(section_label("Project"))
         .child(project_text_field(
+            window,
             cx,
             compact,
+            project_text_input_content_width(sidebar_width, compact),
             project_field_label(ProjectTextField::Name, compact),
             "project-name-input",
             name,
@@ -9846,8 +9856,10 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
 
     if !compact || path_expanded {
         panel = panel.child(project_text_field(
+            window,
             cx,
             compact,
+            project_text_input_content_width(sidebar_width, compact),
             project_field_label(ProjectTextField::Path, compact),
             "project-path-input",
             path,
@@ -10037,8 +10049,10 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
 
 #[allow(clippy::too_many_arguments)]
 fn project_text_field(
+    window: &Window,
     cx: &mut Context<Workbench>,
     compact: bool,
+    available_text_width: Pixels,
     label: &'static str,
     id: &'static str,
     value: &str,
@@ -10169,6 +10183,7 @@ fn project_text_field(
                 }))
         })
         .child(project_text_display(
+            window,
             cx,
             ProjectTextDisplayOptions {
                 value,
@@ -10178,6 +10193,7 @@ fn project_text_field(
                 field,
                 focus: focus.clone(),
                 enabled,
+                available_text_width,
                 max_visible_chars: if compact { 18 } else { 28 },
             },
         ));
@@ -10208,6 +10224,141 @@ fn project_text_field(
             .child(input)
             .into_any_element()
     }
+}
+
+fn project_text_input_content_width(sidebar_width: f32, compact: bool) -> Pixels {
+    // Match the project panel's existing horizontal padding, compact Name/Path
+    // label row, and the text input's border and inner padding. This keeps the
+    // name's visible excerpt tied to the width the custom text display gets.
+    let panel_padding = if compact { 16.0 } else { 24.0 };
+    let panel_border = 2.0;
+    let label_and_gap = if compact { 44.0 } else { 0.0 };
+    let input_chrome = 18.0;
+    px((sidebar_width - panel_padding - panel_border - label_and_gap - input_chrome).max(0.0))
+}
+
+fn project_text_character_widths(value: &str, window: &Window) -> Vec<f32> {
+    let mut text_style = window.text_style();
+    text_style.font_size = rems(0.75).into();
+    let font_size = text_style.font_size.to_pixels(window.rem_size());
+    value
+        .chars()
+        .map(|character| {
+            let text = character.to_string();
+            let run = text_style.to_run(text.len());
+            window
+                .text_system()
+                .shape_line(text.into(), font_size, &[run], None)
+                .width
+                .0
+        })
+        .collect()
+}
+
+fn project_text_visible_range(
+    character_widths: &[f32],
+    cursor: usize,
+    available_width: f32,
+    ellipsis_width: f32,
+    caret_width: f32,
+) -> std::ops::Range<usize> {
+    let char_count = character_widths.len();
+    let cursor = cursor.min(char_count);
+    let mut prefix_widths = Vec::with_capacity(char_count + 1);
+    prefix_widths.push(0.0_f32);
+    for width in character_widths {
+        let next_width = prefix_widths.last().copied().unwrap_or_default() + *width;
+        if !width.is_finite() || *width < 0.0 || !next_width.is_finite() {
+            return cursor..cursor;
+        }
+        prefix_widths.push(next_width);
+    }
+    if !available_width.is_finite()
+        || available_width < 0.0
+        || !ellipsis_width.is_finite()
+        || ellipsis_width < 0.0
+        || !caret_width.is_finite()
+        || caret_width < 0.0
+    {
+        return cursor..cursor;
+    }
+
+    let mut best_range = cursor..cursor;
+    let mut best_visible_chars = 0;
+    let mut best_balanced_context = 0;
+    let mut best_trailing_chars = 0;
+    let mut best_used_width = f32::NEG_INFINITY;
+
+    let mut consider = |start: usize, end: usize, visible_width: f32| {
+        if start > cursor
+            || end < cursor
+            || end > char_count
+            || !visible_width.is_finite()
+            || visible_width > available_width
+        {
+            return;
+        }
+
+        let visible_chars = end - start;
+        let balanced_context = (cursor - start).min(end - cursor);
+        let trailing_chars = end - cursor;
+        let better = visible_chars > best_visible_chars
+            || (visible_chars == best_visible_chars && balanced_context > best_balanced_context)
+            || (visible_chars == best_visible_chars
+                && balanced_context == best_balanced_context
+                && trailing_chars > best_trailing_chars)
+            || (visible_chars == best_visible_chars
+                && balanced_context == best_balanced_context
+                && trailing_chars == best_trailing_chars
+                && visible_width > best_used_width);
+        if better {
+            best_range = start..end;
+            best_visible_chars = visible_chars;
+            best_balanced_context = balanced_context;
+            best_trailing_chars = trailing_chars;
+            best_used_width = visible_width;
+        }
+    };
+
+    // For every possible start, the width of a truncated range increases
+    // monotonically with its end. Binary-search its furthest fitting end,
+    // then test the full suffix separately because it omits the trailing
+    // ellipsis. This keeps each candidate bounded and always includes the
+    // caret, even when expanding the range to the left changes its budget.
+    for start in (0..=cursor).rev() {
+        let leading_ellipsis = if start > 0 { ellipsis_width } else { 0.0 };
+        if cursor < char_count {
+            let mut low = cursor;
+            let mut high = char_count;
+            while low < high {
+                let end = low + (high - low) / 2;
+                let width = prefix_widths[end] - prefix_widths[start]
+                    + leading_ellipsis
+                    + ellipsis_width
+                    + caret_width;
+                if width.is_finite() && width <= available_width {
+                    low = end + 1;
+                } else {
+                    high = end;
+                }
+            }
+            if low > cursor {
+                let end = low - 1;
+                let width = prefix_widths[end] - prefix_widths[start]
+                    + leading_ellipsis
+                    + ellipsis_width
+                    + caret_width;
+                consider(start, end, width);
+            }
+        }
+
+        // The complete suffix has no trailing ellipsis. Check it separately,
+        // since removing that glyph can make the full-value boundary fit.
+        let full_width =
+            prefix_widths[char_count] - prefix_widths[start] + leading_ellipsis + caret_width;
+        consider(start, char_count, full_width);
+    }
+    best_range
 }
 
 fn accessible_text_run(value: &str) -> gpui::accesskit::Node {
@@ -10258,10 +10409,12 @@ struct ProjectTextDisplayOptions<'a> {
     field: ProjectTextField,
     focus: FocusHandle,
     enabled: bool,
+    available_text_width: Pixels,
     max_visible_chars: usize,
 }
 
 fn project_text_display(
+    window: &Window,
     cx: &mut Context<Workbench>,
     options: ProjectTextDisplayOptions<'_>,
 ) -> AnyElement {
@@ -10273,6 +10426,7 @@ fn project_text_display(
         field,
         focus,
         enabled,
+        available_text_width,
         max_visible_chars,
     } = options;
     if value.is_empty() && !focused {
@@ -10288,15 +10442,39 @@ fn project_text_display(
     let characters: Vec<char> = value.chars().collect();
     let char_count = characters.len();
     let cursor = edit.cursor.min(char_count);
-    let start = if char_count > max_visible_chars {
-        cursor
-            .saturating_sub(max_visible_chars.saturating_sub(4))
-            .min(char_count - max_visible_chars)
-    } else {
-        0
-    };
-    let end = (start + max_visible_chars).min(char_count);
     let selection = edit.selection_range();
+    let (start, end) = match field {
+        ProjectTextField::Name => {
+            let widths = project_text_character_widths(value, window);
+            let ellipsis_width = project_text_character_widths("…", window)
+                .first()
+                .copied()
+                .unwrap_or(0.0);
+            let caret_width = if focused && selection.is_none() {
+                5.0
+            } else {
+                0.0
+            };
+            let visible = project_text_visible_range(
+                &widths,
+                cursor,
+                available_text_width.0 - 1.0,
+                ellipsis_width,
+                caret_width,
+            );
+            (visible.start, visible.end)
+        }
+        ProjectTextField::Path => {
+            let start = if char_count > max_visible_chars {
+                cursor
+                    .saturating_sub(max_visible_chars.saturating_sub(4))
+                    .min(char_count - max_visible_chars)
+            } else {
+                0
+            };
+            (start, (start + max_visible_chars).min(char_count))
+        }
+    };
     let mut children = Vec::<AnyElement>::new();
     if start > 0 {
         children.push(project_text_character(
@@ -10377,6 +10555,155 @@ fn project_text_display(
         .overflow_hidden()
         .children(children)
         .into_any_element()
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod project_text_display_measurement_tests {
+    use super::{
+        accessible_text_run, project_text_character_widths, project_text_input_content_width,
+        project_text_visible_range,
+    };
+    use gpui::{
+        div, px, size, AnyWindowHandle, AppContext, Context, IntoElement, Render, TestAppContext,
+        Window,
+    };
+
+    struct TextMeasurementProbe;
+
+    impl Render for TextMeasurementProbe {
+        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+            div()
+        }
+    }
+
+    fn rendered_excerpt_width(
+        widths: &[f32],
+        range: std::ops::Range<usize>,
+        ellipsis_width: f32,
+        caret_width: f32,
+    ) -> f32 {
+        widths[range.clone()].iter().sum::<f32>()
+            + if range.start > 0 { ellipsis_width } else { 0.0 }
+            + if range.end < widths.len() {
+                ellipsis_width
+            } else {
+                0.0
+            }
+            + caret_width
+    }
+
+    #[gpui::test]
+    fn compact_project_name_excerpt_and_caret_fit_measured_text_width() {
+        let mut cx = TestAppContext::single();
+        let window = AnyWindowHandle::from(
+            cx.open_window(size(px(1_000.0), px(700.0)), |_, _| TextMeasurementProbe),
+        );
+        cx.update_window(window, |_, window, cx| window.draw(cx).clear(cx))
+            .unwrap();
+
+        cx.update_window(window, |_, window, _| {
+            let name = "48 V discharge bench";
+            let widths = project_text_character_widths(name, window);
+            let ellipsis_width = project_text_character_widths("…", window)[0];
+            let compact_content_width = project_text_input_content_width(164.0, true).0;
+            assert_eq!(compact_content_width, 84.0);
+            let narrow_width = compact_content_width - 1.0;
+            let narrow = project_text_visible_range(&widths, 0, narrow_width, ellipsis_width, 0.0);
+            let narrow_width_used =
+                rendered_excerpt_width(&widths, narrow.clone(), ellipsis_width, 0.0);
+
+            assert_eq!(narrow.start, 0);
+            assert!(
+                narrow.end < widths.len(),
+                "the compact name needs an explicit ellipsis"
+            );
+            assert!(narrow_width_used <= narrow_width);
+
+            let cursor_at_end = project_text_visible_range(
+                &widths,
+                widths.len(),
+                narrow_width,
+                ellipsis_width,
+                5.0,
+            );
+            let cursor_width_used =
+                rendered_excerpt_width(&widths, cursor_at_end.clone(), ellipsis_width, 5.0);
+            assert_eq!(cursor_at_end.end, widths.len());
+            assert!(cursor_at_end.start > 0, "End should reveal the name suffix");
+            assert!(cursor_width_used <= narrow_width);
+
+            let wide_content_width = project_text_input_content_width(226.0, true).0;
+            assert_eq!(wide_content_width, 146.0);
+            let wide_width = wide_content_width - 1.0;
+            let full_name = project_text_visible_range(&widths, 0, wide_width, ellipsis_width, 0.0);
+            assert_eq!(full_name, 0..widths.len());
+            assert!(widths.iter().sum::<f32>() <= wide_width);
+
+            let cursor_before_cutoff = 4;
+            let before = project_text_visible_range(
+                &widths,
+                cursor_before_cutoff,
+                narrow_width,
+                ellipsis_width,
+                5.0,
+            );
+            assert_eq!(before.start, 0);
+            assert!(before.start < cursor_before_cutoff && cursor_before_cutoff < before.end);
+            assert!(before.end < widths.len());
+            assert!(rendered_excerpt_width(&widths, before, ellipsis_width, 5.0) <= narrow_width);
+
+            let cursor_inside_cutoff = 10;
+            let inside = project_text_visible_range(
+                &widths,
+                cursor_inside_cutoff,
+                narrow_width,
+                ellipsis_width,
+                5.0,
+            );
+            assert!(inside.start > 0, "an interior caret needs leading context");
+            assert!(inside.start < cursor_inside_cutoff);
+            assert!(cursor_inside_cutoff < inside.end);
+            assert!(
+                inside.end < widths.len(),
+                "the interior excerpt is truncated on the right"
+            );
+            assert!(rendered_excerpt_width(&widths, inside, ellipsis_width, 5.0) <= narrow_width);
+
+            let cursor_after_cutoff = 16;
+            let after = project_text_visible_range(
+                &widths,
+                cursor_after_cutoff,
+                narrow_width,
+                ellipsis_width,
+                5.0,
+            );
+            assert!(after.start > 0);
+            assert!(after.start < cursor_after_cutoff && cursor_after_cutoff < after.end);
+            assert_eq!(after.end, widths.len());
+            assert!(rendered_excerpt_width(&widths, after, ellipsis_width, 5.0) <= narrow_width);
+
+            assert_eq!(accessible_text_run(name).value(), Some(name));
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn project_name_excerpt_respects_individual_glyph_widths() {
+        let wide_glyphs = [7.0; 40];
+        let narrow_glyphs = [2.0; 40];
+        let available_width = 60.0;
+        let ellipsis_width = 7.0;
+        let wide_range =
+            project_text_visible_range(&wide_glyphs, 0, available_width, ellipsis_width, 0.0);
+        let narrow_range =
+            project_text_visible_range(&narrow_glyphs, 0, available_width, ellipsis_width, 0.0);
+
+        assert!(wide_range.len() < narrow_range.len());
+        assert!(wide_range.end < wide_glyphs.len());
+        assert!(narrow_range.end < narrow_glyphs.len());
+        assert!(wide_range.len() as f32 * 7.0 + ellipsis_width <= available_width);
+        assert!(narrow_range.len() as f32 * 2.0 + ellipsis_width <= available_width);
+    }
 }
 
 fn project_text_character(
