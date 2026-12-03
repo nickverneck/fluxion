@@ -5268,6 +5268,32 @@ impl Workbench {
         cx.notify();
     }
 
+    fn move_result_sample_with_focus_recovery(
+        &mut self,
+        direction: ResultSampleDirection,
+        activated_focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let report_count = self
+            .run
+            .result
+            .as_ref()
+            .map_or(0, |result| result.reports.len());
+        let focus_target = result_sample_focus_target_after_navigation(
+            self.selected_result_sample,
+            report_count,
+            direction,
+            activated_focus.is_focused(window),
+        );
+
+        self.move_result_sample(direction, cx);
+
+        if let Some(ResultSampleDirection::Next) = focus_target {
+            self.results_next_sample_focus.focus(window, cx);
+        }
+    }
+
     fn toggle_results_sample_details(&mut self, cx: &mut Context<Self>) -> bool {
         self.results_sample_details_open =
             toggle_result_sample_details_state(self.results_sample_details_open);
@@ -16869,6 +16895,20 @@ fn result_sample_navigation_transition(
     (next != selected).then_some((next, false))
 }
 
+fn result_sample_focus_target_after_navigation(
+    selected: usize,
+    report_count: usize,
+    direction: ResultSampleDirection,
+    activated_control_is_focused: bool,
+) -> Option<ResultSampleDirection> {
+    if !activated_control_is_focused || direction != ResultSampleDirection::Previous {
+        return None;
+    }
+
+    let (next, _) = result_sample_navigation_transition(selected, report_count, direction)?;
+    (next == 0).then_some(ResultSampleDirection::Next)
+}
+
 fn toggle_result_sample_details_state(details_open: bool) -> bool {
     !details_open
 }
@@ -17244,6 +17284,7 @@ fn result_sample_navigation_button(
             (RESULTS_NEXT_SAMPLE_TAB_INDEX, "results-sample-next", "Next")
         }
     };
+    let focus_for_click = focus.clone();
     let focus_for_a11y = focus.clone();
     let workbench_for_a11y = workbench.clone();
     let scroll_anchor_for_a11y = scroll_anchor.clone();
@@ -17267,8 +17308,11 @@ fn result_sample_navigation_button(
         .a11y_synthetic_children(move |builder| {
             set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
         })
-        .on_click(cx.listener(move |this, _, _, cx| {
-            this.move_result_sample(direction, cx);
+        .on_click(cx.listener(move |this, _, window, cx| {
+            if !enabled {
+                return;
+            }
+            this.move_result_sample_with_focus_recovery(direction, &focus_for_click, window, cx);
         }))
         // A matching AccessKit Click listener replaces GPUI's fallback mouse
         // dispatch, so this path can reveal offscreen content and move once.
@@ -17279,7 +17323,7 @@ fn result_sample_navigation_button(
             let _ = workbench_for_a11y.update(app, |this, cx| {
                 window.focus(&focus_for_a11y, cx);
                 scroll_results_content_anchor(&scroll_anchor_for_a11y, window, cx);
-                this.move_result_sample(direction, cx);
+                this.move_result_sample_with_focus_recovery(direction, &focus_for_a11y, window, cx);
             });
         })
         .child(visible_label)
@@ -17872,7 +17916,8 @@ mod results_accessibility_tests {
         chart_detail_paragraph_id, chart_details_accessible_text, chart_details_toggle_name,
         close_chart_details, format_compact_sample_value, format_retained_sample_value,
         plot_accessible_description, plot_accessible_name, result_sample_copy,
-        result_sample_details_toggle_name, result_sample_exact_details_label, result_sample_index,
+        result_sample_details_toggle_name, result_sample_exact_details_label,
+        result_sample_focus_target_after_navigation, result_sample_index,
         result_sample_live_description, result_sample_navigation_accessible_name,
         result_sample_navigation_tab_stops, result_sample_navigation_transition,
         set_simulation_action_accessibility_disabled, toggle_result_sample_details_state,
@@ -18244,6 +18289,55 @@ mod results_accessibility_tests {
         assert_eq!(
             result_sample_navigation_accessible_name(ResultSampleDirection::Next, false),
             "Next retained simulation sample, unavailable"
+        );
+    }
+
+    #[test]
+    fn focused_previous_reaching_first_sample_moves_focus_to_next() {
+        assert_eq!(
+            result_sample_focus_target_after_navigation(
+                1,
+                2,
+                ResultSampleDirection::Previous,
+                true,
+            ),
+            Some(ResultSampleDirection::Next),
+            "a focused Previous action should move focus to the enabled control"
+        );
+        assert_eq!(
+            result_sample_focus_target_after_navigation(
+                1,
+                2,
+                ResultSampleDirection::Previous,
+                false,
+            ),
+            None,
+            "pointer actions without focus do not steal keyboard focus"
+        );
+        assert_eq!(
+            result_sample_focus_target_after_navigation(
+                2,
+                3,
+                ResultSampleDirection::Previous,
+                true,
+            ),
+            None,
+            "moving to a non-boundary sample preserves focus on Previous"
+        );
+        assert_eq!(
+            result_sample_focus_target_after_navigation(
+                0,
+                2,
+                ResultSampleDirection::Previous,
+                true,
+            ),
+            None,
+            "an unavailable action cannot redirect focus"
+        );
+        assert_eq!(
+            result_sample_focus_target_after_navigation(1, 2, ResultSampleDirection::Next, true,),
+            None,
+            "the Next action never triggers this boundary recovery"
         );
     }
 
