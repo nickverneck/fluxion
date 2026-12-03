@@ -1,0 +1,18 @@
+Selected one-hour Run; Orca debug speech output (excerpt)
+
+08:18:42.607226 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f1f6ab169c0)]
+08:18:42.731086 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+08:18:44.083459 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f1f6ab169c0)]
+08:18:44.097042 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+08:18:44.104197 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f1f6ab169c0)]
+
+Single Step; Orca debug speech output
+
+08:20:00.137568 - SPEECH OUTPUT: 'Single simulation step started.'{'established': 'False'}
+08:20:01.180146 - SPEECH OUTPUT: 'Single simulation step complete.'{'established': 'False'}
+
+Later Run attempt; no matching completion was present in the captured log
+
+08:21:22.082506 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+
+These are Orca debug speech requests, not evidence of audible playback. The attempt above is why the overall start-announcement validation remains open.

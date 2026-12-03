@@ -3586,6 +3586,11 @@ struct PublishedTerminalAnnouncement {
     message: &'static str,
 }
 
+struct PublishedRunStartAnnouncement {
+    worker_generation: u64,
+    message: &'static str,
+}
+
 struct Workbench {
     model: Option<SimulationModel>,
     project_geometry: Option<ProjectGeometry>,
@@ -3723,6 +3728,7 @@ struct Workbench {
     visible_run_id: Option<u64>,
     worker_generation: u64,
     worker_command: Option<Arc<AtomicU8>>,
+    run_start_live_announcement: Option<PublishedRunStartAnnouncement>,
     terminal_live_announcement: Option<PublishedTerminalAnnouncement>,
     run: DeliveredRun,
     target_time_input: String,
@@ -4622,6 +4628,7 @@ impl Workbench {
                 visible_run_id: None,
                 worker_generation: 0,
                 worker_command: None,
+                run_start_live_announcement: None,
                 terminal_live_announcement: None,
                 run: DeliveredRun {
                     status: "Ready · 1 s fixed steps · 1 h run".to_owned(),
@@ -4908,6 +4915,7 @@ impl Workbench {
                 visible_run_id: None,
                 worker_generation: 0,
                 worker_command: None,
+                run_start_live_announcement: None,
                 terminal_live_announcement: None,
                 run: DeliveredRun {
                     status: "Example model could not be created".to_owned(),
@@ -5960,7 +5968,7 @@ impl Workbench {
                 self.target_time_input = "3600".to_owned();
                 self.begin_new_session(model, target_time_s);
                 self.reset_result_view();
-                self.launch_worker(None, cx);
+                self.launch_worker(None, SimulationAction::RunOneHour, cx);
             }
             SimulationAction::RunUntil => {
                 let Some(model) = self.model.clone() else {
@@ -6006,7 +6014,7 @@ impl Workbench {
                 // Retain the exact session state and report history when extending a run.
                 session.target_time_s = target_time_s;
                 self.run.session = Some(session);
-                self.launch_worker(None, cx);
+                self.launch_worker(None, SimulationAction::RunUntil, cx);
             }
             SimulationAction::Resume => {
                 let Some(session) = self.run.session.as_ref() else {
@@ -6025,7 +6033,7 @@ impl Workbench {
                     cx.notify();
                     return;
                 }
-                self.launch_worker(None, cx);
+                self.launch_worker(None, SimulationAction::Resume, cx);
             }
             SimulationAction::SingleStep => {
                 if self.run.session.is_none() {
@@ -6054,7 +6062,7 @@ impl Workbench {
                     session.target_time_s = session.state.time().get() + 1.0;
                     self.target_time_input = format_target_time(session.target_time_s);
                 }
-                self.launch_worker(Some(1), cx);
+                self.launch_worker(Some(1), SimulationAction::SingleStep, cx);
             }
             SimulationAction::Pause => {}
             SimulationAction::Cancel => {
@@ -6083,7 +6091,12 @@ impl Workbench {
         self.tolerance_applied = false;
     }
 
-    fn launch_worker(&mut self, max_steps: Option<usize>, cx: &mut Context<Self>) {
+    fn launch_worker(
+        &mut self,
+        max_steps: Option<usize>,
+        action: SimulationAction,
+        cx: &mut Context<Self>,
+    ) {
         self.terminal_live_announcement = None;
         let Some(session) = self.run.session.take() else {
             self.run.status = "Simulation session is unavailable".to_owned();
@@ -6094,6 +6107,12 @@ impl Workbench {
         self.worker_command = Some(signal.clone());
         self.worker_generation = self.worker_generation.saturating_add(1);
         let generation = self.worker_generation;
+        let start_announcement = simulation_start_announcement(action)
+            .expect("launch_worker is only called for simulation-start actions");
+        self.run_start_live_announcement = Some(PublishedRunStartAnnouncement {
+            worker_generation: generation,
+            message: start_announcement,
+        });
         self.run.status = if max_steps == Some(1) {
             format!(
                 "Advancing one fixed step from t = {:.3} s",
@@ -7949,6 +7968,11 @@ impl Render for Workbench {
         );
 
         let header = header_bar(cx, self, compact, project_dirty);
+        let run_start_announcement = self
+            .run_start_live_announcement
+            .as_ref()
+            .filter(|announcement| announcement.worker_generation == self.worker_generation)
+            .map(|announcement| (announcement.worker_generation, announcement.message));
         let terminal_announcement =
             self.terminal_live_announcement
                 .as_ref()
@@ -7966,6 +7990,7 @@ impl Render for Workbench {
             cx,
             self.worker_command.as_deref().map(WorkerCommand::pending),
             &self.run.status,
+            run_start_announcement,
             terminal_announcement,
             self.run.result.as_ref(),
             self.model_error.as_deref(),
@@ -9625,6 +9650,21 @@ fn set_polite_live_region(node: &mut gpui::accesskit::Node) {
 const SIMULATION_RUN_STATUS_ROLE: gpui::accesskit::Role = gpui::accesskit::Role::Group;
 const SIMULATION_LIVE_ANNOUNCEMENT_ROLE: gpui::accesskit::Role = gpui::accesskit::Role::Status;
 const TERMINAL_ANNOUNCEMENT_DELAY: Duration = Duration::from_millis(1_000);
+
+fn simulation_start_announcement(action: SimulationAction) -> Option<&'static str> {
+    match action {
+        SimulationAction::RunOneHour | SimulationAction::RunUntil => Some("Simulation started."),
+        SimulationAction::Resume => Some("Simulation resumed."),
+        SimulationAction::SingleStep => Some("Single simulation step started."),
+        SimulationAction::Pause | SimulationAction::Cancel => None,
+    }
+}
+
+fn simulation_run_start_announcement_id(worker_generation: u64) -> String {
+    // Keep each polite Status event distinct from the completion region and
+    // from earlier runs, including when a worker finishes before another frame.
+    format!("simulation-run-start-announcement-{worker_generation}")
+}
 
 /// Keep detailed, changing progress available to navigation without making each
 /// worker delivery a live announcement. The separate polite status changes only
@@ -18395,6 +18435,7 @@ fn simulation_bar(
     cx: &mut Context<Workbench>,
     command: Option<WorkerCommand>,
     status: &str,
+    start_announcement: Option<(u64, &'static str)>,
     terminal_announcement: Option<&str>,
     result: Option<&ResultSnapshot>,
     model_error: Option<&str>,
@@ -18622,6 +18663,23 @@ fn simulation_bar(
                         .aria_label(status.to_owned())
                         .child(status.to_owned()),
                 )
+                .when_some(start_announcement, |row, (generation, message)| {
+                    row.child(
+                        div()
+                            .id(simulation_run_start_announcement_id(generation))
+                            .absolute()
+                            .left(px(-1.0))
+                            .top(px(0.0))
+                            .w(px(1.0))
+                            .h(px(1.0))
+                            .overflow_hidden()
+                            .role(SIMULATION_LIVE_ANNOUNCEMENT_ROLE)
+                            .aria_label(message.to_owned())
+                            .a11y_synthetic_children(|builder| {
+                                set_polite_live_region(builder.parent_node());
+                            }),
+                    )
+                })
                 .child(
                     div()
                         .id("simulation-run-announcement")
@@ -18905,9 +18963,10 @@ mod simulation_action_accessibility_tests {
         accessible_numeric_value, accessible_text_run, compact_project_path_error,
         project_panel_feedback, set_polite_live_region, set_project_control_accessibility_disabled,
         set_simulation_action_accessibility_disabled, simulation_action_accessible_name,
-        simulation_live_announcement, terminal_announcement_is_current, tolerance_input_display,
-        OPTIONAL_TOLERANCE_PLACEHOLDER, ORANGE, SIMULATION_LIVE_ANNOUNCEMENT_ROLE,
-        SIMULATION_RUN_STATUS_ROLE, TERMINAL_ANNOUNCEMENT_DELAY,
+        simulation_live_announcement, simulation_run_start_announcement_id,
+        simulation_start_announcement, terminal_announcement_is_current, tolerance_input_display,
+        SimulationAction, OPTIONAL_TOLERANCE_PLACEHOLDER, ORANGE,
+        SIMULATION_LIVE_ANNOUNCEMENT_ROLE, SIMULATION_RUN_STATUS_ROLE, TERMINAL_ANNOUNCEMENT_DELAY,
     };
     use gpui::accesskit::{Live, Node, Role};
 
@@ -19030,6 +19089,67 @@ mod simulation_action_accessibility_tests {
         assert_eq!(node.role(), Role::Status);
         assert_eq!(node.label(), Some(announcement));
         assert_eq!(node.live(), Some(Live::Polite));
+    }
+
+    #[test]
+    fn simulation_start_actions_have_concise_action_specific_announcements() {
+        assert_eq!(
+            simulation_start_announcement(SimulationAction::RunOneHour),
+            Some("Simulation started.")
+        );
+        assert_eq!(
+            simulation_start_announcement(SimulationAction::RunUntil),
+            Some("Simulation started.")
+        );
+        assert_eq!(
+            simulation_start_announcement(SimulationAction::Resume),
+            Some("Simulation resumed.")
+        );
+        assert_eq!(
+            simulation_start_announcement(SimulationAction::SingleStep),
+            Some("Single simulation step started.")
+        );
+        assert_eq!(simulation_start_announcement(SimulationAction::Pause), None);
+        assert_eq!(
+            simulation_start_announcement(SimulationAction::Cancel),
+            None
+        );
+    }
+
+    #[test]
+    fn fast_run_start_and_terminal_speech_use_separate_polite_live_regions() {
+        let start = simulation_start_announcement(SimulationAction::RunOneHour)
+            .expect("a launched run has a start announcement");
+        let completion = simulation_live_announcement("Complete · reached t = 0.001 s", false)
+            .expect("fast completion still has a terminal announcement");
+        let mut start_node = Node::new(SIMULATION_LIVE_ANNOUNCEMENT_ROLE);
+        start_node.set_label(start.to_owned());
+        set_polite_live_region(&mut start_node);
+        let mut completion_node = Node::new(SIMULATION_LIVE_ANNOUNCEMENT_ROLE);
+        completion_node.set_label(completion.to_owned());
+        set_polite_live_region(&mut completion_node);
+
+        assert_ne!(start, completion);
+        assert_eq!(start_node.role(), Role::Status);
+        assert_eq!(completion_node.role(), Role::Status);
+        assert_eq!(start_node.label(), Some(start));
+        assert_eq!(completion_node.label(), Some(completion));
+        assert_eq!(start_node.live(), Some(Live::Polite));
+        assert_eq!(completion_node.live(), Some(Live::Polite));
+        assert_eq!(
+            simulation_run_start_announcement_id(4),
+            "simulation-run-start-announcement-4"
+        );
+        assert_ne!(
+            simulation_run_start_announcement_id(4),
+            simulation_run_start_announcement_id(5),
+            "each worker generation gets a new start-status node so repeated starts are announced"
+        );
+        assert_ne!(
+            simulation_run_start_announcement_id(4),
+            "simulation-run-announcement",
+            "start and terminal statuses are separate live-region nodes"
+        );
     }
 
     #[test]

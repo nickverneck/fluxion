@@ -1,0 +1,18 @@
+Orca 51.2 debug speech requests — 2026-12-03, local time
+These are generated speech requests, not evidence of audible playback.
+
+Two separate Run 1 hour activations:
+08:55:49.950820 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+08:55:51.495453 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+08:56:36.829887 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+08:56:38.272637 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+
+Run Until, target 3601 s after reaching 3600 s:
+08:59:12.191574 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+08:59:13.300344 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+
+Run Until target 1000000000 s, then Pause, Resume, and Cancel:
+09:02:14.734342 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+09:02:16.349182 - SPEECH OUTPUT: 'Simulation paused.'{'established': 'False'}
+09:02:48.966895 - SPEECH OUTPUT: 'Simulation resumed.'{'established': 'False'}
+09:02:50.817837 - SPEECH OUTPUT: 'Simulation canceled.'{'established': 'False'}

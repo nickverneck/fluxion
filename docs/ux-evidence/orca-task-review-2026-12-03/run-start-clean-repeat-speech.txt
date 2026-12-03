@@ -1,0 +1,7 @@
+Clean single Run 1 hour activation; Orca 51.2 SPEECH OUTPUT excerpt
+Complete debug log began before app launch and contained exactly one of each target utterance.
+
+08:39:04.083434 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+08:39:05.489512 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+
+The events are 1.406078 seconds apart. This is generated speech debug output only; no audio playback or human listening was verified.
