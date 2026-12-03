@@ -1,8 +1,8 @@
-//! Compare sparse direct solves over a fixed-step RC transient.
+//! Compare sparse direct solves over fixed-step RC charging and discharge.
 //!
 //! This dev-only case repeatedly solves the same three-unknown backward-Euler
-//! MNA matrix with a history-dependent right-hand side. The discrete voltage
-//! has a closed-form reference; the continuous RC step response is reported
+//! MNA matrix with a history-dependent right-hand side. Both trajectories have
+//! closed-form discrete references; their continuous responses are reported
 //! separately to make backward-Euler truncation visible.
 
 use std::io::{self, Write};
@@ -22,9 +22,41 @@ const BACKWARD_ERROR_LIMIT: f64 = 1.0e-12;
 const MAX_VOLTAGE_ERROR_V: f64 = 1.0e-12;
 const MAX_SOURCE_CURRENT_ERROR_A: f64 = 1.0e-15;
 const RSPARSE_PIVOT_PREFERENCE: f64 = 1.0e-6;
+const RSPARSE_ORDER: i8 = 1; // Approximate minimum degree ordering of Aᵀ A.
+#[cfg(test)]
+const RSPARSE_NATURAL_ORDER: i8 = 0; // Separate diagnostic only; not the default.
 
 const FAER_NAME: &str = "faer-0.24.4";
 const RSPARSE_NAME: &str = "rsparse-1.2.1";
+
+#[derive(Clone, Copy, Debug)]
+enum Trajectory {
+    Charging,
+    Discharging,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Scenario {
+    name: &'static str,
+    trajectory: Trajectory,
+    source_voltage_v: f64,
+    initial_capacitor_voltage_v: f64,
+}
+
+const SCENARIOS: [Scenario; 2] = [
+    Scenario {
+        name: "rc_charge",
+        trajectory: Trajectory::Charging,
+        source_voltage_v: SOURCE_VOLTAGE_V,
+        initial_capacitor_voltage_v: 0.0,
+    },
+    Scenario {
+        name: "rc_discharge",
+        trajectory: Trajectory::Discharging,
+        source_voltage_v: 0.0,
+        initial_capacitor_voltage_v: SOURCE_VOLTAGE_V,
+    },
+];
 
 #[derive(Clone, Debug)]
 struct CscMatrix {
@@ -40,13 +72,16 @@ struct Fixture {
     matrix: CscMatrix,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct RunSummary {
     steps: usize,
     max_backward_error: f64,
     max_discrete_voltage_error_v: f64,
+    max_source_constraint_residual_v: f64,
+    max_source_row_backward_error: f64,
     max_source_current_error_a: f64,
     max_be_truncation_error_v: f64,
+    gate_failure: Option<String>,
     factorization_time: Duration,
     solve_time: Duration,
     workflow_time: Duration,
@@ -85,25 +120,42 @@ fn fixture(dt_s: f64) -> Result<Fixture, String> {
     Ok(Fixture { dt_s, matrix })
 }
 
-fn step_rhs(fixture: &Fixture, previous_voltage_v: f64) -> [f64; 3] {
+fn step_rhs(fixture: &Fixture, scenario: Scenario, previous_voltage_v: f64) -> [f64; 3] {
     let capacitor_conductance_s = CAPACITANCE_F / fixture.dt_s;
     [
         0.0,
         capacitor_conductance_s * previous_voltage_v,
-        SOURCE_VOLTAGE_V,
+        scenario.source_voltage_v,
     ]
 }
 
-fn discrete_reference(step: usize, dt_s: f64) -> [f64; 3] {
+fn discrete_reference(scenario: Scenario, step: usize, dt_s: f64) -> [f64; 3] {
     let beta = 1.0 / (1.0 + dt_s / (RESISTANCE_OHM * CAPACITANCE_F));
-    let capacitor_voltage_v = SOURCE_VOLTAGE_V * (1.0 - beta.powi(step as i32));
-    let source_current_a = -(SOURCE_VOLTAGE_V - capacitor_voltage_v) / RESISTANCE_OHM;
-    [SOURCE_VOLTAGE_V, capacitor_voltage_v, source_current_a]
+    let decay = beta.powi(step as i32);
+    let capacitor_voltage_v = match scenario.trajectory {
+        Trajectory::Charging => {
+            scenario.source_voltage_v * (1.0 - decay) + scenario.initial_capacitor_voltage_v * decay
+        }
+        Trajectory::Discharging => scenario.initial_capacitor_voltage_v * decay,
+    };
+    let source_current_a = (capacitor_voltage_v - scenario.source_voltage_v) / RESISTANCE_OHM;
+    [
+        scenario.source_voltage_v,
+        capacitor_voltage_v,
+        source_current_a,
+    ]
 }
 
-fn continuous_voltage(step: usize, dt_s: f64) -> f64 {
+fn continuous_voltage(scenario: Scenario, step: usize, dt_s: f64) -> f64 {
     let time_s = step as f64 * dt_s;
-    SOURCE_VOLTAGE_V * (1.0 - (-time_s / (RESISTANCE_OHM * CAPACITANCE_F)).exp())
+    let decay = (-time_s / (RESISTANCE_OHM * CAPACITANCE_F)).exp();
+    match scenario.trajectory {
+        Trajectory::Charging => {
+            scenario.source_voltage_v
+                + (scenario.initial_capacitor_voltage_v - scenario.source_voltage_v) * decay
+        }
+        Trajectory::Discharging => scenario.initial_capacitor_voltage_v * decay,
+    }
 }
 
 fn validate_csc(matrix: &CscMatrix) -> Result<(), String> {
@@ -175,7 +227,19 @@ fn rsparse_matrix(csc: &CscMatrix) -> Result<Sprs<f64>, String> {
     })
 }
 
-fn backward_error(matrix: &CscMatrix, rhs: &[f64; 3], solution: &[f64]) -> Result<f64, String> {
+#[derive(Clone, Copy, Debug)]
+struct BackwardError {
+    maximum: f64,
+    maximum_row: usize,
+    source_constraint_residual_v: f64,
+    source_row: f64,
+}
+
+fn componentwise_backward_error(
+    matrix: &CscMatrix,
+    rhs: &[f64; 3],
+    solution: &[f64],
+) -> Result<BackwardError, String> {
     if solution.len() != matrix.dimension || solution.iter().any(|value| !value.is_finite()) {
         return Err("solver returned invalid solution values".into());
     }
@@ -189,12 +253,20 @@ fn backward_error(matrix: &CscMatrix, rhs: &[f64; 3], solution: &[f64]) -> Resul
             magnitude[row] += term.abs();
         }
     }
-    let mut maximum = 0.0_f64;
+    let mut error = BackwardError {
+        maximum: 0.0,
+        maximum_row: 0,
+        source_constraint_residual_v: 0.0,
+        source_row: 0.0,
+    };
     for row in 0..matrix.dimension {
         let residual = (rhs[row] - product[row]).abs();
         let denominator = rhs[row].abs() + magnitude[row];
         if !residual.is_finite() || !denominator.is_finite() {
             return Err(format!("non-finite backward-error arithmetic in row {row}"));
+        }
+        if row == 2 {
+            error.source_constraint_residual_v = residual;
         }
         if denominator == 0.0 {
             if residual != 0.0 {
@@ -202,18 +274,26 @@ fn backward_error(matrix: &CscMatrix, rhs: &[f64; 3], solution: &[f64]) -> Resul
             }
             continue;
         }
-        maximum = maximum.max(residual / denominator);
+        let row_error = residual / denominator;
+        if row == 2 {
+            error.source_row = row_error;
+        }
+        if row_error > error.maximum {
+            error.maximum = row_error;
+            error.maximum_row = row;
+        }
     }
-    Ok(maximum)
+    Ok(error)
 }
 
 fn validate_step(
     fixture: &Fixture,
+    scenario: Scenario,
     step: usize,
     rhs: &[f64; 3],
     solution: &[f64],
     summary: &mut RunSummary,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     if solution.len() != fixture.matrix.dimension {
         return Err(format!(
             "solver returned {} unknowns, expected {}",
@@ -221,48 +301,77 @@ fn validate_step(
             fixture.matrix.dimension
         ));
     }
-    let reference = discrete_reference(step, fixture.dt_s);
-    let error_v = (solution[1] - reference[1]).abs();
+    let reference = discrete_reference(scenario, step, fixture.dt_s);
+    let expected_current_direction =
+        (scenario.initial_capacitor_voltage_v - scenario.source_voltage_v).signum();
+    let error_v = (solution[0] - reference[0])
+        .abs()
+        .max((solution[1] - reference[1]).abs());
     let error_i = (solution[2] - reference[2]).abs();
-    let be_error = backward_error(&fixture.matrix, rhs, solution)?;
+    let backward_error = componentwise_backward_error(&fixture.matrix, rhs, solution)?;
     summary.max_discrete_voltage_error_v = summary.max_discrete_voltage_error_v.max(error_v);
+    summary.max_source_constraint_residual_v = summary
+        .max_source_constraint_residual_v
+        .max(backward_error.source_constraint_residual_v);
+    summary.max_source_row_backward_error = summary
+        .max_source_row_backward_error
+        .max(backward_error.source_row);
     summary.max_source_current_error_a = summary.max_source_current_error_a.max(error_i);
-    summary.max_backward_error = summary.max_backward_error.max(be_error);
+    summary.max_backward_error = summary.max_backward_error.max(backward_error.maximum);
     summary.max_be_truncation_error_v = summary
         .max_be_truncation_error_v
-        .max((reference[1] - continuous_voltage(step, fixture.dt_s)).abs());
+        .max((reference[1] - continuous_voltage(scenario, step, fixture.dt_s)).abs());
 
+    let mut failures = Vec::new();
+    if expected_current_direction != 0.0 && solution[2].signum() != expected_current_direction {
+        failures.push(format!(
+            "step {step} source-current polarity is {}, expected {} for {} with current positive from source positive node to ground",
+            solution[2], expected_current_direction, scenario.name
+        ));
+    }
     if error_v > MAX_VOLTAGE_ERROR_V || error_i > MAX_SOURCE_CURRENT_ERROR_A {
-        return Err(format!(
+        failures.push(format!(
             "step {step} differs from discrete RC reference: voltage error {error_v:e} V, source-current error {error_i:e} A"
         ));
     }
-    if be_error > BACKWARD_ERROR_LIMIT {
-        return Err(format!(
-            "step {step} componentwise backward error {be_error:e} exceeds {BACKWARD_ERROR_LIMIT:e}"
+    if backward_error.maximum > BACKWARD_ERROR_LIMIT {
+        failures.push(format!(
+            "step {step} componentwise backward error {:e} in row {} exceeds {:e} (source-voltage residual {:e} V, source-row eta {:e})",
+            backward_error.maximum,
+            backward_error.maximum_row,
+            BACKWARD_ERROR_LIMIT,
+            backward_error.source_constraint_residual_v,
+            backward_error.source_row,
         ));
     }
-    Ok(())
+    if failures.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(failures.join("; ")))
+    }
 }
 
-fn run_faer(fixture: &Fixture, steps: usize) -> Result<RunSummary, String> {
+fn run_faer(fixture: &Fixture, scenario: Scenario, steps: usize) -> Result<RunSummary, String> {
     let workflow_started = Instant::now();
     let matrix = faer_matrix(&fixture.matrix)?;
     let factor_started = Instant::now();
     let factorization = matrix.sp_lu().map_err(|error| format!("{error:?}"))?;
     let factorization_time = factor_started.elapsed();
     let mut summary = RunSummary::default_for(steps, factorization_time);
-    let mut previous_voltage_v = 0.0;
+    let mut previous_voltage_v = scenario.initial_capacitor_voltage_v;
     let mut solve_time = Duration::ZERO;
 
     for step in 1..=steps {
-        let rhs = step_rhs(fixture, previous_voltage_v);
+        let rhs = step_rhs(fixture, scenario, previous_voltage_v);
         let rhs_col = Col::from_fn(rhs.len(), |index| rhs[index]);
         let solve_started = Instant::now();
         let solution = factorization.solve(&rhs_col);
         solve_time += solve_started.elapsed();
         let values: Vec<f64> = solution.iter().copied().collect();
-        validate_step(fixture, step, &rhs, &values, &mut summary)?;
+        if let Some(failure) = validate_step(fixture, scenario, step, &rhs, &values, &mut summary)?
+        {
+            summary.gate_failure.get_or_insert(failure);
+        }
         previous_voltage_v = values[1];
     }
     summary.solve_time = solve_time;
@@ -270,26 +379,34 @@ fn run_faer(fixture: &Fixture, steps: usize) -> Result<RunSummary, String> {
     Ok(summary)
 }
 
-fn run_rsparse(fixture: &Fixture, steps: usize) -> Result<RunSummary, String> {
+fn run_rsparse(fixture: &Fixture, scenario: Scenario, steps: usize) -> Result<RunSummary, String> {
+    run_rsparse_with_order(fixture, scenario, steps, RSPARSE_ORDER)
+}
+
+fn run_rsparse_with_order(
+    fixture: &Fixture,
+    scenario: Scenario,
+    steps: usize,
+    order: i8,
+) -> Result<RunSummary, String> {
     let workflow_started = Instant::now();
     let matrix = rsparse_matrix(&fixture.matrix)?;
     let mut summary = RunSummary::default_for(steps, Duration::ZERO);
-    let mut previous_voltage_v = 0.0;
+    let mut previous_voltage_v = scenario.initial_capacitor_voltage_v;
     let mut solve_time = Duration::ZERO;
 
     for step in 1..=steps {
-        let rhs = step_rhs(fixture, previous_voltage_v);
+        let rhs = step_rhs(fixture, scenario, previous_voltage_v);
         let mut solution = rhs.to_vec();
         let solve_started = Instant::now();
-        rsparse::lusol(
-            &matrix,
-            &mut solution,
-            1, // Approximate minimum degree ordering of Aᵀ A.
-            RSPARSE_PIVOT_PREFERENCE,
-        )
-        .map_err(|error| error.to_string())?;
+        rsparse::lusol(&matrix, &mut solution, order, RSPARSE_PIVOT_PREFERENCE)
+            .map_err(|error| error.to_string())?;
         solve_time += solve_started.elapsed();
-        validate_step(fixture, step, &rhs, &solution, &mut summary)?;
+        if let Some(failure) =
+            validate_step(fixture, scenario, step, &rhs, &solution, &mut summary)?
+        {
+            summary.gate_failure.get_or_insert(failure);
+        }
         previous_voltage_v = solution[1];
     }
     summary.solve_time = solve_time;
@@ -303,8 +420,11 @@ impl RunSummary {
             steps,
             max_backward_error: 0.0,
             max_discrete_voltage_error_v: 0.0,
+            max_source_constraint_residual_v: 0.0,
+            max_source_row_backward_error: 0.0,
             max_source_current_error_a: 0.0,
             max_be_truncation_error_v: 0.0,
+            gate_failure: None,
             factorization_time,
             solve_time: Duration::ZERO,
             workflow_time: Duration::ZERO,
@@ -331,42 +451,70 @@ fn steps_for(dt_s: f64) -> Result<usize, String> {
 fn run(mut output: impl Write) -> Result<(), String> {
     writeln!(
         output,
-        "fixture,dt_s,final_time_s,steps,backend,workflow_ms,factorization_ms,solve_ms,max_backward_error,max_discrete_voltage_error_v,max_source_current_error_a,max_be_truncation_error_v"
+        "fixture,dt_s,final_time_s,steps,backend,status,workflow_ms,factorization_ms,solve_ms,max_backward_error,max_source_constraint_residual_v,max_source_row_backward_error,max_discrete_voltage_error_v,max_source_current_error_a,max_be_truncation_error_v,error"
     )
     .map_err(|error| error.to_string())?;
 
     let mut previous_pattern: Option<CscMatrix> = None;
-    for dt_s in TIME_STEPS_S {
-        let fixture = fixture(dt_s)?;
-        if let Some(previous) = &previous_pattern {
-            ensure_same_pattern(previous, &fixture.matrix)?;
-        }
-        previous_pattern = Some(fixture.matrix.clone());
-        let steps = steps_for(dt_s)?;
-        for (backend, summary) in [
-            (FAER_NAME, run_faer(&fixture, steps)?),
-            (RSPARSE_NAME, run_rsparse(&fixture, steps)?),
-        ] {
-            writeln!(
-                output,
-                "rc_single_pole,{dt_s:.9e},{FINAL_TIME_S:.9e},{},{backend},{:.6},{},{:.6},{:.9e},{:.9e},{:.9e},{:.9e}",
-                summary.steps,
-                summary.workflow_time.as_secs_f64() * 1.0e3,
-                if backend == FAER_NAME {
-                    format!("{:.6}", summary.factorization_time.as_secs_f64() * 1.0e3)
+    let mut gate_failures = Vec::new();
+    for scenario in SCENARIOS {
+        for dt_s in TIME_STEPS_S {
+            let fixture = fixture(dt_s)?;
+            if let Some(previous) = &previous_pattern {
+                ensure_same_pattern(previous, &fixture.matrix)?;
+            }
+            previous_pattern = Some(fixture.matrix.clone());
+            let steps = steps_for(dt_s)?;
+            for (backend, summary) in [
+                (FAER_NAME, run_faer(&fixture, scenario, steps)?),
+                (RSPARSE_NAME, run_rsparse(&fixture, scenario, steps)?),
+            ] {
+                let status = if summary.gate_failure.is_some() {
+                    gate_failures.push(format!(
+                        "{} {backend} dt={dt_s:.9e}: {}",
+                        scenario.name,
+                        summary.gate_failure.as_deref().unwrap_or_default()
+                    ));
+                    "FAIL"
                 } else {
-                    String::new()
-                },
-                summary.solve_time.as_secs_f64() * 1.0e3,
-                summary.max_backward_error,
-                summary.max_discrete_voltage_error_v,
-                summary.max_source_current_error_a,
-                summary.max_be_truncation_error_v,
-            )
-            .map_err(|error| error.to_string())?;
+                    "PASS"
+                };
+                let error = csv_quote(summary.gate_failure.as_deref().unwrap_or_default());
+                writeln!(
+                    output,
+                    "{},{dt_s:.9e},{FINAL_TIME_S:.9e},{},{backend},{status},{:.6},{},{:.6},{:.9e},{:.9e},{:.9e},{:.9e},{:.9e},{:.9e},{error}",
+                    scenario.name,
+                    summary.steps,
+                    summary.workflow_time.as_secs_f64() * 1.0e3,
+                    if backend == FAER_NAME {
+                        format!("{:.6}", summary.factorization_time.as_secs_f64() * 1.0e3)
+                    } else {
+                        String::new()
+                    },
+                    summary.solve_time.as_secs_f64() * 1.0e3,
+                    summary.max_backward_error,
+                    summary.max_source_constraint_residual_v,
+                    summary.max_source_row_backward_error,
+                    summary.max_discrete_voltage_error_v,
+                    summary.max_source_current_error_a,
+                    summary.max_be_truncation_error_v,
+                )
+                .map_err(|error| error.to_string())?;
+            }
         }
     }
-    Ok(())
+    if gate_failures.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} backend acceptance gate(s) failed; see FAIL CSV rows",
+            gate_failures.len()
+        ))
+    }
+}
+
+fn csv_quote(value: &str) -> String {
+    format!("\"{}\"", value.replace('"', "\"\""))
 }
 
 fn main() {
@@ -390,15 +538,58 @@ mod tests {
             }
             pattern = Some(fixture.matrix.clone());
             let steps = steps_for(dt_s).unwrap();
-            for summary in [
-                run_faer(&fixture, steps).unwrap(),
-                run_rsparse(&fixture, steps).unwrap(),
-            ] {
-                assert_eq!(summary.steps, steps);
-                assert!(summary.max_backward_error <= BACKWARD_ERROR_LIMIT);
-                assert!(summary.max_discrete_voltage_error_v <= MAX_VOLTAGE_ERROR_V);
-                assert!(summary.max_source_current_error_a <= MAX_SOURCE_CURRENT_ERROR_A);
+            for (scenario_index, scenario) in SCENARIOS.into_iter().enumerate() {
+                let faer_summary = run_faer(&fixture, scenario, steps).unwrap();
+                let rsparse_summary = run_rsparse(&fixture, scenario, steps).unwrap();
+                for summary in [&faer_summary, &rsparse_summary] {
+                    assert_eq!(summary.steps, steps);
+                    assert!(summary.max_discrete_voltage_error_v <= MAX_VOLTAGE_ERROR_V);
+                    assert!(summary.max_source_current_error_a <= MAX_SOURCE_CURRENT_ERROR_A);
+                    assert!(
+                        summary.max_source_constraint_residual_v <= MAX_VOLTAGE_ERROR_V,
+                        "{}: {:e} V",
+                        scenario.name,
+                        summary.max_source_constraint_residual_v
+                    );
+                }
+                assert!(faer_summary.gate_failure.is_none());
+                if scenario_index == 0 {
+                    assert!(rsparse_summary.gate_failure.is_none());
+                    assert!(rsparse_summary.max_backward_error <= BACKWARD_ERROR_LIMIT);
+                } else {
+                    let failure = rsparse_summary.gate_failure.as_deref().unwrap();
+                    assert!(
+                        failure.contains("componentwise backward error 1e0"),
+                        "{failure}"
+                    );
+                    assert!(rsparse_summary.max_backward_error > BACKWARD_ERROR_LIMIT);
+                    assert_eq!(rsparse_summary.max_source_row_backward_error, 1.0);
+                    assert!(rsparse_summary.max_source_constraint_residual_v > 0.0);
+                    assert!(
+                        rsparse_summary.max_source_constraint_residual_v <= MAX_VOLTAGE_ERROR_V
+                    );
+                }
+                assert!(faer_summary.max_backward_error <= BACKWARD_ERROR_LIMIT);
             }
+        }
+    }
+
+    #[test]
+    fn natural_order_diagnostic_resolves_the_zero_source_row_residual() {
+        for dt_s in TIME_STEPS_S {
+            let fixture = fixture(dt_s).unwrap();
+            let summary = run_rsparse_with_order(
+                &fixture,
+                SCENARIOS[1],
+                steps_for(dt_s).unwrap(),
+                RSPARSE_NATURAL_ORDER,
+            )
+            .unwrap();
+            assert!(summary.gate_failure.is_none(), "{:?}", summary.gate_failure);
+            assert!(summary.max_backward_error <= BACKWARD_ERROR_LIMIT);
+            assert_eq!(summary.max_source_constraint_residual_v, 0.0);
+            assert!(summary.max_discrete_voltage_error_v <= MAX_VOLTAGE_ERROR_V);
+            assert!(summary.max_source_current_error_a <= MAX_SOURCE_CURRENT_ERROR_A);
         }
     }
 
@@ -406,11 +597,27 @@ mod tests {
     fn continuous_response_error_decreases_as_be_step_is_refined() {
         let errors = TIME_STEPS_S.map(|dt_s| {
             let fixture = fixture(dt_s).unwrap();
-            run_faer(&fixture, steps_for(dt_s).unwrap())
+            run_faer(&fixture, SCENARIOS[0], steps_for(dt_s).unwrap())
                 .unwrap()
                 .max_be_truncation_error_v
         });
         assert!(errors[0] > errors[1] && errors[1] > errors[2], "{errors:?}");
+    }
+
+    #[test]
+    fn discharge_reference_starts_at_initial_voltage_and_reverses_source_current() {
+        let scenario = SCENARIOS[1];
+        let dt_s = TIME_STEPS_S[0];
+        let first = discrete_reference(scenario, 1, dt_s);
+        assert_eq!(first[0], 0.0);
+        assert!(first[1] > 0.0 && first[1] < scenario.initial_capacitor_voltage_v);
+        assert!(
+            first[2] > 0.0,
+            "positive branch current enters the zero-volt source"
+        );
+
+        let charging_first = discrete_reference(SCENARIOS[0], 1, dt_s);
+        assert!(charging_first[2] < 0.0, "charging source supplies current");
     }
 
     #[test]
@@ -426,12 +633,23 @@ mod tests {
     #[test]
     fn csv_run_reports_both_backends_and_be_discretization_separately() {
         let mut output = Vec::new();
-        run(&mut output).unwrap();
+        let error = run(&mut output).unwrap_err();
         let text = String::from_utf8(output).unwrap();
-        assert!(text.starts_with("fixture,dt_s,final_time_s,steps,backend"));
+        assert!(text.starts_with("fixture,dt_s,final_time_s,steps,backend,status"));
         assert!(text.contains(FAER_NAME));
         assert!(text.contains(RSPARSE_NAME));
         assert!(text.contains("max_be_truncation_error_v"));
-        assert_eq!(text.lines().count(), 7);
+        assert!(error.contains("3 backend acceptance gate(s) failed"));
+        assert_eq!(text.lines().count(), 13);
+        assert_eq!(
+            text.lines().filter(|line| line.contains(",PASS,")).count(),
+            9
+        );
+        assert_eq!(
+            text.lines().filter(|line| line.contains(",FAIL,")).count(),
+            3
+        );
+        assert!(text.contains("source-voltage residual"));
+        assert!(text.contains("source-row eta 1e0"));
     }
 }

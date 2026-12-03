@@ -267,15 +267,15 @@ env \
 
 In one unoptimized local run, all five time steps passed for faer, rsparse, fresh KLU, and KLU refactor. Maximum observed componentwise backward error was `1.603e-16`; maximum node-voltage error was `5.330e-15 V`; maximum source-current error was `2.603e-18 A`. KLU's maximum estimated 1-norm condition number was `3.952e3`, with minimum reported `rcond = 0.4401` and reciprocal pivot growth `1.0`. The recorded timings were from a tiny five-unknown development-build case and are dominated by local implementation and measurement overhead; they are execution evidence only and do not support a backend speed ranking. This adds one passive RC ladder family and one Linux KLU environment; it does not establish general refactor stability, transient accuracy beyond this one-step analytic reference, formal rank diagnosis, or production backend preference.
 
-### Multi-step single-pole backward-Euler RC exercise
+### Multi-step single-pole backward-Euler RC charging/discharge exercise
 
 The dev-only `sparse_rc_transient_bakeoff` example exercises repeated solves
-over one passive series-RC step response. The circuit uses a `12 V` ideal
-source, a `1 kΩ` resistor, and a `1 μF` capacitor to ground. Unknowns are
-`[Vsource, Vcapacitor, Isource]`; source current is positive from the source's
-positive terminal to ground. At fixed `dt`, the three-unknown, six-nonzero CSC
-matrix remains unchanged while the backward-Euler history current updates the
-right-hand side:
+over charging and discharge of one passive series-RC circuit. It uses a
+`12 V` ideal source, a `1 kΩ` resistor, and a `1 μF` capacitor to ground.
+Unknowns are `[Vsource, Vcapacitor, Isource]`; source current is positive from
+the source's positive terminal to ground. At fixed `dt`, the three-unknown,
+six-nonzero CSC matrix remains unchanged while the backward-Euler history
+current updates the right-hand side:
 
 ```text
 G  = 1 / R
@@ -287,52 +287,89 @@ b_n = [0, Gc * V_(n-1), Vs]
 V_n = (G * Vs + Gc * V_(n-1)) / (G + Gc)
 ```
 
-With `V_0 = 0`, the independent closed-form discrete reference is
-`V_n = Vs * (1 - beta^n)`, where `beta = Gc / (G + Gc) = 1/(1 + dt/(R*C))`.
-The source branch current reference is `-(Vs - V_n)/R`; its negative sign
-means the source supplies current. The continuous reference is separately
-`V(t) = Vs * (1 - exp(-t/(R*C)))`. The difference between these two references
-is backward-Euler truncation, not sparse-solver error.
+Both trajectories use this same matrix and CSC pattern. Charging starts with
+`V_0 = 0` and applies `Vs = 12 V`; its independent closed-form discrete
+reference is `V_n = Vs * (1 - beta^n)`. Discharge starts with `V_0 = 12 V`
+and holds an ideal `Vs = 0 V` source; its discrete reference is
+`V_n = V_0 * beta^n`. Both use
+`beta = Gc / (G + Gc) = 1/(1 + dt/(R*C))`. With source current positive from
+the source-positive node to ground, `Is = (V_n - Vs)/R`: it is negative while
+the source supplies charging current and positive as the capacitor discharges
+into the zero-volt source branch. The continuous references are respectively
+`V(t) = Vs + (V_0 - Vs) * exp(-t/(R*C))` and
+`V(t) = V_0 * exp(-t/(R*C))`. The difference from each discrete reference is
+backward-Euler truncation, not sparse-solver error.
 
 The fixed end time is `5 ms` (`5 R C`) and the time steps are `0.5`, `0.25`,
-and `0.125 ms`, giving 10, 20, and 40 steps. Tests check every backend output
-against the discrete recurrence with absolute gates of `1e-12 V` for node
-voltage and `1e-15 A` for source current. These bounds are about 80 times the
-largest observed errors (`1.243449788e-14 V` and `1.241411487e-17 A`) across the 40-step
-case, leaving margin for accumulated binary64 recurrence and solve rounding
-while remaining tight relative to the 12 V source and sub-ampere current
-range. They independently check the original CSC rows with componentwise
-backward error `eta <= 1e-12`. These gates apply only to this well-conditioned
-three-unknown fixture; they are not general solver accuracy bounds. Halving
-`dt` reduced the maximum absolute
-backward-Euler-to-continuous voltage difference over the sampled trajectory
+and `0.125 ms`, giving 10, 20, and 40 steps. Both backends run all six
+scenario/time-step combinations. Every row checks source-current polarity,
+both node voltages, and source current against the independent discrete
+reference with absolute gates of `1e-12 V` and `1e-15 A`. Each also computes
+componentwise backward error on the original CSC rows,
+`eta = max_i |b_i - (A*x)_i| / (|b_i| + sum_j |A_ij*x_j|)`, with the unchanged
+`1e-12` limit. These limits apply only to this three-unknown fixture; they are
+not general solver accuracy bounds. The componentwise metric is strict for an
+exact-zero constraint: roundoff in a zero-RHS row can give `eta = 1` even when
+its absolute residual is far below the voltage forward gate. The example
+preserves and reports that outcome as a failed gate instead of scaling away
+the residual. Halving `dt` reduced the maximum absolute
+backward-Euler-to-continuous voltage difference over either sampled trajectory
 from `0.918780 V` to `0.500647 V` to `0.262379 V`, showing the expected
 first-order trend. It is reported separately from solver error.
 
 Faer factors the unchanged matrix once and reuses that factorization for each
 history-dependent right-hand side. The current `rsparse::lusol` API bundles
 factorization and solve, so that backend runs the bundled operation per step;
-the example leaves its factorization timing field blank. The printed
-development-build timings are a single local run and are not a fair backend
-ranking. The test/example compare solution quality and make the differing
-reuse paths explicit; they do not change the provisional faer production
-choice or test topology changes. Run with:
+the example leaves its factorization timing field blank. Its default comparison
+keeps rsparse's AMD ordering (`order=1`). The example emits every CSV row and
+returns nonzero when any acceptance gate fails. The printed development-build
+timings are a single local run and are not a fair backend ranking. This fixture
+does not change the provisional faer production choice or test topology
+changes. Run with:
 
 ```sh
 cargo test -p electrocad-circuit --example sparse_rc_transient_bakeoff
 cargo run -p electrocad-circuit --example sparse_rc_transient_bakeoff
 ```
 
-In the recorded run, maximum componentwise backward error across both
-backends and all three time steps was `1.640e-16`; maximum discrete-reference
-voltage error was `1.243449788e-14 V`, and maximum source-current error was
-`1.241411487e-17 A`. The fixture adds repeated-RHS evidence for a single-pole RC
-case only. It does not validate a multi-step three-stage ladder, a general
-transient MNA solver, KLU behavior, formal rank diagnostics, or cross-platform
-FFI packaging.
+In the recorded Rust 1.97.1 debug run, all six faer rows and all three rsparse
+charging rows passed. The three rsparse discharge rows completed their full
+trajectories and passed the absolute voltage/current gates, but each failed
+the componentwise backward-error limit in source-voltage constraint row 2.
+Their global and source-row eta were exactly `1`; the maximum absolute
+source-voltage residual was `8.673617380e-16 V` at 10 steps and
+`1.734723476e-15 V` at 20 and 40 steps. Forward-reference errors for those
+rows remained at or below `1.776356839e-15 V` and `3.469446952e-18 A`,
+respectively. This is an ordering-sensitive diagnostic for the zero-source
+RHS: the row's backward-error denominator is the tiny computed source-node
+value, so the relative eta is 1 despite the small absolute voltage residual.
+The eta gate is retained unchanged. Across all rows, maximum reported eta was
+`1`, maximum discrete-reference voltage error was `1.243449788e-14 V`, and
+maximum source-current error was `1.241411487e-17 A`. Six focused tests pass,
+including tests that require the rsparse discharge failure classification and
+all 12 CSV result rows; the example intentionally exits nonzero because three
+rows failed the strict eta gate. This adds repeated-RHS evidence for one
+three-unknown RC circuit only. It does not validate a multi-step three-stage
+ladder, a general transient MNA solver, KLU behavior, formal rank diagnostics,
+or cross-platform FFI packaging.
+
+**Separate rsparse ordering diagnostic (not in the default CSV):** a focused
+test reruns only the discharge trajectory with rsparse natural ordering
+(`order=0`), leaving the default AMD ordering above unchanged. Natural ordering
+produced exact zero source-node residual in all three runs and passed the same
+eta, voltage, and current gates; maximum eta by 10/20/40-step case was
+`9.147955830e-17`, `9.795786257e-17`, and `1.086468496e-16`. This single
+fixture observation demonstrates ordering sensitivity for the zero-RHS
+constraint. It is not a fallback path, a general claim about rsparse, or a
+backend performance/quality ranking. Reproduce just this observation with:
+
+```sh
+cargo test -p electrocad-circuit --example sparse_rc_transient_bakeoff \
+  natural_order_diagnostic_resolves_the_zero_source_row_residual
+```
 
 ## Current conclusion and uncertainty
 
 No production solver selection is made. Keep **faer as the provisional production LU backend**: the new one-host grid results favor KLU performance at larger sizes, but the evidence is limited to one generated resistor-grid family and one Linux machine. **KLU is now a measured benchmark candidate** with explicit analyze/factor/refactor and useful diagnostics; it still brings LGPL/build/distribution costs, and fast refactor retains pivot order. **SuperLU is a credible BSD-licensed general sparse LU comparison**, with strong scaling and error-estimation tools, but its BLAS/CMake integration may be disproportionate for the first circuit sizes.
 
-The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures, including a two-node resistor, loaded divider, three-stage one-step RC ladder, and multi-step single-pole RC trajectory, on the tested host. Keep the solver boundary replaceable. Next evaluate formal conditioning/rank diagnostics, more representative circuit families, topology-change recovery, additional same-pattern refactor stability cases, and clean Windows/macOS packaging before any production backend decision.
+The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures, including a two-node resistor, loaded divider, three-stage one-step RC ladder, and multi-step single-pole RC charge/discharge trajectories, on the tested host. The default rsparse AMD discharge result also exposes strict zero-RHS row sensitivity; this must be investigated before drawing backend conclusions. Keep the solver boundary replaceable. Next evaluate formal conditioning/rank diagnostics, more representative circuit families, topology-change recovery, additional same-pattern refactor stability cases, and clean Windows/macOS packaging before any production backend decision.
