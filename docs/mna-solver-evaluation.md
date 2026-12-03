@@ -267,8 +267,72 @@ env \
 
 In one unoptimized local run, all five time steps passed for faer, rsparse, fresh KLU, and KLU refactor. Maximum observed componentwise backward error was `1.603e-16`; maximum node-voltage error was `5.330e-15 V`; maximum source-current error was `2.603e-18 A`. KLU's maximum estimated 1-norm condition number was `3.952e3`, with minimum reported `rcond = 0.4401` and reciprocal pivot growth `1.0`. The recorded timings were from a tiny five-unknown development-build case and are dominated by local implementation and measurement overhead; they are execution evidence only and do not support a backend speed ranking. This adds one passive RC ladder family and one Linux KLU environment; it does not establish general refactor stability, transient accuracy beyond this one-step analytic reference, formal rank diagnosis, or production backend preference.
 
+### Multi-step single-pole backward-Euler RC exercise
+
+The dev-only `sparse_rc_transient_bakeoff` example exercises repeated solves
+over one passive series-RC step response. The circuit uses a `12 V` ideal
+source, a `1 kΩ` resistor, and a `1 μF` capacitor to ground. Unknowns are
+`[Vsource, Vcapacitor, Isource]`; source current is positive from the source's
+positive terminal to ground. At fixed `dt`, the three-unknown, six-nonzero CSC
+matrix remains unchanged while the backward-Euler history current updates the
+right-hand side:
+
+```text
+G  = 1 / R
+Gc = C / dt
+A  = [[ G, -G,    1 ],
+      [-G, G+Gc,   0 ],
+      [ 1,   0,    0 ]]
+b_n = [0, Gc * V_(n-1), Vs]
+V_n = (G * Vs + Gc * V_(n-1)) / (G + Gc)
+```
+
+With `V_0 = 0`, the independent closed-form discrete reference is
+`V_n = Vs * (1 - beta^n)`, where `beta = Gc / (G + Gc) = 1/(1 + dt/(R*C))`.
+The source branch current reference is `-(Vs - V_n)/R`; its negative sign
+means the source supplies current. The continuous reference is separately
+`V(t) = Vs * (1 - exp(-t/(R*C)))`. The difference between these two references
+is backward-Euler truncation, not sparse-solver error.
+
+The fixed end time is `5 ms` (`5 R C`) and the time steps are `0.5`, `0.25`,
+and `0.125 ms`, giving 10, 20, and 40 steps. Tests check every backend output
+against the discrete recurrence with absolute gates of `1e-12 V` for node
+voltage and `1e-15 A` for source current. These bounds are about 80 times the
+largest observed errors (`1.243449788e-14 V` and `1.241411487e-17 A`) across the 40-step
+case, leaving margin for accumulated binary64 recurrence and solve rounding
+while remaining tight relative to the 12 V source and sub-ampere current
+range. They independently check the original CSC rows with componentwise
+backward error `eta <= 1e-12`. These gates apply only to this well-conditioned
+three-unknown fixture; they are not general solver accuracy bounds. Halving
+`dt` reduced the maximum absolute
+backward-Euler-to-continuous voltage difference over the sampled trajectory
+from `0.918780 V` to `0.500647 V` to `0.262379 V`, showing the expected
+first-order trend. It is reported separately from solver error.
+
+Faer factors the unchanged matrix once and reuses that factorization for each
+history-dependent right-hand side. The current `rsparse::lusol` API bundles
+factorization and solve, so that backend runs the bundled operation per step;
+the example leaves its factorization timing field blank. The printed
+development-build timings are a single local run and are not a fair backend
+ranking. The test/example compare solution quality and make the differing
+reuse paths explicit; they do not change the provisional faer production
+choice or test topology changes. Run with:
+
+```sh
+cargo test -p electrocad-circuit --example sparse_rc_transient_bakeoff
+cargo run -p electrocad-circuit --example sparse_rc_transient_bakeoff
+```
+
+In the recorded run, maximum componentwise backward error across both
+backends and all three time steps was `1.640e-16`; maximum discrete-reference
+voltage error was `1.243449788e-14 V`, and maximum source-current error was
+`1.241411487e-17 A`. The fixture adds repeated-RHS evidence for a single-pole RC
+case only. It does not validate a multi-step three-stage ladder, a general
+transient MNA solver, KLU behavior, formal rank diagnostics, or cross-platform
+FFI packaging.
+
 ## Current conclusion and uncertainty
 
 No production solver selection is made. Keep **faer as the provisional production LU backend**: the new one-host grid results favor KLU performance at larger sizes, but the evidence is limited to one generated resistor-grid family and one Linux machine. **KLU is now a measured benchmark candidate** with explicit analyze/factor/refactor and useful diagnostics; it still brings LGPL/build/distribution costs, and fast refactor retains pivot order. **SuperLU is a credible BSD-licensed general sparse LU comparison**, with strong scaling and error-estimation tools, but its BLAS/CMake integration may be disproportionate for the first circuit sizes.
 
-The benchmark establishes performance and accuracy observations only for the generated resistor-grid, two-node resistor, loaded-divider, three-stage RC-ladder MNA fixtures, and the tested host. Keep the solver boundary replaceable. Next evaluate formal conditioning/rank diagnostics, more representative circuit families, topology-change recovery, additional same-pattern refactor stability cases, and clean Windows/macOS packaging before any production backend decision.
+The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures, including a two-node resistor, loaded divider, three-stage one-step RC ladder, and multi-step single-pole RC trajectory, on the tested host. Keep the solver boundary replaceable. Next evaluate formal conditioning/rank diagnostics, more representative circuit families, topology-change recovery, additional same-pattern refactor stability cases, and clean Windows/macOS packaging before any production backend decision.
