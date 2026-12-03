@@ -18,6 +18,7 @@ use gpui::{Corners, GpuCanvasContext};
 use gpui_interop::{attach, WgpuSurface};
 use gpui_wgpu::{ImportedTextureExt as _, WgpuRenderer};
 
+use crate::length_display::format_metric_reference_length;
 use crate::{DischargeRoleId, ACCENT};
 
 const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
@@ -327,10 +328,11 @@ impl CameraState {
             return None;
         }
 
+        let label = format_metric_reference_length(scale_length_meters)?;
         Some(MetricReferenceScale {
             width_logical_px: width,
             length_meters: scale_length_meters,
-            label: format_metric_length(scale_length_meters),
+            label,
         })
     }
 
@@ -1539,29 +1541,6 @@ fn nice_scale_length(target_meters: f64, logical_pixels_per_meter: f64) -> Optio
         .map(|(length, _)| *length)
 }
 
-fn format_metric_length(length_meters: f64) -> String {
-    let (value, unit) = if length_meters >= 1.0 {
-        (length_meters, "m")
-    } else if length_meters >= 0.01 {
-        (length_meters * 100.0, "cm")
-    } else {
-        (length_meters * 1_000.0, "mm")
-    };
-    let rounded = value.round();
-    let value = if (value - rounded).abs() <= value.abs().max(1.0) * 1.0e-10 {
-        format!("{rounded:.0}")
-    } else if value.abs() >= 1.0e6 || value.abs() < 1.0e-3 {
-        format!("{value:.2e}")
-    } else {
-        let formatted = format!("{value:.3}");
-        formatted
-            .trim_end_matches('0')
-            .trim_end_matches('.')
-            .to_owned()
-    };
-    format!("{value} {unit}")
-}
-
 fn scene(selected: DischargeRoleId) -> IllustrativeScene {
     let mut vertices = Vec::with_capacity(3_000);
     let mut pickable_meshes = Vec::with_capacity(4);
@@ -2039,12 +2018,13 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::{
-        format_metric_length, nice_scale_length, pick_role_at_window_point,
-        pick_route_role_at_window_point, project_segment_to_canvas, route_display_geometry,
-        route_vertices, route_vertices_with_selected_point, selected_vertex_marker_vertices,
+        nice_scale_length, pick_role_at_window_point, pick_route_role_at_window_point,
+        project_segment_to_canvas, route_display_geometry, route_vertices,
+        route_vertices_with_selected_point, selected_vertex_marker_vertices,
         validate_route_segment_capacity, AxisDepthCue, AxisSide, CameraState, CanvasBounds,
         IllustrativeScene, PickableMesh, Ray,
     };
+    use crate::length_display::format_metric_reference_length;
     use crate::{DischargeRoleId, ACCENT};
     use electrocad_geometry::{Point3, Polyline3};
     use electrocad_project::ProjectGeometry;
@@ -2446,7 +2426,10 @@ mod tests {
             .expect("a finite project viewport has a metric scale");
         assert!((64.0..=160.0).contains(&scale.width_logical_px));
         assert!(scale.length_meters.is_finite() && scale.length_meters > 0.0);
-        assert_eq!(scale.label, format_metric_length(scale.length_meters));
+        assert_eq!(
+            scale.label,
+            format_metric_reference_length(scale.length_meters).unwrap()
+        );
 
         // The bar lies in the plane through the camera target and is oriented
         // along camera-right. Project its ends through the render matrix and
@@ -2506,9 +2489,24 @@ mod tests {
 
     #[test]
     fn metric_scale_uses_readable_si_labels() {
-        assert_eq!(format_metric_length(1.0), "1 m");
-        assert_eq!(format_metric_length(0.2), "20 cm");
-        assert_eq!(format_metric_length(0.005), "5 mm");
+        assert_eq!(format_metric_reference_length(1.0).as_deref(), Some("1 m"));
+        assert_eq!(format_metric_reference_length(0.0).as_deref(), Some("0 m"));
+        assert_eq!(
+            format_metric_reference_length(0.2).as_deref(),
+            Some("20 cm")
+        );
+        assert_eq!(
+            format_metric_reference_length(0.005).as_deref(),
+            Some("5 mm")
+        );
+        assert_eq!(
+            format_metric_reference_length(1.2e-6).as_deref(),
+            Some("1.2 µm")
+        );
+        assert_eq!(
+            format_metric_reference_length(1.0e-7).as_deref(),
+            Some("100 nm")
+        );
         assert!(nice_scale_length(0.005, 24_000.0).is_some());
         assert!(nice_scale_length(0.0, 100.0).is_none());
         assert!(nice_scale_length(1.0, f64::INFINITY).is_none());

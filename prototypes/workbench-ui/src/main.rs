@@ -1,3 +1,4 @@
+mod length_display;
 mod viewport;
 
 use std::cell::{Cell, RefCell};
@@ -2884,40 +2885,9 @@ fn route_draft_destination_label(target: RouteDraftNavigationTarget) -> String {
     }
 }
 
-// Route labels use six significant digits with an explicit approximation
-// marker; the design and accessible value keep the full f64 measurement.
-fn route_length_display_m(length_m: f64) -> String {
-    let magnitude_m = length_m.abs();
-    if magnitude_m == 0.0 {
-        return "0".to_owned();
-    }
-    let exponent = magnitude_m.log10().floor() as i32;
-    let mut display = if (-4..6).contains(&exponent) {
-        let fractional_digits = (5 - exponent).max(0) as usize;
-        format!("{length_m:.fractional_digits$}")
-    } else {
-        format!("{length_m:.5e}")
-    };
-    if let Some((mantissa, exponent)) = display.split_once('e') {
-        let mut mantissa = mantissa.to_owned();
-        trim_route_length_fraction(&mut mantissa);
-        display = format!("{mantissa}e{exponent}");
-    } else {
-        trim_route_length_fraction(&mut display);
-    }
-    format!("≈{display}")
-}
-
-fn trim_route_length_fraction(display: &mut String) {
-    if !display.contains('.') {
-        return;
-    }
-    while display.ends_with('0') {
-        display.pop();
-    }
-    if display.ends_with('.') {
-        display.pop();
-    }
+fn route_length_display(meters: f64) -> String {
+    length_display::format_approximate_metric_length(meters)
+        .unwrap_or_else(|| "Invalid length".to_owned())
 }
 
 fn route_point_focus_after_navigation(
@@ -2952,9 +2922,9 @@ fn route_point_tab_navigation_direction(key: &str, shift: bool) -> Option<bool> 
 fn route_segment_display_label(segment_index: usize, length_m: f64) -> String {
     let segment_number = segment_index + 1;
     format!(
-        "Segment {segment_number} (P{segment_number} → P{next_point}) · {length} m",
+        "Segment {segment_number} (P{segment_number} → P{next_point}) · {length}",
         next_point = segment_number + 1,
-        length = route_length_display_m(length_m)
+        length = route_length_display(length_m)
     )
 }
 
@@ -7008,8 +6978,8 @@ fn route_summary(route: &Polyline3) -> String {
         "segments"
     };
     format!(
-        "Route centerline: {segment_count} {segment_noun}, {} m. Edit SI points in Geometry; component placement, terminal locations, and conductor diameter are not modeled.",
-        route_length_display_m(route.total_length().get())
+        "Route centerline: {segment_count} {segment_noun}, {}. Edit SI points in Geometry; component placement, terminal locations, and conductor diameter are not modeled.",
+        route_length_display(route.total_length().get())
     )
 }
 
@@ -10010,8 +9980,30 @@ mod project_file_tests {
         close(centerline.get(), 17.0);
         close(reverse_chord.get(), 13.0);
         close(reverse_centerline.get(), 17.0);
+        assert_eq!(route_length_display(chord.get()), "13 m");
+        assert_eq!(route_length_display(centerline.get()), "17 m");
+        assert_eq!(
+            full_precision_route_measurement_description(chord.get(), centerline.get()),
+            format!(
+                "Full-precision f64 SI values: 3D chord distance = {:.16e} m; centerline path distance = {:.16e} m.",
+                13.0,
+                17.0
+            )
+        );
+        let round_trip = format!("{:.16e}", centerline.get()).parse::<f64>().unwrap();
+        assert_eq!(round_trip, centerline.get());
         assert_eq!(same_point_chord.get(), 0.0);
         assert_eq!(same_point_centerline.get(), 0.0);
+    }
+
+    #[test]
+    fn route_measurement_accessible_values_round_trip_nontrivial_si_f64() {
+        let exact_meters = 5.162_277_660_168_379_f64;
+        let exact_text = format!("{exact_meters:.16e}");
+        assert_eq!(exact_text.parse::<f64>().unwrap(), exact_meters);
+
+        let description = full_precision_route_measurement_description(exact_meters, 17.0);
+        assert!(description.contains(&format!("chord distance = {exact_text} m")));
     }
 
     #[test]
@@ -11004,11 +10996,8 @@ mod project_file_tests {
         );
 
         let summaries = project_geometry_route_summaries(Some(&geometry_fixture(0.0)));
-        assert!(summaries[0]
-            .as_deref()
-            .unwrap()
-            .contains("2 segments, ≈7 m"));
-        assert!(summaries[1].as_deref().unwrap().contains("1 segment, ≈5 m"));
+        assert!(summaries[0].as_deref().unwrap().contains("2 segments, 7 m"));
+        assert!(summaries[1].as_deref().unwrap().contains("1 segment, 5 m"));
         assert!(summaries[0]
             .as_deref()
             .unwrap()
@@ -11772,30 +11761,31 @@ mod project_file_tests {
         assert_eq!(route_point_display_label(1), "P2");
         assert_eq!(
             route_segment_display_label(0, 0.75),
-            "Segment 1 (P1 → P2) · ≈0.75 m"
+            "Segment 1 (P1 → P2) · 75 cm"
         );
         assert_eq!(
             route_segment_display_label(1, 1.25),
-            "Segment 2 (P2 → P3) · ≈1.25 m"
+            "Segment 2 (P2 → P3) · 1.25 m"
         );
     }
 
     #[test]
     fn route_length_labels_are_compact_without_rewriting_si_values() {
-        assert_eq!(route_length_display_m(5.162_277_660_168_379), "≈5.16228");
-        assert_eq!(route_length_display_m(1.25), "≈1.25");
-        assert_eq!(route_length_display_m(1.0e-4), "≈0.0001");
-        assert_eq!(route_length_display_m(0.000_100_4), "≈0.0001004");
-        assert_eq!(route_length_display_m(0.000_100_412_345), "≈0.000100412");
-        assert_eq!(route_length_display_m(1.0e-7), "≈1e-7");
-        assert_eq!(route_length_display_m(1.0e6), "≈1e6");
-        assert_eq!(route_length_display_m(1.0e7), "≈1e7");
-        assert_eq!(route_length_display_m(123_456.789), "≈123457");
-        assert_eq!(route_length_display_m(0.0), "0");
+        assert_eq!(route_length_display(5.162_277_660_168_379), "≈5.16228 m");
+        assert_eq!(route_length_display(1.25), "1.25 m");
+        assert_eq!(route_length_display(1.0e-4), "100 µm");
+        assert_eq!(route_length_display(0.000_100_4), "100.4 µm");
+        assert_eq!(route_length_display(0.000_100_412_345), "≈100.412 µm");
+        assert_eq!(route_length_display(1.0e-7), "100 nm");
+        assert_eq!(route_length_display(1.0e6), "1000 km");
+        assert_eq!(route_length_display(1.0e7), "10000 km");
+        assert_eq!(route_length_display(123_456.789), "≈123.457 km");
+        assert_eq!(route_length_display(0.0), "0 m");
+        assert_eq!(route_length_display(f64::NAN), "Invalid length");
 
         let exact_si_length = 5.162_277_660_168_379_f64;
         assert_eq!(exact_si_length.to_string(), "5.162277660168379");
-        assert_eq!(route_length_display_m(exact_si_length), "≈5.16228");
+        assert_eq!(route_length_display(exact_si_length), "≈5.16228 m");
         assert_eq!(exact_si_length, 5.162_277_660_168_379_f64);
     }
 
@@ -12134,7 +12124,7 @@ fn inspector_panel(
             .aria_label(format!("Target {} route point number", role_name))
             .aria_value(target_value.clone())
             .aria_description(format!(
-                "Enter a one-based point from 1 to {target_point_count} on this same saved {role_name} route. Measure reports straight-line chord distance and centerline path distance in SI meters without changing the design or simulation."
+                "Enter a one-based point from 1 to {target_point_count} on this same saved {role_name} route. Measure reports straight-line chord and centerline path distances with metric labels and full-precision SI meter values in the result description; it does not change the design or simulation."
             ))
             .tab_index(ROUTE_MEASUREMENT_TARGET_TAB_INDEX)
             .track_focus(&route_measurement_target_focus)
@@ -12175,7 +12165,7 @@ fn inspector_panel(
             .role(gpui::accesskit::Role::Button)
             .aria_label(format!("Measure {role_name} route distance"))
             .aria_description(format!(
-                "Measure from saved point P{point_number} to the entered one-based point on the same saved {role_name} conductor route. Reports 3D chord and centerline path distances in meters. This is read-only."
+                "Measure from saved point P{point_number} to the entered one-based point on the same saved {role_name} conductor route. Reports metric display labels and full-precision SI meter values for the 3D chord and centerline path. This is read-only."
             ))
             .on_click(cx.listener(move |this, _, window, cx| {
                 window.focus(&run_focus_for_click, cx);
@@ -12963,7 +12953,7 @@ fn wire_numeric_editor(
     } else if route_length_read_only {
         value
             .parse::<f64>()
-            .map(route_length_display_m)
+            .map(route_length_display)
             .unwrap_or_else(|_| value.to_owned())
     } else {
         value.to_owned()
@@ -13119,7 +13109,9 @@ fn wire_numeric_editor(
         .items_center()
         .gap_2()
         .child(input)
-        .child(div().text_sm().text_color(rgb(MUTED)).child(unit))
+        .when(!route_length_read_only, |row| {
+            row.child(div().text_sm().text_color(rgb(MUTED)).child(unit))
+        })
         .child(apply)
         .id(format!("{input_id}-row"));
     let reveal_target = scroll_target.clone();
@@ -13925,8 +13917,8 @@ fn route_point_editor(
                 .text_color(rgb(MUTED))
                 .child(point_index_label)
                 .child(format!(
-                    "Total · {} m",
-                    route_length_display_m(route.total_length().get())
+                    "Total · {}",
+                    route_length_display(route.total_length().get())
                 )),
         )
         .children(context_row)
@@ -14205,6 +14197,18 @@ fn route_measurement_notice_element(
 ) -> AnyElement {
     let source_number = summary.point_index + 1;
     let role_name = summary.role.title();
+    let measurement_description = match &notice.outcome {
+        RouteMeasurementOutcome::Measured {
+            chord_distance,
+            centerline_distance,
+            ..
+        } => full_precision_route_measurement_description(
+            chord_distance.get(),
+            centerline_distance.get(),
+        ),
+        RouteMeasurementOutcome::InvalidTarget { message, .. }
+        | RouteMeasurementOutcome::Unavailable { message, .. } => message.clone(),
+    };
     let (color, label, first_line, second_line) = match &notice.outcome {
         RouteMeasurementOutcome::Measured {
             target_point_index,
@@ -14218,12 +14222,12 @@ fn route_measurement_notice_element(
                     "{role_name} same-route measurement from P{source_number} to P{target_number}"
                 ),
                 format!(
-                    "Chord distance (3D straight line): {:.6e} m",
-                    chord_distance.get()
+                    "Chord distance (3D straight line): {}",
+                    route_length_display(chord_distance.get())
                 ),
                 format!(
-                    "Centerline path distance: {:.6e} m",
-                    centerline_distance.get()
+                    "Centerline path distance: {}",
+                    route_length_display(centerline_distance.get())
                 ),
             )
         }
@@ -14267,6 +14271,7 @@ fn route_measurement_notice_element(
         .id("route-measurement-status")
         .role(gpui::accesskit::Role::Status)
         .aria_label(label.clone())
+        .aria_description(measurement_description)
         .a11y_synthetic_children(|builder| {
             set_project_feedback_live_region(builder.parent_node());
         })
@@ -14274,6 +14279,12 @@ fn route_measurement_notice_element(
         .child(first_line)
         .child(second_line)
         .into_any_element()
+}
+
+fn full_precision_route_measurement_description(chord_m: f64, centerline_m: f64) -> String {
+    format!(
+        "Full-precision f64 SI values: 3D chord distance = {chord_m:.16e} m; centerline path distance = {centerline_m:.16e} m."
+    )
 }
 
 fn side_panel(
