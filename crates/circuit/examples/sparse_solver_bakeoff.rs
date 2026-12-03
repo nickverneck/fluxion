@@ -1,4 +1,4 @@
-//! Reproducible one-shot sparse direct-solver comparison for resistor-grid MNA.
+//! Reproducible one-shot sparse direct-solver comparison for MNA fixtures.
 //!
 //! The benchmark is intentionally a dev target. `rsparse` is not a production
 //! dependency. Both backends are checked against the original unfactored CSC
@@ -58,8 +58,9 @@ fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let options = Options::parse(args)?;
     check_divider()?;
+    check_vcvs()?;
     eprintln!(
-        "Checked 12 V divider on all configured backends (1e-12 V, 1e-15 A). Each grid solve requires backward error <= 1e-12, node error <= 1e-10 V, source error <= 1e-10 A and signed 1 S edge error <= 2e-10 A. Contrast is edge/shunt conductance."
+        "Checked 12 V divider and nonsymmetric VCVS fixture on all configured backends. VCVS requires backward error <= 1e-12 and absolute solution error <= 1e-12 SI. Each grid solve requires backward error <= 1e-12, node error <= 1e-10 V, source error <= 1e-10 A and signed 1 S edge error <= 2e-10 A. Contrast is edge/shunt conductance."
     );
     writeln!(
         output,
@@ -642,6 +643,84 @@ fn check_divider() -> Result<(), String> {
     Ok(())
 }
 
+fn make_vcvs_system() -> System {
+    // Unknowns are [v1 (V), v2 (V), i_v (A)]. The 1 S resistor from node 1
+    // to ground and a 1 A current injection into node 1 give v1 = 1 V. At
+    // node 2, a 0.5 S shunt and the VCVS output branch current i_v (positive
+    // from node 2 to ground) satisfy 0.5*v2 + i_v = 0 A. The dependent source
+    // enforces v2 - 2*v1 = 0 V.
+    //
+    // This is intentionally a nonsymmetric MNA matrix: a VCVS's controlling
+    // voltage appears in its constraint row but not in the control node's
+    // KCL row. Do not symmetrize it for any backend.
+    System {
+        entries: vec![
+            (0, 0, 1.0),
+            (1, 1, 0.5),
+            (1, 2, 1.0),
+            (2, 0, -2.0),
+            (2, 1, 1.0),
+        ],
+        rhs: vec![1.0, 0.0, 0.0],
+    }
+}
+
+fn is_nonsymmetric(entries: &[(usize, usize, f64)], dimension: usize) -> bool {
+    let coefficient = |row, column| {
+        entries
+            .iter()
+            .find_map(|&(entry_row, entry_column, value)| {
+                (entry_row == row && entry_column == column).then_some(value)
+            })
+            .unwrap_or(0.0)
+    };
+    (0..dimension).any(|row| {
+        (0..dimension).any(|column| coefficient(row, column) != coefficient(column, row))
+    })
+}
+
+fn check_vcvs() -> Result<(), String> {
+    const MAX_REFERENCE_ERROR: f64 = 1.0e-12;
+    const REFERENCE: [f64; 3] = [1.0, 2.0, -1.0];
+
+    let system = make_vcvs_system();
+    if !is_nonsymmetric(&system.entries, system.rhs.len()) {
+        return Err("VCVS fixture unexpectedly has a symmetric MNA matrix".into());
+    }
+    let csc = canonical_csc(&system)?;
+    let faer = faer_matrix(&csc)?;
+    let rsparse = rsparse_matrix(&csc)?;
+    #[allow(unused_mut)]
+    let mut solutions = vec![
+        (FAER_NAME, solve_faer(&faer, &system.rhs)?),
+        (RSPARSE_NAME, solve_rsparse(&rsparse, &system.rhs)?),
+    ];
+    #[cfg(feature = "klu-benchmark")]
+    solutions.push((KLU_NAME, solve_klu(&klu_csc(&csc)?, &system.rhs)?.solution));
+
+    for (name, solution) in solutions {
+        let error = checked_backward_error(name, &system.entries, &system.rhs, &solution)?;
+        if error > BACKWARD_ERROR_LIMIT {
+            return Err(format!(
+                "{name} VCVS backward error {error:e} exceeds {BACKWARD_ERROR_LIMIT:e}"
+            ));
+        }
+        for (index, (&actual, &expected)) in solution.iter().zip(&REFERENCE).enumerate() {
+            if (actual - expected).abs() > MAX_REFERENCE_ERROR {
+                let quantity = if index < 2 {
+                    "voltage (V)"
+                } else {
+                    "branch current (A)"
+                };
+                return Err(format!(
+                    "{name} VCVS unknown {index} {quantity}: got {actual:e}, expected {expected:e} within {MAX_REFERENCE_ERROR:e}"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(feature = "klu-benchmark")]
 #[derive(Debug)]
 struct KluCsc {
@@ -805,6 +884,15 @@ mod tests {
     #[test]
     fn both_backends_recover_independent_divider() {
         check_divider().unwrap();
+    }
+
+    #[test]
+    fn sparse_lu_backends_recover_hand_stamped_nonsymmetric_vcvs() {
+        let system = make_vcvs_system();
+        assert_eq!(system.rhs, [1.0, 0.0, 0.0]);
+        assert!(is_nonsymmetric(&system.entries, system.rhs.len()));
+        assert_eq!(system.entries.len(), 5);
+        check_vcvs().unwrap();
     }
 
     #[test]

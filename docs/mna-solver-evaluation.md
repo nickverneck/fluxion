@@ -89,7 +89,17 @@ In this exact-source 31-batch paired run, rsparse's fresh solve was faster in se
 
 ### Current validation harness
 
-The current example computes componentwise backward error using the preserved unfactored CSC coefficients and right-hand side. It checks all configured backends against an independent DC divider and validates signed edge currents as well as node voltages and source current on every grid solve, including timed solves. A smoke run of the current example exercises these checks and emits its own timing and grid error measurements.
+The current example computes componentwise backward error using the preserved unfactored CSC coefficients and right-hand side. It checks all configured backends against an independent DC divider and a hand-stamped nonsymmetric VCVS fixture, and validates signed edge currents as well as node voltages and source current on every grid solve, including timed solves. A smoke run of the current example exercises these checks and emits its own timing and grid error measurements.
+
+The VCVS fixture exercises the nonsymmetric coefficient pattern produced by a voltage-controlled voltage source. Its unknown order is `[v1, v2, i_v]`, where node voltages are in volts and `i_v` is positive from output node 2 to ground in amperes. A `1 S` shunt at node 1 and a `1 A` current injection into node 1 give `v1 = 1 V`. A `0.5 S` shunt at node 2 and the output branch current give `0.5 v2 + i_v = 0 A`; the VCVS gain of 2 enforces `v2 - 2 v1 = 0 V`. The canonical f64 CSC coefficients and RHS are the common source for each backend adapter:
+
+```text
+[  1    0    0 ] [v1]   [1 A]
+[  0  0.5    1 ] [v2] = [0 A]
+[-2    1    0 ] [iv]   [0 V]
+```
+
+The independent solution is `[1 V, 2 V, -1 A]`. The negative branch current follows the declared output-to-ground positive direction and means the dependent source supplies power in this idealized fixture. The nonzero `-2` control coefficient has no transpose entry in the node-1 KCL row, so the matrix is nonsymmetric. Each backend must satisfy componentwise backward error `<= 1e-12` and absolute error `<= 1e-12` for each voltage/current unknown. These gates preserve about 12 decimal places on this well-scaled, order-one system, whose binary coefficients and reference values are exactly representable; they leave margin above expected `f64` solve roundoff without claiming a general forward-error bound. The coefficients and reference state are directly hand-derived; this checks a small linear MNA pattern and does not validate a general VCVS component model or the circuit solver as a whole.
 
 ## Opt-in system-linked KLU comparison (P2 #4)
 
