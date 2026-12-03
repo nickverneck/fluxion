@@ -1,0 +1,26 @@
+04:27:08.062680 - SPEECH OUTPUT: 'Project name entry 48 V discharge bench'{'established': 'False', 'voice-type': 'default'}
+04:27:35.226283 - SPEECH OUTPUT: 'ElectroCAD project file path entry electrocad.json'{'established': 'False', 'voice-type': 'default'}
+04:27:35.718067 - SPEECH OUTPUT: 'Save project button'{'established': 'False', 'voice-type': 'system'}
+04:27:36.189576 - SPEECH OUTPUT: 'Save project as button'{'established': 'False', 'voice-type': 'system'}
+04:27:36.648711 - SPEECH OUTPUT: 'Open project button'{'established': 'False', 'voice-type': 'system'}
+04:28:37.073694 - SPEECH OUTPUT: 'Outbound wire conductor size in AWG entry'{'established': 'False', 'voice-type': 'system'}
+04:29:53.132668 - SPEECH OUTPUT: 'Outbound wire initial temperature in °C entry'{'established': 'False', 'voice-type': 'system'}
+04:29:53.134001 - SPEECH OUTPUT: 'Enter the selected conductor's initial temperature within its material profile range.'{'established': 'False', 'voice-type': 'system'}
+04:29:53.840991 - SPEECH OUTPUT: 'Shared ambient temperature in °C entry'{'established': 'False', 'voice-type': 'system'}
+04:30:04.140435 - SPEECH OUTPUT: 'Run 1 hour button'{'established': 'False', 'voice-type': 'system'}
+04:30:04.141998 - SPEECH OUTPUT: 'Run the read-only demonstration model for one simulated hour from its initial state.'{'established': 'False', 'voice-type': 'system'}
+04:30:05.079869 - SPEECH OUTPUT: 'Previous retained simulation sample'{'established': 'False'}
+04:30:05.124080 - SPEECH OUTPUT: 'Run 1 hour button'{'established': 'False', 'voice-type': 'system'}
+04:30:05.125037 - SPEECH OUTPUT: 'Run the read-only demonstration model for one simulated hour from its initial state.'{'established': 'False', 'voice-type': 'system'}
+04:31:04.073709 - SPEECH OUTPUT: 'Absolute tolerance · J entry Required'{'established': 'False', 'voice-type': 'default'}
+04:31:04.657086 - SPEECH OUTPUT: 'Relative tolerance · fraction entry Required'{'established': 'False', 'voice-type': 'default'}
+04:32:22.695133 - SPEECH OUTPUT: 'Sample 3600 of 3600 · t = 3600 s panel'{'established': 'False', 'voice-type': 'system'}
+04:32:22.697372 - SPEECH OUTPUT: 'Previous retained simulation sample button'{'established': 'False', 'voice-type': 'system'}
+04:32:23.020545 - SPEECH OUTPUT: 'Sample 3599 of 3600 · t = 3599 s'{'established': 'False'}
+04:32:23.043683 - SPEECH OUTPUT: 'Selected values are from one retained StepReport. Visible values are rounded to eight significant digits. The exact shortest round-trip f64 values are: Sample 3599 of 3600 · t = 3599 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609873584 °C (end-of-step) · Return · Cu AWG12: 25.327233609873584 °C (end-of-step).. Conductor temperatures are after the thermal step; simulation data and energy accounting are not changed by sample selection.'{'established': 'False'}
+04:32:33.961985 - SPEECH OUTPUT: 'Next retained simulation sample button'{'established': 'False', 'voice-type': 'system'}
+04:32:34.317459 - SPEECH OUTPUT: 'Next retained simulation sample, unavailable'{'established': 'False'}
+04:32:34.327812 - SPEECH OUTPUT: 'Sample 3600 of 3600 · t = 3600 s'{'established': 'False'}
+04:32:34.362273 - SPEECH OUTPUT: 'Next retained simulation sample, unavailable grayed'{'established': 'False', 'voice-type': 'system'}
+04:32:34.374305 - SPEECH OUTPUT: 'Selected values are from one retained StepReport. Visible values are rounded to eight significant digits. The exact shortest round-trip f64 values are: Sample 3600 of 3600 · t = 3600 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609875993 °C (end-of-step) · Return · Cu AWG12: 25.327233609875993 °C (end-of-step).. Conductor temperatures are after the thermal step; simulation data and energy accounting are not changed by sample selection.'{'established': 'False'}
+04:34:53.416363 - SPEECH OUTPUT: 'Absolute tolerance · J entry Required'{'established': 'False', 'voice-type': 'default'}

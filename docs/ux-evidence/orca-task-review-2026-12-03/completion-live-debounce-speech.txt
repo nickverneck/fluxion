@@ -1,0 +1,18 @@
+Selected Orca 51.2 debug-log lines from the successful native Wayland retest.
+The completion utterance appears once; focus remains on Run 1 hour.
+
+05:51:44.847892 - EVENT_MANAGER: Ignoring object:announcement due to multiple instances in short time
+05:51:44.851386 - EVENT_MANAGER: Ignoring object:announcement due to multiple instances in short time
+05:51:45.942190 - EVENT MANAGER: object:announcement for [status bar: 'Simulation complete. Results are available.'] in electrocad-workbench-prototype (AccessKit)
+05:51:45.942247 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour']
+05:51:45.950346 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+05:51:45.957371 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour']
+05:51:45.957844 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour']
+
+Exactly one matching completion SPEECH OUTPUT line was present in the Orca log.
+
+05:54:04.955045 - SPEECH OUTPUT: 'Outbound wire conductor size in AWG entry 12'{'established': 'False', 'voice-type': 'default'}
+05:54:05.779603 - SPEECH OUTPUT: 'Outbound wire initial temperature in °C entry 25'{'established': 'False', 'voice-type': 'default'}
+05:54:06.581635 - SPEECH OUTPUT: 'Shared ambient temperature in °C entry 25'{'established': 'False', 'voice-type': 'default'}
+05:54:30.195452 - SPEECH OUTPUT: 'Absolute tolerance · J entry Optional'{'established': 'False', 'voice-type': 'default'}
+05:54:31.250732 - SPEECH OUTPUT: 'Relative tolerance · fraction entry Optional'{'established': 'False', 'voice-type': 'default'}

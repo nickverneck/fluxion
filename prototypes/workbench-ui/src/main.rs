@@ -3578,6 +3578,12 @@ fn apply_viewport_pick(
     true
 }
 
+struct PublishedTerminalAnnouncement {
+    run_generation: u64,
+    status: String,
+    message: &'static str,
+}
+
 struct Workbench {
     model: Option<SimulationModel>,
     project_geometry: Option<ProjectGeometry>,
@@ -3715,6 +3721,7 @@ struct Workbench {
     visible_run_id: Option<u64>,
     worker_generation: u64,
     worker_command: Option<Arc<AtomicU8>>,
+    terminal_live_announcement: Option<PublishedTerminalAnnouncement>,
     run: DeliveredRun,
     target_time_input: String,
     show_results: bool,
@@ -4594,6 +4601,7 @@ impl Workbench {
                 visible_run_id: None,
                 worker_generation: 0,
                 worker_command: None,
+                terminal_live_announcement: None,
                 run: DeliveredRun {
                     status: "Ready · 1 s fixed steps · 1 h run".to_owned(),
                     ..Default::default()
@@ -4874,6 +4882,7 @@ impl Workbench {
                 visible_run_id: None,
                 worker_generation: 0,
                 worker_command: None,
+                terminal_live_announcement: None,
                 run: DeliveredRun {
                     status: "Example model could not be created".to_owned(),
                     ..Default::default()
@@ -5980,6 +5989,7 @@ impl Workbench {
             SimulationAction::Pause => {}
             SimulationAction::Cancel => {
                 self.run.cancel_retained();
+                self.schedule_terminal_live_announcement(self.worker_generation, cx);
                 cx.notify();
             }
         }
@@ -6004,6 +6014,7 @@ impl Workbench {
     }
 
     fn launch_worker(&mut self, max_steps: Option<usize>, cx: &mut Context<Self>) {
+        self.terminal_live_announcement = None;
         let Some(session) = self.run.session.take() else {
             self.run.status = "Simulation session is unavailable".to_owned();
             cx.notify();
@@ -6043,7 +6054,36 @@ impl Workbench {
                 }
                 view.worker_command = None;
                 view.apply_delivery(completion.deliver(WorkerCommand::pending(&signal)));
+                view.schedule_terminal_live_announcement(generation, cx);
                 cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn schedule_terminal_live_announcement(&mut self, run_generation: u64, cx: &mut Context<Self>) {
+        let expected_status = self.run.status.clone();
+        let Some(message) = simulation_live_announcement(&expected_status, false) else {
+            return;
+        };
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |this, cx| {
+            executor.timer(TERMINAL_ANNOUNCEMENT_DELAY).await;
+            let _ = this.update(cx, |view, cx| {
+                if terminal_announcement_is_current(
+                    run_generation,
+                    view.worker_generation,
+                    &expected_status,
+                    &view.run.status,
+                    view.worker_command.is_some(),
+                ) {
+                    view.terminal_live_announcement = Some(PublishedTerminalAnnouncement {
+                        run_generation,
+                        status: expected_status.clone(),
+                        message,
+                    });
+                    cx.notify();
+                }
             });
         })
         .detach();
@@ -7834,10 +7874,24 @@ impl Render for Workbench {
         );
 
         let header = header_bar(cx, self, compact, project_dirty);
+        let terminal_announcement =
+            self.terminal_live_announcement
+                .as_ref()
+                .and_then(|announcement| {
+                    terminal_announcement_is_current(
+                        announcement.run_generation,
+                        self.worker_generation,
+                        &announcement.status,
+                        &self.run.status,
+                        self.worker_command.is_some(),
+                    )
+                    .then_some(announcement.message)
+                });
         let sim_bar = simulation_bar(
             cx,
             self.worker_command.as_deref().map(WorkerCommand::pending),
             &self.run.status,
+            terminal_announcement,
             self.run.result.as_ref(),
             self.model_error.as_deref(),
             self.run_focus.clone(),
@@ -8550,10 +8604,13 @@ fn command_palette(cx: &mut Context<Workbench>, workbench: &Workbench) -> AnyEle
         .rounded_md()
         .role(gpui::accesskit::Role::TextInput)
         .aria_label("Search workbench commands")
-        .aria_value(search_value)
+        .aria_value(search_value.clone())
         .aria_description(
             "Type to filter commands. Use Up and Down to select, Enter to run, and Escape to close.",
         )
+        .a11y_synthetic_children(move |builder| {
+            push_accessible_text_value(builder, &search_value);
+        })
         .track_focus(&workbench.command_palette_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(TEXT)))
         .on_click(cx.listener(|this, _, window, cx| {
@@ -9486,8 +9543,60 @@ fn compact_project_path_error(error: &str) -> Option<String> {
     None
 }
 
-fn set_project_feedback_live_region(node: &mut gpui::accesskit::Node) {
+fn set_polite_live_region(node: &mut gpui::accesskit::Node) {
     node.set_live(gpui::accesskit::Live::Polite);
+}
+
+const SIMULATION_RUN_STATUS_ROLE: gpui::accesskit::Role = gpui::accesskit::Role::Group;
+const SIMULATION_LIVE_ANNOUNCEMENT_ROLE: gpui::accesskit::Role = gpui::accesskit::Role::Status;
+const TERMINAL_ANNOUNCEMENT_DELAY: Duration = Duration::from_millis(1_000);
+
+/// Keep detailed, changing progress available to navigation without making each
+/// worker delivery a live announcement. The separate polite status changes only
+/// when a run reaches a meaningful terminal state.
+fn simulation_live_announcement(status: &str, running: bool) -> Option<&'static str> {
+    if running {
+        return None;
+    }
+
+    let status = status.trim_start();
+    if status.starts_with("Complete ·") || status.starts_with("Complete within clock resolution") {
+        Some("Simulation complete. Results are available.")
+    } else if status.starts_with("Single step complete") {
+        Some("Single simulation step complete.")
+    } else if status.starts_with("Paused at") {
+        Some("Simulation paused.")
+    } else if status.starts_with("Stopped ·") {
+        Some("Simulation stopped at a battery cutoff.")
+    } else if status.starts_with("Canceled at") {
+        match (
+            status.contains("simulation error:"),
+            status.contains("cutoff"),
+        ) {
+            (true, true) => Some(
+                "Simulation canceled at battery cutoff with a solver error. See the visible status and diagnostics.",
+            ),
+            (true, false) => Some(
+                "Simulation canceled after a solver error. See the visible status and diagnostics.",
+            ),
+            (false, true) => Some("Simulation canceled at battery cutoff."),
+            (false, false) => Some("Simulation canceled."),
+        }
+    } else if status.starts_with("Simulation error") {
+        Some("Simulation error. See the visible run status and solver diagnostics.")
+    } else {
+        None
+    }
+}
+
+fn terminal_announcement_is_current(
+    expected_generation: u64,
+    current_generation: u64,
+    expected_status: &str,
+    current_status: &str,
+    running: bool,
+) -> bool {
+    !running && expected_generation == current_generation && expected_status == current_status
 }
 
 fn set_project_control_accessibility_disabled(node: &mut gpui::accesskit::Node, disabled: bool) {
@@ -9729,7 +9838,7 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
             .role(gpui::accesskit::Role::Status)
             .aria_label(feedback.accessible)
             .a11y_synthetic_children(|builder| {
-                set_project_feedback_live_region(builder.parent_node());
+                set_polite_live_region(builder.parent_node());
             })
             .when(feedback.single_line, |element| {
                 element
@@ -9919,6 +10028,23 @@ fn project_text_field(
     }
 }
 
+fn accessible_text_run(value: &str) -> gpui::accesskit::Node {
+    let mut run = gpui::accesskit::Node::new(gpui::accesskit::Role::TextRun);
+    run.set_value(value.to_owned());
+    run.set_character_lengths(
+        value
+            .chars()
+            .map(|character| character.len_utf8() as u8)
+            .collect::<Vec<_>>(),
+    );
+    run
+}
+
+fn push_accessible_text_value(builder: &mut gpui::A11ySubtreeBuilder, value: &str) {
+    let run_id = builder.synthetic_node_id(0_u8);
+    builder.push_child(run_id, accessible_text_run(value));
+}
+
 fn push_accessible_text_input(
     builder: &mut gpui::A11ySubtreeBuilder,
     value: &str,
@@ -9929,15 +10055,7 @@ fn push_accessible_text_input(
     let cursor = cursor.min(char_count);
     let anchor = selection_anchor.unwrap_or(cursor).min(char_count);
     let run_id = builder.synthetic_node_id(0_u8);
-    let mut run = gpui::accesskit::Node::new(gpui::accesskit::Role::TextRun);
-    run.set_value(value.to_owned());
-    run.set_character_lengths(
-        value
-            .chars()
-            .map(|character| character.len_utf8() as u8)
-            .collect::<Vec<_>>(),
-    );
-    builder.push_child(run_id, run);
+    builder.push_child(run_id, accessible_text_run(value));
     let text_position = |character_index| gpui::accesskit::TextPosition {
         node: run_id,
         character_index,
@@ -12547,6 +12665,7 @@ fn inspector_panel(
         let role_name = summary.role.title();
         let point_number = summary.point_index + 1;
         let target_value = route_measurement_target_input.to_owned();
+        let target_accessible_value = target_value.clone();
         let target_point_count = summary.point_count;
         let target_focus_for_click = route_measurement_target_focus.clone();
         let run_focus_for_click = route_measurement_run_focus.clone();
@@ -12568,6 +12687,9 @@ fn inspector_panel(
             .aria_description(format!(
                 "Enter a one-based point from 1 to {target_point_count} on this same saved {role_name} route. Measure reports straight-line chord and centerline path distances with metric labels and full-precision SI meter values in the result description; it does not change the design or simulation."
             ))
+            .a11y_synthetic_children(move |builder| {
+                push_accessible_text_value(builder, &target_accessible_value);
+            })
             .tab_index(ROUTE_MEASUREMENT_TARGET_TAB_INDEX)
             .track_focus(&route_measurement_target_focus)
             .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
@@ -12704,7 +12826,7 @@ fn inspector_panel(
                         "Local route inspection status for {role_name} P{point_number}"
                     ))
                     .a11y_synthetic_children(|builder| {
-                        set_project_feedback_live_region(builder.parent_node());
+                        set_polite_live_region(builder.parent_node());
                     })
                     .child(message),
             );
@@ -12898,6 +13020,7 @@ fn battery_parameter_editor(
     } else {
         value.to_owned()
     };
+    let accessible_value = value.to_owned();
     let input_focus_for_click = input_focus.clone();
     let input = div()
         .flex_1()
@@ -12919,7 +13042,7 @@ fn battery_parameter_editor(
         .id(parameter.input_id())
         .role(gpui::accesskit::Role::TextInput)
         .aria_label(parameter.input_accessible_name(enabled))
-        .aria_value(value.to_owned())
+        .aria_value(accessible_value.clone())
         .aria_description(error.unwrap_or(match parameter {
             BatteryParameter::Capacity => {
                 "Enter a finite positive capacity in amp-hours for the flat-OCV battery model."
@@ -12934,6 +13057,9 @@ fn battery_parameter_editor(
                 "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff."
             }
         }))
+        .a11y_synthetic_children(move |builder| {
+            push_accessible_text_value(builder, &accessible_value);
+        })
         .when(enabled, |input| {
             input
                 .tab_index(input_tab_index)
@@ -13400,6 +13526,7 @@ fn wire_numeric_editor(
     } else {
         value.to_owned()
     };
+    let accessible_value = value.to_owned();
     let input_focus_for_click = input_focus.clone();
     let input = div()
         .flex_1()
@@ -13421,9 +13548,10 @@ fn wire_numeric_editor(
         .id(input_id)
         .role(gpui::accesskit::Role::TextInput)
         .aria_label(input_accessible_name)
-        .aria_value(value.to_owned())
+        .aria_value(accessible_value.clone())
         .aria_description(error.or(route_summary.as_deref()).unwrap_or(description))
         .a11y_synthetic_children(move |builder| {
+            push_accessible_text_value(builder, &accessible_value);
             set_simulation_action_accessibility_disabled(builder.parent_node(), !field_enabled);
         })
         .when(field_enabled, |input| {
@@ -13655,6 +13783,7 @@ fn route_point_editor(
     let can_previous = point_index > 0;
     let can_next = point_index + 1 < route.points().len();
     let point_number = draft.point_number_input.clone();
+    let accessible_point_number = point_number.clone();
     let point_number_error = draft.jump_error.as_deref();
     let draft_has_changes = draft.differs_from_saved_point(Some(geometry));
     let point_number_focus_for_click = point_number_focus.clone();
@@ -13684,6 +13813,7 @@ fn route_point_editor(
             "Enter a one-based whole point number, then choose Go to select that saved vertex.",
         ))
         .a11y_synthetic_children(move |builder| {
+            push_accessible_text_value(builder, &accessible_point_number);
             set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
         })
         .when(enabled, |input| {
@@ -14172,6 +14302,7 @@ fn route_point_editor(
     let coordinate_accessible_labels = ["X", "Y", "Z"];
     let coordinate_inputs = (0..3).map(|axis| {
         let value = draft.coordinates_m[axis].clone();
+        let accessible_value = value.clone();
         let focus = coordinate_focus[axis].clone();
         let focus_for_click = focus.clone();
         let error = draft.error.as_deref();
@@ -14212,6 +14343,7 @@ fn route_point_editor(
                 "Coordinates are SI metres. Apply validates and measures the full edited route.",
             ))
             .a11y_synthetic_children(move |builder| {
+                push_accessible_text_value(builder, &accessible_value);
                 set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
             })
             .when(enabled, |input| {
@@ -14389,6 +14521,7 @@ fn load_resistance_editor(
     } else {
         value.to_owned()
     };
+    let accessible_value = value.to_owned();
     let input = div()
         .flex_1()
         .min_w(px(0.0))
@@ -14413,10 +14546,13 @@ fn load_resistance_editor(
         } else {
             "Load resistance in ohms, unavailable while simulation is running"
         })
-        .aria_value(value.to_owned())
+        .aria_value(accessible_value.clone())
         .aria_description(error.unwrap_or(
             "Enter a finite positive resistance in ohms, then apply it to the design model.",
         ))
+        .a11y_synthetic_children(move |builder| {
+            push_accessible_text_value(builder, &accessible_value);
+        })
         .when(enabled, |input| {
             input
                 .tab_index(LOAD_RESISTANCE_TAB_INDEX)
@@ -14715,7 +14851,7 @@ fn route_measurement_notice_element(
         .aria_label(label.clone())
         .aria_description(measurement_description)
         .a11y_synthetic_children(|builder| {
-            set_project_feedback_live_region(builder.parent_node());
+            set_polite_live_region(builder.parent_node());
         })
         .child(label)
         .child(first_line)
@@ -15808,6 +15944,16 @@ fn filled_polygon(points: &[gpui::Point<Pixels>]) -> Path<Pixels> {
         path.line_to(*point);
     }
     path
+}
+
+const OPTIONAL_TOLERANCE_PLACEHOLDER: &str = "Optional";
+
+fn tolerance_input_display(value: &str) -> &str {
+    if value.is_empty() {
+        OPTIONAL_TOLERANCE_PLACEHOLDER
+    } else {
+        value
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -17764,11 +17910,7 @@ fn numeric_tolerance_field(
 ) -> AnyElement {
     let input_text = value.to_owned();
     let numeric_value = accessible_numeric_value(&input_text);
-    let display = if input_text.is_empty() {
-        "Required".to_owned()
-    } else {
-        input_text.clone()
-    };
+    let display = tolerance_input_display(&input_text).to_owned();
     let text_cursor = input_text.chars().count();
     let workbench = cx.entity().downgrade();
     let mut input = div()
@@ -17791,10 +17933,10 @@ fn numeric_tolerance_field(
         .role(gpui::accesskit::Role::TextInput)
         .aria_label(label)
         .aria_value(input_text.clone())
-        .aria_placeholder("Required")
+        .aria_placeholder(OPTIONAL_TOLERANCE_PLACEHOLDER)
         .aria_min_numeric_value(0.0)
         .aria_description(
-            "Type a finite nonnegative number. Leave blank until choosing an explicit tolerance.",
+            "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
         )
         .a11y_synthetic_children(move |builder| {
             push_accessible_text_input(builder, &input_text, None, text_cursor);
@@ -17915,6 +18057,7 @@ fn simulation_bar(
     cx: &mut Context<Workbench>,
     command: Option<WorkerCommand>,
     status: &str,
+    terminal_announcement: Option<&str>,
     result: Option<&ResultSnapshot>,
     model_error: Option<&str>,
     run_focus: FocusHandle,
@@ -18131,12 +18274,30 @@ fn simulation_bar(
                 .child(section_label("Simulation"))
                 .child(
                     div()
+                        .id("simulation-run-status")
                         .flex_1()
                         .min_w(px(0.0))
                         .overflow_hidden()
                         .text_xs()
                         .text_color(rgb(if running { GOLD } else { MUTED }))
+                        .role(SIMULATION_RUN_STATUS_ROLE)
+                        .aria_label(status.to_owned())
                         .child(status.to_owned()),
+                )
+                .child(
+                    div()
+                        .id("simulation-run-announcement")
+                        .absolute()
+                        .left(px(-1.0))
+                        .top(px(0.0))
+                        .w(px(1.0))
+                        .h(px(1.0))
+                        .overflow_hidden()
+                        .role(SIMULATION_LIVE_ANNOUNCEMENT_ROLE)
+                        .aria_label(terminal_announcement.unwrap_or_default().to_owned())
+                        .a11y_synthetic_children(|builder| {
+                            set_polite_live_region(builder.parent_node());
+                        }),
                 )
                 .child(summary),
         )
@@ -18403,9 +18564,12 @@ fn separator() -> AnyElement {
 #[cfg(test)]
 mod simulation_action_accessibility_tests {
     use super::{
-        compact_project_path_error, project_panel_feedback,
-        set_project_control_accessibility_disabled, set_project_feedback_live_region,
-        set_simulation_action_accessibility_disabled, simulation_action_accessible_name, ORANGE,
+        accessible_numeric_value, accessible_text_run, compact_project_path_error,
+        project_panel_feedback, set_polite_live_region, set_project_control_accessibility_disabled,
+        set_simulation_action_accessibility_disabled, simulation_action_accessible_name,
+        simulation_live_announcement, terminal_announcement_is_current, tolerance_input_display,
+        OPTIONAL_TOLERANCE_PLACEHOLDER, ORANGE, SIMULATION_LIVE_ANNOUNCEMENT_ROLE,
+        SIMULATION_RUN_STATUS_ROLE, TERMINAL_ANNOUNCEMENT_DELAY,
     };
     use gpui::accesskit::{Live, Node, Role};
 
@@ -18441,11 +18605,142 @@ mod simulation_action_accessibility_tests {
         let mut node = Node::new(Role::Status);
         node.set_label(full_error.to_owned());
 
-        set_project_feedback_live_region(&mut node);
+        set_polite_live_region(&mut node);
 
         assert_eq!(node.role(), Role::Status);
         assert_eq!(node.label(), Some(full_error));
         assert_eq!(node.live(), Some(Live::Polite));
+    }
+
+    #[test]
+    fn detailed_simulation_status_is_not_a_live_region() {
+        let node = Node::new(SIMULATION_RUN_STATUS_ROLE);
+
+        assert_eq!(node.role(), Role::Group);
+        assert_eq!(node.live(), None);
+    }
+
+    #[test]
+    fn simulation_live_announcement_changes_only_for_terminal_states() {
+        for progress in [
+            "Running asynchronously toward t = 3600.000 s",
+            "Advancing one fixed step from t = 25.000 s",
+            "Pausing after the current fixed step…",
+            "Canceling after the current fixed step…",
+        ] {
+            assert_eq!(simulation_live_announcement(progress, true), None);
+        }
+
+        assert_eq!(
+            simulation_live_announcement("Complete · reached t = 3600.000 s", false),
+            Some("Simulation complete. Results are available.")
+        );
+        assert_eq!(
+            simulation_live_announcement(
+                "Complete within clock resolution · target 4e20 s · last sample 3.6e3 s",
+                false
+            ),
+            Some("Simulation complete. Results are available.")
+        );
+        assert_eq!(
+            simulation_live_announcement("Single step complete · t = 1.000 s", false),
+            Some("Single simulation step complete.")
+        );
+        assert_eq!(
+            simulation_live_announcement("Paused at t = 1.000 s · Resume target = 3.000 s", false),
+            Some("Simulation paused.")
+        );
+        assert_eq!(
+            simulation_live_announcement("Stopped · battery cutoff reached", false),
+            Some("Simulation stopped at a battery cutoff.")
+        );
+        assert_eq!(
+            simulation_live_announcement("Canceled at t = 1.000 s · session discarded", false),
+            Some("Simulation canceled.")
+        );
+        assert_eq!(
+            simulation_live_announcement(
+                "Canceled at t = 1.000 s · session discarded · simulation error: solver did not converge",
+                false
+            ),
+            Some("Simulation canceled after a solver error. See the visible status and diagnostics.")
+        );
+        assert_eq!(
+            simulation_live_announcement(
+                "Canceled at t = 1.000 s · session discarded · battery voltage cutoff at t = 1 s (40 V)",
+                false
+            ),
+            Some("Simulation canceled at battery cutoff.")
+        );
+        assert_eq!(
+            simulation_live_announcement("Simulation error · solver did not converge", false),
+            Some("Simulation error. See the visible run status and solver diagnostics.")
+        );
+
+        assert_eq!(simulation_live_announcement("Project saved", false), None);
+        assert_eq!(simulation_live_announcement("", false), None);
+    }
+
+    #[test]
+    fn simulation_completion_announcement_uses_a_polite_status_role() {
+        let announcement = simulation_live_announcement("Complete · reached t = 3600.000 s", false)
+            .expect("completion has a concise announcement");
+        let mut node = Node::new(SIMULATION_LIVE_ANNOUNCEMENT_ROLE);
+        node.set_label(announcement.to_owned());
+        set_polite_live_region(&mut node);
+
+        assert_eq!(node.role(), Role::Status);
+        assert_eq!(node.label(), Some(announcement));
+        assert_eq!(node.live(), Some(Live::Polite));
+    }
+
+    #[test]
+    fn terminal_announcement_waits_one_second_for_result_accessibility_updates_to_settle() {
+        assert_eq!(
+            TERMINAL_ANNOUNCEMENT_DELAY,
+            std::time::Duration::from_secs(1)
+        );
+    }
+
+    #[test]
+    fn delayed_terminal_announcement_is_discarded_after_state_changes() {
+        let status = "Complete · reached t = 3600.000 s";
+
+        assert!(terminal_announcement_is_current(
+            7, 7, status, status, false
+        ));
+        assert!(!terminal_announcement_is_current(
+            7, 8, status, status, false
+        ));
+        assert!(!terminal_announcement_is_current(
+            7,
+            7,
+            status,
+            "Running asynchronously toward t = 7200.000 s",
+            false
+        ));
+        assert!(!terminal_announcement_is_current(
+            7, 7, status, status, true
+        ));
+    }
+
+    #[test]
+    fn custom_numeric_editor_drafts_are_exposed_as_accessible_text_runs() {
+        let node = accessible_text_run("12.5 µm");
+
+        assert_eq!(node.role(), Role::TextRun);
+        assert_eq!(node.value(), Some("12.5 µm"));
+        assert_eq!(node.character_lengths(), &[1, 1, 1, 1, 1, 2, 1]);
+    }
+
+    #[test]
+    fn blank_tolerance_is_optional_and_has_no_numeric_value() {
+        assert_eq!(tolerance_input_display(""), "Optional");
+        assert_eq!(OPTIONAL_TOLERANCE_PLACEHOLDER, "Optional");
+        assert_eq!(accessible_numeric_value(""), None);
+
+        assert_eq!(tolerance_input_display("0.001"), "0.001");
+        assert_eq!(accessible_numeric_value("0.001"), Some(0.001));
     }
 
     #[test]

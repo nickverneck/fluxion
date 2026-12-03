@@ -1,0 +1,180 @@
+Selected Orca 51.2 debug-log lines from the live retest.
+The completion SPEECH OUTPUT line is absent; Orca records the announcement event being ignored.
+
+
+05:39:00.589683 - EVENT MANAGER: object:announcement for [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03843b3480)] in electrocad-workbench-prototype (AccessKit) (1, 0, Sample 3600 of 3600 · t = 3600 s)
+05:39:00.589822 - FOCUS MANAGER: Locus of focus is [frame (0x7f03841e0e00)]
+05:39:00.590951 - EVENT MANAGER: Queueing object:announcement for [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03843a8180)] in electrocad-workbench-prototype (AccessKit) (1, 0, Sample 3600 of 3600 · t = 3600 s)
+05:39:00.591068 - EVENT MANAGER: App for event source is [application: 'electrocad-workbench-prototype' (0x7f03842d0740)]
+05:39:00.591199 - SCRIPT MANAGER: Getting script for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03841ee580)]
+05:39:00.592117 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+05:39:00.592220 - SCRIPT MANAGER: Script is app script electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.592502 - EVENT MANAGER: object:announcement for [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f0384343880)] in electrocad-workbench-prototype (AccessKit) (1, 0, Sample 3600 of 3600 · t = 3600 s) has priority level: HIGH
+05:39:00.592817 - EVENT MANAGER: Queued object:announcement for [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03843b3380)] in electrocad-workbench-prototype (AccessKit) (1, 0, Sample 3600 of 3600 · t = 3600 s) priority: HIGH, counter: 65
+05:39:00.593753 - EVENT MANAGER: Dequeueing object:announcement for [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f0384343c40)] in electrocad-workbench-prototype (AccessKit) (1, 0, Sample 3600 of 3600 · t = 3600 s)
+05:39:00.594037 - EVENT MANAGER: Dequeued object:announcement for [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03842d3c40)] in electrocad-workbench-prototype (AccessKit) (1, 0, Sample 3600 of 3600 · t = 3600 s) priority: HIGH, counter: 65
+
+05:39:00.598022 - FOCUS MANAGER: Locus of focus is [frame (0x7f03841e0e00)]
+05:39:00.599024 - EVENT_MANAGER: Ignoring object:announcement due to multiple instances in short time
+
+05:39:00.601800 - FOCUS MANAGER: Locus of focus is [frame (0x7f03841e0e00)]
+05:39:00.602797 - EVENT_MANAGER: Ignoring object:announcement due to multiple instances in short time
+
+
+05:39:00.649737 - EVENT MANAGER: object:children-changed:add for [frame (0x7f03841e0e00)] in electrocad-workbench-prototype (AccessKit) (19, 0, [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03841e3a00)])
+05:39:00.649831 - FOCUS MANAGER: Locus of focus is [frame (0x7f03841e0e00)]
+05:39:00.650042 - EVENT MANAGER: Not ignoring object:children-changed:add based on role
+05:39:00.650232 - EVENT MANAGER: Queueing object:children-changed:add for [frame (0x7f03841e0e00)] in electrocad-workbench-prototype (AccessKit) (19, 0, [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03841e3a00)])
+05:39:00.650339 - EVENT MANAGER: App for event source is [application: 'electrocad-workbench-prototype' (0x7f03842d0740)]
+05:39:00.650730 - SCRIPT MANAGER: Script is app script electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.650970 - EVENT MANAGER: object:children-changed:add for [frame (0x7f03841e0e00)] in electrocad-workbench-prototype (AccessKit) (19, 0, [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03841e3a00)]) has priority level: LOW
+05:39:00.651268 - EVENT MANAGER: Queued object:children-changed:add for [frame (0x7f03841e0e00)] in electrocad-workbench-prototype (AccessKit) (19, 0, [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03841e3a00)]) priority: LOW, counter: 84
+
+
+05:39:00.671242 - EVENT MANAGER: object:property-change:accessible-name for [status bar: 'Simulation complete. Results are available.' (0x7f03843c3c40)] in electrocad-workbench-prototype (AccessKit) (0, 0, Simulation complete. Results are available.)
+05:39:00.671290 - FOCUS MANAGER: Locus of focus is [frame (0x7f03841e0e00)]
+05:39:00.671480 - EVENT MANAGER: Queueing object:property-change:accessible-name for [status bar: 'Simulation complete. Results are available.' (0x7f03841e2700)] in electrocad-workbench-prototype (AccessKit) (0, 0, Simulation complete. Results are available.)
+05:39:00.671534 - EVENT MANAGER: App for event source is [application: 'electrocad-workbench-prototype' (0x7f03842d0740)]
+05:39:00.671598 - SCRIPT MANAGER: Getting script for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [status bar: 'Simulation complete. Results are available.' (0x7f03843c3c40)]
+05:39:00.672161 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+05:39:00.672216 - SCRIPT MANAGER: Script is app script electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.672345 - EVENT MANAGER: object:property-change:accessible-name for [status bar: 'Simulation complete. Results are available.' (0x7f03841e2440)] in electrocad-workbench-prototype (AccessKit) (0, 0, Simulation complete. Results are available.) has priority level: NORMAL
+05:39:00.672496 - EVENT MANAGER: Queued object:property-change:accessible-name for [status bar: 'Simulation complete. Results are available.' (0x7f03841e2440)] in electrocad-workbench-prototype (AccessKit) (0, 0, Simulation complete. Results are available.) priority: NORMAL, counter: 93
+
+05:39:00.672610 - EVENT MANAGER: object:announcement for [status bar: 'Simulation complete. Results are available.' (0x7f03841e2080)] in electrocad-workbench-prototype (AccessKit) (1, 0, Simulation complete. Results are available.)
+05:39:00.672656 - FOCUS MANAGER: Locus of focus is [frame (0x7f03841e0e00)]
+05:39:00.672813 - EVENT_MANAGER: Ignoring object:announcement due to multiple instances in short time
+
+05:39:00.683093 - EVENT SOURCE:
+                  app='electrocad-workbench-prototype (AccessKit)' name='Sample 3600 of 3600 · t = 3600 s' role='panel' axid='' id=0x7f03841e3a00
+                  description='Selected values are from one... not changed by sample selection. (586 chars.)'
+05:39:00.683224 - FOCUS MANAGER: Locus of focus is [frame (0x7f03841e0e00)]
+05:39:00.683312 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03842e3800)]
+05:39:00.683369 - SCRIPT MANAGER: Getting script for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03842e3800)]
+05:39:00.683471 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+05:39:00.684150 - GSETTINGS REGISTRY: speech/punctuation-level using default value = 'most'
+05:39:00.684334 - SPEECH PRESENTER: Adjusting 'Sample 3600 of 3600 · t = 3600 s' from None start_offset: None
+05:39:00.684405 - GSETTINGS REGISTRY: speech/repeated-character-limit using default value = 4
+05:39:00.684478 - GSETTINGS REGISTRY: speech/use-pronunciation-dictionary using default value = True
+05:39:00.684543 - SPEECH PRESENTER: Adjusted text: 'Sample 3600 of 3600 · t = 3600 s'
+05:39:00.684635 - SPEECH: Speak 'Sample 3600 of 3600 · t = 3600 s' acss: {'established': 'False'}
+05:39:00.684723 - SPEECH OUTPUT: 'Sample 3600 of 3600 · t = 3600 s'{'established': 'False'}
+05:39:00.684774 - SPEECH DISPATCHER: Speaking 'Sample 3600 of 3600 · t = 3600 s' as string
+05:39:00.685532 - SPEECH DISPATCHER: Speaking '<speak><mark name="0:6"/>Sample <mark name="7:11"/>3600 <mark name="12:14"/>of <mark name="15:19"/>3600 <mark name="20:21"/>· <mark name="22:23"/>t <mark name="24:25"/>= <mark name="26:30"/>3600 <mark name="31:32"/>s</speak>'
+05:39:00.702024 - GSETTINGS REGISTRY: speech/verbosity-level using default value = 'verbose'
+05:39:00.702065 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.702105 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.720030 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.720083 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.720155 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [frame (0x7f03841e0e00)]
+05:39:00.724655 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.724718 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.724799 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [entry: 'Project name' (0x7f03843b49c0)]
+05:39:00.728528 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.728580 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.728651 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [button: 'Apply battery capacity' (0x7f03841e2440)]
+05:39:00.729151 - AXUtilitiesEvent: Similarity between 'Apply battery capacity, unavailable while simulation is running', 'Apply battery capacity': 0.52 (threshold: 0.85)
+05:39:00.729251 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.729270 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.732644 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.732697 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.732771 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [button: 'Apply battery internal resistance' (0x7f03843c3e80)]
+05:39:00.733284 - AXUtilitiesEvent: Similarity between 'Apply battery internal resistance, unavailable while simulation is running', 'Apply battery internal resistance': 0.62 (threshold: 0.85)
+05:39:00.733377 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.733395 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.737732 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.737792 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.737874 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [entry: 'Battery terminal voltage cutoff in volts' (0x7f0384259ac0)]
+05:39:00.738421 - AXUtilitiesEvent: Similarity between 'Battery terminal voltage cutoff in volts, unavailable while simulation is running', 'Battery terminal voltage cutoff in volts': 0.66 (threshold: 0.85)
+05:39:00.738514 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.738532 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.742777 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.742835 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.742917 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [entry: 'Battery nominal voltage in volts' (0x7f03843949c0)]
+05:39:00.743464 - AXUtilitiesEvent: Similarity between 'Battery nominal voltage in volts, unavailable while simulation is running', 'Battery nominal voltage in volts': 0.61 (threshold: 0.85)
+05:39:00.743555 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.743572 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.746968 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.747020 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.747092 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [button: 'Apply battery voltage cutoff' (0x7f0384260340)]
+05:39:00.747579 - AXUtilitiesEvent: Similarity between 'Apply battery voltage cutoff, unavailable while simulation is running', 'Apply battery voltage cutoff': 0.58 (threshold: 0.85)
+05:39:00.747669 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.747686 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.751938 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.751995 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.752077 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [entry: 'Absolute simulation target time in seconds' (0x7f0384260680)]
+05:39:00.756841 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.756898 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.756980 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [entry: 'Battery capacity in amp-hours' (0x7f0384260ac0)]
+05:39:00.757505 - AXUtilitiesEvent: Similarity between 'Battery capacity in amp-hours, unavailable while simulation is running', 'Battery capacity in amp-hours': 0.59 (threshold: 0.85)
+05:39:00.757622 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.757645 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.762989 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.763071 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.763178 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [entry: 'Battery internal resistance in ohms' (0x7f0384260e80)]
+05:39:00.763855 - AXUtilitiesEvent: Similarity between 'Battery internal resistance in ohms, unavailable while simulation is running', 'Battery internal resistance in ohms': 0.63 (threshold: 0.85)
+05:39:00.763974 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.763997 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.768366 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.768436 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.768532 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [button: 'Apply battery nominal voltage' (0x7f0384261240)]
+05:39:00.769179 - AXUtilitiesEvent: Similarity between 'Apply battery nominal voltage, unavailable while simulation is running', 'Apply battery nominal voltage': 0.59 (threshold: 0.85)
+05:39:00.769308 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.769333 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.773720 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.773789 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.773884 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [button: 'Cancel, unavailable' (0x7f03841e1380)]
+05:39:00.774511 - AXUtilitiesEvent: Similarity between 'Cancel', 'Cancel, unavailable': 0.48 (threshold: 0.85)
+05:39:00.774628 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.774650 - AXUtilitiesEvent: The event is not from the locus of focus.
+
+05:39:00.774916 - EVENT MANAGER: Dequeueing object:property-change:accessible-name for [status bar: 'Simulation complete. Results are available.' (0x7f0384396640)] in electrocad-workbench-prototype (AccessKit) (0, 0, Simulation complete. Results are available.)
+05:39:00.775100 - EVENT MANAGER: Dequeued object:property-change:accessible-name for [status bar: 'Simulation complete. Results are available.' (0x7f0384261040)] in electrocad-workbench-prototype (AccessKit) (0, 0, Simulation complete. Results are available.) priority: NORMAL, counter: 93
+
+05:39:00.779647 - EVENT SOURCE:
+                  app='electrocad-workbench-prototype (AccessKit)' name='Simulation complete. Results are available.' role='status bar' axid='' id=0x7f0384259200
+                  description=''
+05:39:00.779717 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.779793 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.779900 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [status bar: 'Simulation complete. Results are available.' (0x7f0384261900)]
+05:39:00.779972 - SCRIPT MANAGER: Getting script for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [status bar: 'Simulation complete. Results are available.' (0x7f0384261900)]
+05:39:00.780114 - GSETTINGS REGISTRY: sleep-mode/apps using default value = []
+05:39:00.780313 - EVENT MANAGER: Processing object:property-change:accessible-name: script for event is active
+05:39:00.780472 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.780495 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.785358 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.785429 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.785490 - EVENT MANAGER: Script for event from locus of focus is electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.790549 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.790621 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.790716 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [button: 'Pause, unavailable' (0x7f0386be1bc0)]
+05:39:00.791336 - AXUtilitiesEvent: Similarity between 'Pause', 'Pause, unavailable': 0.43 (threshold: 0.85)
+05:39:00.791455 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.791478 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.795907 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.795976 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.796070 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [button: 'Single Step' (0x7f0384261c40)]
+05:39:00.796694 - AXUtilitiesEvent: Similarity between 'Single Step, unavailable', 'Single Step': 0.63 (threshold: 0.85)
+05:39:00.796812 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.796835 - AXUtilitiesEvent: The event is not from the locus of focus.
+05:39:00.802330 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.802402 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.802498 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [entry: 'Absolute simulation target time in seconds' (0x7f03843b49c0)]
+05:39:00.802867 - EVENT MANAGER: Processing object:property-change:accessible-description: script for event is active
+05:39:00.802997 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.803093 - AXUtilitiesEvent: The event is not from the locus of focus or ancestor.
+
+05:39:00.809724 - EVENT MANAGER: Dequeueing object:children-changed:add for [frame (0x7f03841e0e00)] in electrocad-workbench-prototype (AccessKit) (19, 0, [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f0384394240)])
+05:39:00.809906 - EVENT MANAGER: Dequeued object:children-changed:add for [frame (0x7f03841e0e00)] in electrocad-workbench-prototype (AccessKit) (19, 0, [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f0384397b40)]) priority: LOW, counter: 84
+
+vvvvv START LOW -PRIORITY OBJECT EVENT OBJECT:CHILDREN-CHANGED:ADD (queue size: 6) vvvvv
+05:39:00.810265 - EVENT MANAGER: object:children-changed:add for [frame (0x7f03841e0e00)] in electrocad-workbench-prototype (AccessKit) (19, 0, [panel: 'Sample 3600 of 3600 · t = 3600 s' (0x7f03843b3e00)]) (# 84) obsoleted: a newer object:children-changed:add for same source is queued (# 87)
+TOTAL PROCESSING TIME: 0.0004
+05:39:00.823264 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.823346 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.823450 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [frame (0x7f03841e0e00)]
+05:39:00.838575 - SCRIPT MANAGER: Active script is: electrocad-workbench-prototype (module=orca.scripts.default)
+05:39:00.838661 - FOCUS MANAGER: Locus of focus is [button: 'Run 1 hour' (0x7f03841ee940)]
+05:39:00.838770 - EVENT MANAGER: Getting script for event for [application: 'electrocad-workbench-prototype' (0x7f03842d0740)] [frame (0x7f03841e0e00)]
+
+NO MATCH: SPEECH OUTPUT: 'Simulation complete. Results are available.'
