@@ -3430,6 +3430,16 @@ impl ViewportPointerState {
             SurfaceButton::Other | SurfaceButton::Middle | SurfaceButton::Right => {}
         }
     }
+
+    fn cancel_all(&mut self) {
+        self.left_gesture = None;
+        self.pan_button = None;
+        self.last_position = None;
+    }
+}
+
+fn viewport_surface_input_allowed(viewport_error_present: bool) -> bool {
+    !viewport_error_present
 }
 
 fn logical_surface_point(
@@ -3821,6 +3831,25 @@ mod viewport_interaction_tests {
             assert_eq!(
                 pan_motion_from_window_move(&state, Some(bounds), Some(button), (125.0, 75.0),),
                 Some(ViewportPointerMotion::Pan(-285.0, -15.0))
+            );
+        }
+    }
+
+    #[test]
+    fn viewport_failure_cancels_an_in_flight_orbit_or_pan() {
+        for button in [
+            SurfaceButton::Left,
+            SurfaceButton::Middle,
+            SurfaceButton::Right,
+        ] {
+            let mut pointer = ViewportPointerState::default();
+            pointer.pointer_down(button, (10.0, 20.0));
+            pointer.cancel_all();
+
+            assert_eq!(pointer.pointer_move(Some(button), (15.0, 25.0)), None);
+            assert_eq!(
+                pointer.pointer_up(button, (15.0, 25.0)),
+                super::ViewportPointerRelease::default()
             );
         }
     }
@@ -4864,6 +4893,11 @@ impl Workbench {
                 if current != view.observed_viewport_error {
                     if let Some(message) = &current {
                         eprintln!("[viewport] {message}");
+                        view.viewport_pointer_state.borrow_mut().cancel_all();
+                        #[cfg(debug_assertions)]
+                        if let Some(viewport) = view.viewport_scene.borrow_mut().as_mut() {
+                            viewport.end_frame_diagnostics_interaction();
+                        }
                     } else if view.observed_viewport_error.is_some() {
                         eprintln!("[viewport] recovered after a successful draw");
                     }
@@ -14313,6 +14347,27 @@ fn property_row(label: &'static str, value: String) -> AnyElement {
         .into_any_element()
 }
 
+fn viewport_error_overlay(message: &str) -> AnyElement {
+    div()
+        .absolute()
+        .left(px(16.0))
+        .right(px(16.0))
+        // Keep diagnostics below the wrapped viewport badge and above the
+        // orientation/snap widget at the bottom.
+        .top(px(56.0))
+        .p_3()
+        .bg(rgb(0x35241f))
+        .border_1()
+        .border_color(rgb(0x744532))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(ORANGE))
+        .debug_selector(|| "viewport-error-overlay".into())
+        .occlude()
+        .child(format!("Viewport unavailable: {message}"))
+        .into_any_element()
+}
+
 #[allow(unused_variables)]
 #[allow(clippy::too_many_arguments)] // These are independent GPUI handles/state slots used by this panel.
 fn viewport_panel(
@@ -14539,93 +14594,109 @@ fn viewport_panel(
     // GPUI exposes element focus-out, but no reliable window-deactivation/capture-cancel event
     // here. If the OS cancels a drag without PointerUp, diagnostics can remain active until the
     // next viewport interaction; pointer-up outside the surface is handled by gpui_interop.
-    let canvas = surface_input(canvas, move |input| match input.event {
-        SurfaceEvent::PointerDown {
-            position, button, ..
-        } => {
-            #[cfg(debug_assertions)]
-            if let Some(viewport) = scene_for_frame_diagnostics.borrow_mut().as_mut() {
-                viewport.begin_frame_diagnostics_interaction();
-            }
-            if let Some(position) = logical_surface_point(input, position) {
-                pointer_state_for_input
-                    .borrow_mut()
-                    .pointer_down(button, position);
-            }
-        }
-        SurfaceEvent::PointerMove {
-            position, pressed, ..
-        } => {
-            if pressed == Some(SurfaceButton::Left) {
-                if let Some(position) = logical_surface_point(input, position) {
-                    if let Some(motion) = pointer_state_for_input
-                        .borrow_mut()
-                        .pointer_move(pressed, position)
-                    {
-                        apply_pointer_motion(
-                            &camera_for_input,
-                            motion,
-                            &pending_ui_update_for_input,
-                        );
-                    }
-                }
-            }
-        }
-        SurfaceEvent::PointerUp {
-            position, button, ..
-        } => {
+    let canvas = surface_input(canvas, move |input| {
+        if !viewport_surface_input_allowed(error_for_pick.lock().unwrap().is_some()) {
+            pointer_state_for_input.borrow_mut().cancel_all();
             #[cfg(debug_assertions)]
             if let Some(viewport) = scene_for_frame_diagnostics.borrow_mut().as_mut() {
                 viewport.end_frame_diagnostics_interaction();
             }
-            let Some(position) = logical_surface_point(input, position) else {
-                pointer_state_for_input.borrow_mut().cancel(button);
-                return;
-            };
-            let release = pointer_state_for_input
-                .borrow_mut()
-                .pointer_up(button, position);
-            apply_viewport_release_motion(&camera_for_input, release, &pending_ui_update_for_input);
-            if let Some((local_x, local_y)) = release.click_position {
-                let viewport_error_present = error_for_pick.lock().unwrap().is_some();
-                let picked = pick_role_if_viewport_ready(viewport_error_present, || {
-                    let bounds = canvas_bounds_for_pick.get()?;
-                    let (window_x, window_y) = bounds.window_point_from_local(local_x, local_y)?;
-                    if let Some(geometry) = geometry_for_pick.as_ref() {
-                        viewport::pick_route_role_at_window_point(
-                            camera_for_input.get(),
-                            bounds,
-                            window_x,
-                            window_y,
-                            geometry,
-                            selected_for_pick.get(),
-                        )
-                    } else {
-                        viewport::pick_role_at_window_point(
-                            camera_for_input.get(),
-                            bounds,
-                            window_x,
-                            window_y,
-                            selected_for_pick.get(),
-                        )
-                    }
-                });
-                apply_viewport_pick(
-                    &selected_for_pick,
-                    picked,
-                    &pending_ui_update_for_input,
-                    &pending_role_for_pick,
-                );
+            return;
+        }
+
+        match input.event {
+            SurfaceEvent::PointerDown {
+                position, button, ..
+            } => {
+                #[cfg(debug_assertions)]
+                if let Some(viewport) = scene_for_frame_diagnostics.borrow_mut().as_mut() {
+                    viewport.begin_frame_diagnostics_interaction();
+                }
+                if let Some(position) = logical_surface_point(input, position) {
+                    pointer_state_for_input
+                        .borrow_mut()
+                        .pointer_down(button, position);
+                }
             }
+            SurfaceEvent::PointerMove {
+                position, pressed, ..
+            } => {
+                if pressed == Some(SurfaceButton::Left) {
+                    if let Some(position) = logical_surface_point(input, position) {
+                        if let Some(motion) = pointer_state_for_input
+                            .borrow_mut()
+                            .pointer_move(pressed, position)
+                        {
+                            apply_pointer_motion(
+                                &camera_for_input,
+                                motion,
+                                &pending_ui_update_for_input,
+                            );
+                        }
+                    }
+                }
+            }
+            SurfaceEvent::PointerUp {
+                position, button, ..
+            } => {
+                #[cfg(debug_assertions)]
+                if let Some(viewport) = scene_for_frame_diagnostics.borrow_mut().as_mut() {
+                    viewport.end_frame_diagnostics_interaction();
+                }
+                let Some(position) = logical_surface_point(input, position) else {
+                    pointer_state_for_input.borrow_mut().cancel(button);
+                    return;
+                };
+                let release = pointer_state_for_input
+                    .borrow_mut()
+                    .pointer_up(button, position);
+                apply_viewport_release_motion(
+                    &camera_for_input,
+                    release,
+                    &pending_ui_update_for_input,
+                );
+                if let Some((local_x, local_y)) = release.click_position {
+                    let viewport_error_present = error_for_pick.lock().unwrap().is_some();
+                    let picked = pick_role_if_viewport_ready(viewport_error_present, || {
+                        let bounds = canvas_bounds_for_pick.get()?;
+                        let (window_x, window_y) =
+                            bounds.window_point_from_local(local_x, local_y)?;
+                        if let Some(geometry) = geometry_for_pick.as_ref() {
+                            viewport::pick_route_role_at_window_point(
+                                camera_for_input.get(),
+                                bounds,
+                                window_x,
+                                window_y,
+                                geometry,
+                                selected_for_pick.get(),
+                            )
+                        } else {
+                            viewport::pick_role_at_window_point(
+                                camera_for_input.get(),
+                                bounds,
+                                window_x,
+                                window_y,
+                                selected_for_pick.get(),
+                            )
+                        }
+                    });
+                    apply_viewport_pick(
+                        &selected_for_pick,
+                        picked,
+                        &pending_ui_update_for_input,
+                        &pending_role_for_pick,
+                    );
+                }
+            }
+            SurfaceEvent::Scroll { delta, .. } => {
+                let delta_y = match delta {
+                    SurfaceScroll::Lines { y, .. } => y,
+                    SurfaceScroll::Pixels { y, .. } => y / input.scale / 40.0,
+                };
+                apply_viewport_zoom(&camera_for_input, delta_y, &pending_ui_update_for_input);
+            }
+            SurfaceEvent::PointerEnter { .. } | SurfaceEvent::PointerLeave { .. } => {}
         }
-        SurfaceEvent::Scroll { delta, .. } => {
-            let delta_y = match delta {
-                SurfaceScroll::Lines { y, .. } => y,
-                SurfaceScroll::Pixels { y, .. } => y / input.scale / 40.0,
-            };
-            apply_viewport_zoom(&camera_for_input, delta_y, &pending_ui_update_for_input);
-        }
-        SurfaceEvent::PointerEnter { .. } | SurfaceEvent::PointerLeave { .. } => {}
     })
     .into_any_element();
 
@@ -14714,25 +14785,11 @@ fn viewport_panel(
         viewport.child(overlay)
     });
 
-    let error = viewport_error.lock().unwrap().clone().map(|message| {
-        div()
-            .absolute()
-            .left(px(16.0))
-            .right(px(16.0))
-            // Keep diagnostics below the wrapped viewport badge and above the
-            // orientation/snap widget at the bottom.
-            .top(px(56.0))
-            .p_3()
-            .bg(rgb(0x35241f))
-            .border_1()
-            .border_color(rgb(0x744532))
-            .rounded_md()
-            .text_xs()
-            .text_color(rgb(ORANGE))
-            .occlude()
-            .child(format!("Viewport unavailable: {message}"))
-            .into_any_element()
-    });
+    let error = viewport_error
+        .lock()
+        .unwrap()
+        .clone()
+        .map(|message| viewport_error_overlay(&message));
 
     let viewport = viewport
         .child(
@@ -17216,6 +17273,158 @@ mod wire_summary_values_tests {
         assert_eq!(
             DischargeRoleId::ReturnConductor.subtitle(Some(&model)),
             "Al · AWG 14 · 7.00 m"
+        );
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod viewport_error_overlay_hit_test {
+    use super::{viewport_error_overlay, viewport_surface_input_allowed};
+    use gpui::{
+        div, gpu_canvas, point, px, size, AnyWindowHandle, AppContext, Bounds, Context, InputEvent,
+        MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels, Render, Styled,
+        TestAppContext, VisualTestContext, Window,
+    };
+    use gpui_interop::surface_input;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    struct SurfaceInputView {
+        raw_input_events: Rc<Cell<usize>>,
+        handled_input_events: Rc<Cell<usize>>,
+        canvas_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+        error_visible: bool,
+    }
+
+    impl Render for SurfaceInputView {
+        fn render(
+            &mut self,
+            _window: &mut Window,
+            _cx: &mut Context<Self>,
+        ) -> impl gpui::IntoElement {
+            let bounds = self.canvas_bounds.clone();
+            let raw_input_events = self.raw_input_events.clone();
+            let handled_input_events = self.handled_input_events.clone();
+            let error_visible = self.error_visible;
+            let canvas = surface_input(
+                gpu_canvas(move |gpu| bounds.set(Some(gpu.bounds())))
+                    .absolute()
+                    .size_full(),
+                move |_| {
+                    raw_input_events.set(raw_input_events.get() + 1);
+                    if viewport_surface_input_allowed(error_visible) {
+                        handled_input_events.set(handled_input_events.get() + 1);
+                    }
+                },
+            );
+            let root = div().relative().size_full().child(canvas);
+            if self.error_visible {
+                root.child(viewport_error_overlay("injected test failure"))
+            } else {
+                root
+            }
+        }
+    }
+
+    fn draw(cx: &mut TestAppContext, window: AnyWindowHandle) {
+        cx.update_window(window, |_, window, cx| window.draw(cx).clear(cx))
+            .unwrap();
+    }
+
+    fn click(cx: &mut TestAppContext, window: AnyWindowHandle, position: gpui::Point<Pixels>) {
+        cx.update_window(window, |_, window, cx| {
+            window.dispatch_event(
+                MouseDownEvent {
+                    position,
+                    modifiers: Default::default(),
+                    button: MouseButton::Left,
+                    click_count: 1,
+                    first_mouse: false,
+                }
+                .to_platform_input(),
+                cx,
+            );
+            window.dispatch_event(
+                MouseUpEvent {
+                    position,
+                    modifiers: Default::default(),
+                    button: MouseButton::Left,
+                    click_count: 1,
+                }
+                .to_platform_input(),
+                cx,
+            );
+        })
+        .unwrap();
+    }
+
+    #[gpui::test]
+    fn unavailable_viewport_ignores_surface_input_over_its_error_overlay() {
+        let mut cx = TestAppContext::single();
+        let raw_events = Rc::new(Cell::new(0));
+        let handled_events = Rc::new(Cell::new(0));
+        let canvas_bounds = Rc::new(Cell::new(None));
+        let error_window = AnyWindowHandle::from(cx.open_window(size(px(400.0), px(300.0)), {
+            let raw_input_events = raw_events.clone();
+            let handled_input_events = handled_events.clone();
+            let canvas_bounds = canvas_bounds.clone();
+            move |_, _| SurfaceInputView {
+                raw_input_events,
+                handled_input_events,
+                canvas_bounds,
+                error_visible: true,
+            }
+        }));
+        draw(&mut cx, error_window);
+        assert!(
+            canvas_bounds.get().is_some(),
+            "surface input canvas painted"
+        );
+        let overlay_bounds = VisualTestContext::from_window(error_window, &cx)
+            .debug_bounds("viewport-error-overlay")
+            .expect("error overlay has painted bounds");
+        let error_overlay_point = point(
+            overlay_bounds.origin.x + px(overlay_bounds.size.width.as_f32() / 2.0),
+            overlay_bounds.origin.y + px(overlay_bounds.size.height.as_f32() / 2.0),
+        );
+        click(&mut cx, error_window, error_overlay_point);
+        assert_eq!(
+            handled_events.get(),
+            0,
+            "the unavailable viewport must ignore pointer input while its error is visible"
+        );
+        assert!(
+            raw_events.get() > 0,
+            "gpui_interop still delivers the event"
+        );
+
+        let control_raw_events = Rc::new(Cell::new(0));
+        let control_handled_events = Rc::new(Cell::new(0));
+        let control_bounds = Rc::new(Cell::new(None));
+        let control_window = AnyWindowHandle::from(cx.open_window(size(px(400.0), px(300.0)), {
+            let raw_input_events = control_raw_events.clone();
+            let handled_input_events = control_handled_events.clone();
+            let canvas_bounds = control_bounds.clone();
+            move |_, _| SurfaceInputView {
+                raw_input_events,
+                handled_input_events,
+                canvas_bounds,
+                error_visible: false,
+            }
+        }));
+        draw(&mut cx, control_window);
+        let bounds = control_bounds.get().expect("surface input canvas painted");
+        click(
+            &mut cx,
+            control_window,
+            point(
+                bounds.origin.x + px(bounds.size.width.as_f32() / 2.0),
+                bounds.origin.y + px(70.0),
+            ),
+        );
+        assert!(
+            control_raw_events.get() > 0 && control_handled_events.get() > 0,
+            "surface input should reach the application when the viewport is available"
         );
     }
 }
