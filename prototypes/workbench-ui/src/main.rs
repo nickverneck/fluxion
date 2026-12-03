@@ -23,8 +23,8 @@ use gpui::{
     canvas, div, gpu_canvas, point, prelude::*, px, rgb, rgba, size, AnyElement, App, Bounds,
     ClipboardItem, Context, CursorStyle, DispatchPhase, FocusHandle, HitboxBehavior,
     InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent, Path,
-    Pixels, Render, ScrollAnchor, ScrollHandle, ScrollWheelEvent, StatefulInteractiveElement,
-    WeakEntity, Window, WindowBounds, WindowOptions,
+    PathPromptOptions, Pixels, Render, ScrollAnchor, ScrollHandle, ScrollWheelEvent,
+    StatefulInteractiveElement, WeakEntity, Window, WindowBounds, WindowOptions,
 };
 use gpui_interop::{surface_input, SurfaceButton, SurfaceEvent, SurfaceInput, SurfaceScroll};
 
@@ -59,8 +59,8 @@ const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 67;
 const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 68;
 const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 69;
 const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 70;
-const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 9;
-const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 10;
+const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
+const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
 const LOAD_RESISTANCE_TAB_INDEX: isize = 34;
 const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 35;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
@@ -1120,6 +1120,7 @@ enum SimulationAction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PaletteCommand {
     SaveProject,
+    SaveProjectAs,
     OpenProject,
     RunOneHour,
     RunUntil,
@@ -1131,8 +1132,9 @@ enum PaletteCommand {
     ResetView,
 }
 
-const PALETTE_COMMANDS: [PaletteCommand; 10] = [
+const PALETTE_COMMANDS: [PaletteCommand; 11] = [
     PaletteCommand::SaveProject,
+    PaletteCommand::SaveProjectAs,
     PaletteCommand::OpenProject,
     PaletteCommand::RunOneHour,
     PaletteCommand::RunUntil,
@@ -1148,6 +1150,7 @@ impl PaletteCommand {
     fn label(self) -> &'static str {
         match self {
             Self::SaveProject => "Save project",
+            Self::SaveProjectAs => "Save project as…",
             Self::OpenProject => "Open project",
             Self::RunOneHour => "Run 1 hour",
             Self::RunUntil => "Run until target time",
@@ -1163,6 +1166,7 @@ impl PaletteCommand {
     fn search_terms(self) -> &'static str {
         match self {
             Self::SaveProject => "project file json write",
+            Self::SaveProjectAs => "project file json choose location new path",
             Self::OpenProject => "project file json load",
             Self::RunOneHour => "simulation execute start one hour",
             Self::RunUntil => "simulation execute target time seconds",
@@ -1183,7 +1187,11 @@ impl PaletteCommand {
             Self::Resume => Some(SimulationAction::Resume),
             Self::SingleStep => Some(SimulationAction::SingleStep),
             Self::Cancel => Some(SimulationAction::Cancel),
-            Self::SaveProject | Self::OpenProject | Self::FitScene | Self::ResetView => None,
+            Self::SaveProject
+            | Self::SaveProjectAs
+            | Self::OpenProject
+            | Self::FitScene
+            | Self::ResetView => None,
         }
     }
 }
@@ -1262,7 +1270,7 @@ fn palette_command_unavailable_reason(
 ) -> Option<String> {
     let running = worker_command.is_some();
     match command {
-        PaletteCommand::SaveProject => {
+        PaletteCommand::SaveProject | PaletteCommand::SaveProjectAs => {
             if running {
                 Some("Unavailable while simulation is running".to_owned())
             } else if !model_available {
@@ -1349,8 +1357,9 @@ mod command_palette_tests {
         target_complete: bool,
     }
 
-    const PALETTE_ACTIONS: [PaletteCommand; 5] = [
+    const PALETTE_ACTIONS: [PaletteCommand; 6] = [
         PaletteCommand::SaveProject,
+        PaletteCommand::SaveProjectAs,
         PaletteCommand::OpenProject,
         PaletteCommand::Pause,
         PaletteCommand::Resume,
@@ -1374,7 +1383,11 @@ mod command_palette_tests {
         assert_eq!(filtered_palette_commands("").len(), PALETTE_COMMANDS.len());
         assert_eq!(
             filtered_palette_commands("project save"),
-            [PaletteCommand::SaveProject]
+            [PaletteCommand::SaveProject, PaletteCommand::SaveProjectAs]
+        );
+        assert_eq!(
+            filtered_palette_commands("save as"),
+            [PaletteCommand::SaveProjectAs]
         );
         assert_eq!(
             filtered_palette_commands("CAMERA default"),
@@ -1490,6 +1503,7 @@ mod command_palette_tests {
             [
                 None,
                 None,
+                None,
                 Some("Available only while simulation is running"),
                 Some("Available only when a resumable simulation session exists"),
                 Some("No active or paused simulation to cancel"),
@@ -1497,11 +1511,13 @@ mod command_palette_tests {
             [
                 Some("Unavailable while simulation is running"),
                 Some("Unavailable while simulation is running"),
+                Some("Unavailable while simulation is running"),
                 None,
                 Some("Unavailable while simulation is running"),
                 None,
             ],
             [
+                Some("Unavailable while simulation is running"),
                 Some("Unavailable while simulation is running"),
                 Some("Unavailable while simulation is running"),
                 Some("A pause or cancel request is already pending"),
@@ -1511,11 +1527,13 @@ mod command_palette_tests {
             [
                 None,
                 None,
+                None,
                 Some("Available only while simulation is running"),
                 None,
                 None,
             ],
             [
+                Some("Unavailable while simulation is running"),
                 Some("Unavailable while simulation is running"),
                 Some("Unavailable while simulation is running"),
                 Some("A pause or cancel request is already pending"),
@@ -1525,11 +1543,13 @@ mod command_palette_tests {
             [
                 None,
                 None,
+                None,
                 Some("Available only while simulation is running"),
                 Some("Unavailable after the battery cutoff event"),
                 Some("No active or paused simulation to cancel"),
             ],
             [
+                None,
                 None,
                 None,
                 Some("Available only while simulation is running"),
@@ -3573,6 +3593,7 @@ struct Workbench {
     project_notice: Option<String>,
     project_open_confirmation: bool,
     project_open_canceled: bool,
+    project_picker_pending: bool,
     project_path_expanded: bool,
     project_name_edit: ProjectTextEditState,
     project_path_edit: ProjectTextEditState,
@@ -3600,6 +3621,7 @@ struct Workbench {
     project_path_focus: FocusHandle,
     project_path_toggle_focus: FocusHandle,
     project_save_focus: FocusHandle,
+    project_save_as_focus: FocusHandle,
     project_open_focus: FocusHandle,
     project_replace_focus: FocusHandle,
     project_keep_focus: FocusHandle,
@@ -4320,6 +4342,7 @@ impl Workbench {
                 project_notice: None,
                 project_open_confirmation: false,
                 project_open_canceled: false,
+                project_picker_pending: false,
                 project_path_expanded: false,
                 project_name_edit: ProjectTextEditState::default(),
                 project_path_edit: ProjectTextEditState::default(),
@@ -4404,6 +4427,10 @@ impl Workbench {
                 project_save_focus: cx
                     .focus_handle()
                     .tab_index(project_action_tab_index(ProjectAction::Save))
+                    .tab_stop(true),
+                project_save_as_focus: cx
+                    .focus_handle()
+                    .tab_index(project_action_tab_index(ProjectAction::SaveAs))
                     .tab_stop(true),
                 project_open_focus: cx
                     .focus_handle()
@@ -4619,6 +4646,7 @@ impl Workbench {
                 project_notice: None,
                 project_open_confirmation: false,
                 project_open_canceled: false,
+                project_picker_pending: false,
                 project_path_expanded: false,
                 project_name_edit: ProjectTextEditState::default(),
                 project_path_edit: ProjectTextEditState::default(),
@@ -4679,6 +4707,10 @@ impl Workbench {
                 project_save_focus: cx
                     .focus_handle()
                     .tab_index(project_action_tab_index(ProjectAction::Save))
+                    .tab_stop(true),
+                project_save_as_focus: cx
+                    .focus_handle()
+                    .tab_index(project_action_tab_index(ProjectAction::SaveAs))
                     .tab_stop(true),
                 project_open_focus: cx
                     .focus_handle()
@@ -4975,6 +5007,16 @@ impl Workbench {
     }
 
     fn palette_unavailable_reason(&self, command: PaletteCommand) -> Option<String> {
+        if self.project_picker_pending
+            && matches!(
+                command,
+                PaletteCommand::SaveProject
+                    | PaletteCommand::SaveProjectAs
+                    | PaletteCommand::OpenProject
+            )
+        {
+            return Some("Unavailable while a project file picker is open".to_owned());
+        }
         let current_time_s = self
             .run
             .session
@@ -5360,7 +5402,8 @@ impl Workbench {
         self.close_command_palette(window, cx);
         match command {
             PaletteCommand::SaveProject => self.save_project(),
-            PaletteCommand::OpenProject => self.request_open_project(),
+            PaletteCommand::SaveProjectAs => self.request_save_project_as(cx),
+            PaletteCommand::OpenProject => self.request_open_project_picker(cx),
             PaletteCommand::FitScene => {
                 let mut camera = self.camera.get();
                 camera.fit_scene();
@@ -5533,11 +5576,21 @@ impl Workbench {
             self.project_error = Some("Save is unavailable while simulation is running".to_owned());
             return;
         }
+        self.save_project_at(PathBuf::from(self.project_path_input.trim()), None);
+    }
+
+    fn save_project_at(&mut self, path: PathBuf, selected_path: Option<String>) {
+        if self.worker_command.is_some() {
+            self.project_error = Some("Save is unavailable while simulation is running".to_owned());
+            self.project_notice = None;
+            return;
+        }
         let Some(model) = self.model.as_ref() else {
             self.project_error = self
                 .model_error
                 .clone()
                 .or_else(|| Some("No valid design is available to save".to_owned()));
+            self.project_notice = None;
             return;
         };
         let project = match project_from_workbench_design(
@@ -5553,13 +5606,16 @@ impl Workbench {
                 return;
             }
         };
-        let path = PathBuf::from(self.project_path_input.trim());
         if let Err(error) = save_project_file(&path, &project) {
             self.project_error = Some(error);
             self.project_notice = None;
             return;
         }
 
+        if let Some(path_input) = selected_path {
+            self.project_path_input = path_input;
+            self.move_project_text_to_end(ProjectTextField::Path);
+        }
         self.project_baseline_config = Some(project.model().config().clone());
         self.project_geometry = project.geometry().cloned();
         self.project_baseline_geometry = self.project_geometry.clone();
@@ -5570,7 +5626,70 @@ impl Workbench {
         self.project_open_canceled = false;
     }
 
+    fn request_save_project_as(&mut self, cx: &mut Context<Self>) {
+        if self.project_picker_pending {
+            return;
+        }
+        if self.worker_command.is_some() {
+            self.project_error =
+                Some("Save As is unavailable while simulation is running".to_owned());
+            self.project_notice = None;
+            return;
+        }
+        if self.model.is_none() {
+            self.project_error = self
+                .model_error
+                .clone()
+                .or_else(|| Some("No valid design is available to save".to_owned()));
+            self.project_notice = None;
+            return;
+        }
+
+        let (directory, suggested_name) = save_picker_location(&self.project_path_input);
+        let receiver = cx.prompt_for_new_path(&directory, Some(&suggested_name));
+        self.project_picker_pending = true;
+        self.project_error = None;
+        self.project_notice = None;
+        let this = cx.entity().downgrade();
+        cx.spawn(async move |_, cx| {
+            let response = receiver.await;
+            let _ = this.update(cx, |workbench, cx| {
+                workbench.project_picker_pending = false;
+                match response {
+                    Ok(Ok(Some(path))) => match path.to_str().map(str::to_owned) {
+                        Some(path_input) => workbench.save_project_at(path, Some(path_input)),
+                        None => {
+                            workbench.project_error = Some(
+                                "The selected path cannot be shown in the editable project path field"
+                                    .to_owned(),
+                            );
+                            workbench.project_notice = None;
+                        }
+                    },
+                    Ok(Ok(None)) => {
+                        workbench.project_notice =
+                            Some("Save As canceled · current project unchanged".to_owned());
+                    }
+                    Ok(Err(error)) => {
+                        workbench.project_error =
+                            Some(format!("Could not open save picker: {error}"));
+                        workbench.project_notice = None;
+                    }
+                    Err(error) => {
+                        workbench.project_error = Some(format!("Save picker failed: {error}"));
+                        workbench.project_notice = None;
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn request_open_project(&mut self) {
+        if self.project_picker_pending {
+            return;
+        }
         self.project_open_canceled = false;
         if self.worker_command.is_some() {
             self.project_error = Some("Open is unavailable while simulation is running".to_owned());
@@ -5588,6 +5707,71 @@ impl Workbench {
         } else {
             self.open_project_file();
         }
+    }
+
+    fn request_open_project_picker(&mut self, cx: &mut Context<Self>) {
+        if self.project_picker_pending {
+            return;
+        }
+        if self.worker_command.is_some() {
+            self.project_error = Some("Open is unavailable while simulation is running".to_owned());
+            self.project_notice = None;
+            return;
+        }
+
+        let receiver = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some("Open project".into()),
+        });
+        self.project_picker_pending = true;
+        self.project_open_canceled = false;
+        self.project_error = None;
+        self.project_notice = None;
+        let this = cx.entity().downgrade();
+        cx.spawn(async move |_, cx| {
+            let response = receiver.await;
+            let _ = this.update(cx, |workbench, cx| {
+                workbench.project_picker_pending = false;
+                match response {
+                    Ok(Ok(Some(paths))) => match paths.into_iter().next() {
+                        Some(path) => match path.to_str() {
+                            Some(path_input) => {
+                                workbench.project_path_input = path_input.to_owned();
+                                workbench.move_project_text_to_end(ProjectTextField::Path);
+                                workbench.project_path_expanded = true;
+                                workbench.request_open_project();
+                            }
+                            None => {
+                                workbench.project_error = Some(
+                                    "The selected path cannot be shown in the editable project path field"
+                                        .to_owned(),
+                                );
+                            }
+                        },
+                        None => {
+                            workbench.project_error =
+                                Some("The file picker returned no project path".to_owned());
+                        }
+                    },
+                    Ok(Ok(None)) => {
+                        workbench.project_open_canceled = true;
+                    }
+                    Ok(Err(error)) => {
+                        workbench.project_error =
+                            Some(format!("Could not open file picker: {error}"));
+                        workbench.project_notice = None;
+                    }
+                    Err(error) => {
+                        workbench.project_error = Some(format!("File picker failed: {error}"));
+                        workbench.project_notice = None;
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn open_project_file(&mut self) {
@@ -7131,6 +7315,23 @@ fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
     Ok(())
 }
 
+fn save_picker_location(current_path: &str) -> (PathBuf, String) {
+    let current_path = PathBuf::from(current_path.trim());
+    let suggested_name = current_path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| !name.is_empty())
+        .unwrap_or("electrocad.json")
+        .to_owned();
+    let directory = current_path
+        .parent()
+        .filter(|directory| !directory.as_os_str().is_empty() && directory.is_dir())
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("."));
+    (directory, suggested_name)
+}
+
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(role) = self.viewport_pending_role.take() {
@@ -7415,7 +7616,7 @@ impl Render for Workbench {
                         target_matches_saved: self.project_saved_path.as_ref().is_some_and(
                             |saved| saved == &PathBuf::from(self.project_path_input.trim()),
                         ),
-                        active: self.worker_command.is_some(),
+                        active: self.worker_command.is_some() || self.project_picker_pending,
                         confirmation: self.project_open_confirmation,
                         open_canceled: self.project_open_canceled,
                         path_expanded: self.project_path_expanded,
@@ -7425,6 +7626,7 @@ impl Render for Workbench {
                         path_focus: self.project_path_focus.clone(),
                         path_toggle_focus: self.project_path_toggle_focus.clone(),
                         save_focus: self.project_save_focus.clone(),
+                        save_as_focus: self.project_save_as_focus.clone(),
                         open_focus: self.project_open_focus.clone(),
                         replace_focus: self.project_replace_focus.clone(),
                         keep_focus: self.project_keep_focus.clone(),
@@ -8814,6 +9016,7 @@ struct ProjectPanelOptions<'a> {
     path_focus: FocusHandle,
     path_toggle_focus: FocusHandle,
     save_focus: FocusHandle,
+    save_as_focus: FocusHandle,
     open_focus: FocusHandle,
     replace_focus: FocusHandle,
     keep_focus: FocusHandle,
@@ -9008,6 +9211,7 @@ fn is_project_clipboard_shortcut(keystroke: &gpui::Keystroke) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ProjectAction {
     Save,
+    SaveAs,
     Open,
     Replace,
     Keep,
@@ -9024,15 +9228,16 @@ fn project_text_field_tab_index(field: ProjectTextField) -> isize {
 fn project_action_tab_index(action: ProjectAction) -> isize {
     match action {
         ProjectAction::Save => 3,
-        ProjectAction::Open => 4,
-        ProjectAction::TogglePath => 5,
-        ProjectAction::Replace => 6,
-        ProjectAction::Keep => 7,
+        ProjectAction::SaveAs => 4,
+        ProjectAction::Open => 5,
+        ProjectAction::TogglePath => 6,
+        ProjectAction::Replace => 7,
+        ProjectAction::Keep => 8,
     }
 }
 
-// Commands shares Project's default index-0 group after its local stops 1–7.
-const COMMAND_PALETTE_BUTTON_TAB_INDEX: isize = 8;
+// Commands shares Project's default index-0 group after its local stops 1–8.
+const COMMAND_PALETTE_BUTTON_TAB_INDEX: isize = 9;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct ProjectActionLabels {
@@ -9114,6 +9319,10 @@ fn project_action_labels(
         ProjectAction::Save => ProjectActionLabels {
             visible: "Save",
             accessible: "Save project",
+        },
+        ProjectAction::SaveAs => ProjectActionLabels {
+            visible: "Save As",
+            accessible: "Save project as",
         },
         ProjectAction::Open => ProjectActionLabels {
             visible: "Open",
@@ -9309,6 +9518,7 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
         path_focus,
         path_toggle_focus,
         save_focus,
+        save_as_focus,
         open_focus,
         replace_focus,
         keep_focus,
@@ -9321,6 +9531,7 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
         GOOD
     };
     let save_labels = project_action_labels(ProjectAction::Save, compact, path_expanded);
+    let save_as_labels = project_action_labels(ProjectAction::SaveAs, compact, path_expanded);
     let open_labels = project_action_labels(ProjectAction::Open, compact, path_expanded);
     let path_labels = project_action_labels(ProjectAction::TogglePath, compact, path_expanded);
     let mut panel = div()
@@ -9358,12 +9569,14 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
         ));
     }
 
+    let action_gap = px(if compact { 4.0 } else { 8.0 });
     panel = panel
         .child(
             div()
+                .w_full()
                 .flex()
                 .flex_row()
-                .gap(px(if compact { 4.0 } else { 8.0 }))
+                .gap(action_gap)
                 .child(project_action_button(
                     cx,
                     save_labels.visible,
@@ -9378,10 +9591,29 @@ fn project_panel(cx: &mut Context<Workbench>, options: ProjectPanelOptions<'_>) 
                 ))
                 .child(project_action_button(
                     cx,
+                    save_as_labels.visible,
+                    save_as_labels.accessible,
+                    "project-save-as-button",
+                    "Choose a location and save the current ElectroCAD design as a project.",
+                    ProjectAction::SaveAs,
+                    save_as_focus,
+                    project_action_tab_index(ProjectAction::SaveAs),
+                    !active,
+                    compact,
+                )),
+        )
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .gap(action_gap)
+                .child(project_action_button(
+                    cx,
                     open_labels.visible,
                     open_labels.accessible,
                     "project-open-button",
-                    "Open and validate the ElectroCAD project at the entered path.",
+                    "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
                     ProjectAction::Open,
                     open_focus,
                     project_action_tab_index(ProjectAction::Open),
@@ -9922,7 +10154,8 @@ fn project_action_button(
                 .on_click(cx.listener(move |this, _, window, cx| {
                     match action {
                         ProjectAction::Save => this.save_project(),
-                        ProjectAction::Open => this.request_open_project(),
+                        ProjectAction::SaveAs => this.request_save_project_as(cx),
+                        ProjectAction::Open => this.request_open_project_picker(cx),
                         ProjectAction::Replace => this.open_project_file(),
                         ProjectAction::Keep => {
                             this.project_notice = None;
@@ -10414,15 +10647,16 @@ mod project_file_tests {
         assert_eq!(project_text_field_tab_index(ProjectTextField::Name), 1);
         assert_eq!(project_text_field_tab_index(ProjectTextField::Path), 2);
         assert_eq!(project_action_tab_index(ProjectAction::Save), 3);
-        assert_eq!(project_action_tab_index(ProjectAction::Open), 4);
-        assert_eq!(project_action_tab_index(ProjectAction::TogglePath), 5);
-        assert_eq!(project_action_tab_index(ProjectAction::Replace), 6);
-        assert_eq!(project_action_tab_index(ProjectAction::Keep), 7);
+        assert_eq!(project_action_tab_index(ProjectAction::SaveAs), 4);
+        assert_eq!(project_action_tab_index(ProjectAction::Open), 5);
+        assert_eq!(project_action_tab_index(ProjectAction::TogglePath), 6);
+        assert_eq!(project_action_tab_index(ProjectAction::Replace), 7);
+        assert_eq!(project_action_tab_index(ProjectAction::Keep), 8);
     }
 
     #[test]
     fn project_tab_group_precedes_the_commands_header_and_regular_controls() {
-        let project_paths = (1..=7).map(|local_index| [0, local_index]);
+        let project_paths = (1..=8).map(|local_index| [0, local_index]);
         let commands_path = [0, COMMAND_PALETTE_BUTTON_TAB_INDEX];
         let first_regular_control_path = [1];
 
@@ -10437,6 +10671,20 @@ mod project_file_tests {
             ProjectActionLabels {
                 visible: "Save",
                 accessible: "Save project",
+            }
+        );
+        assert_eq!(
+            project_action_labels(ProjectAction::SaveAs, true, false),
+            ProjectActionLabels {
+                visible: "Save As",
+                accessible: "Save project as",
+            }
+        );
+        assert_eq!(
+            project_action_labels(ProjectAction::SaveAs, false, false),
+            ProjectActionLabels {
+                visible: "Save As",
+                accessible: "Save project as",
             }
         );
         assert_eq!(
@@ -18875,6 +19123,285 @@ mod viewport_error_overlay_hit_test {
     }
 }
 
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod project_picker_tests {
+    use super::{load_project_file, save_picker_location, Workbench};
+    use gpui::{AppContext, TestAppContext};
+    use std::path::PathBuf;
+
+    fn workbench(
+        cx: &mut TestAppContext,
+    ) -> (gpui::Entity<Workbench>, &mut gpui::VisualTestContext) {
+        cx.add_window_view(Workbench::new)
+    }
+
+    fn temporary_project_path(label: &str) -> PathBuf {
+        static NEXT_PATH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        std::env::temp_dir().join(format!(
+            "electrocad-{label}-{}-{}.json",
+            std::process::id(),
+            NEXT_PATH.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ))
+    }
+
+    fn temporary_missing_parent_project_path(label: &str) -> PathBuf {
+        static NEXT_PATH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        std::env::temp_dir()
+            .join(format!(
+                "electrocad-{label}-{}-{}",
+                std::process::id(),
+                NEXT_PATH.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            ))
+            .join("project.json")
+    }
+
+    #[test]
+    fn save_picker_suggests_current_filename_and_uses_a_valid_starting_directory() {
+        let current_directory = std::env::current_dir().unwrap();
+        let (directory, suggested_name) = save_picker_location("electrocad.json");
+        assert_eq!(directory, current_directory);
+        assert_eq!(suggested_name, "electrocad.json");
+    }
+
+    #[gpui::test]
+    async fn open_picker_selection_updates_path_then_preserves_dirty_confirmation() {
+        let mut app = TestAppContext::single();
+        let (view, cx) = workbench(&mut app);
+        let initial_path = "typed-project.json".to_owned();
+        let selected_path = PathBuf::from("/selected/project.json");
+        let existing_results_status = "Previously completed run remains".to_owned();
+        cx.update_entity(&view, |workbench, cx| {
+            workbench.project_path_input = initial_path.clone();
+            workbench.project_name.push_str(" edited");
+            workbench.run.status = existing_results_status.clone();
+            workbench.request_open_project_picker(cx);
+        });
+        assert!(cx.did_prompt_for_paths());
+        cx.simulate_path_prompt_response(|options| {
+            assert!(options.files);
+            assert!(!options.directories);
+            assert!(!options.multiple);
+            Some(vec![selected_path.clone()])
+        });
+        cx.run_until_parked();
+
+        let (path, confirmation, dirty, open) = cx.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_path_input.clone(),
+                workbench.project_open_confirmation,
+                workbench.project_is_dirty(),
+                workbench.run.status.clone(),
+            )
+        });
+        assert_eq!(path, selected_path.to_string_lossy());
+        assert!(
+            confirmation,
+            "dirty designs still require the existing confirmation"
+        );
+        assert!(dirty, "choosing a path must not change the active design");
+        assert_eq!(open, existing_results_status);
+    }
+
+    #[gpui::test]
+    async fn canceling_open_picker_preserves_path_design_and_results() {
+        let mut app = TestAppContext::single();
+        let (view, cx) = workbench(&mut app);
+        let initial_path = "unchanged-project.json".to_owned();
+        cx.update_entity(&view, |workbench, cx| {
+            workbench.project_path_input = initial_path.clone();
+            workbench.project_name.push_str(" edited");
+            workbench.run.status = "Existing results remain".to_owned();
+            workbench.request_open_project_picker(cx);
+        });
+        assert!(cx.did_prompt_for_paths());
+        cx.simulate_path_prompt_response(|_| None);
+        cx.run_until_parked();
+
+        let (path, name, status, canceled, dirty) = cx.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_path_input.clone(),
+                workbench.project_name.clone(),
+                workbench.run.status.clone(),
+                workbench.project_open_canceled,
+                workbench.project_is_dirty(),
+            )
+        });
+        assert_eq!(path, initial_path);
+        assert!(name.ends_with(" edited"));
+        assert_eq!(status, "Existing results remain");
+        assert!(canceled);
+        assert!(dirty);
+    }
+
+    #[gpui::test]
+    async fn save_as_selection_writes_current_design_and_establishes_new_baseline() {
+        let mut app = TestAppContext::single();
+        let (view, cx) = workbench(&mut app);
+        let selected_path = temporary_project_path("save-as");
+        cx.update_entity(&view, |workbench, cx| {
+            workbench.project_name.push_str(" changed");
+            assert!(workbench.project_is_dirty());
+            workbench.request_save_project_as(cx);
+        });
+        assert!(cx.did_prompt_for_new_path());
+        cx.simulate_new_path_selection(|directory| {
+            assert_eq!(directory, std::env::current_dir().unwrap());
+            Some(selected_path.clone())
+        });
+        cx.run_until_parked();
+
+        let (path_input, saved_path, dirty, error) = cx.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_path_input.clone(),
+                workbench.project_saved_path.clone(),
+                workbench.project_is_dirty(),
+                workbench.project_error.clone(),
+            )
+        });
+        assert_eq!(path_input, selected_path.to_string_lossy());
+        assert_eq!(saved_path.as_deref(), Some(selected_path.as_path()));
+        assert!(
+            !dirty,
+            "successful Save As makes the current design the saved baseline"
+        );
+        assert_eq!(error, None);
+        assert!(selected_path.is_file());
+        let project = load_project_file(&selected_path).unwrap();
+        assert!(project.name().ends_with(" changed"));
+        std::fs::remove_file(selected_path).unwrap();
+    }
+
+    #[gpui::test]
+    async fn canceling_save_as_keeps_path_design_and_saved_baseline() {
+        let mut app = TestAppContext::single();
+        let (view, cx) = workbench(&mut app);
+        let existing_results_status = "Existing completed results remain".to_owned();
+        let (initial_path, initial_saved_path) = cx.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_path_input.clone(),
+                workbench.project_saved_path.clone(),
+            )
+        });
+        cx.update_entity(&view, |workbench, cx| {
+            workbench.project_name.push_str(" unsaved");
+            workbench.run.status = existing_results_status.clone();
+            workbench.show_results = true;
+            workbench.request_save_project_as(cx);
+        });
+        assert!(cx.did_prompt_for_new_path());
+        cx.simulate_new_path_selection(|_| None);
+        cx.run_until_parked();
+
+        let (path, saved_path, name, dirty, status, show_results) =
+            cx.read_entity(&view, |workbench, _| {
+                (
+                    workbench.project_path_input.clone(),
+                    workbench.project_saved_path.clone(),
+                    workbench.project_name.clone(),
+                    workbench.project_is_dirty(),
+                    workbench.run.status.clone(),
+                    workbench.show_results,
+                )
+            });
+        assert_eq!(path, initial_path);
+        assert_eq!(saved_path, initial_saved_path);
+        assert!(name.ends_with(" unsaved"));
+        assert!(dirty, "cancel leaves unsaved design edits unsaved");
+        assert_eq!(status, existing_results_status);
+        assert!(
+            show_results,
+            "cancel leaves the current results view intact"
+        );
+    }
+
+    #[gpui::test]
+    async fn failed_save_as_preserves_project_baseline_and_results() {
+        let mut app = TestAppContext::single();
+        let (view, cx) = workbench(&mut app);
+        let missing_path = temporary_missing_parent_project_path("save-as-missing-parent");
+        let missing_parent = missing_path.parent().unwrap();
+        let _ = std::fs::remove_dir_all(missing_parent);
+        assert!(!missing_parent.exists());
+
+        let initial_path = "existing-project.json".to_owned();
+        let initial_saved_path = PathBuf::from("previously-saved-project.json");
+        let existing_results_status = "Existing completed results remain".to_owned();
+        cx.update_entity(&view, |workbench, cx| {
+            workbench.project_path_input = initial_path.clone();
+            workbench.project_saved_path = Some(initial_saved_path.clone());
+            workbench.project_name.push_str(" unsaved");
+            workbench.run.status = existing_results_status.clone();
+            workbench.show_results = true;
+            workbench.request_save_project_as(cx);
+        });
+        assert!(cx.did_prompt_for_new_path());
+
+        let before = cx.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_name.clone(),
+                workbench.model.as_ref().map(|model| model.config().clone()),
+                workbench.project_geometry.clone(),
+                workbench.project_baseline_name.clone(),
+                workbench.project_baseline_config.clone(),
+                workbench.project_baseline_geometry.clone(),
+                workbench.project_is_dirty(),
+            )
+        });
+        cx.simulate_new_path_selection(|_| Some(missing_path.clone()));
+        cx.run_until_parked();
+
+        let (
+            path,
+            saved_path,
+            name,
+            config,
+            geometry,
+            baseline_name,
+            baseline_config,
+            baseline_geometry,
+            dirty,
+            error,
+            status,
+            show_results,
+        ) = cx.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_path_input.clone(),
+                workbench.project_saved_path.clone(),
+                workbench.project_name.clone(),
+                workbench.model.as_ref().map(|model| model.config().clone()),
+                workbench.project_geometry.clone(),
+                workbench.project_baseline_name.clone(),
+                workbench.project_baseline_config.clone(),
+                workbench.project_baseline_geometry.clone(),
+                workbench.project_is_dirty(),
+                workbench.project_error.clone(),
+                workbench.run.status.clone(),
+                workbench.show_results,
+            )
+        });
+
+        assert_eq!(path, initial_path);
+        assert_eq!(saved_path.as_ref(), Some(&initial_saved_path));
+        assert_eq!(name, before.0);
+        assert_eq!(config, before.1);
+        assert_eq!(geometry, before.2);
+        assert_eq!(baseline_name, before.3);
+        assert_eq!(baseline_config, before.4);
+        assert_eq!(baseline_geometry, before.5);
+        assert_eq!(dirty, before.6);
+        assert!(dirty, "unsaved edits remain unsaved after a failed Save As");
+        assert!(error
+            .as_deref()
+            .is_some_and(|message| message.contains("Could not write temporary project file")));
+        assert_eq!(status, existing_results_status);
+        assert!(
+            show_results,
+            "failed Save As keeps the current results view"
+        );
+        assert!(!missing_path.exists());
+    }
+}
+
 #[cfg(test)]
 mod library_catalog_tests {
     use super::*;
@@ -19114,7 +19641,7 @@ mod library_catalog_tests {
         );
         assert_eq!(
             VIEW_CONTROLS_TOGGLE_TAB_INDEX,
-            PROPERTIES_SCROLL_DOWN_TAB_INDEX + 3
+            PROPERTIES_SCROLL_DOWN_TAB_INDEX + 2
         );
         assert_eq!(PROPERTIES_SCROLL_CONTROL_SIZE_PX, 24.0);
     }

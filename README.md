@@ -25,9 +25,14 @@ cargo clippy --workspace --all-targets -- -D warnings
 The headless `electrocad-project` crate reads strict V1/V2/V3 JSON and writes
 V3 for the current design inputs, including optional SI conductor routes and
 project-local IDs for the four fixed named roles. It validates loaded
-configurations through the simulation model. The isolated
-workbench prototype provides typed-path desktop Save/Open. See the [project
-format](docs/project-format.md).
+configurations through the simulation model. The isolated workbench prototype
+provides native Open and Save As pickers through the pinned GPUI prompt APIs,
+alongside editable typed paths as a fallback. The Project panel visibly offers
+Save As. Native Hyprland Wayland review confirmed GTK portal Open/Save selection,
+cancellation, focus return, and Save chooser defaults; X11, overwrite prompts,
+portal failure, and Orca remain unverified. Linux uses the XDG Desktop Portal;
+Open filters and an initial Open directory are not configurable in the pinned
+API. See the [live portal critic report](docs/ux-evidence/native-project-file-dialogs-wayland-2026-12-03/critic-report.md), [project format](docs/project-format.md), and [file picker notes](docs/project-file-dialogs.md).
 
 See [architecture](docs/architecture.md), [dependency evaluation](docs/dependencies.md), the [viewport feasibility decision](docs/decisions/ui-3d-feasibility.md), the [viewport feasibility UX review](docs/ux-review.md), the [workbench UX review](docs/ux-review-workbench.md), the [direct-wgpu UX review](docs/ux-review-wgpu.md), [V2 route viewport UX review](docs/ux-review-workbench-v2-route-viewport.md), [roadmap](docs/roadmap.md), and [backlog](docs/backlog.md) for current decisions and next work.
 

@@ -1,0 +1,78 @@
+# Project file dialogs
+
+The workbench exposes Save, Save As, and Open in the Project panel; Save As
+and Open are also available in the command palette. All picker actions use
+the prompt APIs already included in the pinned `bite-gpui` 1.25.203 package;
+no dialog dependency was added. The project path remains editable: pressing
+Enter in that field opens a typed path, and Save writes to the current typed
+path.
+
+## Behavior and state safety
+
+- Open asks GPUI for one file. A chosen path is placed in the editable path
+  field, then the existing dirty-design and route-point-draft confirmation
+  runs. Replace goes through strict project parsing and validation before the
+  active model is changed. Failed loads preserve the current design and
+  results.
+- Canceling Open keeps the previous path, design, and results. A portal failure
+  is shown in the Project status area, and the typed path flow remains
+  available.
+- Save As starts in the current path's existing parent directory when
+  possible, otherwise the application's current directory. The current file
+  name is suggested. On selection, the latest valid design is written through
+  the existing sibling-temporary-file-and-rename save path. The editable path,
+  saved path, and design baseline update only after the write succeeds. A
+  successful Save As therefore makes the current design clean; canceling it
+  preserves the prior path and any dirty state.
+- Save As has a visible Project-panel action with the accessible name “Save
+  project as”; its visible label is “Save As” at compact and wide sizes. Save
+  and Save As share the first action row, with Open on its own full-width row
+  below so each label has room. The Command palette entry remains available.
+  Project-panel keyboard order is Name, Path, Save, Save As, Open, then Path
+  toggle and any replacement-confirmation actions.
+- Native paths that cannot be represented by the editable UTF-8 path field are
+  rejected with an error rather than silently converted to a different path.
+
+## Pinned API limits
+
+`PathPromptOptions` in GPUI 1.25.203 supports file/directory selection,
+multiple-selection, and an accept-label prompt. It has no Open file filters and
+no initial Open directory. Consequently, the Open dialog can select any file;
+the project loader reports a clear format/validation error for unsupported
+files. Save prompts accept an initial directory and suggested filename.
+
+On Linux, the pinned GPUI implementation sends Open and Save requests through
+the XDG Desktop Portal FileChooser interface using `ashpd`, which is already a
+transitive dependency. A running `xdg-desktop-portal` service and a desktop
+backend that implements FileChooser must be available in the user's session.
+Portal activation, backend availability, response delivery, and chooser UI are
+outside ElectroCAD's control. If the interface is missing or fails, GPUI
+returns an error that the workbench displays. The typed path field is the
+fallback. The GPUI test platform simulates chosen paths and cancellation, but
+does not verify a real portal service.
+
+The implementation is covered by GPUI test-support cases for Open selection,
+Open cancellation, Save As selection, Save As cancellation, failed Save As,
+dirty confirmation, and saved-baseline updates. A fresh native Hyprland
+Wayland review confirmed GTK portal Open cancel and selection, dirty-state Keep,
+successful V3 Open, Save As cancel and save, accessible status, focus return,
+and Save chooser directory/name defaults. The original observations and
+captures are preserved in the [live critic report](ux-evidence/native-project-file-dialogs-wayland-2026-12-03/critic-report.md).
+The first critic found that Save As was hard to discover while it lived only
+in the palette. A visible Project-panel action was added; a fresh live check
+found text overlap in the original three-button row, so the controls now use
+two rows (Save/Save As, then full-width Open). A second fresh Wayland review
+confirmed no overlap at 1000×700 or 1256×756, the expected focus sequence,
+and native chooser activation/cancellation from the Save As button. See the
+[original portal review](ux-evidence/native-project-file-dialogs-wayland-2026-12-03/critic-report.md),
+[first visible-action review](ux-evidence/native-project-file-dialogs-wayland-2026-12-03/visible-save-as-followup/critic-report.md),
+and [final two-size layout review](ux-evidence/native-project-file-dialogs-wayland-2026-12-03/save-as-layout-retest/critic-report.md).
+Open displayed unrelated file types because the pinned API has no JSON filter.
+X11, Orca speech, overwrite confirmation, and a missing-portal failure remain
+unverified; see the open follow-ups in [backlog](backlog.md).
+
+## References
+
+- [Pinned GPUI `App` prompt APIs](https://github.com/bite-gpui/bite-gpui/blob/ac14881fe55e95c7aa3d581a3a7493b4184a76d7/crates/gpui/src/app.rs)
+- [Pinned GPUI `PathPromptOptions`](https://github.com/bite-gpui/bite-gpui/blob/ac14881fe55e95c7aa3d581a3a7493b4184a76d7/crates/gp-platform/src/prompt.rs)
+- [XDG Desktop Portal FileChooser interface](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html)
