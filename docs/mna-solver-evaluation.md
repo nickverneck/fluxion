@@ -310,9 +310,32 @@ componentwise backward error on the original CSC rows,
 `1e-12` limit. These limits apply only to this three-unknown fixture; they are
 not general solver accuracy bounds. The componentwise metric is strict for an
 exact-zero constraint: roundoff in a zero-RHS row can give `eta = 1` even when
-its absolute residual is far below the voltage forward gate. The example
-preserves and reports that outcome as a failed gate instead of scaling away
-the residual. Halving `dt` reduced the maximum absolute
+its absolute residual is far below the voltage forward gate. This is the
+standard componentwise backward error associated with the smallest relative
+componentwise perturbation to `A` and `b` that makes the computed solution
+exact; it does not measure the physical magnitude of the voltage violation.
+See [Higham, *Accuracy and Stability of Numerical Algorithms*, Chapter 7,
+Section 7.2](https://epubs.siam.org/doi/abs/10.1137/1.9780898718027.ch7) and the
+[Oettli–Prager theorem](https://doi.org/10.1007/BF01386090). LAPACK `DGERFS`
+uses the same componentwise denominator; its `SAFE1`/`SAFE2` adjustment
+protects calculations near the floating-point safe minimum, not a physical
+voltage tolerance ([reference implementation](https://netlib.org/lapack/explore-html/df/d32/dgerfs_8f_source.html)). The example preserves and reports
+that outcome as a failed eta gate instead of scaling away the residual. It
+separately reports the fixture-specific absolute voltage/current gates; it
+does not call an eta failure a backward-error pass.
+
+A future typed row-residual criterion could be separate from eta:
+`|r_i| <= tau_abs,i + tau_rel * (|b_i| + sum_j |A_ij*x_j|)`. The relative
+tolerance is dimensionless, while each absolute tolerance carries that row's
+equation unit (amperes for KCL, volts for a voltage constraint). This would
+require explicit accuracy requirements and validation over additional
+zero-RHS constraints and voltage/current scales. The current `1e-12 V` gate
+supports this fixture's reference check only and must not become a default
+solver tolerance. PETSc documents an absolute-plus-relative norm criterion,
+but that normwise rule is not itself a mixed-unit, rowwise MNA policy
+([KSP convergence criteria](https://petsc.org/release/manual/ksp/)).
+
+Halving `dt` reduced the maximum absolute
 backward-Euler-to-continuous voltage difference over either sampled trajectory
 from `0.918780 V` to `0.500647 V` to `0.262379 V`, showing the expected
 first-order trend. It is reported separately from solver error.
