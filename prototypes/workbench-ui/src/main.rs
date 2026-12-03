@@ -16837,6 +16837,17 @@ fn result_sample_navigation_tab_stops(
     ]
 }
 
+fn result_sample_navigation_accessible_name(
+    direction: ResultSampleDirection,
+    enabled: bool,
+) -> String {
+    let label = match direction {
+        ResultSampleDirection::Previous => "Previous retained simulation sample",
+        ResultSampleDirection::Next => "Next retained simulation sample",
+    };
+    simulation_action_accessible_name(label, !enabled)
+}
+
 fn result_sample_index(
     selected: usize,
     report_count: usize,
@@ -17223,19 +17234,15 @@ fn result_sample_navigation_button(
     // setting. Update the tracked handle every render so disabled bounds are
     // omitted from GPUI's sequential focus map while remaining in the a11y tree.
     let focus = focus.tab_stop(enabled);
-    let (label, tab_index, id, visible_label) = match direction {
+    let (tab_index, id, visible_label) = match direction {
         ResultSampleDirection::Previous => (
-            "Previous retained simulation sample",
             RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
             "results-sample-previous",
             "Previous",
         ),
-        ResultSampleDirection::Next => (
-            "Next retained simulation sample",
-            RESULTS_NEXT_SAMPLE_TAB_INDEX,
-            "results-sample-next",
-            "Next",
-        ),
+        ResultSampleDirection::Next => {
+            (RESULTS_NEXT_SAMPLE_TAB_INDEX, "results-sample-next", "Next")
+        }
     };
     let focus_for_a11y = focus.clone();
     let workbench_for_a11y = workbench.clone();
@@ -17255,7 +17262,7 @@ fn result_sample_navigation_button(
         .track_focus(&focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
-        .aria_label(simulation_action_accessible_name(label, !enabled))
+        .aria_label(result_sample_navigation_accessible_name(direction, enabled))
         .aria_description("Moves only the selected report sample.")
         .a11y_synthetic_children(move |builder| {
             set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
@@ -17866,12 +17873,13 @@ mod results_accessibility_tests {
         close_chart_details, format_compact_sample_value, format_retained_sample_value,
         plot_accessible_description, plot_accessible_name, result_sample_copy,
         result_sample_details_toggle_name, result_sample_exact_details_label, result_sample_index,
-        result_sample_live_description, result_sample_navigation_tab_stops,
-        result_sample_navigation_transition, toggle_result_sample_details_state, view_tab_index,
-        PlotLine, PlotLinePattern, PlotRange, ResultSampleDirection, DIRECT_SAMPLE_LIMIT,
-        LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
-        RESULTS_NEXT_SAMPLE_TAB_INDEX, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
-        RESULTS_SAMPLE_DETAILS_TAB_INDEX,
+        result_sample_live_description, result_sample_navigation_accessible_name,
+        result_sample_navigation_tab_stops, result_sample_navigation_transition,
+        set_simulation_action_accessibility_disabled, toggle_result_sample_details_state,
+        view_tab_index, PlotLine, PlotLinePattern, PlotRange, ResultSampleDirection,
+        DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES,
+        RESULTS_CHART_TAB_INDICES, RESULTS_NEXT_SAMPLE_TAB_INDEX,
+        RESULTS_PREVIOUS_SAMPLE_TAB_INDEX, RESULTS_SAMPLE_DETAILS_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
     use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
@@ -18204,6 +18212,38 @@ mod results_accessibility_tests {
             result_sample_navigation_tab_stops(false, 2, 3),
             [false, false],
             "the non-Results view has no sample navigation tab stops"
+        );
+    }
+
+    #[test]
+    fn unavailable_previous_at_first_sample_keeps_explanation_and_leaves_tab_order() {
+        let [previous_tab_stop, next_tab_stop] = result_sample_navigation_tab_stops(true, 0, 3);
+
+        assert!(!previous_tab_stop);
+        assert!(next_tab_stop);
+        assert_eq!(
+            result_sample_navigation_accessible_name(ResultSampleDirection::Previous, false),
+            "Previous retained simulation sample, unavailable"
+        );
+        assert_eq!(
+            result_sample_navigation_accessible_name(ResultSampleDirection::Next, true),
+            "Next retained simulation sample"
+        );
+
+        let mut previous = gpui::accesskit::Node::new(gpui::accesskit::Role::Button);
+        set_simulation_action_accessibility_disabled(&mut previous, true);
+        assert!(previous.is_disabled());
+
+        let [previous_tab_stop, next_tab_stop] = result_sample_navigation_tab_stops(true, 2, 3);
+        assert!(previous_tab_stop);
+        assert!(!next_tab_stop);
+        assert_eq!(
+            result_sample_navigation_accessible_name(ResultSampleDirection::Previous, true),
+            "Previous retained simulation sample"
+        );
+        assert_eq!(
+            result_sample_navigation_accessible_name(ResultSampleDirection::Next, false),
+            "Next retained simulation sample, unavailable"
         );
     }
 
