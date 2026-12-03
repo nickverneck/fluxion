@@ -8765,6 +8765,13 @@ impl ProjectTextEditState {
         self.cursor = target;
     }
 
+    fn set_selection(&mut self, anchor: usize, cursor: usize, char_count: usize) {
+        let anchor = anchor.min(char_count);
+        let cursor = cursor.min(char_count);
+        self.selection_anchor = (anchor != cursor).then_some(anchor);
+        self.cursor = cursor;
+    }
+
     fn replace_selection(&mut self, value: &mut String, replacement: &str) -> bool {
         let range = self.selection_range().unwrap_or(
             self.cursor.min(value.chars().count())..self.cursor.min(value.chars().count()),
@@ -9430,10 +9437,15 @@ fn project_text_field(
     enabled: bool,
 ) -> AnyElement {
     let focus_for_click = focus.clone();
+    let focus_for_a11y = focus.clone();
+    let workbench = cx.entity().downgrade();
     let placeholder = match field {
         ProjectTextField::Name => "Project name",
         ProjectTextField::Path => "File path",
     };
+    let text_selection_anchor = edit.selection_anchor;
+    let text_cursor = edit.cursor;
+    let text_value = value.to_owned();
     let input = div()
         .w_full()
         .min_w(px(0.0))
@@ -9459,6 +9471,7 @@ fn project_text_field(
             ProjectTextField::Path => "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
         })
         .a11y_synthetic_children(move |builder| {
+            push_accessible_text_input(builder, &text_value, text_selection_anchor, text_cursor);
             set_project_control_accessibility_disabled(builder.parent_node(), !enabled);
         })
         .when(enabled, |input| {
@@ -9469,6 +9482,35 @@ fn project_text_field(
                 .on_click(cx.listener(move |_, _, window, cx| {
                     window.focus(&focus_for_click, cx);
                 }))
+                .on_a11y_action(gpui::accesskit::Action::SetTextSelection, {
+                    let workbench = workbench.clone();
+                    move |action_data, window, cx| {
+                        let Some(gpui::accesskit::ActionData::SetTextSelection(selection)) =
+                            action_data
+                        else {
+                            return;
+                        };
+
+                        let anchor = selection.anchor.character_index;
+                        let cursor = selection.focus.character_index;
+                        let _ = workbench.update(cx, |this, cx| {
+                            match field {
+                                ProjectTextField::Name => this.project_name_edit.set_selection(
+                                    anchor,
+                                    cursor,
+                                    this.project_name.chars().count(),
+                                ),
+                                ProjectTextField::Path => this.project_path_edit.set_selection(
+                                    anchor,
+                                    cursor,
+                                    this.project_path_input.chars().count(),
+                                ),
+                            }
+                            cx.notify();
+                        });
+                        window.focus(&focus_for_a11y, cx);
+                    }
+                })
                 .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                     let key = event.keystroke.key.as_str();
                     let clipboard_shortcut = is_project_clipboard_shortcut(&event.keystroke);
@@ -9553,6 +9595,37 @@ fn project_text_field(
             .child(input)
             .into_any_element()
     }
+}
+
+fn push_accessible_text_input(
+    builder: &mut gpui::A11ySubtreeBuilder,
+    value: &str,
+    selection_anchor: Option<usize>,
+    cursor: usize,
+) {
+    let char_count = value.chars().count();
+    let cursor = cursor.min(char_count);
+    let anchor = selection_anchor.unwrap_or(cursor).min(char_count);
+    let run_id = builder.synthetic_node_id(0_u8);
+    let mut run = gpui::accesskit::Node::new(gpui::accesskit::Role::TextRun);
+    run.set_value(value.to_owned());
+    run.set_character_lengths(
+        value
+            .chars()
+            .map(|character| character.len_utf8() as u8)
+            .collect::<Vec<_>>(),
+    );
+    builder.push_child(run_id, run);
+    let text_position = |character_index| gpui::accesskit::TextPosition {
+        node: run_id,
+        character_index,
+    };
+    builder
+        .parent_node()
+        .set_text_selection(gpui::accesskit::TextSelection {
+            anchor: text_position(anchor),
+            focus: text_position(cursor),
+        });
 }
 
 struct ProjectTextDisplayOptions<'a> {
@@ -11953,6 +12026,37 @@ mod project_file_tests {
         assert_eq!(edit.selection_range(), Some(0..1));
         edit.handle_key(&mut value, &typed("P"), None);
         assert_eq!(value, "P");
+    }
+
+    #[test]
+    fn project_text_accessible_selection_preserves_direction_and_clamps_unicode_offsets() {
+        let char_count = "é🙂x".chars().count();
+        let mut edit = ProjectTextEditState::default();
+
+        edit.set_selection(0, 2, char_count);
+        assert_eq!(edit.selection_anchor, Some(0));
+        assert_eq!(edit.cursor, 2);
+        assert_eq!(edit.selection_range(), Some(0..2));
+
+        edit.set_selection(3, 1, char_count);
+        assert_eq!(edit.selection_anchor, Some(3));
+        assert_eq!(edit.cursor, 1);
+        assert_eq!(edit.selection_range(), Some(1..3));
+
+        edit.set_selection(2, 2, char_count);
+        assert_eq!(edit.selection_anchor, None);
+        assert_eq!(edit.cursor, 2);
+        assert_eq!(edit.selection_range(), None);
+
+        edit.set_selection(usize::MAX, 1, char_count);
+        assert_eq!(edit.selection_anchor, Some(3));
+        assert_eq!(edit.cursor, 1);
+        assert_eq!(edit.selection_range(), Some(1..3));
+
+        edit.set_selection(usize::MAX, usize::MAX, char_count);
+        assert_eq!(edit.selection_anchor, None);
+        assert_eq!(edit.cursor, char_count);
+        assert_eq!(edit.selection_range(), None);
     }
 
     #[test]
@@ -16552,12 +16656,91 @@ fn numeric_tolerance_field(
     value: &str,
     focus: FocusHandle,
 ) -> AnyElement {
-    let input = value.to_owned();
-    let display = if input.is_empty() {
+    let input_text = value.to_owned();
+    let numeric_value = accessible_numeric_value(&input_text);
+    let display = if input_text.is_empty() {
         "Required".to_owned()
     } else {
-        input
+        input_text.clone()
     };
+    let text_cursor = input_text.chars().count();
+    let workbench = cx.entity().downgrade();
+    let mut input = div()
+        .w_full()
+        .px_2()
+        .py_2()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .text_sm()
+        .text_color(rgb(if input_text.is_empty() { DIM } else { TEXT }))
+        .id(match field {
+            ToleranceField::Absolute => "absolute-tolerance-input",
+            ToleranceField::Relative => "relative-tolerance-input",
+        })
+        .tab_index(tolerance_field_tab_index(field))
+        .track_focus(&focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::TextInput)
+        .aria_label(label)
+        .aria_value(input_text.clone())
+        .aria_placeholder("Required")
+        .aria_min_numeric_value(0.0)
+        .aria_description(
+            "Type a finite nonnegative number. Leave blank until choosing an explicit tolerance.",
+        )
+        .a11y_synthetic_children(move |builder| {
+            push_accessible_text_input(builder, &input_text, None, text_cursor);
+        })
+        .on_click(cx.listener(move |_, _, window, cx| {
+            window.focus(&focus, cx);
+        }))
+        .on_a11y_action(gpui::accesskit::Action::SetValue, {
+            let workbench = workbench.clone();
+            move |action_data, _, cx| {
+                let Some(gpui::accesskit::ActionData::NumericValue(value)) = action_data else {
+                    return;
+                };
+                let Some(value) = accessible_nonnegative_numeric_draft(*value) else {
+                    return;
+                };
+                let _ = workbench.update(cx, |this, cx| {
+                    let input = match field {
+                        ToleranceField::Absolute => &mut this.absolute_tolerance_input,
+                        ToleranceField::Relative => &mut this.relative_tolerance_input,
+                    };
+                    *input = value;
+                    this.tolerance_applied = false;
+                    cx.notify();
+                });
+            }
+        });
+    if let Some(value) = numeric_value {
+        input = input.aria_numeric_value(value);
+    }
+    let input = input.on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+        let input = match field {
+            ToleranceField::Absolute => &mut this.absolute_tolerance_input,
+            ToleranceField::Relative => &mut this.relative_tolerance_input,
+        };
+        if update_numeric_input(input, &event.keystroke) {
+            this.tolerance_applied = false;
+            cx.notify();
+            window.prevent_default();
+        } else if event.keystroke.key == "tab" {
+            if event.keystroke.modifiers.shift {
+                window.focus_prev(cx);
+            } else {
+                window.focus_next(cx);
+            }
+            window.prevent_default();
+        } else if event.keystroke.key == "enter" {
+            this.tolerance_applied = true;
+            cx.notify();
+            window.prevent_default();
+        }
+    }));
     div()
         .w(px(168.0))
         .flex_none()
@@ -16565,54 +16748,7 @@ fn numeric_tolerance_field(
         .flex_col()
         .gap_1()
         .child(div().text_xs().text_color(rgb(MUTED)).child(label))
-        .child(
-            div()
-                .w_full()
-                .px_2()
-                .py_2()
-                .bg(rgb(PANEL_ALT))
-                .border_1()
-                .border_color(rgb(BORDER))
-                .rounded_md()
-                .text_sm()
-                .text_color(rgb(if value.is_empty() { DIM } else { TEXT }))
-                .id(match field {
-                    ToleranceField::Absolute => "absolute-tolerance-input",
-                    ToleranceField::Relative => "relative-tolerance-input",
-                })
-                .tab_index(tolerance_field_tab_index(field))
-                .track_focus(&focus)
-                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
-                .role(gpui::accesskit::Role::TextInput)
-                .aria_label(label)
-                .aria_description("Type a finite nonnegative number. Leave blank until choosing an explicit tolerance.")
-                .on_click(cx.listener(move |_, _, window, cx| {
-                    window.focus(&focus, cx);
-                }))
-                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                    let input = match field {
-                        ToleranceField::Absolute => &mut this.absolute_tolerance_input,
-                        ToleranceField::Relative => &mut this.relative_tolerance_input,
-                    };
-                    if update_numeric_input(input, &event.keystroke) {
-                        this.tolerance_applied = false;
-                        cx.notify();
-                        window.prevent_default();
-                    } else if event.keystroke.key == "tab" {
-                        if event.keystroke.modifiers.shift {
-                            window.focus_prev(cx);
-                        } else {
-                            window.focus_next(cx);
-                        }
-                        window.prevent_default();
-                    } else if event.keystroke.key == "enter" {
-                        this.tolerance_applied = true;
-                        cx.notify();
-                        window.prevent_default();
-                    }
-                }))
-                .child(display),
-        )
+        .child(input.child(display))
         .into_any_element()
 }
 
@@ -16641,6 +16777,14 @@ fn update_numeric_input(input: &mut String, keystroke: &gpui::Keystroke) -> bool
     }
 }
 
+fn accessible_numeric_value(input: &str) -> Option<f64> {
+    input.parse::<f64>().ok().filter(|value| value.is_finite())
+}
+
+fn accessible_nonnegative_numeric_draft(value: f64) -> Option<String> {
+    (value.is_finite() && value >= 0.0).then(|| value.to_string())
+}
+
 fn apply_target_time_keystroke(
     input: &mut String,
     keystroke: &gpui::Keystroke,
@@ -16649,11 +16793,15 @@ fn apply_target_time_keystroke(
     if !update_numeric_input(input, keystroke) {
         return None;
     }
+    Some(target_time_validation_status(input, session))
+}
+
+fn target_time_validation_status(input: &str, session: Option<&RunSession>) -> String {
     let current_time_s = session.map_or(0.0, |session| session.state.time().get());
-    Some(match parse_absolute_target(input, current_time_s) {
+    match parse_absolute_target(input, current_time_s) {
         Ok(_) => "Target edited · choose Run Until".to_owned(),
         Err(error) => format!("Run Until unavailable · {error}"),
-    })
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -16997,61 +17145,95 @@ fn absolute_time_field(
     enabled: bool,
     validation_error: Option<&str>,
 ) -> AnyElement {
+    let input_text = value.to_owned();
+    let numeric_value = accessible_numeric_value(&input_text);
+    let text_cursor = input_text.chars().count();
+    let workbench = cx.entity().downgrade();
     let display = if value.is_empty() {
         "seconds".to_owned()
     } else {
         value.to_owned()
     };
+    let mut input = div()
+        .w(px(84.0))
+        .px_2()
+        .py_2()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(if validation_error.is_some() { ORANGE } else { BORDER }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if value.is_empty() { DIM } else { TEXT }))
+        .id("absolute-time-input")
+        .role(gpui::accesskit::Role::TextInput)
+        .aria_label(if enabled {
+            "Absolute simulation target time in seconds"
+        } else {
+            "Absolute simulation target time in seconds, unavailable"
+        })
+        .aria_value(input_text.clone())
+        .aria_min_numeric_value(0.0)
+        .aria_description(validation_error.unwrap_or("Enter a finite absolute simulation time in seconds, later than the current simulation time.").to_owned())
+        .a11y_synthetic_children(move |builder| {
+            push_accessible_text_input(builder, &input_text, None, text_cursor);
+        });
+    if let Some(value) = numeric_value {
+        input = input.aria_numeric_value(value);
+    }
+    if enabled {
+        input = input
+            .tab_index(TARGET_TIME_TAB_INDEX)
+            .track_focus(&focus)
+            .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .on_click(cx.listener(move |_, _, window, cx| window.focus(&focus, cx)))
+            .on_a11y_action(gpui::accesskit::Action::SetValue, {
+                let workbench = workbench.clone();
+                move |action_data, _, cx| {
+                    let Some(gpui::accesskit::ActionData::NumericValue(value)) = action_data else {
+                        return;
+                    };
+                    let Some(value) = accessible_nonnegative_numeric_draft(*value) else {
+                        return;
+                    };
+                    let _ = workbench.update(cx, |this, cx| {
+                        this.target_time_input = value;
+                        this.run.status = target_time_validation_status(
+                            &this.target_time_input,
+                            this.run.session.as_ref(),
+                        );
+                        cx.notify();
+                    });
+                }
+            })
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                if let Some(status) = apply_target_time_keystroke(
+                    &mut this.target_time_input,
+                    &event.keystroke,
+                    this.run.session.as_ref(),
+                ) {
+                    this.run.status = status;
+                    cx.notify();
+                    window.prevent_default();
+                } else if event.keystroke.key == "tab" {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                } else if event.keystroke.key == "enter" {
+                    this.simulation_action(SimulationAction::RunUntil, cx);
+                    window.prevent_default();
+                }
+            }));
+    }
     div()
         .flex()
         .flex_row()
         .items_center()
         .gap_1()
         .child(div().text_xs().text_color(rgb(MUTED)).child("t ≤"))
-        .child(
-            div()
-                .w(px(84.0))
-                .px_2()
-                .py_2()
-                .bg(rgb(PANEL_ALT))
-                .border_1()
-                .border_color(rgb(if validation_error.is_some() { ORANGE } else { BORDER }))
-                .rounded_md()
-                .text_xs()
-                .text_color(rgb(if value.is_empty() { DIM } else { TEXT }))
-                .id("absolute-time-input")
-                .role(gpui::accesskit::Role::TextInput)
-                .aria_label(if enabled { "Absolute simulation target time in seconds" } else { "Absolute simulation target time in seconds, unavailable" })
-                .aria_value(value.to_owned())
-                .aria_description(validation_error.unwrap_or("Enter a finite absolute simulation time in seconds, later than the current simulation time.").to_owned())
-                .when(enabled, |input| input
-                .tab_index(TARGET_TIME_TAB_INDEX)
-                .track_focus(&focus)
-                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
-                .on_click(cx.listener(move |_, _, window, cx| window.focus(&focus, cx)))
-                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                    if let Some(status) = apply_target_time_keystroke(
-                        &mut this.target_time_input,
-                        &event.keystroke,
-                        this.run.session.as_ref(),
-                    ) {
-                        this.run.status = status;
-                        cx.notify();
-                        window.prevent_default();
-                    } else if event.keystroke.key == "tab" {
-                        if event.keystroke.modifiers.shift {
-                            window.focus_prev(cx);
-                        } else {
-                            window.focus_next(cx);
-                        }
-                        window.prevent_default();
-                    } else if event.keystroke.key == "enter" {
-                        this.simulation_action(SimulationAction::RunUntil, cx);
-                        window.prevent_default();
-                    }
-                })))
-                .child(display),
-        )
+        .child(input.child(display))
         .child(div().text_xs().text_color(rgb(MUTED)).child("s"))
         .into_any_element()
 }
@@ -20678,6 +20860,23 @@ mod simulation_control_tests {
         let mut context = std::task::Context::from_waker(Waker::noop());
         assert!(resumed.as_mut().poll(&mut context).is_pending());
         assert_eq!(snapshot.header(), header);
+    }
+
+    #[test]
+    fn accessibility_numeric_drafts_preserve_blank_and_reject_invalid_set_values() {
+        assert_eq!(accessible_numeric_value(""), None);
+        assert_eq!(accessible_numeric_value("3600"), Some(3600.0));
+        assert_eq!(accessible_numeric_value("not a number"), None);
+        assert_eq!(accessible_numeric_value("NaN"), None);
+
+        assert_eq!(accessible_nonnegative_numeric_draft(0.0), Some("0".into()));
+        assert_eq!(
+            accessible_nonnegative_numeric_draft(1.25),
+            Some("1.25".into())
+        );
+        assert_eq!(accessible_nonnegative_numeric_draft(-0.1), None);
+        assert_eq!(accessible_nonnegative_numeric_draft(f64::NAN), None);
+        assert_eq!(accessible_nonnegative_numeric_draft(f64::INFINITY), None);
     }
 
     #[test]
