@@ -1,0 +1,17 @@
+# Orca 51.2 SPEECH OUTPUT excerpts from disclosure-fix-live-review.md
+# Debug speech-generation output only; no audio sink playback or human listening was verified.
+
+1000x700 — chart focus:
+Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A
+Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V
+Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C
+
+1000x700 — expanded paragraphs:
+Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.
+Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.
+
+1256x756 — expanded paragraphs:
+Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.
+Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.
+
+# Wire temp paragraph at 1256x756 was present in the AT-SPI tree, but was not emitted as a full SPEECH OUTPUT event on the re-expansion logged there.

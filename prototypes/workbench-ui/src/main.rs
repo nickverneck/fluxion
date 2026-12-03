@@ -46,23 +46,23 @@ const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
-const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 56;
-const ROUTE_POINT_GO_TAB_INDEX: isize = 57;
-const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 58;
-const ROUTE_POINT_NEXT_TAB_INDEX: isize = 59;
-const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [60, 61, 62];
-const ROUTE_POINT_APPLY_TAB_INDEX: isize = 63;
-const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 64;
-const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 65;
-const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 66;
-const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 67;
-const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 68;
-const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 69;
-const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 70;
+const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 62;
+const ROUTE_POINT_GO_TAB_INDEX: isize = 63;
+const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 64;
+const ROUTE_POINT_NEXT_TAB_INDEX: isize = 65;
+const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [66, 67, 68];
+const ROUTE_POINT_APPLY_TAB_INDEX: isize = 69;
+const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 70;
+const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 71;
+const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 72;
+const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 73;
+const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 74;
+const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 75;
+const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 76;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
-const LOAD_RESISTANCE_TAB_INDEX: isize = 34;
-const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 35;
+const LOAD_RESISTANCE_TAB_INDEX: isize = 40;
+const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 41;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
@@ -84,8 +84,10 @@ const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
 const RESULTS_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger + tolerance";
 const ASSESS_ENERGY_TOLERANCE_TAB_INDEX: isize = 29;
-const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 32;
-const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 33;
+const RESULTS_CHART_TAB_INDICES: [isize; 3] = [32, 33, 34];
+const RESULTS_CHART_DETAILS_TAB_INDICES: [isize; 3] = [35, 36, 37];
+const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 38;
+const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 39;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum HierarchyScrollDirection {
@@ -3734,6 +3736,11 @@ struct Workbench {
     viewport_tab_focus: FocusHandle,
     results_tab_focus: FocusHandle,
     results_scroll: ScrollHandle,
+    results_chart_focus: [FocusHandle; 3],
+    results_chart_details_focus: [FocusHandle; 3],
+    results_chart_scroll_anchors: [ScrollAnchor; 3],
+    results_chart_detail_content_anchors: [ScrollAnchor; 3],
+    results_chart_details_open: [bool; 3],
     results_sample_scroll_anchor: ScrollAnchor,
     results_previous_sample_focus: FocusHandle,
     results_next_sample_focus: FocusHandle,
@@ -4271,7 +4278,7 @@ fn scroll_wire_inspector_anchor(
     cx.on_next_frame(window, |_, _, cx| cx.notify());
 }
 
-fn scroll_results_sample_anchor(
+fn scroll_results_content_anchor(
     anchor: &ScrollAnchor,
     window: &mut Window,
     cx: &mut Context<Workbench>,
@@ -4304,6 +4311,20 @@ impl Workbench {
         let library_scroll = ScrollHandle::new();
         let inspector_scroll = ScrollHandle::new();
         let results_scroll = ScrollHandle::new();
+        let results_chart_focus = std::array::from_fn(|index| {
+            cx.focus_handle()
+                .tab_index(RESULTS_CHART_TAB_INDICES[index])
+                .tab_stop(true)
+        });
+        let results_chart_details_focus = std::array::from_fn(|index| {
+            cx.focus_handle()
+                .tab_index(RESULTS_CHART_DETAILS_TAB_INDICES[index])
+                .tab_stop(true)
+        });
+        let results_chart_scroll_anchors: [ScrollAnchor; 3] =
+            std::array::from_fn(|_| ScrollAnchor::for_handle(results_scroll.clone()));
+        let results_chart_detail_content_anchors: [ScrollAnchor; 3] =
+            std::array::from_fn(|_| ScrollAnchor::for_handle(results_scroll.clone()));
         let results_sample_scroll_anchor = ScrollAnchor::for_handle(results_scroll.clone());
         let battery_scroll_targets: [BatteryScrollTarget; 4] =
             std::array::from_fn(|_| BatteryScrollTarget::for_handle(inspector_scroll.clone()));
@@ -4518,36 +4539,36 @@ impl Workbench {
                     .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
                     .tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(36).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                battery_capacity_focus: cx.focus_handle().tab_index(42).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(43).tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(38).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                battery_resistance_focus: cx.focus_handle().tab_index(44).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(45).tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(40).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(41).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(42).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(48).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(49).tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(44).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(46).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(48).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(49).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                wire_copper_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(55).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(56).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(51)
+                    .tab_index(57)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(58).tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(53)
+                    .tab_index(59)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(54).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(55).tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(60).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(61).tab_stop(true),
                 route_point_number_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
@@ -4632,6 +4653,11 @@ impl Workbench {
                     .tab_index(view_tab_index(true))
                     .tab_stop(true),
                 results_scroll: results_scroll.clone(),
+                results_chart_focus: results_chart_focus.clone(),
+                results_chart_details_focus: results_chart_details_focus.clone(),
+                results_chart_scroll_anchors: results_chart_scroll_anchors.clone(),
+                results_chart_detail_content_anchors: results_chart_detail_content_anchors.clone(),
+                results_chart_details_open: [false; 3],
                 results_sample_scroll_anchor: results_sample_scroll_anchor.clone(),
                 results_previous_sample_focus: cx
                     .focus_handle()
@@ -4640,7 +4666,7 @@ impl Workbench {
                 results_next_sample_focus: cx
                     .focus_handle()
                     .tab_index(RESULTS_NEXT_SAMPLE_TAB_INDEX)
-                    .tab_stop(true),
+                    .tab_stop(false),
                 selected_result_sample: 0,
             },
             Err(error) => Self {
@@ -4799,36 +4825,36 @@ impl Workbench {
                     .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
                     .tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(36).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(37).tab_stop(true),
+                battery_capacity_focus: cx.focus_handle().tab_index(42).tab_stop(true),
+                battery_capacity_apply_focus: cx.focus_handle().tab_index(43).tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(38).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(39).tab_stop(true),
+                battery_resistance_focus: cx.focus_handle().tab_index(44).tab_stop(true),
+                battery_resistance_apply_focus: cx.focus_handle().tab_index(45).tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(40).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(41).tab_stop(true),
+                battery_nominal_voltage_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(42).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(43).tab_stop(true),
+                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(48).tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(49).tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(44).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(46).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(47).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(48).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(49).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                wire_copper_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                wire_aluminum_focus: cx.focus_handle().tab_index(51).tab_stop(true),
+                wire_awg_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_awg_apply_focus: cx.focus_handle().tab_index(53).tab_stop(true),
+                wire_length_focus: cx.focus_handle().tab_index(54).tab_stop(true),
+                wire_length_apply_focus: cx.focus_handle().tab_index(55).tab_stop(true),
+                wire_initial_temperature_focus: cx.focus_handle().tab_index(56).tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(51)
+                    .tab_index(57)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(52).tab_stop(true),
+                wire_ambient_temperature_focus: cx.focus_handle().tab_index(58).tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(53)
+                    .tab_index(59)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(54).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(55).tab_stop(true),
+                wire_convection_focus: cx.focus_handle().tab_index(60).tab_stop(true),
+                wire_convection_apply_focus: cx.focus_handle().tab_index(61).tab_stop(true),
                 route_point_number_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
@@ -4913,6 +4939,11 @@ impl Workbench {
                     .tab_index(view_tab_index(true))
                     .tab_stop(true),
                 results_scroll,
+                results_chart_focus,
+                results_chart_details_focus,
+                results_chart_scroll_anchors,
+                results_chart_detail_content_anchors,
+                results_chart_details_open: [false; 3],
                 results_sample_scroll_anchor,
                 results_previous_sample_focus: cx
                     .focus_handle()
@@ -4921,7 +4952,7 @@ impl Workbench {
                 results_next_sample_focus: cx
                     .focus_handle()
                     .tab_index(RESULTS_NEXT_SAMPLE_TAB_INDEX)
-                    .tab_stop(true),
+                    .tab_stop(false),
                 selected_result_sample: 0,
             },
         };
@@ -4954,7 +4985,37 @@ impl Workbench {
         ] {
             cx.on_focus(focus, window, move |this, window, cx| {
                 if this.show_results {
-                    scroll_results_sample_anchor(&this.results_sample_scroll_anchor, window, cx);
+                    scroll_results_content_anchor(&this.results_sample_scroll_anchor, window, cx);
+                }
+            })
+            .detach();
+        }
+
+        for (focus, anchor) in workbench
+            .results_chart_focus
+            .iter()
+            .zip(workbench.results_chart_scroll_anchors.iter())
+        {
+            let focus = focus.clone();
+            let anchor = anchor.clone();
+            cx.on_focus(&focus, window, move |this, window, cx| {
+                if this.show_results {
+                    scroll_results_content_anchor(&anchor, window, cx);
+                }
+            })
+            .detach();
+        }
+
+        for (focus, anchor) in workbench
+            .results_chart_details_focus
+            .iter()
+            .zip(workbench.results_chart_scroll_anchors.iter())
+        {
+            let focus = focus.clone();
+            let anchor = anchor.clone();
+            cx.on_focus(&focus, window, move |this, window, cx| {
+                if this.show_results {
+                    scroll_results_content_anchor(&anchor, window, cx);
                 }
             })
             .detach();
@@ -5178,6 +5239,15 @@ impl Workbench {
         }
         self.selected_result_sample = next_index;
         cx.notify();
+    }
+
+    fn toggle_results_chart_details(&mut self, index: usize, cx: &mut Context<Self>) -> bool {
+        let Some(is_open) = self.results_chart_details_open.get_mut(index) else {
+            return false;
+        };
+        *is_open = !*is_open;
+        cx.notify();
+        *is_open
     }
 
     fn cancel_action_available(&self) -> bool {
@@ -7726,6 +7796,11 @@ impl Render for Workbench {
                     self.relative_tolerance_focus.clone(),
                     self.assess_tolerance_focus.clone(),
                     self.selected_result_sample,
+                    self.results_chart_focus.clone(),
+                    self.results_chart_details_focus.clone(),
+                    self.results_chart_scroll_anchors.clone(),
+                    self.results_chart_detail_content_anchors.clone(),
+                    self.results_chart_details_open,
                     self.results_previous_sample_focus.clone(),
                     self.results_next_sample_focus.clone(),
                     self.results_sample_scroll_anchor.clone(),
@@ -16427,6 +16502,11 @@ fn results_panel(
     relative_focus: FocusHandle,
     assess_focus: FocusHandle,
     selected_sample_index: usize,
+    chart_focus: [FocusHandle; 3],
+    chart_details_focus: [FocusHandle; 3],
+    chart_scroll_anchors: [ScrollAnchor; 3],
+    chart_detail_content_anchors: [ScrollAnchor; 3],
+    chart_details_open: [bool; 3],
     previous_sample_focus: FocusHandle,
     next_sample_focus: FocusHandle,
     sample_scroll_anchor: ScrollAnchor,
@@ -16479,20 +16559,59 @@ fn results_panel(
         .flex()
         .flex_row()
         .gap_2()
-        .child(plot_panel("Current", "A", &result.reports, current, ""))
         .child(plot_panel(
+            cx,
+            "Current",
+            "A",
+            &result.reports,
+            current,
+            "",
+            ChartFocusTarget {
+                focus: chart_focus[0].clone(),
+                details_focus: chart_details_focus[0].clone(),
+                scroll_anchor: chart_scroll_anchors[0].clone(),
+                detail_content_anchor: chart_detail_content_anchors[0].clone(),
+                tab_index: RESULTS_CHART_TAB_INDICES[0],
+                details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[0],
+                details_open: chart_details_open[0],
+                details_index: 0,
+            },
+        ))
+        .child(plot_panel(
+            cx,
             "Terminal/load",
             "V",
             &result.reports,
             voltage,
             "",
+            ChartFocusTarget {
+                focus: chart_focus[1].clone(),
+                details_focus: chart_details_focus[1].clone(),
+                scroll_anchor: chart_scroll_anchors[1].clone(),
+                detail_content_anchor: chart_detail_content_anchors[1].clone(),
+                tab_index: RESULTS_CHART_TAB_INDICES[1],
+                details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[1],
+                details_open: chart_details_open[1],
+                details_index: 1,
+            },
         ))
         .child(plot_panel(
+            cx,
             "Wire temp",
             "°C",
             &result.reports,
             temperature,
             "Conductor temperatures are post-step values at each report time.",
+            ChartFocusTarget {
+                focus: chart_focus[2].clone(),
+                details_focus: chart_details_focus[2].clone(),
+                scroll_anchor: chart_scroll_anchors[2].clone(),
+                detail_content_anchor: chart_detail_content_anchors[2].clone(),
+                tab_index: RESULTS_CHART_TAB_INDICES[2],
+                details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[2],
+                details_open: chart_details_open[2],
+                details_index: 2,
+            },
         ));
 
     let conductor_labels = [
@@ -16876,6 +16995,10 @@ fn result_sample_navigation_button(
     workbench: WeakEntity<Workbench>,
     scroll_anchor: ScrollAnchor,
 ) -> AnyElement {
+    // `track_focus` registers this handle, not the Div's separate tab_stop
+    // setting. Update the tracked handle every render so disabled bounds are
+    // omitted from GPUI's sequential focus map while remaining in the a11y tree.
+    let focus = focus.tab_stop(enabled);
     let (label, tab_index, id, visible_label) = match direction {
         ResultSampleDirection::Previous => (
             "Previous retained simulation sample",
@@ -16924,7 +17047,7 @@ fn result_sample_navigation_button(
             }
             let _ = workbench_for_a11y.update(app, |this, cx| {
                 window.focus(&focus_for_a11y, cx);
-                scroll_results_sample_anchor(&scroll_anchor_for_a11y, window, cx);
+                scroll_results_content_anchor(&scroll_anchor_for_a11y, window, cx);
                 this.move_result_sample(direction, cx);
             });
         })
@@ -17020,16 +17143,34 @@ fn wire_series_label(model: &SimulationModel, index: usize) -> String {
     )
 }
 
+struct ChartFocusTarget {
+    focus: FocusHandle,
+    details_focus: FocusHandle,
+    scroll_anchor: ScrollAnchor,
+    detail_content_anchor: ScrollAnchor,
+    tab_index: isize,
+    details_tab_index: isize,
+    details_open: bool,
+    details_index: usize,
+}
+
 fn plot_panel(
+    cx: &mut Context<Workbench>,
     title: &'static str,
     unit: &'static str,
     reports: &[StepReport],
     lines: Vec<PlotLine>,
     series_semantics: &str,
+    focus: ChartFocusTarget,
 ) -> AnyElement {
     let range = PlotRange::from_reports(reports, &lines);
     let accessible_description =
         plot_accessible_description(title, unit, reports, &lines, range, series_semantics);
+    let accessible_name = plot_accessible_name(title, unit, reports, &lines, range);
+    let details_open = focus.details_open;
+    let details_index = focus.details_index;
+    let detail_content_anchor = focus.detail_content_anchor.clone();
+    let workbench_for_a11y = cx.entity().downgrade();
     let range_label = range.map_or_else(
         || "No finite samples".to_owned(),
         |range| {
@@ -17219,6 +17360,68 @@ fn plot_panel(
                 .children(x_tick_labels),
         );
 
+    let details_button = div()
+        .px_2()
+        .py_1()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(ACCENT))
+        .id(format!("results-chart-details-toggle-{details_index}"))
+        .tab_index(focus.details_tab_index)
+        .track_focus(&focus.details_focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(chart_details_toggle_name(title, details_open))
+        .aria_expanded(details_open);
+    let click_detail_content_anchor = detail_content_anchor.clone();
+    let a11y_detail_content_anchor = detail_content_anchor.clone();
+    let details_button = details_button
+        .on_click(cx.listener(move |this, _, window, cx| {
+            if this.toggle_results_chart_details(details_index, cx) {
+                let anchor = click_detail_content_anchor.clone();
+                cx.on_next_frame(window, move |_, window, cx| {
+                    scroll_results_content_anchor(&anchor, window, cx);
+                });
+            }
+        }))
+        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+            let anchor = a11y_detail_content_anchor.clone();
+            let _ = workbench_for_a11y.update(app, |this, cx| {
+                if this.toggle_results_chart_details(details_index, cx) {
+                    cx.on_next_frame(window, move |_, window, cx| {
+                        scroll_results_content_anchor(&anchor, window, cx);
+                    });
+                }
+            });
+        })
+        .child(if details_open {
+            "Hide details"
+        } else {
+            "Show details"
+        });
+    let details_text = details_open.then(|| {
+        let description_for_accessibility = accessible_description.clone();
+        div()
+            .w_full()
+            .p_2()
+            .bg(rgb(PANEL_ALT))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(BODY))
+            .id(format!("results-chart-details-{details_index}"))
+            .anchor_scroll(Some(focus.detail_content_anchor.clone()))
+            .role(gpui::accesskit::Role::Paragraph)
+            .aria_label(description_for_accessibility)
+            .a11y_synthetic_children(|builder| {
+                set_polite_live_region(builder.parent_node());
+            })
+            .child(accessible_description)
+            .into_any_element()
+    });
+
     div()
         .flex_1()
         .min_w(px(0.0))
@@ -17236,9 +17439,13 @@ fn plot_panel(
             "Wire temp" => "results-temperature-chart",
             _ => "results-chart",
         })
+        .anchor_scroll(Some(focus.scroll_anchor))
+        .tab_index(focus.tab_index)
+        .tab_stop(true)
+        .track_focus(&focus.focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Group)
-        .aria_label(format!("{title} chart"))
-        .aria_description(accessible_description)
+        .aria_label(accessible_name)
         .child(
             div()
                 .flex_none()
@@ -17263,7 +17470,66 @@ fn plot_panel(
                 .text_color(rgb(MUTED))
                 .child(time_label),
         )
+        .child(details_button)
+        .when_some(details_text, |panel, details_text| {
+            panel.child(details_text)
+        })
         .into_any_element()
+}
+
+fn plot_accessible_name(
+    title: &str,
+    unit: &str,
+    reports: &[StepReport],
+    lines: &[PlotLine],
+    range: Option<PlotRange>,
+) -> String {
+    let report_count = reports.len();
+    let report_label = if report_count == 1 {
+        "report"
+    } else {
+        "reports"
+    };
+    let series = if lines.is_empty() {
+        "No plotted series".to_owned()
+    } else {
+        lines
+            .iter()
+            .map(|line| line.label.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let time_range = reports.first().zip(reports.last()).map_or_else(
+        || "time range unavailable".to_owned(),
+        |(first, last)| {
+            format!(
+                "{}–{} s",
+                format_axis_tick(first.time.get()),
+                format_axis_tick(last.time.get())
+            )
+        },
+    );
+    let displayed_y_range = range.map_or_else(
+        || format!("displayed Y range unavailable {unit}"),
+        |range| {
+            format!(
+                "displayed Y range: {}–{} {unit}",
+                format_axis_tick(range.min_value),
+                format_axis_tick(range.max_value)
+            )
+        },
+    );
+    format!(
+        "{title} chart, {series}, {report_count} {report_label}, {time_range}, {displayed_y_range}"
+    )
+}
+
+fn chart_details_toggle_name(title: &str, expanded: bool) -> String {
+    if expanded {
+        format!("Hide exact data details for {title} chart, expanded")
+    } else {
+        format!("Show exact data details for {title} chart, collapsed")
+    }
 }
 
 fn plot_accessible_description(
@@ -17334,11 +17600,12 @@ fn plot_accessible_description(
 #[cfg(test)]
 mod results_accessibility_tests {
     use super::{
-        format_compact_sample_value, format_retained_sample_value, plot_accessible_description,
-        result_sample_copy, result_sample_index, result_sample_navigation_tab_stops,
-        view_tab_index, PlotLine, PlotLinePattern, PlotRange, ResultSampleDirection,
-        DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_NEXT_SAMPLE_TAB_INDEX,
-        RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
+        chart_details_toggle_name, format_compact_sample_value, format_retained_sample_value,
+        plot_accessible_description, plot_accessible_name, result_sample_copy, result_sample_index,
+        result_sample_navigation_tab_stops, view_tab_index, PlotLine, PlotLinePattern, PlotRange,
+        ResultSampleDirection, DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX,
+        RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
+        RESULTS_NEXT_SAMPLE_TAB_INDEX, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
     use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
@@ -17387,6 +17654,45 @@ mod results_accessibility_tests {
         assert!(description.contains("Displayed Y axis range: 1.9–2.1 A."));
         assert!(description.contains("5% of max magnitude floored at 1 A"));
         assert!(description.contains("every retained report sample"));
+    }
+
+    #[test]
+    fn chart_focus_name_is_compact_and_full_details_remain_on_demand() {
+        let reports: Vec<_> = (0..=DIRECT_SAMPLE_LIMIT)
+            .map(|index| report(index as f64 + 1.0, 2.0, 47.0, 46.0))
+            .collect();
+        let values: Vec<_> = (0..=DIRECT_SAMPLE_LIMIT)
+            .map(|index| 1.0 + index as f64 / DIRECT_SAMPLE_LIMIT as f64)
+            .collect();
+        let lines = vec![PlotLine {
+            label: "Circuit current".to_owned(),
+            color: 0,
+            pattern: PlotLinePattern::Solid,
+            values,
+        }];
+        let range = PlotRange::from_reports(&reports, &lines);
+        let focus_name = plot_accessible_name("Current", "A", &reports, &lines, range);
+        let details = plot_accessible_description("Current", "A", &reports, &lines, range, "");
+
+        assert_eq!(
+            focus_name,
+            "Current chart, Circuit current, 513 reports, 1–513 s, displayed Y range: 0.95–2.05 A"
+        );
+        assert!(!focus_name.contains("min/max envelope"));
+        assert!(!focus_name.contains("X axis expands"));
+        assert!(details.contains("Series: Circuit current."));
+        assert!(details.contains("Data time range: 1–513 s."));
+        assert!(details.contains("Displayed Y axis range: 0.95–2.05 A."));
+        assert!(details.contains("5% of the data span"));
+        assert!(details.contains("min/max envelope of actual report samples"));
+        assert_eq!(
+            chart_details_toggle_name("Current", false),
+            "Show exact data details for Current chart, collapsed"
+        );
+        assert_eq!(
+            chart_details_toggle_name("Current", true),
+            "Hide exact data details for Current chart, expanded"
+        );
     }
 
     #[test]
@@ -17545,7 +17851,39 @@ mod results_accessibility_tests {
 
     #[test]
     fn result_sample_controls_follow_results_and_precede_design_controls() {
-        assert_eq!(view_tab_index(true) + 1, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX);
+        assert_eq!(
+            view_tab_index(true) + 1,
+            RESULTS_CHART_TAB_INDICES[0],
+            "the first chart follows the Results tab"
+        );
+        assert_eq!(
+            RESULTS_CHART_TAB_INDICES,
+            [
+                RESULTS_CHART_TAB_INDICES[0],
+                RESULTS_CHART_TAB_INDICES[0] + 1,
+                RESULTS_CHART_TAB_INDICES[0] + 2,
+            ],
+            "Current, Terminal/load, and Wire temp are consecutive chart stops"
+        );
+        assert_eq!(
+            RESULTS_CHART_TAB_INDICES[2] + 1,
+            RESULTS_CHART_DETAILS_TAB_INDICES[0],
+            "the first exact-details disclosure follows the chart summaries"
+        );
+        assert_eq!(
+            RESULTS_CHART_DETAILS_TAB_INDICES,
+            [
+                RESULTS_CHART_TAB_INDICES[2] + 1,
+                RESULTS_CHART_TAB_INDICES[2] + 2,
+                RESULTS_CHART_TAB_INDICES[2] + 3,
+            ],
+            "the three exact-details disclosures follow the chart groups"
+        );
+        assert_eq!(
+            RESULTS_CHART_DETAILS_TAB_INDICES[2] + 1,
+            RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
+            "sample navigation follows all exact-details disclosures"
+        );
         assert_eq!(
             RESULTS_PREVIOUS_SAMPLE_TAB_INDEX + 1,
             RESULTS_NEXT_SAMPLE_TAB_INDEX

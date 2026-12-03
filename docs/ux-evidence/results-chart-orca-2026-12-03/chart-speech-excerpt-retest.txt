@@ -1,0 +1,17 @@
+# Orca 51.2 debug excerpt — live retest, 2026-12-03
+# SPEECH OUTPUT entries are Orca debug output; speechd did not connect, and audible playback was not verified.
+
+07:19:42.075584 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+07:19:58.248382 - SPEECH OUTPUT: 'Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A'{'established': 'False', 'voice-type': 'default'}
+07:20:03.825654 - SPEECH OUTPUT: 'Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V'{'established': 'False', 'voice-type': 'default'}
+07:20:09.644400 - SPEECH OUTPUT: 'Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C'{'established': 'False', 'voice-type': 'default'}
+07:20:16.058825 - SPEECH OUTPUT: 'Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A panel'{'established': 'False', 'voice-type': 'system'}
+07:20:16.059827 - SPEECH OUTPUT: 'Show exact data details for Current chart button'{'established': 'False', 'voice-type': 'system'}
+07:23:04.770637 - SPEECH OUTPUT: 'Sample 3600 of 3600 · t = 3600 s panel'{'established': 'False', 'voice-type': 'system'}
+07:23:04.771116 - SPEECH OUTPUT: 'Previous retained simulation sample button'{'established': 'False', 'voice-type': 'system'}
+07:23:04.887412 - SPEECH OUTPUT: 'Load resistance in ohms entry 24'{'established': 'False', 'voice-type': 'default'}
+07:23:23.363255 - SPEECH OUTPUT: 'Sample 3600 of 3600 · t = 3600 s panel'{'established': 'False', 'voice-type': 'system'}
+07:23:23.364192 - SPEECH OUTPUT: 'Previous retained simulation sample button'{'established': 'False', 'voice-type': 'system'}
+07:23:23.917098 - SPEECH OUTPUT: 'Next retained simulation sample'{'established': 'False'}
+07:23:23.939146 - SPEECH OUTPUT: 'Selected values are from one retained StepReport. Visible values are rounded to eight significant digits. The exact shortest round-trip f64 values are: Sample 3599 of 3600 · t = 3599 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609873584 °C (end-of-step) · Return · Cu AWG12: 25.327233609873584 °C (end-of-step).. Conductor temperatures are after the thermal step; simulation data and energy accounting are not changed by sample selection.'{'established': 'False'}
+07:23:32.947323 - SPEECH OUTPUT: 'Next retained simulation sample button'{'established': 'False', 'voice-type': 'system'}
