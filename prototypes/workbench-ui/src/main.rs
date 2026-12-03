@@ -5289,8 +5289,14 @@ impl Workbench {
 
         self.move_result_sample(direction, cx);
 
-        if let Some(ResultSampleDirection::Next) = focus_target {
-            self.results_next_sample_focus.focus(window, cx);
+        match focus_target {
+            Some(ResultSampleDirection::Previous) => {
+                self.results_previous_sample_focus.focus(window, cx);
+            }
+            Some(ResultSampleDirection::Next) => {
+                self.results_next_sample_focus.focus(window, cx);
+            }
+            None => {}
         }
     }
 
@@ -16901,12 +16907,18 @@ fn result_sample_focus_target_after_navigation(
     direction: ResultSampleDirection,
     activated_control_is_focused: bool,
 ) -> Option<ResultSampleDirection> {
-    if !activated_control_is_focused || direction != ResultSampleDirection::Previous {
+    if !activated_control_is_focused {
         return None;
     }
 
     let (next, _) = result_sample_navigation_transition(selected, report_count, direction)?;
-    (next == 0).then_some(ResultSampleDirection::Next)
+    match direction {
+        ResultSampleDirection::Previous if next == 0 => Some(ResultSampleDirection::Next),
+        ResultSampleDirection::Next if next == report_count.saturating_sub(1) => {
+            Some(ResultSampleDirection::Previous)
+        }
+        _ => None,
+    }
 }
 
 fn toggle_result_sample_details_state(details_open: bool) -> bool {
@@ -18312,7 +18324,7 @@ mod results_accessibility_tests {
                 false,
             ),
             None,
-            "pointer actions without focus do not steal keyboard focus"
+            "an action whose control does not own focus does not redirect focus"
         );
         assert_eq!(
             result_sample_focus_target_after_navigation(
@@ -18337,7 +18349,31 @@ mod results_accessibility_tests {
         assert_eq!(
             result_sample_focus_target_after_navigation(1, 2, ResultSampleDirection::Next, true,),
             None,
-            "the Next action never triggers this boundary recovery"
+            "a non-boundary Next action preserves focus on Next"
+        );
+    }
+
+    #[test]
+    fn focused_next_reaching_last_sample_moves_focus_to_previous() {
+        assert_eq!(
+            result_sample_focus_target_after_navigation(0, 2, ResultSampleDirection::Next, true,),
+            Some(ResultSampleDirection::Previous),
+            "a focused Next action should move focus to the enabled control"
+        );
+        assert_eq!(
+            result_sample_focus_target_after_navigation(0, 2, ResultSampleDirection::Next, false,),
+            None,
+            "an action whose control does not own focus does not redirect focus"
+        );
+        assert_eq!(
+            result_sample_focus_target_after_navigation(0, 3, ResultSampleDirection::Next, true,),
+            None,
+            "moving to a non-final sample preserves focus on Next"
+        );
+        assert_eq!(
+            result_sample_focus_target_after_navigation(1, 2, ResultSampleDirection::Next, true,),
+            None,
+            "an unavailable Next action cannot redirect focus"
         );
     }
 
