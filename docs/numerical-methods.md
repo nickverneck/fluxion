@@ -131,6 +131,62 @@ known structural singular cases for this restricted component set, but general
 rank-revealing diagnostics and near-singular classification remain open for
 the solver bake-off.
 
+### Fixed-temperature Shockley diode DC slice
+
+The DC circuit API now has one bounded nonlinear element: an ideal Shockley
+diode with user-supplied saturation current `Is`, dimensionless emission
+coefficient `n`, and fixed absolute junction temperature `T`. Its branch
+reference is positive from anode to cathode, and
+`Vd = Vanode - Vcathode`:
+
+```text
+I_D(Vd) = Is * expm1(Vd / (n * VT))
+VT = (k / q) * T
+g_D(Vd) = Is * exp(Vd / (n * VT)) / (n * VT)
+I_eq = I_D - g_D * Vd
+```
+
+Here `k/q` uses the exact SI defining values of the Boltzmann constant and the
+magnitude of the elementary charge, rounded to binary64 as
+`8.617333262145179e-5 V/K` ([NIST value of `k`](https://physics.nist.gov/cuu/Constants/Value/k.html), [NIST value of `e`](https://physics.nist.gov/cuu/Constants/Value/e.html)).
+
+The sparse MNA solve stamps `g_D` between anode and cathode and puts the
+linearization current `I_eq` on the right-hand side with the corresponding
+anode-to-cathode polarity. The nonlinear convergence check reevaluates the
+unmodified diode law in the original KCL and voltage-constraint equations; it
+does not check only the tangent system. It uses componentwise backward error
+`<= 1e-12`, an absolute node-voltage update of `1e-12 V`, and an absolute
+voltage-source branch-current update of `1e-12 A` by default. Newton updates
+are limited to `0.1 V` per node and backtracked until the nonlinear residual
+decreases. Callers can configure these limits with `DcNewtonOptions`; a
+failed solve returns an iteration, line-search, or diode-range error. The
+solver never clamps the physical exponent and does not add a hidden gmin.
+The differential conductance is evaluated in log space, so an intermediate
+`exp(Vd/(n*VT))` underflow cannot erase a still-representable derivative. If
+the exact derivative itself is below the smallest representable `f64`, its
+tangent rounds to zero; this does not replace the nonlinear branch current,
+which is still evaluated from `expm1` in each original KCL residual. A reverse
+bias check at `-48 V` covers this representable-zero tangent case.
+
+The reference test uses a synthetic `0.7 V` ideal source, `1 kΩ` series
+resistor, `Is = 1e-12 A` at `300 K`, and `n = 1`. The junction voltage is
+compared with an independent bisection of
+`(Vs - Vd)/R = Is * expm1(Vd/(n*VT))`; the voltage tolerance is `2e-12 V` and
+branch-current tolerance is `2e-15 A`. The current tolerance corresponds to
+the voltage tolerance across the reference `1 kΩ` resistor; both allow for
+binary64 rounding in the bisection and Newton solves, and neither represents
+physical model accuracy. Separate tests cover zero bias, reverse saturation
+polarity, current-source injection signs, invalid parameters, and explicit
+nonconvergence/current-or-conductance range failures. The exact law is the ideal
+forward/reverse Shockley relation; the implementation is not a fitted part
+model or SPICE diode. It omits reverse breakdown, junction charge/capacitance,
+series resistance, temperature dependence of `Is`, and electrothermal
+self-heating. The chosen `Is` is interpreted at the stated fixed temperature;
+the API does not extrapolate it to another temperature. Ngspice's manual gives
+the same exponential junction current in its fuller diode model, which also
+includes additional effects and numerical limiting not adopted here: [ngspice
+user manual, diode equations](https://ngspice.sourceforge.io/docs/ngspice-45-manual.pdf).
+
 Reference tests and tolerances for the current DC slice:
 
 | Test | Reference equations and assumptions | Tolerance |
@@ -142,6 +198,7 @@ Reference tests and tolerances for the current DC slice:
 | Ideal voltage-source loops | Parallel identical constraints are reported as redundant; parallel `5 V` and `6 V` constraints report a `−1 V` loop residual and are rejected as inconsistent | Exact diagnostic variant; `64 ε` scaled voltage comparison |
 | Rank-deficient sparse system | `[[1,1],[2,2]] x = [1,2]` is rank one; faer returned non-finite values, which the backend boundary maps to singular/ill-conditioned | Non-finite result must never be accepted |
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
+| Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are

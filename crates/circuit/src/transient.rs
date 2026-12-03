@@ -455,6 +455,11 @@ impl LinearRlcCircuit {
                     )?;
                 }
                 Element::VoltageSource { .. } => {}
+                Element::ShockleyDiode { id, .. } => {
+                    return Err(TransientError::Circuit(
+                        CircuitError::UnexpectedNonlinearElement(id.clone()),
+                    ));
+                }
             }
         }
         for capacitor in &self.capacitors {
@@ -606,6 +611,11 @@ impl LinearRlcCircuit {
                     )?;
                     rhs[row] = voltage.get();
                 }
+                Element::ShockleyDiode { id, .. } => {
+                    return Err(TransientError::Circuit(
+                        CircuitError::UnexpectedNonlinearElement(id.clone()),
+                    ));
+                }
             }
         }
 
@@ -724,6 +734,11 @@ impl LinearRlcCircuit {
                 }
                 Element::CurrentSource { current, .. } => current.get(),
                 Element::VoltageSource { .. } => solution[voltage_source_rows[element.id()]],
+                Element::ShockleyDiode { id, .. } => {
+                    return Err(TransientError::Circuit(
+                        CircuitError::UnexpectedNonlinearElement(id.clone()),
+                    ));
+                }
             };
             branch_currents.insert(
                 element.id().to_owned(),
@@ -819,6 +834,11 @@ impl LinearRlcCircuit {
                     if !source_energy_delivered.is_finite() {
                         return Err(TransientError::NonFiniteEnergyBalance);
                     }
+                }
+                Element::ShockleyDiode { id, .. } => {
+                    return Err(TransientError::Circuit(
+                        CircuitError::UnexpectedNonlinearElement(id.clone()),
+                    ));
                 }
             }
         }

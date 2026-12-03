@@ -74,6 +74,7 @@ si_quantity!(Watts, "W");
 si_quantity!(Teslas, "T");
 si_quantity!(Joules, "J");
 si_quantity!(Celsius, "°C");
+si_quantity!(Kelvins, "K");
 si_quantity!(Meters, "m");
 si_quantity!(SquareMeters, "m²");
 si_quantity!(Kilograms, "kg");
@@ -96,6 +97,8 @@ mod tests {
         assert_eq!(inductance.get(), 1.0e-3);
         let magnetic_flux_density = Teslas::new(2.5e-4).unwrap();
         assert_eq!(magnetic_flux_density.get(), 2.5e-4);
+        assert_eq!(Kelvins::new(300.0).unwrap().get(), 300.0);
+        assert!(Kelvins::new(f64::NEG_INFINITY).is_err());
         assert!(Amps::new(f64::NAN).is_err());
         assert_ne!(Seconds::new(1.0).unwrap().to_string(), voltage.to_string());
     }

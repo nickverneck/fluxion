@@ -1,10 +1,11 @@
-//! Headless, linear circuit analysis using modified nodal analysis (MNA).
+//! Headless DC circuit analysis using modified nodal analysis (MNA).
 //!
 //! The DC solver supports ideal independent voltage and current sources,
-//! positive resistors, and an explicit ground reference. The isolated
+//! positive resistors, a fixed-temperature ideal Shockley diode, and an
+//! explicit ground reference. The isolated
 //! [`transient`] module adds fixed-step backward-Euler RC/RL/RLC analysis for
-//! linear elements. Neither path supports nonlinear components, adaptive
-//! stepping, or SPICE netlist compatibility.
+//! linear elements. This is not a general nonlinear solver or SPICE netlist
+//! implementation.
 
 mod transient;
 
@@ -15,7 +16,7 @@ pub use transient::{
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use electrocad_units::{Amps, Ohms, Volts};
+use electrocad_units::{Amps, Kelvins, Ohms, Volts};
 use faer::col::Col;
 use faer::linalg::solvers::Solve;
 use faer::sparse::{SparseColMat, Triplet};
@@ -25,6 +26,82 @@ use faer::sparse::{SparseColMat, Triplet};
 /// an inaccurate smaller row. Poorly conditioned systems may still have a
 /// small backward error.
 pub const MAX_COMPONENTWISE_BACKWARD_ERROR: f64 = 1.0e-12;
+
+type MnaEntries = Vec<(usize, usize, f64)>;
+type MnaSystem = (MnaEntries, Vec<f64>);
+
+/// Boltzmann constant divided by elementary charge in V/K.
+///
+/// Both SI defining constants are exact after the 2019 SI revision. The
+/// rounded ratio is sufficient for this explicitly idealized junction model.
+const BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K: f64 = 8.617_333_262_145_179e-5;
+
+/// Safeguards for the fixed-temperature nonlinear DC solve.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DcNewtonOptions {
+    /// Maximum Newton updates before returning a convergence error.
+    pub max_iterations: usize,
+    /// Maximum node-voltage change allowed in one accepted update.
+    pub maximum_voltage_step: Volts,
+    /// Absolute node-voltage update required for convergence.
+    pub absolute_voltage_tolerance: Volts,
+    /// Absolute voltage-source branch-current update required for convergence.
+    pub absolute_current_tolerance: Amps,
+    /// Maximum componentwise residual of the original nonlinear equations.
+    pub componentwise_backward_error_tolerance: f64,
+    /// Maximum backtracking halvings for a residual-decreasing Newton update.
+    pub max_backtracking_steps: usize,
+}
+
+impl Default for DcNewtonOptions {
+    fn default() -> Self {
+        Self {
+            max_iterations: 50,
+            maximum_voltage_step: Volts::new(0.1).expect("finite default voltage step"),
+            absolute_voltage_tolerance: Volts::new(1.0e-12).expect("finite default tolerance"),
+            absolute_current_tolerance: Amps::new(1.0e-12).expect("finite default tolerance"),
+            componentwise_backward_error_tolerance: MAX_COMPONENTWISE_BACKWARD_ERROR,
+            max_backtracking_steps: 24,
+        }
+    }
+}
+
+impl DcNewtonOptions {
+    fn validate(self) -> Result<(), CircuitError> {
+        if self.max_iterations == 0 {
+            return Err(CircuitError::InvalidDcNewtonOptions("max_iterations"));
+        }
+        if self.max_backtracking_steps == 0 {
+            return Err(CircuitError::InvalidDcNewtonOptions(
+                "max_backtracking_steps",
+            ));
+        }
+        for (name, value) in [
+            ("maximum_voltage_step", self.maximum_voltage_step.get()),
+            (
+                "absolute_voltage_tolerance",
+                self.absolute_voltage_tolerance.get(),
+            ),
+            (
+                "absolute_current_tolerance",
+                self.absolute_current_tolerance.get(),
+            ),
+        ] {
+            if !value.is_finite() || value <= 0.0 {
+                return Err(CircuitError::InvalidDcNewtonOptions(name));
+            }
+        }
+        if !self.componentwise_backward_error_tolerance.is_finite()
+            || self.componentwise_backward_error_tolerance <= 0.0
+            || self.componentwise_backward_error_tolerance > 1.0
+        {
+            return Err(CircuitError::InvalidDcNewtonOptions(
+                "componentwise_backward_error_tolerance",
+            ));
+        }
+        Ok(())
+    }
+}
 
 /// Circuit node, with ground represented explicitly.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -73,7 +150,8 @@ impl fmt::Display for NodeId {
     }
 }
 
-/// A circuit made from independent sources and linear resistors.
+/// A circuit made from independent sources, positive resistors, and optional
+/// fixed-temperature ideal Shockley diodes.
 #[derive(Clone, Debug, Default)]
 pub struct Circuit {
     nodes: BTreeSet<NodeId>,
@@ -129,6 +207,78 @@ impl Circuit {
                 positive,
                 negative,
                 resistance,
+            },
+        );
+        Ok(())
+    }
+
+    /// Adds an ideal fixed-temperature Shockley diode.
+    ///
+    /// Positive diode current flows from `anode` to `cathode`. The saturation
+    /// current is the value at the supplied absolute junction temperature;
+    /// the solver does not derive its temperature dependence. The emission
+    /// coefficient `n` is dimensionless. The model is
+    /// `I = Is * expm1(Vd / (n kT/q))`, without reverse breakdown, charge
+    /// storage, series resistance, or SPICE limiting/gmin behavior.
+    pub fn add_shockley_diode(
+        &mut self,
+        id: impl AsRef<str>,
+        anode: NodeId,
+        cathode: NodeId,
+        saturation_current: Amps,
+        emission_coefficient: f64,
+        temperature: Kelvins,
+    ) -> Result<(), CircuitError> {
+        let id = id.as_ref();
+        self.validate_element(id, &anode, &cathode)?;
+        let saturation = saturation_current.get();
+        if !saturation.is_finite() || saturation <= 0.0 {
+            return Err(CircuitError::InvalidDiodeParameter {
+                element: id.to_owned(),
+                parameter: "saturation current",
+                value: saturation,
+            });
+        }
+        if !emission_coefficient.is_finite() || emission_coefficient <= 0.0 {
+            return Err(CircuitError::InvalidDiodeParameter {
+                element: id.to_owned(),
+                parameter: "emission coefficient",
+                value: emission_coefficient,
+            });
+        }
+        let temperature_k = temperature.get();
+        if !temperature_k.is_finite() || temperature_k <= 0.0 {
+            return Err(CircuitError::InvalidDiodeParameter {
+                element: id.to_owned(),
+                parameter: "absolute temperature",
+                value: temperature_k,
+            });
+        }
+        let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * temperature_k;
+        if !thermal_voltage.is_finite() || thermal_voltage <= 0.0 {
+            return Err(CircuitError::InvalidDiodeParameter {
+                element: id.to_owned(),
+                parameter: "derived thermal voltage",
+                value: thermal_voltage,
+            });
+        }
+        let emission_voltage = emission_coefficient * thermal_voltage;
+        if !emission_voltage.is_finite() || emission_voltage <= 0.0 {
+            return Err(CircuitError::InvalidDiodeParameter {
+                element: id.to_owned(),
+                parameter: "emission voltage n*k*T/q",
+                value: emission_voltage,
+            });
+        }
+        self.insert_element(
+            id,
+            Element::ShockleyDiode {
+                id: id.to_owned(),
+                anode,
+                cathode,
+                saturation_current,
+                emission_coefficient,
+                temperature,
             },
         );
         Ok(())
@@ -195,10 +345,36 @@ impl Circuit {
         Ok(())
     }
 
-    /// Solves the linear DC circuit and checks the result against the original
-    /// pre-factorization equations using an independent componentwise backward
-    /// error.
+    /// Solves the DC circuit and checks its original equations using an
+    /// independent componentwise backward error. Circuits without diodes use
+    /// one sparse linear solve; circuits with a Shockley diode use the default
+    /// safeguarded Newton limits.
     pub fn solve_dc(&self) -> Result<DcSolution, CircuitError> {
+        self.solve_dc_with_options(DcNewtonOptions::default())
+    }
+
+    /// Solves the DC circuit with explicit nonlinear iteration limits.
+    ///
+    /// Linear circuits retain their existing one-shot path. The options are
+    /// validated for both linear and nonlinear circuits so callers can safely
+    /// prepare one configuration before changing a design.
+    pub fn solve_dc_with_options(
+        &self,
+        options: DcNewtonOptions,
+    ) -> Result<DcSolution, CircuitError> {
+        options.validate()?;
+        if self
+            .elements
+            .iter()
+            .any(|element| matches!(element, Element::ShockleyDiode { .. }))
+        {
+            self.solve_dc_nonlinear(options)
+        } else {
+            self.solve_dc_linear()
+        }
+    }
+
+    fn solve_dc_linear(&self) -> Result<DcSolution, CircuitError> {
         self.validate_ground_reference()?;
         self.validate_floating_nodes()?;
         self.validate_voltage_source_constraints()?;
@@ -266,6 +442,9 @@ impl Circuit {
                     stamp_incidence(&mut coefficients, n, row, -1.0, id)?;
                     rhs[row] = voltage.get();
                 }
+                Element::ShockleyDiode { id, .. } => {
+                    return Err(CircuitError::UnexpectedNonlinearElement(id.clone()));
+                }
             }
         }
 
@@ -318,6 +497,11 @@ impl Circuit {
                     let row = voltage_source_rows[element.id()];
                     solution[row]
                 }
+                Element::ShockleyDiode { .. } => {
+                    return Err(CircuitError::UnexpectedNonlinearElement(
+                        element.id().to_owned(),
+                    ));
+                }
             };
             branch_currents.insert(
                 element.id().to_owned(),
@@ -331,6 +515,450 @@ impl Circuit {
             componentwise_backward_error: backward_error,
             matrix_order: dimension,
             nonzero_count: entries.len(),
+        })
+    }
+
+    fn solve_dc_nonlinear(&self, options: DcNewtonOptions) -> Result<DcSolution, CircuitError> {
+        self.validate_ground_reference()?;
+        self.validate_floating_nodes()?;
+        self.validate_voltage_source_constraints()?;
+
+        let node_indices: BTreeMap<NodeId, usize> = self
+            .nodes
+            .iter()
+            .cloned()
+            .enumerate()
+            .map(|(index, node)| (node, index))
+            .collect();
+        let voltage_sources: Vec<&Element> = self
+            .elements
+            .iter()
+            .filter(|element| matches!(element, Element::VoltageSource { .. }))
+            .collect();
+        let node_count = self.nodes.len();
+        let dimension = node_count + voltage_sources.len();
+        let mut voltage_source_rows = BTreeMap::new();
+        for (index, source) in voltage_sources.iter().enumerate() {
+            voltage_source_rows.insert(source.id(), node_count + index);
+        }
+
+        // The zero state is deterministic and gives every Shockley junction a
+        // finite initial tangent. A bounded update and residual-decreasing
+        // backtracking handle the first move toward the source solution.
+        let mut state = vec![0.0; dimension];
+        let mut residual =
+            self.nonlinear_backward_error(&node_indices, &voltage_source_rows, &state)?;
+
+        for iteration in 1..=options.max_iterations {
+            let (entries, rhs) =
+                self.assemble_nonlinear_tangent(&node_indices, &voltage_source_rows, &state)?;
+            let target = solve_sparse_lu(dimension, &entries, &rhs)?;
+            let max_voltage_delta = state[..node_count]
+                .iter()
+                .zip(&target[..node_count])
+                .map(|(old, new)| (new - old).abs())
+                .fold(0.0_f64, f64::max);
+            let max_current_delta = state[node_count..]
+                .iter()
+                .zip(&target[node_count..])
+                .map(|(old, new)| (new - old).abs())
+                .fold(0.0_f64, f64::max);
+            if !max_voltage_delta.is_finite() || !max_current_delta.is_finite() {
+                return Err(CircuitError::NonFiniteSolution);
+            }
+
+            let step_limit = options.maximum_voltage_step.get();
+            let mut alpha = if max_voltage_delta > step_limit {
+                step_limit / max_voltage_delta
+            } else {
+                1.0
+            };
+            let mut accepted: Option<(Vec<f64>, f64, f64, f64)> = None;
+            let mut last_trial_error = None;
+            let mut last_physical_error = None;
+            let mut had_valid_trial = false;
+            for _ in 0..=options.max_backtracking_steps {
+                let trial: Vec<f64> = state
+                    .iter()
+                    .zip(&target)
+                    .map(|(old, new)| old + alpha * (new - old))
+                    .collect();
+                let trial_voltage_delta = state[..node_count]
+                    .iter()
+                    .zip(&trial[..node_count])
+                    .map(|(old, new)| (new - old).abs())
+                    .fold(0.0_f64, f64::max);
+                let trial_current_delta = state[node_count..]
+                    .iter()
+                    .zip(&trial[node_count..])
+                    .map(|(old, new)| (new - old).abs())
+                    .fold(0.0_f64, f64::max);
+                match self.nonlinear_backward_error(&node_indices, &voltage_source_rows, &trial) {
+                    Ok(trial_error) => {
+                        had_valid_trial = true;
+                        if trial_error < residual
+                            || (trial_error <= options.componentwise_backward_error_tolerance
+                                && trial_voltage_delta <= options.absolute_voltage_tolerance.get()
+                                && trial_current_delta <= options.absolute_current_tolerance.get())
+                        {
+                            accepted = Some((
+                                trial,
+                                trial_error,
+                                trial_voltage_delta,
+                                trial_current_delta,
+                            ));
+                            break;
+                        }
+                        last_trial_error = Some(trial_error);
+                    }
+                    Err(error) => {
+                        last_trial_error = Some(residual);
+                        if matches!(
+                            error,
+                            CircuitError::DiodeCurrentOutOfRange { .. }
+                                | CircuitError::DiodeConductanceOutOfRange { .. }
+                        ) {
+                            // A smaller Newton fraction may stay inside the
+                            // representable region; never alter the diode law.
+                            last_physical_error = Some(error);
+                            alpha *= 0.5;
+                            continue;
+                        }
+                        return Err(error);
+                    }
+                }
+                alpha *= 0.5;
+            }
+
+            let Some((next, next_residual, voltage_update, current_update)) = accepted else {
+                if residual <= options.componentwise_backward_error_tolerance
+                    && max_voltage_delta <= options.absolute_voltage_tolerance.get()
+                    && max_current_delta <= options.absolute_current_tolerance.get()
+                {
+                    residual =
+                        self.nonlinear_backward_error(&node_indices, &voltage_source_rows, &state)?;
+                    return self.nonlinear_solution(
+                        &node_indices,
+                        &voltage_source_rows,
+                        dimension,
+                        &state,
+                        residual,
+                        entries.len(),
+                    );
+                }
+                if !had_valid_trial {
+                    if let Some(error) = last_physical_error {
+                        return Err(error);
+                    }
+                }
+                return Err(CircuitError::DcNewtonLineSearchFailed {
+                    iteration,
+                    backward_error: last_trial_error.unwrap_or(residual),
+                });
+            };
+
+            state = next;
+            residual = next_residual;
+            if residual <= options.componentwise_backward_error_tolerance
+                && voltage_update <= options.absolute_voltage_tolerance.get()
+                && current_update <= options.absolute_current_tolerance.get()
+            {
+                return self.nonlinear_solution(
+                    &node_indices,
+                    &voltage_source_rows,
+                    dimension,
+                    &state,
+                    residual,
+                    entries.len(),
+                );
+            }
+        }
+
+        Err(CircuitError::DcNewtonDidNotConverge {
+            iterations: options.max_iterations,
+            backward_error: residual,
+        })
+    }
+
+    fn assemble_nonlinear_tangent(
+        &self,
+        node_indices: &BTreeMap<NodeId, usize>,
+        voltage_source_rows: &BTreeMap<&str, usize>,
+        state: &[f64],
+    ) -> Result<MnaSystem, CircuitError> {
+        let node_count = node_indices.len();
+        let dimension = state.len();
+        let mut coefficients = BTreeMap::<(usize, usize), f64>::new();
+        let mut rhs = vec![0.0; dimension];
+        for element in &self.elements {
+            match element {
+                Element::Resistor {
+                    positive,
+                    negative,
+                    resistance,
+                    id,
+                } => {
+                    let positive = node_index(positive, node_indices);
+                    let negative = node_index(negative, node_indices);
+                    stamp_conductance(
+                        &mut coefficients,
+                        positive,
+                        negative,
+                        1.0 / resistance.get(),
+                        id,
+                    )?;
+                }
+                Element::CurrentSource {
+                    positive,
+                    negative,
+                    current,
+                    ..
+                } => {
+                    if let Some(positive) = node_index(positive, node_indices) {
+                        rhs[positive] -= current.get();
+                    }
+                    if let Some(negative) = node_index(negative, node_indices) {
+                        rhs[negative] += current.get();
+                    }
+                }
+                Element::VoltageSource {
+                    positive,
+                    negative,
+                    voltage,
+                    id,
+                } => {
+                    let row = voltage_source_rows[id.as_str()];
+                    stamp_incidence(
+                        &mut coefficients,
+                        node_index(positive, node_indices),
+                        row,
+                        1.0,
+                        id,
+                    )?;
+                    stamp_incidence(
+                        &mut coefficients,
+                        node_index(negative, node_indices),
+                        row,
+                        -1.0,
+                        id,
+                    )?;
+                    rhs[row] = voltage.get();
+                }
+                Element::ShockleyDiode {
+                    anode, cathode, id, ..
+                } => {
+                    let anode_index = node_index(anode, node_indices);
+                    let cathode_index = node_index(cathode, node_indices);
+                    let voltage = terminal_voltage_from_state(anode_index, cathode_index, state);
+                    let (current, conductance) =
+                        shockley_current_and_conductance(element, voltage)?;
+                    let equivalent_current = current - conductance * voltage;
+                    if !equivalent_current.is_finite() {
+                        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+                    }
+                    stamp_conductance(
+                        &mut coefficients,
+                        anode_index,
+                        cathode_index,
+                        conductance,
+                        id,
+                    )?;
+                    if let Some(anode) = anode_index {
+                        rhs[anode] -= equivalent_current;
+                    }
+                    if let Some(cathode) = cathode_index {
+                        rhs[cathode] += equivalent_current;
+                    }
+                }
+            }
+        }
+        if rhs.iter().any(|value| !value.is_finite()) {
+            return Err(CircuitError::NonFiniteAssembledSystem);
+        }
+        let entries: Vec<_> = coefficients
+            .into_iter()
+            .filter_map(|((row, col), value)| (value != 0.0).then_some((row, col, value)))
+            .collect();
+        if state.len() != node_count + voltage_source_rows.len() {
+            return Err(CircuitError::NonFiniteSolution);
+        }
+        Ok((entries, rhs))
+    }
+
+    fn nonlinear_backward_error(
+        &self,
+        node_indices: &BTreeMap<NodeId, usize>,
+        voltage_source_rows: &BTreeMap<&str, usize>,
+        state: &[f64],
+    ) -> Result<f64, CircuitError> {
+        if state.iter().any(|value| !value.is_finite()) {
+            return Err(CircuitError::NonFiniteSolution);
+        }
+        let dimension = state.len();
+        let mut row_sum = vec![0.0; dimension];
+        let mut row_magnitude = vec![0.0; dimension];
+        let mut rhs_values = vec![0.0; dimension];
+
+        let mut add_term = |row: usize, term: f64| -> Result<(), CircuitError> {
+            row_sum[row] += term;
+            row_magnitude[row] += term.abs();
+            if !row_sum[row].is_finite() || !row_magnitude[row].is_finite() {
+                return Err(CircuitError::NonFiniteAssembledSystem);
+            }
+            Ok(())
+        };
+        for element in &self.elements {
+            match element {
+                Element::Resistor {
+                    positive,
+                    negative,
+                    resistance,
+                    ..
+                } => {
+                    let current = terminal_voltage_from_state(
+                        node_index(positive, node_indices),
+                        node_index(negative, node_indices),
+                        state,
+                    ) / resistance.get();
+                    add_branch_current(
+                        node_index(positive, node_indices),
+                        node_index(negative, node_indices),
+                        current,
+                        &mut add_term,
+                    )?;
+                }
+                Element::CurrentSource {
+                    positive,
+                    negative,
+                    current,
+                    ..
+                } => {
+                    // The residual is assembled as A*x - b. A p->n current
+                    // source injects -I at p and +I at n in the MNA RHS.
+                    if let Some(positive) = node_index(positive, node_indices) {
+                        rhs_values[positive] -= current.get();
+                    }
+                    if let Some(negative) = node_index(negative, node_indices) {
+                        rhs_values[negative] += current.get();
+                    }
+                }
+                Element::VoltageSource {
+                    positive,
+                    negative,
+                    voltage,
+                    id,
+                } => {
+                    let row = voltage_source_rows[id.as_str()];
+                    add_branch_current(
+                        node_index(positive, node_indices),
+                        node_index(negative, node_indices),
+                        state[row],
+                        &mut add_term,
+                    )?;
+                    let positive_voltage =
+                        node_voltage_index(node_index(positive, node_indices), state);
+                    let negative_voltage =
+                        node_voltage_index(node_index(negative, node_indices), state);
+                    add_term(row, positive_voltage)?;
+                    add_term(row, -negative_voltage)?;
+                    rhs_values[row] = voltage.get();
+                }
+                Element::ShockleyDiode {
+                    anode, cathode, id, ..
+                } => {
+                    let anode_index = node_index(anode, node_indices);
+                    let cathode_index = node_index(cathode, node_indices);
+                    let voltage = terminal_voltage_from_state(anode_index, cathode_index, state);
+                    let (current, _) = shockley_current_and_conductance(element, voltage)?;
+                    add_branch_current(anode_index, cathode_index, current, &mut add_term)
+                        .map_err(|error| match error {
+                            CircuitError::NonFiniteAssembledSystem => {
+                                CircuitError::NonFiniteDiodeEvaluation(id.clone())
+                            }
+                            other => other,
+                        })?;
+                }
+            }
+        }
+
+        let mut maximum = 0.0_f64;
+        for row in 0..dimension {
+            let residual = (row_sum[row] - rhs_values[row]).abs();
+            let denominator = row_magnitude[row] + rhs_values[row].abs();
+            if !residual.is_finite() || !denominator.is_finite() {
+                return Err(CircuitError::NonFiniteAssembledSystem);
+            }
+            let error = if denominator == 0.0 {
+                if residual == 0.0 {
+                    0.0
+                } else {
+                    f64::INFINITY
+                }
+            } else {
+                residual / denominator
+            };
+            maximum = maximum.max(error);
+        }
+        Ok(maximum)
+    }
+
+    fn nonlinear_solution(
+        &self,
+        node_indices: &BTreeMap<NodeId, usize>,
+        voltage_source_rows: &BTreeMap<&str, usize>,
+        dimension: usize,
+        state: &[f64],
+        backward_error: f64,
+        nonzero_count: usize,
+    ) -> Result<DcSolution, CircuitError> {
+        let mut node_voltages = BTreeMap::new();
+        for (node, index) in node_indices {
+            node_voltages.insert(
+                node.clone(),
+                Volts::new(state[*index]).map_err(|_| CircuitError::NonFiniteSolution)?,
+            );
+        }
+        let mut branch_currents = BTreeMap::new();
+        for element in &self.elements {
+            let current = match element {
+                Element::Resistor {
+                    positive,
+                    negative,
+                    resistance,
+                    ..
+                } => {
+                    (node_voltage(positive, &node_voltages)
+                        - node_voltage(negative, &node_voltages))
+                        / resistance.get()
+                }
+                Element::CurrentSource { current, .. } => current.get(),
+                Element::VoltageSource { .. } => state[voltage_source_rows[element.id()]],
+                Element::ShockleyDiode {
+                    anode, cathode, id, ..
+                } => {
+                    let voltage =
+                        node_voltage(anode, &node_voltages) - node_voltage(cathode, &node_voltages);
+                    shockley_current_and_conductance(element, voltage)
+                        .map_err(|error| match error {
+                            CircuitError::NonFiniteDiodeEvaluation(_) => {
+                                CircuitError::NonFiniteDiodeEvaluation(id.clone())
+                            }
+                            other => other,
+                        })?
+                        .0
+                }
+            };
+            branch_currents.insert(
+                element.id().to_owned(),
+                Amps::new(current).map_err(|_| CircuitError::NonFiniteSolution)?,
+            );
+        }
+        Ok(DcSolution {
+            node_voltages,
+            branch_currents,
+            componentwise_backward_error: backward_error,
+            matrix_order: dimension,
+            nonzero_count,
         })
     }
 
@@ -390,7 +1018,9 @@ impl Circuit {
         for element in &self.elements {
             if matches!(
                 element,
-                Element::Resistor { .. } | Element::VoltageSource { .. }
+                Element::Resistor { .. }
+                    | Element::VoltageSource { .. }
+                    | Element::ShockleyDiode { .. }
             ) {
                 let (positive, negative) = element.terminals();
                 let p = terminal_index(positive, &indices, ground_index);
@@ -478,17 +1108,19 @@ impl DcSolution {
         self.branch_currents.get(element_id).copied()
     }
 
-    /// Maximum per-equation backward error
-    /// `max_i |b_i - (Ax)_i| / (|b_i| + Σ_j |A_ij x_j|)`.
+    /// Maximum componentwise backward error of the original DC equations.
     ///
-    /// This is dimensionless and cannot be dominated by the voltage/current
-    /// scale of unrelated MNA rows. It does not by itself guarantee a small
-    /// solution error for an ill-conditioned matrix.
+    /// For linear circuits this is
+    /// `max_i |b_i - (Ax)_i| / (|b_i| + Σ_j |A_ij x_j|)`. When a Shockley diode
+    /// is present, the residual reevaluates its nonlinear branch current at the
+    /// solved voltage instead of measuring only the final tangent system. The
+    /// result is dimensionless and does not by itself guarantee a small
+    /// solution error for an ill-conditioned system.
     pub const fn componentwise_backward_error(&self) -> f64 {
         self.componentwise_backward_error
     }
 
-    /// Number of voltage and non-ground node unknowns.
+    /// Number of non-ground node-voltage and ideal voltage-source current unknowns.
     pub const fn matrix_order(&self) -> usize {
         self.matrix_order
     }
@@ -519,6 +1151,11 @@ pub enum CircuitError {
         element: String,
         siemens: f64,
     },
+    InvalidDiodeParameter {
+        element: String,
+        parameter: &'static str,
+        value: f64,
+    },
     NonFiniteSource {
         element: String,
         value: f64,
@@ -535,6 +1172,25 @@ pub enum CircuitError {
     NonFiniteAssembledSystem,
     NonFiniteSolution,
     SparseBackendFailure(String),
+    InvalidDcNewtonOptions(&'static str),
+    DiodeCurrentOutOfRange {
+        element: String,
+        log_current: f64,
+    },
+    DiodeConductanceOutOfRange {
+        element: String,
+        log_conductance: f64,
+    },
+    NonFiniteDiodeEvaluation(String),
+    DcNewtonDidNotConverge {
+        iterations: usize,
+        backward_error: f64,
+    },
+    DcNewtonLineSearchFailed {
+        iteration: usize,
+        backward_error: f64,
+    },
+    UnexpectedNonlinearElement(String),
     BackwardErrorTooLarge {
         value: f64,
         tolerance: f64,
@@ -562,6 +1218,14 @@ impl fmt::Display for CircuitError {
             Self::InvalidConductance { element, siemens } => write!(
                 f,
                 "resistor {element:?} produced non-finite conductance {siemens} S"
+            ),
+            Self::InvalidDiodeParameter {
+                element,
+                parameter,
+                value,
+            } => write!(
+                f,
+                "diode {element:?} requires finite positive {parameter}, got {value}"
             ),
             Self::NonFiniteSource { element, value } => {
                 write!(f, "source {element:?} has non-finite value {value}")
@@ -592,6 +1256,45 @@ impl fmt::Display for CircuitError {
             }
             Self::NonFiniteSolution => f.write_str("the MNA solve produced a non-finite solution"),
             Self::SparseBackendFailure(message) => write!(f, "sparse LU backend failed: {message}"),
+            Self::InvalidDcNewtonOptions(parameter) => {
+                write!(f, "invalid DC Newton option {parameter}")
+            }
+            Self::DiodeCurrentOutOfRange {
+                element,
+                log_current,
+            } => write!(
+                f,
+                "Shockley diode {element:?} forward current is outside finite f64 range (log magnitude {log_current:e})"
+            ),
+            Self::DiodeConductanceOutOfRange {
+                element,
+                log_conductance,
+            } => write!(
+                f,
+                "Shockley diode {element:?} differential conductance is outside finite f64 range (log magnitude {log_conductance:e})"
+            ),
+            Self::NonFiniteDiodeEvaluation(element) => write!(
+                f,
+                "Shockley diode {element:?} produced non-finite current or conductance"
+            ),
+            Self::DcNewtonDidNotConverge {
+                iterations,
+                backward_error,
+            } => write!(
+                f,
+                "DC Newton solve did not converge after {iterations} iterations (componentwise residual {backward_error:e})"
+            ),
+            Self::DcNewtonLineSearchFailed {
+                iteration,
+                backward_error,
+            } => write!(
+                f,
+                "DC Newton line search failed at iteration {iteration} (componentwise residual {backward_error:e})"
+            ),
+            Self::UnexpectedNonlinearElement(element) => write!(
+                f,
+                "nonlinear element {element:?} reached the linear-only DC assembly"
+            ),
             Self::BackwardErrorTooLarge { value, tolerance } => write!(
                 f,
                 "componentwise MNA backward error {value:e} exceeds tolerance {tolerance:e}"
@@ -622,6 +1325,14 @@ enum Element {
         negative: NodeId,
         current: Amps,
     },
+    ShockleyDiode {
+        id: String,
+        anode: NodeId,
+        cathode: NodeId,
+        saturation_current: Amps,
+        emission_coefficient: f64,
+        temperature: Kelvins,
+    },
 }
 
 impl Element {
@@ -629,7 +1340,8 @@ impl Element {
         match self {
             Self::Resistor { id, .. }
             | Self::VoltageSource { id, .. }
-            | Self::CurrentSource { id, .. } => id,
+            | Self::CurrentSource { id, .. }
+            | Self::ShockleyDiode { id, .. } => id,
         }
     }
 
@@ -644,6 +1356,7 @@ impl Element {
             | Self::CurrentSource {
                 positive, negative, ..
             } => (positive, negative),
+            Self::ShockleyDiode { anode, cathode, .. } => (anode, cathode),
         }
     }
 }
@@ -715,6 +1428,105 @@ fn add_coefficient(
         });
     }
     Ok(())
+}
+
+fn node_voltage_index(node: Option<usize>, state: &[f64]) -> f64 {
+    node.map_or(0.0, |index| state[index])
+}
+
+fn terminal_voltage_from_state(
+    positive: Option<usize>,
+    negative: Option<usize>,
+    state: &[f64],
+) -> f64 {
+    node_voltage_index(positive, state) - node_voltage_index(negative, state)
+}
+
+fn add_branch_current(
+    positive: Option<usize>,
+    negative: Option<usize>,
+    current: f64,
+    add_term: &mut impl FnMut(usize, f64) -> Result<(), CircuitError>,
+) -> Result<(), CircuitError> {
+    if !current.is_finite() {
+        return Err(CircuitError::NonFiniteAssembledSystem);
+    }
+    if let Some(positive) = positive {
+        add_term(positive, current)?;
+    }
+    if let Some(negative) = negative {
+        add_term(negative, -current)?;
+    }
+    Ok(())
+}
+
+/// Returns the ideal Shockley branch current and its differential conductance.
+/// The law is evaluated without exponential limiting or gmin conductance.
+fn shockley_current_and_conductance(
+    element: &Element,
+    diode_voltage: f64,
+) -> Result<(f64, f64), CircuitError> {
+    let Element::ShockleyDiode {
+        id,
+        saturation_current,
+        emission_coefficient,
+        temperature,
+        ..
+    } = element
+    else {
+        return Err(CircuitError::UnexpectedNonlinearElement(
+            element.id().to_owned(),
+        ));
+    };
+    if !diode_voltage.is_finite() {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+    }
+    let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * temperature.get();
+    let emission_voltage = emission_coefficient * thermal_voltage;
+    if !emission_voltage.is_finite() || emission_voltage <= 0.0 {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+    }
+    let exponent = diode_voltage / emission_voltage;
+    if !exponent.is_finite() {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+    }
+    let saturation = saturation_current.get();
+    let current = if exponent > 50.0 {
+        // For large positive arguments, compute Is*(exp(x)-1) in log space so
+        // exp(x) need not fit in f64 when the product still does.
+        let log_current = saturation.ln() + exponent + (-(-exponent).exp()).ln_1p();
+        if !log_current.is_finite() || log_current > f64::MAX.ln() {
+            return Err(CircuitError::DiodeCurrentOutOfRange {
+                element: id.clone(),
+                log_current,
+            });
+        }
+        log_current.exp()
+    } else {
+        saturation * exponent.exp_m1()
+    };
+    if !current.is_finite() {
+        return Err(CircuitError::DiodeCurrentOutOfRange {
+            element: id.clone(),
+            log_current: saturation.ln() + exponent.exp_m1().abs().ln(),
+        });
+    }
+    let log_conductance = saturation.ln() - emission_voltage.ln() + exponent;
+    if !log_conductance.is_finite() || log_conductance > f64::MAX.ln() {
+        return Err(CircuitError::DiodeConductanceOutOfRange {
+            element: id.clone(),
+            log_conductance,
+        });
+    }
+    // A zero here is the correctly rounded f64 result only when the exact
+    // derivative lies below the representable subnormal range. The current
+    // law remains evaluated independently in `expm1`, so KCL does not replace
+    // reverse saturation current with this tangent approximation.
+    let conductance = log_conductance.exp();
+    if !conductance.is_finite() {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+    }
+    Ok((current, conductance))
 }
 
 /// Thin private boundary around faer's sparse LU backend; the input and output
@@ -948,11 +1760,306 @@ mod tests {
         Ohms::new(value).unwrap()
     }
 
+    fn kelvins(value: f64) -> Kelvins {
+        Kelvins::new(value).unwrap()
+    }
+
     fn close(actual: f64, expected: f64, tolerance: f64) {
         assert!(
             (actual - expected).abs() <= tolerance,
             "actual {actual:.16e}, expected {expected:.16e}, tolerance {tolerance:.2e}"
         );
+    }
+
+    fn synthetic_series_diode() -> (Circuit, NodeId, f64, f64, f64, f64) {
+        let supply_voltage = 0.7;
+        let resistance = 1_000.0;
+        let saturation_current = 1.0e-12;
+        let emission_coefficient = 1.0;
+        let temperature_k = 300.0;
+        let mut circuit = Circuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let diode_node = circuit.add_node("diode").unwrap();
+        circuit
+            .add_voltage_source(
+                "V1",
+                supply.clone(),
+                NodeId::ground(),
+                volts(supply_voltage),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply, diode_node.clone(), ohms(resistance))
+            .unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                diode_node.clone(),
+                NodeId::ground(),
+                amps(saturation_current),
+                emission_coefficient,
+                kelvins(temperature_k),
+            )
+            .unwrap();
+        (
+            circuit,
+            diode_node,
+            supply_voltage,
+            resistance,
+            saturation_current,
+            temperature_k,
+        )
+    }
+
+    fn bisect_series_diode_voltage(
+        supply_voltage: f64,
+        resistance: f64,
+        saturation_current: f64,
+        emission_coefficient: f64,
+        temperature_k: f64,
+    ) -> f64 {
+        // Independent scalar reference for KCL in the series circuit:
+        // (Vs - Vd)/R = Is * expm1(Vd/(n*k*T/q)). The test uses bisection,
+        // not the circuit Newton implementation.
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let residual = |voltage: f64| {
+            saturation_current * (voltage / (emission_coefficient * thermal_voltage)).exp_m1()
+                - (supply_voltage - voltage) / resistance
+        };
+        let mut lower = 0.0;
+        let mut upper = supply_voltage;
+        assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    #[test]
+    fn solves_fixed_temperature_shockley_diode_against_independent_bisection() {
+        // Synthetic moderate-forward-bias fixture, not a calibrated part:
+        // Is=1 pA at 300 K, n=1, 1 kΩ and a 0.7 V ideal supply. The model
+        // excludes breakdown, stored charge, series resistance and self-heating.
+        let (circuit, diode_node, supply, resistance, saturation, temperature) =
+            synthetic_series_diode();
+        let expected_voltage =
+            bisect_series_diode_voltage(supply, resistance, saturation, 1.0, temperature);
+        let expected_current = (supply - expected_voltage) / resistance;
+
+        let result = circuit.solve_dc().unwrap();
+        close(
+            result.node_voltage(&diode_node).unwrap().get(),
+            expected_voltage,
+            2.0e-12,
+        );
+        close(
+            result.branch_current("D1").unwrap().get(),
+            expected_current,
+            2.0e-15,
+        );
+        close(
+            result.branch_current("R1").unwrap().get(),
+            expected_current,
+            2.0e-15,
+        );
+        close(
+            result.branch_current("V1").unwrap().get(),
+            -expected_current,
+            2.0e-15,
+        );
+        assert!(result.componentwise_backward_error() <= 1.0e-12);
+        assert_eq!(result.matrix_order(), 3);
+    }
+
+    #[test]
+    fn shockley_diode_supports_zero_and_reverse_bias_without_breakdown() {
+        let mut zero = Circuit::new();
+        let node = zero.add_node("zero").unwrap();
+        zero.add_voltage_source("V0", node.clone(), NodeId::ground(), volts(0.0))
+            .unwrap();
+        zero.add_shockley_diode(
+            "D0",
+            node.clone(),
+            NodeId::ground(),
+            amps(1.0e-12),
+            1.0,
+            kelvins(300.0),
+        )
+        .unwrap();
+        let zero_result = zero.solve_dc().unwrap();
+        assert_eq!(zero_result.node_voltage(&node).unwrap().get(), 0.0);
+        assert_eq!(zero_result.branch_current("D0").unwrap().get(), 0.0);
+
+        let supply = 0.7;
+        let mut reverse = Circuit::new();
+        let source = reverse.add_node("source").unwrap();
+        let cathode = reverse.add_node("cathode").unwrap();
+        reverse
+            .add_voltage_source("V1", source.clone(), NodeId::ground(), volts(supply))
+            .unwrap();
+        reverse
+            .add_resistor("R1", source, cathode.clone(), ohms(1_000.0))
+            .unwrap();
+        reverse
+            .add_shockley_diode(
+                "D1",
+                NodeId::ground(),
+                cathode.clone(),
+                amps(1.0e-6),
+                1.0,
+                kelvins(300.0),
+            )
+            .unwrap();
+        let reverse_result = reverse.solve_dc().unwrap();
+        close(
+            reverse_result.node_voltage(&cathode).unwrap().get(),
+            supply - 1.0e-3,
+            2.0e-12,
+        );
+        close(
+            reverse_result.branch_current("D1").unwrap().get(),
+            -1.0e-6,
+            3.0e-18,
+        );
+
+        let diode = Element::ShockleyDiode {
+            id: "Dfar".into(),
+            anode: NodeId::ground(),
+            cathode: NodeId::ground(),
+            saturation_current: amps(1.0e-12),
+            emission_coefficient: 1.0,
+            temperature: kelvins(300.0),
+        };
+        let (reverse_current, underflowed_tangent) =
+            shockley_current_and_conductance(&diode, -48.0).unwrap();
+        assert_eq!(reverse_current, -1.0e-12);
+        // At this bias the exact positive derivative is below the smallest
+        // representable f64; the full nonlinear current remains available.
+        assert_eq!(underflowed_tangent, 0.0);
+    }
+
+    #[test]
+    fn shockley_diode_respects_current_source_rhs_and_branch_signs() {
+        // A 1 mA source directed from ground into the anode must create
+        // positive anode-to-cathode diode current.
+        let mut circuit = Circuit::new();
+        let node = circuit.add_node("anode").unwrap();
+        circuit
+            .add_current_source("I1", NodeId::ground(), node.clone(), amps(1.0e-3))
+            .unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                node.clone(),
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                kelvins(300.0),
+            )
+            .unwrap();
+
+        let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * 300.0;
+        let expected_voltage = thermal_voltage * (1.0_f64 + 1.0e-3 / 1.0e-12).ln();
+        let result = circuit.solve_dc().unwrap();
+        close(
+            result.node_voltage(&node).unwrap().get(),
+            expected_voltage,
+            2.0e-12,
+        );
+        close(result.branch_current("D1").unwrap().get(), 1.0e-3, 2.0e-15);
+        close(result.branch_current("I1").unwrap().get(), 1.0e-3, 0.0);
+    }
+
+    #[test]
+    fn validates_diode_domains_and_reports_bounded_newton_failure() {
+        let mut circuit = Circuit::new();
+        let node = circuit.add_node("n").unwrap();
+        assert!(matches!(
+            circuit.add_shockley_diode(
+                "D0",
+                node.clone(),
+                NodeId::ground(),
+                amps(0.0),
+                1.0,
+                kelvins(300.0),
+            ),
+            Err(CircuitError::InvalidDiodeParameter {
+                parameter: "saturation current",
+                ..
+            })
+        ));
+        assert!(matches!(
+            circuit.add_shockley_diode(
+                "D0",
+                node.clone(),
+                NodeId::ground(),
+                amps(1.0e-12),
+                f64::NAN,
+                kelvins(300.0),
+            ),
+            Err(CircuitError::InvalidDiodeParameter {
+                parameter: "emission coefficient",
+                ..
+            })
+        ));
+        assert!(matches!(
+            circuit.add_shockley_diode(
+                "D0",
+                node.clone(),
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                kelvins(0.0),
+            ),
+            Err(CircuitError::InvalidDiodeParameter {
+                parameter: "absolute temperature",
+                ..
+            })
+        ));
+
+        let (limited_circuit, _, _, _, _, _) = synthetic_series_diode();
+        let limited = DcNewtonOptions {
+            max_iterations: 1,
+            ..DcNewtonOptions::default()
+        };
+        assert!(matches!(
+            limited_circuit.solve_dc_with_options(limited),
+            Err(CircuitError::DcNewtonDidNotConverge { iterations: 1, .. })
+        ));
+
+        let mut overrange = Circuit::new();
+        let source = overrange.add_node("source").unwrap();
+        let anode = overrange.add_node("anode").unwrap();
+        overrange
+            .add_voltage_source("V1", source.clone(), NodeId::ground(), volts(1_000.0))
+            .unwrap();
+        overrange
+            .add_resistor("R1", source, anode.clone(), ohms(1_000.0))
+            .unwrap();
+        overrange
+            .add_shockley_diode(
+                "D1",
+                anode,
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                kelvins(300.0),
+            )
+            .unwrap();
+        let overrange_options = DcNewtonOptions {
+            maximum_voltage_step: volts(1_000.0),
+            max_backtracking_steps: 1,
+            ..DcNewtonOptions::default()
+        };
+        assert!(matches!(
+            overrange.solve_dc_with_options(overrange_options),
+            Err(CircuitError::DiodeCurrentOutOfRange { .. })
+        ));
     }
 
     #[test]
