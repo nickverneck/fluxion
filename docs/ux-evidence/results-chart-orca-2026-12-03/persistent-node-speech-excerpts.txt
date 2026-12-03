@@ -1,0 +1,154 @@
+Orca 51.2 debug speech output, native Wayland chart disclosure retest (2026-12-03)
+
+Each full chart Paragraph was announced once per open. Twelve opens covered all three chart disclosures twice each at 1000×700 and 1256×756; one extra Current open preceded the result-reset check. No chart Paragraph defunct-object event occurred.
+
+The AT-SPI Action.Click activation path emitted a state-only utterance followed by the button name/state utterance for some transitions. Keyboard-triggered speech was not rechecked in this retest; see the report.
+
+10:48:39.012536 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+10:48:40.411559 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+10:52:13.881777 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:52:13.956057 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:52:13.998503 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:52:14.050407 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:52:15.944943 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:52:16.002509 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:52:17.530919 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:52:17.571192 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:52:17.620222 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:06.643344 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:06.682684 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:08.360308 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:53:08.407840 - SPEECH OUTPUT: 'Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:53:08.447532 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:08.501513 - SPEECH OUTPUT: 'Hide exact data details for Terminal/load chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:10.170766 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:10.230228 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:11.794026 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:11.806486 - SPEECH OUTPUT: 'Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:53:11.849358 - SPEECH OUTPUT: 'Hide exact data details for Terminal/load chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:13.583462 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:13.641820 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:15.331705 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:53:15.378540 - SPEECH OUTPUT: 'Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.'{'established': 'False'}
+10:53:15.405380 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:15.452420 - SPEECH OUTPUT: 'Hide exact data details for Wire temp chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:17.171276 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:17.208529 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:18.775217 - SPEECH OUTPUT: 'Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.'{'established': 'False'}
+10:53:18.811540 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:18.858409 - SPEECH OUTPUT: 'Hide exact data details for Wire temp chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:20.575719 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:20.633685 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:27.586762 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:54:27.636122 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:27.682807 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:27.699103 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:54:29.432713 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:29.481911 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:31.054538 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:54:31.090631 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:31.133805 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:32.855216 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:32.900837 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:34.565703 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:54:34.629895 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:34.647139 - SPEECH OUTPUT: 'Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:54:34.694203 - SPEECH OUTPUT: 'Hide exact data details for Terminal/load chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:36.403954 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:36.451146 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:38.015610 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:38.030713 - SPEECH OUTPUT: 'Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:54:38.077956 - SPEECH OUTPUT: 'Hide exact data details for Terminal/load chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:39.782235 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:39.827245 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:41.503081 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:54:41.551911 - SPEECH OUTPUT: 'Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.'{'established': 'False'}
+10:54:41.580473 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:41.631006 - SPEECH OUTPUT: 'Hide exact data details for Wire temp chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:43.356879 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:43.414029 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:45.002830 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:45.016244 - SPEECH OUTPUT: 'Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.'{'established': 'False'}
+10:54:45.061738 - SPEECH OUTPUT: 'Hide exact data details for Wire temp chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:46.788225 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:46.828441 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:55:27.323142 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:55:27.384474 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:55:27.412789 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:55:27.460835 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:55:29.181521 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+10:55:30.460714 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+10:48:39.012536 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+10:48:40.411559 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}
+10:52:13.881777 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:52:13.956057 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:52:13.998503 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:52:14.050407 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:52:15.944943 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:52:16.002509 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:52:17.530919 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:52:17.571192 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:52:17.620222 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:06.643344 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:06.682684 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:08.360308 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:53:08.407840 - SPEECH OUTPUT: 'Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:53:08.447532 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:08.501513 - SPEECH OUTPUT: 'Hide exact data details for Terminal/load chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:10.170766 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:10.230228 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:11.794026 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:11.806486 - SPEECH OUTPUT: 'Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:53:11.849358 - SPEECH OUTPUT: 'Hide exact data details for Terminal/load chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:13.583462 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:13.641820 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:15.331705 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:53:15.378540 - SPEECH OUTPUT: 'Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.'{'established': 'False'}
+10:53:15.405380 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:15.452420 - SPEECH OUTPUT: 'Hide exact data details for Wire temp chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:17.171276 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:17.208529 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:18.775217 - SPEECH OUTPUT: 'Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.'{'established': 'False'}
+10:53:18.811540 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:18.858409 - SPEECH OUTPUT: 'Hide exact data details for Wire temp chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:53:20.575719 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:53:20.633685 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:27.586762 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:54:27.636122 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:27.682807 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:27.699103 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:54:29.432713 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:29.481911 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:31.054538 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:54:31.090631 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:31.133805 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:32.855216 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:32.900837 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:34.565703 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:54:34.629895 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:34.647139 - SPEECH OUTPUT: 'Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:54:34.694203 - SPEECH OUTPUT: 'Hide exact data details for Terminal/load chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:36.403954 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:36.451146 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:38.015610 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:38.030713 - SPEECH OUTPUT: 'Terminal/load chart. 3600 report samples. Series: Battery terminal, Load. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 47.79617395032622–47.8427913286693 V. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 V. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:54:38.077956 - SPEECH OUTPUT: 'Hide exact data details for Terminal/load chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:39.782235 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:39.827245 - SPEECH OUTPUT: 'Show exact data details for Terminal/load chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:41.503081 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:54:41.551911 - SPEECH OUTPUT: 'Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.'{'established': 'False'}
+10:54:41.580473 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:41.631006 - SPEECH OUTPUT: 'Hide exact data details for Wire temp chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:43.356879 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:43.414029 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:45.002830 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:45.016244 - SPEECH OUTPUT: 'Wire temp chart. 3600 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 24.985586203025107–25.343502534011748 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Conductor temperatures are post-step values at each report time.'{'established': 'False'}
+10:54:45.061738 - SPEECH OUTPUT: 'Hide exact data details for Wire temp chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:54:46.788225 - SPEECH OUTPUT: 'collapsed'{'established': 'False', 'voice-type': 'system'}
+10:54:46.828441 - SPEECH OUTPUT: 'Show exact data details for Wire temp chart collapsed'{'established': 'False', 'voice-type': 'system'}
+10:55:27.323142 - SPEECH OUTPUT: 'Show exact data details for Current chart collapsed button'{'established': 'False', 'voice-type': 'system'}
+10:55:27.384474 - SPEECH OUTPUT: 'Current chart. 3600 report samples. Series: Circuit current. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 1.8920156510643846–2.0911776344583757 A. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection.'{'established': 'False'}
+10:55:27.412789 - SPEECH OUTPUT: 'expanded'{'established': 'False', 'voice-type': 'system'}
+10:55:27.460835 - SPEECH OUTPUT: 'Hide exact data details for Current chart expanded'{'established': 'False', 'voice-type': 'system'}
+10:55:29.181521 - SPEECH OUTPUT: 'Simulation started.'{'established': 'False'}
+10:55:30.460714 - SPEECH OUTPUT: 'Simulation complete. Results are available.'{'established': 'False'}

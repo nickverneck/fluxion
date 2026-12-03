@@ -6103,6 +6103,7 @@ impl Workbench {
         self.run_counter = self.run_counter.saturating_add(1);
         self.visible_run_id = Some(self.run_counter);
         self.results_sample_details_open = false;
+        close_chart_details(&mut self.results_chart_details_open);
         self.run = DeliveredRun::new_session(RunSession {
             state: model.initial_state(),
             model,
@@ -6114,6 +6115,7 @@ impl Workbench {
     fn reset_result_view(&mut self) {
         self.show_results = false;
         self.results_sample_details_open = false;
+        close_chart_details(&mut self.results_chart_details_open);
         self.absolute_tolerance_input.clear();
         self.relative_tolerance_input.clear();
         self.tolerance_applied = false;
@@ -6209,6 +6211,7 @@ impl Workbench {
     fn apply_delivery(&mut self, delivery: DeliveredRun) {
         self.run.update(delivery);
         self.results_sample_details_open = false;
+        close_chart_details(&mut self.results_chart_details_open);
         self.selected_result_sample = self
             .run
             .result
@@ -17614,25 +17617,28 @@ fn plot_panel(
         } else {
             "Show details"
         });
-    let details_text = details_open.then(|| {
-        let description_for_accessibility = accessible_description.clone();
-        div()
-            .w_full()
-            .p_2()
-            .bg(rgb(PANEL_ALT))
-            .rounded_md()
-            .text_xs()
-            .text_color(rgb(BODY))
-            .id(format!("results-chart-details-{details_index}"))
-            .anchor_scroll(Some(focus.detail_content_anchor.clone()))
-            .role(gpui::accesskit::Role::Paragraph)
-            .aria_label(description_for_accessibility)
-            .a11y_synthetic_children(|builder| {
-                set_polite_live_region(builder.parent_node());
-            })
-            .child(accessible_description)
-            .into_any_element()
-    });
+    // Keep this live-region node mounted across collapse and reopen. Replacing
+    // it makes Orca's subsequent announcement target a defunct AT-SPI object.
+    let details_accessible_text =
+        chart_details_accessible_text(details_open, &accessible_description);
+    let details_text = div()
+        .w_full()
+        .when(details_open, |paragraph| {
+            paragraph.p_2().bg(rgb(PANEL_ALT)).rounded_md()
+        })
+        .when(!details_open, |paragraph| {
+            paragraph.h(px(0.0)).overflow_hidden()
+        })
+        .text_xs()
+        .text_color(rgb(BODY))
+        .id(format!("results-chart-details-{details_index}"))
+        .anchor_scroll(details_open.then_some(focus.detail_content_anchor.clone()))
+        .role(gpui::accesskit::Role::Paragraph)
+        .aria_label(details_accessible_text.clone())
+        .a11y_synthetic_children(|builder| {
+            set_polite_live_region(builder.parent_node());
+        })
+        .child(details_accessible_text);
 
     div()
         .flex_1()
@@ -17683,10 +17689,20 @@ fn plot_panel(
                 .child(time_label),
         )
         .child(details_button)
-        .when_some(details_text, |panel, details_text| {
-            panel.child(details_text)
-        })
+        .child(details_text)
         .into_any_element()
+}
+
+fn chart_details_accessible_text(details_open: bool, description: &str) -> String {
+    if details_open {
+        description.to_owned()
+    } else {
+        String::new()
+    }
+}
+
+fn close_chart_details(details_open: &mut [bool; 3]) {
+    details_open.fill(false);
 }
 
 fn plot_accessible_name(
@@ -17812,13 +17828,14 @@ fn plot_accessible_description(
 #[cfg(test)]
 mod results_accessibility_tests {
     use super::{
-        chart_details_toggle_name, format_compact_sample_value, format_retained_sample_value,
-        plot_accessible_description, plot_accessible_name, result_sample_copy,
-        result_sample_details_toggle_name, result_sample_exact_details_label, result_sample_index,
-        result_sample_live_description, result_sample_navigation_tab_stops,
-        result_sample_navigation_transition, toggle_result_sample_details_state, view_tab_index,
-        PlotLine, PlotLinePattern, PlotRange, ResultSampleDirection, DIRECT_SAMPLE_LIMIT,
-        LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
+        chart_details_accessible_text, chart_details_toggle_name, close_chart_details,
+        format_compact_sample_value, format_retained_sample_value, plot_accessible_description,
+        plot_accessible_name, result_sample_copy, result_sample_details_toggle_name,
+        result_sample_exact_details_label, result_sample_index, result_sample_live_description,
+        result_sample_navigation_tab_stops, result_sample_navigation_transition,
+        toggle_result_sample_details_state, view_tab_index, PlotLine, PlotLinePattern, PlotRange,
+        ResultSampleDirection, DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX,
+        RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
         RESULTS_NEXT_SAMPLE_TAB_INDEX, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
         RESULTS_SAMPLE_DETAILS_TAB_INDEX,
     };
@@ -17900,6 +17917,9 @@ mod results_accessibility_tests {
         assert!(details.contains("Displayed Y axis range: 0.95–2.05 A."));
         assert!(details.contains("5% of the data span"));
         assert!(details.contains("min/max envelope of actual report samples"));
+        assert_eq!(chart_details_accessible_text(false, &details), "");
+        assert_eq!(chart_details_accessible_text(true, &details), details);
+        assert_eq!(chart_details_accessible_text(false, &details), "");
         assert_eq!(
             chart_details_toggle_name("Current", false),
             "Show exact data details for Current chart"
@@ -17908,6 +17928,15 @@ mod results_accessibility_tests {
             chart_details_toggle_name("Current", true),
             "Hide exact data details for Current chart"
         );
+    }
+
+    #[test]
+    fn chart_disclosures_close_when_results_are_replaced_or_reset() {
+        let mut details_open = [true, false, true];
+
+        close_chart_details(&mut details_open);
+
+        assert_eq!(details_open, [false; 3]);
     }
 
     #[test]
