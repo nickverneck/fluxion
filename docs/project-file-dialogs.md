@@ -41,6 +41,20 @@ no initial Open directory. Consequently, the Open dialog can select any file;
 the project loader reports a clear format/validation error for unsupported
 files. Save prompts accept an initial directory and suggested filename.
 
+A focused inspection of the pinned platform crates confirmed that a project
+filter cannot be enabled from the workbench call site. The same options type
+is consumed by the Linux portal request, macOS `NSOpenPanel`, and Windows
+`IFileOpenDialog` implementations. Linux's transitive `ashpd` client exposes
+portal filters, but GPUI does not pass filter metadata through. A maintained
+cross-platform enhancement to GPUI would therefore extend its options type
+and each platform adapter, then validate chooser behavior on all supported
+systems. A local fork for this single filter would add that maintenance
+burden; keep the typed-path fallback and strict project parsing until
+upstream support or a broader file-picker evaluation makes the extension
+worthwhile. The inspected
+sources were the pinned 1.25.203 packages in the local Cargo registry; no GPUI
+source or platform adapter was modified.
+
 On Linux, the pinned GPUI implementation sends Open and Save requests through
 the XDG Desktop Portal FileChooser interface using `ashpd`, which is already a
 transitive dependency. A running `xdg-desktop-portal` service and a desktop
