@@ -16269,13 +16269,13 @@ fn result_sample_copy(
         reports.len(),
         format_retained_sample_value(report.time.get())
     );
-    let electrical_values = format!(
+    let exact_electrical_values = format!(
         "Circuit current: {} A · Battery terminal voltage: {} V · Load voltage: {} V",
         format_retained_sample_value(report.current.get()),
         format_retained_sample_value(report.battery_terminal_voltage.get()),
         format_retained_sample_value(report.load_voltage.get())
     );
-    let conductor_temperatures = format!(
+    let exact_conductor_temperatures = format!(
         "{}: {} °C (end-of-step) · {}: {} °C (end-of-step)",
         conductor_labels[0],
         format_retained_sample_value(report.conductor_temperatures[0].get()),
@@ -16283,7 +16283,20 @@ fn result_sample_copy(
         format_retained_sample_value(report.conductor_temperatures[1].get())
     );
     let accessible_summary = format!(
-        "{position}. {electrical_values}. End-of-step conductor temperatures: {conductor_temperatures}."
+        "{position}. {exact_electrical_values}. End-of-step conductor temperatures: {exact_conductor_temperatures}."
+    );
+    let electrical_values = format!(
+        "Circuit current: {} A · Battery terminal voltage: {} V · Load voltage: {} V",
+        format_compact_sample_value(report.current.get()),
+        format_compact_sample_value(report.battery_terminal_voltage.get()),
+        format_compact_sample_value(report.load_voltage.get())
+    );
+    let conductor_temperatures = format!(
+        "{}: {} °C (end-of-step) · {}: {} °C (end-of-step)",
+        conductor_labels[0],
+        format_compact_sample_value(report.conductor_temperatures[0].get()),
+        conductor_labels[1],
+        format_compact_sample_value(report.conductor_temperatures[1].get())
     );
     Some(ResultSampleCopy {
         position,
@@ -16291,6 +16304,49 @@ fn result_sample_copy(
         conductor_temperatures,
         accessible_summary,
     })
+}
+
+fn format_compact_sample_value(value: f64) -> String {
+    const SIGNIFICANT_DIGITS: usize = 8;
+
+    if !value.is_finite() {
+        return "Invalid".to_owned();
+    }
+    if value == 0.0 {
+        return "0".to_owned();
+    }
+
+    let exponent = value.abs().log10().floor() as i32;
+    if !(-3..SIGNIFICANT_DIGITS as i32).contains(&exponent) {
+        let scientific = format!("{:.*e}", SIGNIFICANT_DIGITS - 1, value);
+        let Some((mantissa, exponent)) = scientific.split_once('e') else {
+            return scientific;
+        };
+        let mut mantissa = mantissa.to_owned();
+        while mantissa.ends_with('0') {
+            mantissa.pop();
+        }
+        if mantissa.ends_with('.') {
+            mantissa.pop();
+        }
+        return format!("{mantissa}e{exponent}");
+    }
+
+    let decimal_places = (SIGNIFICANT_DIGITS as i32 - 1 - exponent) as usize;
+    let mut formatted = format!("{value:.decimal_places$}");
+    if formatted.contains('.') {
+        while formatted.ends_with('0') {
+            formatted.pop();
+        }
+        if formatted.ends_with('.') {
+            formatted.pop();
+        }
+    }
+    if formatted == "-0" {
+        "0".to_owned()
+    } else {
+        formatted
+    }
 }
 
 fn format_retained_sample_value(value: f64) -> String {
@@ -16338,6 +16394,7 @@ fn result_sample_inspector(
         || "No conductor temperatures".to_owned(),
         |copy| copy.conductor_temperatures.clone(),
     );
+    let workbench = cx.entity().downgrade();
     div()
         .w_full()
         .flex_none()
@@ -16350,10 +16407,12 @@ fn result_sample_inspector(
         .border_color(rgb(BORDER))
         .rounded_md()
         .id("results-sample-inspector")
-        .anchor_scroll(Some(scroll_anchor))
+        .anchor_scroll(Some(scroll_anchor.clone()))
         .role(gpui::accesskit::Role::Group)
-        .aria_label(accessible_summary)
-        .aria_description("Selected values are from one retained StepReport. Conductor temperatures are after the thermal step; simulation data and energy accounting are not changed by sample selection.")
+        .aria_label(position.clone())
+        .aria_description(format!(
+            "Selected values are from one retained StepReport. Visible values are rounded to eight significant digits. The exact shortest round-trip f64 values are: {accessible_summary}. Conductor temperatures are after the thermal step; simulation data and energy accounting are not changed by sample selection."
+        ))
         .a11y_synthetic_children(|builder| {
             builder
                 .parent_node()
@@ -16385,12 +16444,16 @@ fn result_sample_inspector(
                             ResultSampleDirection::Previous,
                             previous_enabled,
                             previous_focus,
+                            workbench.clone(),
+                            scroll_anchor.clone(),
                         ))
                         .child(result_sample_navigation_button(
                             cx,
                             ResultSampleDirection::Next,
                             next_enabled,
                             next_focus,
+                            workbench,
+                            scroll_anchor,
                         )),
                 ),
         )
@@ -16416,6 +16479,8 @@ fn result_sample_navigation_button(
     direction: ResultSampleDirection,
     enabled: bool,
     focus: FocusHandle,
+    workbench: WeakEntity<Workbench>,
+    scroll_anchor: ScrollAnchor,
 ) -> AnyElement {
     let (label, tab_index, id, visible_label) = match direction {
         ResultSampleDirection::Previous => (
@@ -16431,6 +16496,9 @@ fn result_sample_navigation_button(
             "Next",
         ),
     };
+    let focus_for_a11y = focus.clone();
+    let workbench_for_a11y = workbench.clone();
+    let scroll_anchor_for_a11y = scroll_anchor.clone();
     div()
         .px_2()
         .py_1()
@@ -16454,6 +16522,18 @@ fn result_sample_navigation_button(
         .on_click(cx.listener(move |this, _, _, cx| {
             this.move_result_sample(direction, cx);
         }))
+        // A matching AccessKit Click listener replaces GPUI's fallback mouse
+        // dispatch, so this path can reveal offscreen content and move once.
+        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+            if !enabled {
+                return;
+            }
+            let _ = workbench_for_a11y.update(app, |this, cx| {
+                window.focus(&focus_for_a11y, cx);
+                scroll_results_sample_anchor(&scroll_anchor_for_a11y, window, cx);
+                this.move_result_sample(direction, cx);
+            });
+        })
         .child(visible_label)
         .into_any_element()
 }
@@ -16860,10 +16940,10 @@ fn plot_accessible_description(
 #[cfg(test)]
 mod results_accessibility_tests {
     use super::{
-        format_retained_sample_value, plot_accessible_description, result_sample_copy,
-        result_sample_index, result_sample_navigation_tab_stops, view_tab_index, PlotLine,
-        PlotLinePattern, PlotRange, ResultSampleDirection, DIRECT_SAMPLE_LIMIT,
-        LOAD_RESISTANCE_TAB_INDEX, RESULTS_NEXT_SAMPLE_TAB_INDEX,
+        format_compact_sample_value, format_retained_sample_value, plot_accessible_description,
+        result_sample_copy, result_sample_index, result_sample_navigation_tab_stops,
+        view_tab_index, PlotLine, PlotLinePattern, PlotRange, ResultSampleDirection,
+        DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_NEXT_SAMPLE_TAB_INDEX,
         RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
@@ -17058,6 +17138,18 @@ mod results_accessibility_tests {
     }
 
     #[test]
+    fn one_accessible_sample_activation_moves_exactly_one_report() {
+        let after_one_activation =
+            result_sample_index(1801, 3600, ResultSampleDirection::Next).unwrap();
+        assert_eq!(after_one_activation, 1802);
+        assert_eq!(
+            result_sample_navigation_tab_stops(true, after_one_activation, 3600),
+            [true, true],
+            "one Next action enables both neighboring sample controls"
+        );
+    }
+
+    #[test]
     fn result_sample_controls_follow_results_and_precede_design_controls() {
         assert_eq!(view_tab_index(true) + 1, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX);
         assert_eq!(
@@ -17114,7 +17206,7 @@ mod results_accessibility_tests {
     }
 
     #[test]
-    fn accessible_sample_values_keep_shortest_round_trip_precision() {
+    fn sample_values_use_compact_visible_precision_and_keep_exact_accessible_values() {
         let reports = vec![report(
             0.000_001_23,
             0.000_000_123,
@@ -17124,10 +17216,39 @@ mod results_accessibility_tests {
         let copy = result_sample_copy(0, &reports, ["Outbound", "Return"]).unwrap();
 
         assert!(copy.position.contains("t = 0.00000123 s"));
-        assert!(copy.electrical_values.contains("0.000000123 A"));
-        assert!(copy.electrical_values.contains("47.123456789 V"));
+        assert!(copy.electrical_values.contains("1.23e-7 A"));
+        assert!(copy.electrical_values.contains("47.123457 V"));
+        assert!(copy.electrical_values.contains("46.987654 V"));
+        assert!(copy.conductor_temperatures.contains("25 °C"));
+        assert!(copy.accessible_summary.contains("0.000000123 A"));
+        assert!(copy.accessible_summary.contains("47.123456789 V"));
+        assert!(copy.accessible_summary.contains("Outbound: 25 °C"));
         assert_eq!(format_retained_sample_value(-0.0), "0");
         assert_eq!(format_retained_sample_value(f64::NAN), "Invalid");
+    }
+
+    #[test]
+    fn compact_sample_value_format_preserves_small_large_and_rounded_integer_values() {
+        assert_eq!(
+            format_compact_sample_value(1.991_955_538_419_545_4),
+            "1.9919555"
+        );
+        assert_eq!(
+            format_compact_sample_value(47.840_672_356_926_43),
+            "47.840672"
+        );
+        assert_eq!(
+            format_compact_sample_value(25.327_233_609_875_993),
+            "25.327234"
+        );
+        assert_eq!(
+            format_compact_sample_value(0.000_123_456_789),
+            "1.2345679e-4"
+        );
+        assert_eq!(format_compact_sample_value(999_999_999.9), "1e9");
+        assert_eq!(format_compact_sample_value(0.0), "0");
+        assert_eq!(format_compact_sample_value(f64::INFINITY), "Invalid");
+        assert_eq!(format_compact_sample_value(f64::NAN), "Invalid");
     }
 }
 
