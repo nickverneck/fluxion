@@ -2741,6 +2741,31 @@ fn apply_route_draft_navigation_target(
     }
 }
 
+fn request_role_selection_state(
+    role: DischargeRoleId,
+    selected: &Cell<DischargeRoleId>,
+    draft: &mut RoutePointDraft,
+    geometry: Option<&ProjectGeometry>,
+    guard: &mut RouteDraftNavigationGuard,
+) -> bool {
+    if selected.get() == role {
+        guard.pending = None;
+        return false;
+    }
+    let request = request_route_draft_navigation(
+        draft,
+        geometry,
+        guard,
+        RouteDraftNavigationTarget::Role(role),
+    );
+    if request == RouteDraftNavigationRequest::ConfirmationRequired {
+        return false;
+    }
+    selected.set(role);
+    draft.synchronize(geometry, role);
+    true
+}
+
 fn parse_route_point_number(input: &str, point_count: usize) -> Result<usize, String> {
     let number = input
         .trim()
@@ -6472,18 +6497,13 @@ impl Workbench {
 
     fn request_role_selection(&mut self, role: DischargeRoleId) -> bool {
         self.viewport_pending_role.set(None);
-        if self.selected.get() == role {
-            self.route_draft_navigation.pending = None;
-            return false;
-        }
-        let request = self.request_route_point_navigation(RouteDraftNavigationTarget::Role(role));
-        if request == RouteDraftNavigationRequest::ConfirmationRequired {
-            return false;
-        }
-        self.selected.set(role);
-        self.route_point_draft
-            .synchronize(self.project_geometry.as_ref(), role);
-        true
+        request_role_selection_state(
+            role,
+            &self.selected,
+            &mut self.route_point_draft,
+            self.project_geometry.as_ref(),
+            &mut self.route_draft_navigation,
+        )
     }
 
     fn request_role_selection_from_control(
@@ -6503,6 +6523,17 @@ impl Workbench {
             );
         }
         confirmation_pending
+    }
+
+    fn activate_library_role_link(
+        &mut self,
+        role: DischargeRoleId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.request_role_selection_from_control(role, window, cx);
+        self.select_sidebar_tab(LeftSidebarTab::Design, window, cx);
+        cx.notify();
     }
 
     fn resolve_route_draft_navigation(
@@ -8333,6 +8364,8 @@ fn component_catalog_card(
         let role_index = role.order_index();
         let (focus, has_focus) = &hierarchy_focus[role_index];
         let focus = focus.clone();
+        let focus_for_a11y = focus.clone();
+        let workbench_for_a11y = cx.entity().downgrade();
         let appearance = role_link_appearance(selected.get() == role, *has_focus);
         div()
             .w_full()
@@ -8365,10 +8398,14 @@ fn component_catalog_card(
             .aria_description(format!("{} · {}", role.title(), role.subtitle(model)))
             .aria_selected(appearance.selected)
             .on_click(cx.listener(move |this, _, window, cx| {
-                this.request_role_selection_from_control(role, window, cx);
-                this.select_sidebar_tab(LeftSidebarTab::Design, window, cx);
-                cx.notify();
+                this.activate_library_role_link(role, window, cx);
             }))
+            .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+                let _ = workbench_for_a11y.update(app, |this, cx| {
+                    window.focus(&focus_for_a11y, cx);
+                    this.activate_library_role_link(role, window, cx);
+                });
+            })
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "tab" {
                     let reverse = event.keystroke.modifiers.shift;
@@ -12484,6 +12521,49 @@ mod project_file_tests {
         assert_eq!(draft.role, Some(target_role));
         assert_eq!(draft.point_index, 0);
         assert_eq!(draft.coordinates_m, ["0", "0", "0"]);
+    }
+
+    #[test]
+    fn library_role_activation_selects_clean_targets_and_defers_dirty_route_drafts() {
+        let geometry = geometry_fixture(0.0);
+        let original_role = DischargeRoleId::OutboundConductor;
+        let target_role = DischargeRoleId::ReturnConductor;
+        let selected = Cell::new(original_role);
+        let mut guard = RouteDraftNavigationGuard::default();
+        let mut draft = RoutePointDraft::default();
+        draft.load_point(geometry.outbound(), original_role, 1);
+
+        assert!(request_role_selection_state(
+            target_role,
+            &selected,
+            &mut draft,
+            Some(&geometry),
+            &mut guard,
+        ));
+        assert_eq!(selected.get(), target_role);
+        assert_eq!(draft.role, Some(target_role));
+        assert_eq!(draft.point_index, 1);
+        assert_eq!(draft.coordinates_m, ["0", "0", "5"]);
+        assert_eq!(guard.pending, None);
+
+        let mut dirty_draft = RoutePointDraft::default();
+        dirty_draft.load_point(geometry.outbound(), original_role, 0);
+        dirty_draft.coordinates_m[0] = "0.5".to_owned();
+        let before = dirty_draft.clone();
+        let selected = Cell::new(original_role);
+        assert!(!request_role_selection_state(
+            target_role,
+            &selected,
+            &mut dirty_draft,
+            Some(&geometry),
+            &mut guard,
+        ));
+        assert_eq!(selected.get(), original_role);
+        assert_eq!(dirty_draft, before);
+        assert_eq!(
+            guard.pending,
+            Some(RouteDraftNavigationTarget::Role(target_role))
+        );
     }
 
     #[test]
