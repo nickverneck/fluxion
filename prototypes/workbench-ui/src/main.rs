@@ -21653,12 +21653,23 @@ mod wire_summary_values_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod route_inspector_visibility_layout_tests {
     use super::{
-        demonstration_model, route_point_draft_status_message, step, DeliveredRun, DischargeRoleId,
-        Point3, Polyline3, ProjectGeometry, ResultSnapshot, RouteMeasurementNotice,
-        RouteMeasurementOutcome, RoutePointFocusStop, RunSession, Workbench, WorkerFinish,
+        demonstration_model, route_point_draft_status_message, step, viewport, DeliveredRun,
+        DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
+        RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop, RunSession,
+        Workbench, WorkerFinish,
     };
     use electrocad_units::Seconds;
-    use gpui::{point, px, size, Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext};
+    use gpui::{
+        point, px, size, AppContext, Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext,
+    };
+
+    struct TemporaryProjectFile(std::path::PathBuf);
+
+    impl Drop for TemporaryProjectFile {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
 
     fn route_geometry() -> ProjectGeometry {
         let point = |x: f64, y: f64| Point3::from_meters(x, y, 0.0).unwrap();
@@ -22126,6 +22137,175 @@ mod route_inspector_visibility_layout_tests {
     fn route_measurement_and_coordinate_editor_stay_reachable_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_route_editor_visibility(width, height);
+        }
+    }
+
+    #[gpui::test]
+    fn fit_scene_button_restores_a_saved_route_after_local_camera_inspection() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let geometry = route_geometry();
+            let model = demonstration_model().expect("built-in simulation model is valid");
+            let project = Project::new_with_geometry(
+                "Fit scene saved-route fixture",
+                model.config().clone(),
+                geometry.clone(),
+            )
+            .expect("routed project fixture is valid");
+            let project_path = TemporaryProjectFile(std::env::temp_dir().join(format!(
+                "electrocad-fit-scene-{}-{}.json",
+                std::process::id(),
+                width as u32
+            )));
+            std::fs::write(
+                &project_path.0,
+                project.to_json_pretty().expect("routed project serializes"),
+            )
+            .expect("saved routed project fixture writes");
+            let project_path_input = project_path.0.to_string_lossy().into_owned();
+
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw(visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.project_path_input = project_path_input.clone();
+                    workbench.open_project_file();
+                    assert_eq!(workbench.project_geometry.as_ref(), Some(&geometry));
+                    assert_eq!(workbench.project_revision, 1);
+
+                    workbench.selected.set(DischargeRoleId::OutboundConductor);
+                    workbench.route_point_draft.load_point(
+                        geometry.outbound(),
+                        DischargeRoleId::OutboundConductor,
+                        35,
+                    );
+                    workbench.run = DeliveredRun {
+                        result: Some(completed_result()),
+                        status: "Complete · reached t = 1.000 s".to_owned(),
+                        ..Default::default()
+                    };
+                    workbench.visible_run_id = Some(17);
+                    workbench.show_results = false;
+
+                    let fitted_camera = viewport::CameraState::for_project_geometry(&geometry)
+                        .expect("saved route supplies whole-project camera bounds");
+                    let mut inspected_camera = fitted_camera;
+                    assert!(inspected_camera
+                        .inspect_route_point(&geometry, DischargeRoleId::OutboundConductor, 35,)
+                        .expect("selected saved route point can be inspected"));
+                    inspected_camera.zoom(2.0);
+                    assert_ne!(
+                        inspected_camera, fitted_camera,
+                        "the fixture starts from a locally framed, zoomed camera"
+                    );
+                    workbench.camera.set(inspected_camera);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let before = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("completed result fixture remains installed");
+                (
+                    workbench.project_revision,
+                    workbench.project_name.clone(),
+                    workbench.project_saved_path.clone(),
+                    workbench.project_path_input.clone(),
+                    workbench.project_is_dirty(),
+                    workbench.project_geometry.clone(),
+                    workbench
+                        .model
+                        .as_ref()
+                        .expect("saved project model is loaded")
+                        .config()
+                        .clone(),
+                    workbench.selected.get(),
+                    workbench.visible_run_id,
+                    workbench.run.status.clone(),
+                    workbench.show_results,
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                    workbench.route_point_draft.clone(),
+                    workbench.camera.get(),
+                )
+            });
+            let expected_fit = viewport::CameraState::for_project_geometry(&geometry)
+                .expect("saved route supplies whole-project camera bounds");
+            assert_ne!(before.15, expected_fit, "camera is displaced before Fit");
+
+            let fit_button = visual
+                .debug_bounds("fit-camera")
+                .expect("Fit scene button is painted");
+            visual.simulate_click(
+                point(
+                    px(fit_button.origin.x.0 + fit_button.size.width.0 / 2.0),
+                    px(fit_button.origin.y.0 + fit_button.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+
+            let after = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("Fit retains the completed result");
+                (
+                    workbench.project_revision,
+                    workbench.project_name.clone(),
+                    workbench.project_saved_path.clone(),
+                    workbench.project_path_input.clone(),
+                    workbench.project_is_dirty(),
+                    workbench.project_geometry.clone(),
+                    workbench
+                        .model
+                        .as_ref()
+                        .expect("Fit retains the saved project model")
+                        .config()
+                        .clone(),
+                    workbench.selected.get(),
+                    workbench.visible_run_id,
+                    workbench.run.status.clone(),
+                    workbench.show_results,
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                    workbench.route_point_draft.clone(),
+                    workbench.camera.get(),
+                )
+            });
+            assert_eq!(after.0, before.0, "Fit does not revise the project");
+            assert_eq!(after.1, before.1, "Fit preserves the project name");
+            assert_eq!(after.2, before.2, "Fit preserves the saved path");
+            assert_eq!(after.3, before.3, "Fit preserves the path field");
+            assert_eq!(after.4, before.4, "Fit preserves saved/dirty state");
+            assert_eq!(after.5, before.5, "Fit preserves routed design geometry");
+            assert_eq!(after.6, before.6, "Fit preserves simulation configuration");
+            assert_eq!(after.7, before.7, "Fit preserves hierarchy selection");
+            assert_eq!(after.8, before.8, "Fit preserves the visible run ID");
+            assert_eq!(after.9, before.9, "Fit preserves simulation status");
+            assert_eq!(after.10, before.10, "Fit preserves Results visibility");
+            assert_eq!(after.11, before.11, "Fit preserves run energy totals");
+            assert_eq!(after.12, before.12, "Fit preserves retained reports");
+            assert!(
+                std::sync::Arc::ptr_eq(&after.13, &before.13),
+                "Fit keeps the same result plot data"
+            );
+            assert_eq!(
+                after.14, before.14,
+                "Fit preserves the selected route draft"
+            );
+            assert_eq!(
+                after.15, expected_fit,
+                "the actual Fit scene button restores the saved whole-route camera framing at {width}×{height}"
+            );
         }
     }
 }
