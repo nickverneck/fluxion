@@ -1,0 +1,6 @@
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [977, 245, 180, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [1165, 245, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire route point number", "role": "entry", "rect": [977, 415, 213, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "1"}
+{"name": "Go to Outbound wire route point", "role": "button", "rect": [1198, 415, 35, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [977, 512, 256, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+final-1256-go-visible 1320,700 1256x756

@@ -1,0 +1,81 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.958: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:02.959: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242180): atspi-WARNING **: 00:34:03.345: AT-SPI: Unknown signature so for RemoveAccessible
+AT-SPI Click Replace project True
+AT-SPI Click Hide project path True
+{"name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json", "role": "status bar", "rect": [19, 226, 208, 19], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [977, 97, 256, 88], "states": ["VISIBLE", "SHOWING"]}
+final-1256-fixture-reloaded 1320,700 1256x756

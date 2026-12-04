@@ -1,0 +1,10 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [797, 283, 108, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [913, 283, 68, 29], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire same-route measurement from P1 to P2", "role": "status bar", "rect": [797, 379, 184, 132], "states": ["VISIBLE", "SHOWING"]}
+AT-SPI Click Scroll Properties downward True
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [797, 283, 108, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [913, 283, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire same-route measurement from P1 to P2", "role": "status bar", "rect": [797, 315, 184, 132], "states": ["VISIBLE", "SHOWING"]}
+final-1000-measure-scrolled 1420,730 1000x700

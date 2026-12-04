@@ -1,0 +1,13 @@
+<stdin>:12: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+
+(process:231718): atspi-WARNING **: 22:30:11.621: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:231718): atspi-WARNING **: 22:30:11.621: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:231718): atspi-WARNING **: 22:30:11.621: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+buttons [(0, 'click')]
+click True
+windows [('electrocad-workbench-prototype', 1)]

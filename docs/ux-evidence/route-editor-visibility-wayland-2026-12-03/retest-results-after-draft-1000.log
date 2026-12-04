@@ -1,0 +1,79 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:239792): atspi-WARNING **: 00:18:54.119: AT-SPI: Unknown signature so for RemoveAccessible
+AT-SPI Click Show Results view True
+retest-results-after-draft-1000 1420,730 1000x700
+{"name": "Current chart, Circuit current, 3 reports, 1\u20133 s, displayed Y range: 4.48\u20134.95 A", "role": "panel", "rect": [176, 152, 195, 289], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1\u20133 s, displayed Y range: 47.12\u201347.65 V", "role": "panel", "rect": [379, 152, 196, 289], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3 reports, 1\u20133 s, displayed Y range: 25.01\u201325.03 \u00b0C", "role": "panel", "rect": [583, 152, 195, 289], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [176, 515, 602, 130], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}

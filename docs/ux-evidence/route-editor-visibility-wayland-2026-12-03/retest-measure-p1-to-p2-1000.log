@@ -1,0 +1,10 @@
+
+(process:241189): atspi-WARNING **: 00:25:01.451: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+AT-SPI Focus Target Outbound wire route point number True
+{"name": "Focus selected route point P1", "role": "button", "rect": [681, 148, 84, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Inspect local route around Outbound wire P1", "role": "button", "rect": [797, 208, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [913, 303, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire same-route measurement from P1 to P2", "role": "status bar", "rect": [797, 337, 184, 132], "states": ["VISIBLE", "SHOWING"]}
+retest-measure-p1-to-p2-1000 1420,730 1000x700

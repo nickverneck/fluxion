@@ -1,0 +1,14 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+
+(process:241914): atspi-WARNING **: 00:31:39.353: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+AT-SPI Focus Outbound wire route point number True
+AT-SPI Click Go to Outbound wire route point True
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [797, 433, 184, 29], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Outbound wire point 1 Y coordinate in metres", "role": "entry", "rect": [797, 493, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Outbound wire point 1 Z coordinate in metres", "role": "entry", "rect": [797, 553, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Outbound wire same-route measurement from P1 to P2", "role": "status bar", "rect": [797, 6742, 184, 132], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 546, 443, 19], "states": ["VISIBLE", "SHOWING"]}
+final-1000-go-p1-after-p2 1420,730 1000x700

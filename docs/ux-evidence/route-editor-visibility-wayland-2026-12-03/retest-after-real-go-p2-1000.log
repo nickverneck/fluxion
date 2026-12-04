@@ -1,0 +1,12 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+
+(process:240194): atspi-WARNING **: 00:20:21.930: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:240194): atspi-WARNING **: 00:20:21.930: AT-SPI: Unknown signature so for RemoveAccessible
+AT-SPI Click Reset route-coordinate draft to selected saved point True
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}
+AT-SPI Focus Outbound wire route point number True
+AT-SPI Click Go to Outbound wire route point True
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}
+retest-after-real-go-p2-1000 1420,730 1000x700

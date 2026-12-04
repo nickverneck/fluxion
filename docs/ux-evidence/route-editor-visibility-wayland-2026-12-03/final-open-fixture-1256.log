@@ -1,0 +1,11 @@
+
+(process:242003): atspi-WARNING **: 00:33:16.774: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+AT-SPI Click Show project path True
+AT-SPI Focus ElectroCAD project file path True
+{"name": "ElectroCAD project file path", "role": "entry", "rect": [63, 124, 164, 30], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "/home/nick/dev/fluxion/docs/u"}
+Traceback (most recent call last):
+  File "/tmp/ec-route-vis/open_fixture.py", line 16, in <module>
+    assert describe(find(field))['text'] == fixture
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

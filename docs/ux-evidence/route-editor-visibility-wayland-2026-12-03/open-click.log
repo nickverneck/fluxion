@@ -1,0 +1,44 @@
+<stdin>:16: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+button <Atspi.Accessible object at 0x7f0ea51ed7c0 (AtspiAccessible at 0x564164e2b630)> button
+actions [(0, 'click')]
+click True
+application: 'electrocad-workbench-prototype' children= 1
+button: 'Open command palette' children= 0
+entry: 'Project name' children= 0
+button: 'Save project' children= 0
+button: 'Save project as' children= 0
+button: 'Open project' children= 0
+button: 'Show project path' children= 0
+page tab list: 'Workbench sidebar views' children= 2
+page tab: 'Design' children= 0
+page tab: 'Library' children= 0
+button: 'Scroll hierarchy upward, unavailable' children= 0
+button: 'Scroll hierarchy downward' children= 0
+button: 'Select Battery' children= 0
+scroll pane: 'Design panel' children= 1
+tree: 'Physical component hierarchy' children= 4
+tree item: 'Battery: 48 V · 20 Ah' children= 0
+tree item: 'Outbound wire: Cu · AWG 12 · 2.00 m' children= 0
+tree item: 'Return wire: Cu · AWG 12 · 2.00 m' children= 0
+tree item: 'Load: 24.00 Ω resistive' children= 0
+button: 'Fit scene to viewport' children= 0
+button: 'Reset camera to default view' children= 0
+button: 'Show camera view controls' children= 0
+button: 'Scroll Properties upward, unavailable' children= 0
+button: 'Scroll Properties downward' children= 0
+entry: 'Battery capacity in amp-hours' children= 0
+button: 'Apply battery capacity' children= 0
+entry: 'Battery internal resistance in ohms' children= 0
+button: 'Apply battery internal resistance' children= 0
+entry: 'Battery nominal voltage in volts' children= 0
+button: 'Apply battery nominal voltage' children= 0
+entry: 'Battery terminal voltage cutoff in volts' children= 0
+button: 'Apply battery voltage cutoff' children= 0
+panel: 'Ready · 1 s fixed steps · 1 h run' children= 0
+button: 'Run 1 hour' children= 0
+entry: 'Absolute simulation target time in seconds' children= 0
+button: 'Run Until' children= 0
+button: 'Pause, unavailable' children= 0
+button: 'Resume, unavailable' children= 0
+button: 'Single Step' children= 0
+button: 'Cancel, unavailable' children= 0

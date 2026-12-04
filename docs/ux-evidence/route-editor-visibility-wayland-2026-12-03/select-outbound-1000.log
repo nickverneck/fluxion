@@ -1,0 +1,56 @@
+<stdin>:12: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.600: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:231909): atspi-WARNING **: 22:34:03.601: AT-SPI: Unknown signature so for RemoveAccessible
+Show Viewport view [(0, 'click')] True
+Outbound wire: Cu · AWG 12 · 17.93 m [(0, 'click')] True
+[('tree item', 'Outbound wire: Cu · AWG 12 · 17.93 m', ['enabled', 'focusable', 'selectable', 'sensitive', 'showing', 'visible']), ('button', 'Show Results view', ['enabled', 'focusable', 'selectable', 'sensitive', 'showing', 'visible'])]

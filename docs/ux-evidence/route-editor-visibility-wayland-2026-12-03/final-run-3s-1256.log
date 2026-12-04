@@ -1,0 +1,90 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+
+(process:242185): atspi-WARNING **: 00:34:12.765: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.765: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242185): atspi-WARNING **: 00:34:12.765: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.765: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.765: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.765: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.765: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:242185): atspi-WARNING **: 00:34:12.766: AT-SPI: Unknown signature so for RemoveAccessible
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [977, 97, 256, 88], "states": ["VISIBLE", "SHOWING"]}
+AT-SPI Focus Absolute simulation target time in seconds True
+AT-SPI Click Run Until True
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [244, 515, 712, 130], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "3"}
+final-1256-run-3s 1320,700 1256x756

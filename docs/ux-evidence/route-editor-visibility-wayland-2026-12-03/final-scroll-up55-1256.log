@@ -1,0 +1,6 @@
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [977, 245, 180, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [1165, 245, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire route point number", "role": "entry", "rect": [977, 223, 213, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "1"}
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [977, 320, 256, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Outbound wire same-route measurement from P1 to P2", "role": "status bar", "rect": [977, 4463, 256, 113], "states": ["VISIBLE", "SHOWING"]}
+final-1256-route-after-up55 1320,700 1256x756

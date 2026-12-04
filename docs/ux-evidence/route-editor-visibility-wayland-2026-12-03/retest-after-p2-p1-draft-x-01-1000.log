@@ -1,0 +1,11 @@
+
+(process:240823): atspi-WARNING **: 00:22:21.444: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:240823): atspi-WARNING **: 00:22:21.444: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [797, 276, 184, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [797, 433, 184, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": ".1"}
+{"name": "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.", "role": "status bar", "rect": [797, 129, 184, 143], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}
+retest-after-p2-p1-draft-x-01-1000 1420,730 1000x700

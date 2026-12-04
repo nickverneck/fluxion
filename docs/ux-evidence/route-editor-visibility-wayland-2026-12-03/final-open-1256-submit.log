@@ -1,0 +1,7 @@
+
+(process:242138): atspi-WARNING **: 00:33:52.986: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242138): atspi-WARNING **: 00:33:52.986: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"name": "Replace project", "role": "button", "rect": [28, 331, 93, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}

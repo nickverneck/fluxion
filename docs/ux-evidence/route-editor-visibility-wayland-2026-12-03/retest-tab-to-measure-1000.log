@@ -1,0 +1,14 @@
+{"name": "Outbound wire point 1 Y coordinate in metres", "role": "entry", "rect": [797, 433, 184, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+TAB 1 [('Outbound wire point 1 Y coordinate in metres', [797, 433, 184, 31])]
+{"name": "Outbound wire point 1 Z coordinate in metres", "role": "entry", "rect": [797, 433, 184, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+TAB 2 [('Outbound wire point 1 Z coordinate in metres', [797, 433, 184, 31])]
+{"name": "Apply Outbound wire point 1 coordinates", "role": "button", "rect": [797, 425, 184, 39], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+TAB 3 [('Apply Outbound wire point 1 coordinates', [797, 425, 184, 39])]
+{"name": "Reset route-coordinate draft to selected saved point", "role": "button", "rect": [797, 111, 184, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+TAB 4 [('Reset route-coordinate draft to selected saved point', [797, 111, 184, 31])]
+{"name": "Focus selected route point P1", "role": "button", "rect": [679, 148, 86, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+TAB 5 [('Focus selected route point P1', [679, 148, 86, 31])]
+{"name": "Inspect local route around Outbound wire P1", "role": "button", "rect": [797, 208, 184, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+TAB 6 [('Inspect local route around Outbound wire P1', [797, 208, 184, 31])]
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [797, 6619, 108, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "1"}
+TAB 7 [('Target Outbound wire route point number', [797, 6619, 108, 31])]

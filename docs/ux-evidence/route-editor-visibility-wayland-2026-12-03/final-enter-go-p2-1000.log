@@ -1,0 +1,8 @@
+
+(process:241898): atspi-WARNING **: 00:31:21.296: AT-SPI: Unknown signature so for RemoveAccessible
+{"name": "Saved \u00b7 Outbound \u00b7 P2/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Outbound wire route point number", "role": "entry", "rect": [797, 338, 141, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Outbound wire point 2 X coordinate in metres", "role": "entry", "rect": [797, 435, 184, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0.25"}
+{"name": "Outbound wire point 2 Y coordinate in metres", "role": "entry", "rect": [797, 497, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0.05"}
+{"name": "Outbound wire point 2 Z coordinate in metres", "role": "entry", "rect": [797, 557, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0.01"}
+final-1000-enter-go-p2 1420,730 1000x700

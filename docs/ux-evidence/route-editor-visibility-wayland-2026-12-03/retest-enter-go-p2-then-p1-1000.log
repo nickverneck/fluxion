@@ -1,0 +1,7 @@
+AT-SPI Focus Outbound wire route point number True
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [797, 276, 184, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Outbound wire point 1 Y coordinate in metres", "role": "entry", "rect": [797, 338, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Outbound wire point 1 Z coordinate in metres", "role": "entry", "rect": [797, 398, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Apply Outbound wire point 1 coordinates", "role": "button", "rect": [797, 435, 184, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+retest-enter-go-p2-then-p1-1000 1420,730 1000x700

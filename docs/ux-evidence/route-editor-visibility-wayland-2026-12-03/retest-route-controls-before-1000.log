@@ -1,0 +1,6 @@
+{"name": "Scroll Properties downward", "role": "button", "rect": [957, 69, 24, 24], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire route point number", "role": "entry", "rect": [797, 1335, 141, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "1"}
+{"name": "Go to Outbound wire route point", "role": "button", "rect": [946, 1335, 35, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [797, 1432, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [797, 7783, 108, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "1"}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [913, 7783, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}

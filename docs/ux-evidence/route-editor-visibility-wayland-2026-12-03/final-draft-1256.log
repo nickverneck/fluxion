@@ -1,0 +1,12 @@
+
+(process:242543): atspi-WARNING **: 00:40:46.227: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:242543): atspi-WARNING **: 00:40:46.227: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [244, 515, 712, 130], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Saved \u00b7 Outbound \u00b7 P1/70", "role": "status bar", "rect": [977, 97, 256, 88], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [977, 485, 256, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0.1"}
+{"name": "Outbound wire same-route measurement from P1 to P2", "role": "status bar", "rect": [977, 4630, 256, 113], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["VISIBLE", "SHOWING"]}
+final-1256-draft-01 1320,700 1256x756

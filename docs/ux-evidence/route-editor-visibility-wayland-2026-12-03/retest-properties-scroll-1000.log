@@ -1,0 +1,7 @@
+<string>:1: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+retest-properties-after-14-scrolls-1000 1420,730 1000x700
+{"name": "Scroll Properties downward", "role": "button", "rect": [957, 69, 24, 24], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire route point number", "role": "entry", "rect": [797, 1207, 141, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [797, 536, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [797, 6887, 108, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "1"}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [913, 6887, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}

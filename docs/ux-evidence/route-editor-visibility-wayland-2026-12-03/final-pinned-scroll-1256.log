@@ -1,0 +1,7 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+AT-SPI Click Scroll Properties downward True
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [977, 245, 180, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [1165, 245, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire same-route measurement from P1 to P2", "role": "status bar", "rect": [977, 1007, 256, 113], "states": ["VISIBLE", "SHOWING"]}
+final-1256-measure-scrolled 1320,700 1256x756

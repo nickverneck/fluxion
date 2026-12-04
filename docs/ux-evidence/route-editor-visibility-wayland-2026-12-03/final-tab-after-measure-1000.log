@@ -1,0 +1,7 @@
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m", "role": "tree item", "rect": [15, 399, 146, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [261, 56, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Copper selected for Outbound wire", "role": "radio button", "rect": [797, -6788, 88, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire route point number", "role": "entry", "rect": [797, -6091, 141, 29], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Outbound wire route point number", "role": "entry", "rect": [797, -6091, 141, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+final-1000-tab-after-measure 1420,730 1000x700

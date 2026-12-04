@@ -1,0 +1,13 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+AT-SPI Focus Outbound wire route point number True
+{"name": "Outbound wire route point number", "role": "entry", "rect": [797, 1335, 141, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+AT-SPI Click Go to Outbound wire route point True
+Traceback (most recent call last):
+  File "/tmp/ec-route-vis/drive.py", line 100, in <module>
+    exec(sys.argv[1])
+    ~~~~^^^^^^^^^^^^^
+  File "<string>", line 1, in <module>
+  File "/tmp/ec-route-vis/drive.py", line 31, in find
+    return next(node for node in nodes() if node.get_name() == name)
+StopIteration

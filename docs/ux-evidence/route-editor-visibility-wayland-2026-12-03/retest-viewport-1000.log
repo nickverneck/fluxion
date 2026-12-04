@@ -1,0 +1,4 @@
+/tmp/ec-route-vis/drive.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+AT-SPI Click Show Viewport view True
+retest-viewport-1000-before-go 1420,730 1000x700

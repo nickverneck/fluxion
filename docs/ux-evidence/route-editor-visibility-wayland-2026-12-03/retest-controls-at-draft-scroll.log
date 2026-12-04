@@ -1,0 +1,9 @@
+{"name": "Reset camera to default view", "role": "button", "rect": [593, 148, 80, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.", "role": "status bar", "rect": [797, 129, 184, 143], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Reset route-coordinate draft to selected saved point", "role": "button", "rect": [797, 276, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Go to Outbound wire route point", "role": "button", "rect": [946, 336, 35, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Previous point before 1 of 70", "role": "button", "rect": [797, 373, 68, 29], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Next point after 1 of 70", "role": "button", "rect": [873, 373, 45, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Apply Outbound wire point 1 coordinates", "role": "button", "rect": [797, 590, 184, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [797, 6784, 108, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "1"}
+{"name": "Measure Outbound wire route distance", "role": "button", "rect": [913, 6784, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
