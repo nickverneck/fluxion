@@ -1650,6 +1650,149 @@ mod tests {
     }
 
     #[test]
+    fn coupled_wire_heating_and_convection_match_independent_fixed_point() {
+        let wire = WireConfig::from_awg(Material::Copper, 12, Meters::new(10.0).unwrap());
+        let mut cfg = config(Material::Copper);
+        cfg.conductors = [wire; 2];
+        cfg.load_resistance = Ohms::new(1.0).unwrap();
+        cfg.convection_coefficient = WattsPerSquareMeterKelvin::new(10.0).unwrap();
+        cfg.ambient_temperature = Celsius::new(25.0).unwrap();
+        cfg.initial_wire_temperatures = [Celsius::new(25.0).unwrap(); 2];
+
+        let dt_s = 100.0;
+        let model = SimulationModel::new(cfg.clone()).unwrap();
+        let mut state = model.initial_state();
+        let report = step(&model, &mut state, Seconds::new(dt_s).unwrap()).unwrap();
+
+        // Independently solve the symmetric coupled circuit/thermal fixed
+        // point. The temperature-dependent resistance law is linear, so for
+        // each trial current the analytic average-temperature equation can be
+        // solved in closed form before bisecting current.
+        let initial_temperature_c = cfg.initial_wire_temperatures[0].get();
+        let ambient_temperature_c = cfg.ambient_temperature.get();
+        let (_, thermal_capacity_j_per_k, external_area_m2) =
+            independent_copper_wire_properties(wire, 20.0);
+        let h_area_w_per_k = cfg.convection_coefficient.get() * external_area_m2;
+        let x = h_area_w_per_k * dt_s / thermal_capacity_j_per_k;
+        let decay = (-x).exp();
+        let phi = -(-x).exp_m1() / x;
+        let average_base_c =
+            ambient_temperature_c + (initial_temperature_c - ambient_temperature_c) * phi;
+        let resistance_at_reference_ohm = independent_copper_wire_properties(wire, 20.0).0;
+        let alpha_per_k = 0.00393;
+        let resistance_constant = 1.0 - alpha_per_k * 20.0;
+
+        let thermal_at_current = |current_a: f64| {
+            let beta_k =
+                current_a.powi(2) * resistance_at_reference_ohm * (1.0 - phi) / h_area_w_per_k;
+            let average_temperature_c =
+                (average_base_c + beta_k * resistance_constant) / (1.0 - beta_k * alpha_per_k);
+            let resistance_ohm =
+                resistance_at_reference_ohm * (1.0 + alpha_per_k * (average_temperature_c - 20.0));
+            let power_w = current_a.powi(2) * resistance_ohm;
+            let end_temperature_c = ambient_temperature_c
+                + (initial_temperature_c - ambient_temperature_c) * decay
+                + (power_w / h_area_w_per_k) * (1.0 - decay);
+            let stored_heat_j =
+                thermal_capacity_j_per_k * (end_temperature_c - initial_temperature_c);
+            let ambient_heat_j =
+                h_area_w_per_k * (average_temperature_c - ambient_temperature_c) * dt_s;
+            (
+                average_temperature_c,
+                resistance_ohm,
+                power_w,
+                end_temperature_c,
+                stored_heat_j,
+                ambient_heat_j,
+            )
+        };
+        let current_residual = |current_a: f64| {
+            let resistance_ohm = thermal_at_current(current_a).1;
+            current_a
+                - cfg.battery.nominal_voltage.get()
+                    / (cfg.battery.internal_resistance.get()
+                        + cfg.load_resistance.get()
+                        + 2.0 * resistance_ohm)
+        };
+        let mut lower_current_a = 0.0;
+        let mut upper_current_a = cfg.battery.nominal_voltage.get()
+            / (cfg.battery.internal_resistance.get() + cfg.load_resistance.get());
+        assert!(current_residual(lower_current_a) < 0.0);
+        assert!(current_residual(upper_current_a) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower_current_a + 0.5 * (upper_current_a - lower_current_a);
+            if current_residual(midpoint) > 0.0 {
+                upper_current_a = midpoint;
+            } else {
+                lower_current_a = midpoint;
+            }
+        }
+        let expected_current_a = lower_current_a + 0.5 * (upper_current_a - lower_current_a);
+        let (
+            expected_average_temperature_c,
+            expected_resistance_ohm,
+            expected_wire_power_w,
+            expected_end_temperature_c,
+            expected_stored_heat_j_per_wire,
+            expected_ambient_heat_j_per_wire,
+        ) = thermal_at_current(expected_current_a);
+
+        assert_eq!(report.stop_event, None);
+        assert_eq!(report.time.get(), dt_s);
+        assert_eq!(report.elapsed.get(), dt_s);
+        assert!((report.current.get() - expected_current_a).abs() <= 1.0e-10);
+        for index in 0..2 {
+            assert!(
+                (report.conductor_average_temperatures[index].get()
+                    - expected_average_temperature_c)
+                    .abs()
+                    <= 1.0e-8
+            );
+            assert!(
+                (report.conductor_temperatures[index].get() - expected_end_temperature_c).abs()
+                    <= 1.0e-8
+            );
+            assert!(
+                (report.conductor_resistances[index].get() - expected_resistance_ohm).abs()
+                    <= 1.0e-12
+            );
+            assert!((report.conductor_powers[index].get() - expected_wire_power_w).abs() <= 1.0e-8);
+        }
+
+        let expected_wire_joule_energy_j = 2.0 * expected_wire_power_w * dt_s;
+        let expected_wire_stored_heat_j = 2.0 * expected_stored_heat_j_per_wire;
+        let expected_wire_ambient_heat_j = 2.0 * expected_ambient_heat_j_per_wire;
+        assert!(
+            (report.energy.wire_stored_heat.get() - expected_wire_stored_heat_j).abs() <= 1.0e-6
+        );
+        assert!(
+            (report.energy.wire_heat_to_ambient.get() - expected_wire_ambient_heat_j).abs()
+                <= 1.0e-6
+        );
+        assert!(
+            (report.energy.wire_stored_heat.get() + report.energy.wire_heat_to_ambient.get()
+                - expected_wire_joule_energy_j)
+                .abs()
+                <= 1.0e-6
+        );
+        let expected_battery_chemical_j =
+            cfg.battery.nominal_voltage.get() * expected_current_a * dt_s;
+        let expected_battery_internal_heat_j =
+            expected_current_a.powi(2) * cfg.battery.internal_resistance.get() * dt_s;
+        let expected_load_energy_j = expected_current_a.powi(2) * cfg.load_resistance.get() * dt_s;
+        assert!(
+            (report.energy.battery_chemical_decrease.get() - expected_battery_chemical_j).abs()
+                <= 1.0e-5
+        );
+        assert!(
+            (report.energy.battery_internal_heat.get() - expected_battery_internal_heat_j).abs()
+                <= 1.0e-5
+        );
+        assert!((report.energy.load_energy.get() - expected_load_energy_j).abs() <= 1.0e-5);
+        assert!(report.energy_residual.get().abs() <= 1.0e-7);
+    }
+
+    #[test]
     fn temperature_changes_wire_resistance_with_the_profile_resistance_law() {
         let wire = WireConfig::from_awg(Material::Copper, 12, Meters::new(2.0).unwrap());
         let r20 = wire

@@ -24,6 +24,31 @@ Wire resistance is evaluated as `R20 = rho20 * L / A` followed by `R(T) = R20 * 
 
 Thermal balance for each wire is `C_th dT/dt = I²R(T) - hA_s(T - T_ambient)` for the initial convection-only model. Radiation, conduction to contacts, skin/proximity effects, and distributed temperature are excluded and clearly labeled. The chosen integrator must be stable for the declared timestep. Compare fixed-step convergence and/or a closed-form Newton-cooling reference; do not claim adaptive error control unless actually implemented.
 
+The symmetric coupled heating reference independently solves one 100 s step
+with two identical copper wires. Let `H = h*pi*d*L`,
+`x = H*dt/C_th`, and `phi = (1-exp(-x))/x`. For a trial current `I`, each
+wire's time-average temperature obeys
+`T_avg = T_ambient + (T0-T_ambient)*phi + I²*R(T_avg)*(1-phi)/H`.
+The declared linear resistance law makes this equation explicit after
+rearrangement: with `R20 = rho20*L/A`, `alpha = alpha_R`,
+`base = T_ambient + (T0-T_ambient)*phi`, and
+`beta = I²*R20*(1-phi)/H`,
+`T_avg = (base + beta*(1-20*alpha))/(1-beta*alpha)`.
+Then `R = R20*(1+alpha*(T_avg-20))`, and the scalar circuit equation is
+`I = Voc/(R_battery + R_load + 2*R)`. A finite current bisection bracket is
+`[0, Voc/(R_battery+R_load)]`; the fixture verifies opposite residual signs
+at its endpoints. From `P=I²R`, the independent analytic thermal solution
+also calculates end temperature and integrated convection. This is a
+consistency reference for the declared symmetric lumped model, not a spatial
+thermal validation or material-data accuracy claim.
+
+For the selected 48 V, 0.08 Ω, 1 Ω, 10 m AWG 12 fixture, the scalar solution
+is `I ≈ 39.9725982375085 A`, `T_avg ≈ 60.5526296463690 °C`,
+`T_end ≈ 89.9739859426181 °C`, `R_wire ≈ 0.0604113082016133 Ω`, and
+`P_wire ≈ 96.5257083772788 W`. Per wire, the reference gives
+`7,360.06664152579 J` stored and `2,292.50419620209 J` transferred to ambient;
+their sum matches `I²R*100 s`.
+
 Battery SOC update under positive discharge is `SOC_next = SOC - I*dt/(3600*capacity_Ah)`, bounded to physical limits. A constant-voltage / nominal-energy model is an explicit simplification; report how stored chemical energy is defined. Cutoff is an event, not a post-step display clamp. Detect a crossing and return the event time/state without integrating past the cutoff.
 
 Simulation time and requested elapsed intervals are binary64 seconds. Before
@@ -476,6 +501,7 @@ The current headless slice includes these independent checks:
 | AWG 12 area | AWG diameter definition `d = 0.127 mm × 92^((36−gauge)/39)` and circle area; bare round conductor | 0.002 mm² around 3.3088 mm² |
 | Series current / KVL | Thevenin source plus two series conductors and resistive load, using the named profile values | 1e-11 A current; 1e-9 V loop balance |
 | Thevenin sag / Joule heating | 48 V source, 0.08 Ω internal resistance, 1 Ω external load, two 2 m AWG 12 copper wires, 1 s step, zero convection; independently expand each wire's AWG area and geometry-derived `R20` resistance law at its reported average temperature, then derive series current, `Voc − I R_internal`, and each `I²R` power | 1e-8 A current; 1e-8 V terminal voltage; 1e-9 W load/wire power; 1e-8 J wire heat stored versus integrated Joule input |
+| Coupled wire heating/convection | 48 V source, 0.08 Ω internal resistance, 1 Ω load, two symmetric 10 m AWG 12 copper wires, ambient/initial 25 °C, `h=10 W/(m²·K)`, 100 s step. Independent scalar bisection couples circuit current to each wire's analytic average temperature and linear `R(T)` law; both wires use the same symmetric reference | `1e-9 A`; average/end temperatures `1e-8 °C`; resistance `1e-12 Ω`; power `1e-8 W`; ledger electrical terms `1e-5 J`; wire stored/ambient/Joule closure `1e-6 J`; whole residual `1e-7 J` |
 | Linear resistance | `R(100 °C) = R(20 °C)[1 + 0.00393×80]` for the Copper IACS effective wire-resistance coefficient | 1e-12 Ω |
 | Aluminum profile resistance | Independently expanded AWG 12 geometry, `rho20 = 28.2e-9 Ω·m`, and `alpha_R = 0.00408 K^-1` at 80 °C within the declared 20–100 °C range; verifies implementation consistency, not source accuracy | 1e-12 Ω |
 | Newton cooling | `T(t)=Ta+(T0−Ta)e^(−hA t/C)` with zero generation; a 100 J/K node, 5 W/K conductance, 100 °C initial, 20 °C ambient, and 10 s step | 1e-12 °C endpoint/average and 1e-12 J integrated heat |
