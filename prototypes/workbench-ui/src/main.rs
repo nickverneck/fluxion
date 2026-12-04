@@ -16281,9 +16281,18 @@ fn viewport_error_overlay(message: &str) -> AnyElement {
         .rounded_md()
         .text_xs()
         .text_color(rgb(ORANGE))
+        .id("viewport-error-overlay")
         .debug_selector(|| "viewport-error-overlay".into())
+        .role(gpui::accesskit::Role::Status)
+        .aria_label(format!("Viewport unavailable: {message}"))
         .occlude()
-        .child(format!("Viewport unavailable: {message}"))
+        .child(
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .debug_selector(|| "viewport-error-message".into())
+                .child(format!("Viewport unavailable: {message}")),
+        )
         .into_any_element()
 }
 
@@ -16722,6 +16731,7 @@ fn viewport_panel(
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
+        .debug_selector(|| "viewport-panel".to_owned())
         .on_scroll_wheel(cx.listener({
             let pending_ui_update = pending_ui_update.clone();
             #[cfg(test)]
@@ -16770,6 +16780,7 @@ fn viewport_panel(
                 .rounded_md()
                 .text_xs()
                 .text_color(rgb(ACCENT))
+                .debug_selector(|| "viewport-status-badge".to_owned())
                 .occlude()
                 .child(if project_geometry.is_some() {
                     ROUTE_ONLY_VIEWPORT_BADGE
@@ -16808,6 +16819,7 @@ fn viewport_panel(
                 .right(px(12.0))
                 .flex()
                 .gap_2()
+                .debug_selector(|| "viewport-camera-controls".to_owned())
                 .occlude()
                 .child(
                     div()
@@ -23052,7 +23064,7 @@ mod results_sample_navigation_pinned_tests {
 mod viewport_error_overlay_hit_test {
     use super::{
         logical_surface_point, viewport_error_overlay, viewport_pick_allowed_at_release_target,
-        viewport_surface_input_allowed, ViewportPointerMotion, ViewportPointerState,
+        viewport_surface_input_allowed, ViewportPointerMotion, ViewportPointerState, Workbench,
     };
     use gpui::{
         div, gpu_canvas, point, px, rgb, size, AnyWindowHandle, AppContext, Bounds, Context,
@@ -23071,7 +23083,7 @@ mod viewport_error_overlay_hit_test {
         raw_pointer_enter_events: Rc<Cell<usize>>,
         handled_input_events: Rc<Cell<usize>>,
         canvas_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
-        error_visible: bool,
+        error_visible: Rc<Cell<bool>>,
     }
 
     impl Render for SurfaceInputView {
@@ -23086,7 +23098,7 @@ mod viewport_error_overlay_hit_test {
             let raw_pointer_up_events = self.raw_pointer_up_events.clone();
             let raw_pointer_enter_events = self.raw_pointer_enter_events.clone();
             let handled_input_events = self.handled_input_events.clone();
-            let error_visible = self.error_visible;
+            let error_visible = self.error_visible.get();
             let canvas = surface_input(
                 gpu_canvas(move |gpu| bounds.set(Some(gpu.bounds())))
                     .absolute()
@@ -23108,7 +23120,7 @@ mod viewport_error_overlay_hit_test {
                 },
             );
             let root = div().relative().size_full().child(canvas);
-            if self.error_visible {
+            if error_visible {
                 root.child(viewport_error_overlay("injected test failure"))
             } else {
                 root
@@ -23176,6 +23188,7 @@ mod viewport_error_overlay_hit_test {
         let raw_pointer_enter_events = Rc::new(Cell::new(0));
         let handled_events = Rc::new(Cell::new(0));
         let canvas_bounds = Rc::new(Cell::new(None));
+        let error_visible = Rc::new(Cell::new(true));
         let error_window = AnyWindowHandle::from(cx.open_window(size(px(400.0), px(300.0)), {
             let raw_input_events = raw_events.clone();
             let raw_pointer_down_events = raw_pointer_down_events.clone();
@@ -23183,6 +23196,7 @@ mod viewport_error_overlay_hit_test {
             let raw_pointer_enter_events = raw_pointer_enter_events.clone();
             let handled_input_events = handled_events.clone();
             let canvas_bounds = canvas_bounds.clone();
+            let error_visible = error_visible.clone();
             move |_, _| SurfaceInputView {
                 raw_input_events,
                 raw_pointer_down_events,
@@ -23190,7 +23204,7 @@ mod viewport_error_overlay_hit_test {
                 raw_pointer_enter_events,
                 handled_input_events,
                 canvas_bounds,
-                error_visible: true,
+                error_visible,
             }
         }));
         draw(&mut cx, error_window);
@@ -23235,6 +23249,28 @@ mod viewport_error_overlay_hit_test {
         assert_eq!(raw_pointer_up_events.get(), 0);
         assert_eq!(handled_events.get(), 0);
 
+        error_visible.set(false);
+        draw(&mut cx, error_window);
+        assert!(
+            VisualTestContext::from_window(error_window, &cx)
+                .debug_bounds("viewport-error-overlay")
+                .is_none(),
+            "recovery removes the error banner"
+        );
+        let recovered_canvas = canvas_bounds.get().expect("surface canvas remains painted");
+        let recovered_point = point(
+            recovered_canvas.origin.x + px(recovered_canvas.size.width.as_f32() / 2.0),
+            recovered_canvas.origin.y + px(recovered_canvas.size.height.as_f32() / 2.0),
+        );
+        move_pointer(&mut cx, error_window, recovered_point);
+        click(&mut cx, error_window, recovered_point);
+        assert!(
+            raw_pointer_down_events.get() > 0
+                && raw_pointer_up_events.get() > 0
+                && handled_events.get() > 0,
+            "SurfaceInput resumes pointer delivery after the error clears"
+        );
+
         let control_raw_events = Rc::new(Cell::new(0));
         let control_raw_pointer_down_events = Rc::new(Cell::new(0));
         let control_raw_pointer_up_events = Rc::new(Cell::new(0));
@@ -23255,7 +23291,7 @@ mod viewport_error_overlay_hit_test {
                 raw_pointer_enter_events,
                 handled_input_events,
                 canvas_bounds,
-                error_visible: false,
+                error_visible: Rc::new(Cell::new(false)),
             }
         }));
         draw(&mut cx, control_window);
@@ -23273,6 +23309,126 @@ mod viewport_error_overlay_hit_test {
                 && control_handled_events.get() > 0,
             "surface input should reach the application when the viewport is available"
         );
+    }
+
+    #[gpui::test]
+    fn viewport_error_banner_fits_and_clears_at_workbench_sizes() {
+        let message = concat!(
+            "Injected one-shot initialization failure at 1200×761 px ",
+            "(ELECTROCAD_VIEWPORT_FAULT=init-once): test backend deliberately ",
+            "withheld the GPU surface so diagnostic layout and recovery can be inspected."
+        );
+
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+
+            // Hold the injected failure visible so the TestPlatform's lack of a
+            // real wgpu device cannot replace the diagnostic while it is measured.
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    #[cfg(debug_assertions)]
+                    {
+                        workbench
+                            .viewport_fault
+                            .pending
+                            .store(4, std::sync::atomic::Ordering::Release);
+                        *workbench.viewport_fault.hold_until.lock().unwrap() =
+                            Some(std::time::Instant::now() + std::time::Duration::from_secs(60));
+                    }
+                    *workbench.viewport_error.lock().unwrap() = Some(message.to_owned());
+                    workbench.observed_viewport_error = Some(message.to_owned());
+                    cx.notify();
+                })
+            });
+            visual.update(|window, cx| window.draw(cx).clear(cx));
+            visual.run_until_parked();
+
+            let viewport = visual
+                .debug_bounds("viewport-panel")
+                .expect("viewport panel has painted bounds");
+            let badge = visual
+                .debug_bounds("viewport-status-badge")
+                .expect("viewport status badge has painted bounds");
+            let controls = visual
+                .debug_bounds("viewport-camera-controls")
+                .expect("camera controls have painted bounds");
+            let overlay = visual
+                .debug_bounds("viewport-error-overlay")
+                .expect("error overlay has painted bounds");
+            let diagnostic = visual
+                .debug_bounds("viewport-error-message")
+                .expect("diagnostic text has painted bounds");
+
+            let viewport_right = viewport.origin.x.0 + viewport.size.width.0;
+            let viewport_bottom = viewport.origin.y.0 + viewport.size.height.0;
+            let overlay_right = overlay.origin.x.0 + overlay.size.width.0;
+            let overlay_bottom = overlay.origin.y.0 + overlay.size.height.0;
+            let badge_bottom = badge.origin.y.0 + badge.size.height.0;
+            let controls_right = controls.origin.x.0 + controls.size.width.0;
+            let controls_bottom = controls.origin.y.0 + controls.size.height.0;
+            let diagnostic_right = diagnostic.origin.x.0 + diagnostic.size.width.0;
+            let diagnostic_bottom = diagnostic.origin.y.0 + diagnostic.size.height.0;
+            let pixel_tolerance = 1.0;
+
+            assert!(overlay.origin.x.0 >= viewport.origin.x.0 - pixel_tolerance);
+            assert!(overlay.origin.y.0 >= viewport.origin.y.0 - pixel_tolerance);
+            assert!(overlay_right <= viewport_right + pixel_tolerance);
+            assert!(overlay_bottom <= viewport_bottom + pixel_tolerance);
+            assert!(
+                overlay.origin.y.0 >= badge_bottom - pixel_tolerance,
+                "diagnostic starts below the status badge at {width}×{height}: overlay={overlay:?}, badge={badge:?}"
+            );
+            let overlaps_camera_controls = overlay.origin.x.0 < controls_right
+                && overlay_right > controls.origin.x.0
+                && overlay.origin.y.0 < controls_bottom
+                && overlay_bottom > controls.origin.y.0;
+            assert!(
+                !overlaps_camera_controls,
+                "diagnostic does not cover camera controls at {width}×{height}: overlay={overlay:?}, controls={controls:?}"
+            );
+            assert!(diagnostic.origin.x.0 >= overlay.origin.x.0);
+            assert!(diagnostic.origin.y.0 >= overlay.origin.y.0);
+            assert!(diagnostic_right <= overlay_right + pixel_tolerance);
+            assert!(diagnostic_bottom <= overlay_bottom + pixel_tolerance);
+            assert!(
+                diagnostic.size.height.0 >= 24.0,
+                "long diagnostic wraps to multiple visible lines at {width}×{height}: {diagnostic:?}"
+            );
+            eprintln!(
+                "{width}×{height}: viewport={viewport:?}, badge={badge:?}, camera_controls={controls:?}, error_overlay={overlay:?}, diagnostic_text={diagnostic:?}"
+            );
+            let observed_error = visual.read_entity(&view, |workbench, _| {
+                workbench.viewport_error.lock().unwrap().clone()
+            });
+            assert!(
+                observed_error.as_deref() == Some(message),
+                "the complete diagnostic remains available to its rendered text and accessible label at {width}×{height}"
+            );
+            assert!(
+                !viewport_surface_input_allowed(true),
+                "the unavailable viewport blocks its surface input while the diagnostic is present"
+            );
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    *workbench.viewport_error.lock().unwrap() = None;
+                    workbench.observed_viewport_error = None;
+                    cx.notify();
+                })
+            });
+            visual.update(|window, cx| window.draw(cx).clear(cx));
+            visual.run_until_parked();
+            assert!(
+                visual.debug_bounds("viewport-error-overlay").is_none(),
+                "the diagnostic is removed when recovery clears the error at {width}×{height}"
+            );
+            assert!(
+                viewport_surface_input_allowed(false),
+                "the surface input path becomes available after recovery at {width}×{height}"
+            );
+        }
     }
 
     struct InteractiveOverlayProbe {
