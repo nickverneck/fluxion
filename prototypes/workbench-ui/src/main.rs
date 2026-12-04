@@ -69,8 +69,9 @@ const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 42;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR CONDUCTOR SOLIDS";
-const ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION: &str =
-    "Material, size, initial temperature, shared ambient, and convection editable · length derived from route · viewport shows centerlines only; component/terminal poses and conductor solids are not rendered";
+const ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION: &str = "Length from route · centerlines only";
+const ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION: &str =
+    "Material, conductor size, initial temperature, shared ambient temperature, and convection are editable. Conductor length is derived from route geometry. The viewport displays centerlines only; component and terminal poses and conductor solids are not rendered.";
 const ROUTE_OVERLAP_SELECTION_HINT: &str =
     "At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.";
 const ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX: f32 = 84.0;
@@ -14275,6 +14276,19 @@ fn inspector_panel(
             div()
                 .text_xs()
                 .text_color(rgb(MUTED))
+                .id("wire-inspector-scope-caption")
+                .debug_selector(|| "wire-inspector-scope-caption".to_owned())
+                .when(
+                    project_geometry.is_some() && selected.conductor_index().is_some(),
+                    |caption| {
+                        caption
+                            .role(gpui::accesskit::Role::Group)
+                            .aria_label(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION)
+                            .aria_description(
+                                ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION,
+                            )
+                    },
+                )
                 .child(match selected {
                 DischargeRoleId::Battery => {
                     "Voltage, cutoff, capacity, and internal resistance editable · other battery properties read-only"
@@ -21886,8 +21900,10 @@ mod bare_conductor_diameter_presentation_tests {
 
     #[test]
     fn routed_wire_caption_distinguishes_rendered_solids_from_derived_diameter() {
+        assert!(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("Length from route"));
         assert!(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("centerlines only"));
-        assert!(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("conductor solids are not rendered"));
+        assert!(ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION
+            .contains("component and terminal poses and conductor solids are not rendered"));
         assert!(!ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("diameter are absent"));
     }
 }
@@ -21900,7 +21916,8 @@ mod route_inspector_visibility_layout_tests {
         route_point_draft_status_message, route_segment_display_label, step, viewport,
         DeliveredRun, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
         RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop, RunSession,
-        Workbench, WorkerFinish, ROUTE_MEASUREMENT_RUN_TAB_INDEX,
+        Workbench, WorkerFinish, ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION,
+        ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION, ROUTE_MEASUREMENT_RUN_TAB_INDEX,
         ROUTE_POINT_CONTROLS_BUTTON_LABEL, ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX,
         ROUTE_POINT_TABLE_PREVIEW_LIMIT,
     };
@@ -22670,6 +22687,43 @@ mod route_inspector_visibility_layout_tests {
             draw(visual);
             prepare_route_inspector(visual, &view);
             draw_settled(visual);
+
+            let caption_bounds = visual
+                .debug_bounds("wire-inspector-scope-caption")
+                .expect("the routed wire scope caption has painted bounds");
+            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            assert_visible_in_properties(visual, "wire-inspector-scope-caption", properties_bounds);
+            assert!(
+                caption_bounds.size.height.0 <= 50.0,
+                "the concise visible caption fits its compact layout at {width}×{height}: {caption_bounds:?}"
+            );
+            let scope_tree = visual.update(|window, _| window.debug_a11y_tree_json());
+            if let Some(tree) = scope_tree {
+                let label = format!("\"label\": \"{ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION}\"");
+                let label_index = tree
+                    .find(&label)
+                    .expect("the routed scope caption is emitted as an accessibility node");
+                let aria_start = tree[..label_index]
+                    .rfind("\"aria\": {")
+                    .expect("the scope caption label is inside its accessibility node");
+                let node_end = tree[label_index..]
+                    .find("\n    }")
+                    .map(|offset| label_index + offset)
+                    .expect("the scope caption accessibility node is closed");
+                let caption_node = &tree[aria_start..node_end];
+                assert!(
+                    caption_node.contains("\"role\": \"Group\""),
+                    "the caption has a Group role in its own accessibility node: {caption_node}"
+                );
+                assert!(
+                    caption_node.contains("\"focusable\": false"),
+                    "the caption Group remains nonfocusable: {caption_node}"
+                );
+                assert!(
+                    caption_node.contains(ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION),
+                    "the full editable-property and route-only model limits remain accessible"
+                );
+            }
 
             let presentation = visual.read_entity(&view, |workbench, _| {
                 let wire = workbench

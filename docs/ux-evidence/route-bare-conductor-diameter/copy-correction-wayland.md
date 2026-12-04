@@ -33,3 +33,7 @@ For the Tab check, I focused **Apply Outbound wire conductor size** and sent one
 The Workbench closed without saving. The temporary V2 fixture and root-level relative-path symlink were removed. Workspace 2 is active, the original Ghostty is the only remaining client, the cursor is `(1920, 1080)`, toolkit accessibility is `true`, screen-reader preference is `false`, and AT-SPI `IsEnabled` is restored to `false`; see [environment-before.json](live-wayland-copy-correction-2026-12-04/environment-before.json) and [environment-after.json](live-wayland-copy-correction-2026-12-04/environment-after.json).
 
 This review checks copy, the derived AWG12 inspector value, its accessibility node, and Tab neutrality. It does not validate a conductor solid, insulation geometry, screen-reader speech, physical input, high-DPI scaling, or simulation behavior.
+
+## Follow-up resolution
+
+The compact caption clipping recorded above was fixed by shortening the visible text. The first retest then found its generic container absent from AT-SPI; an explicit Group role fixed the native accessibility exposure. See the [caption implementation](caption-accessibility-group-implementation.md) and [final native retest](caption-accessibility-group-wayland.md).

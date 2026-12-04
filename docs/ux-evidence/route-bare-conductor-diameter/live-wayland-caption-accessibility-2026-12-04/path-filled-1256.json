@@ -1,0 +1,756 @@
+{
+  "label": "path-filled-1256",
+  "pid": 30713,
+  "window": {
+    "pid": 30713,
+    "address": "0x556bfae08480",
+    "workspace": {
+      "address": "2",
+      "id": 2,
+      "type": "normal",
+      "name": "2"
+    },
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "floating": true,
+    "xwayland": false
+  },
+  "rows": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "focusable": false,
+      "selected": false,
+      "showing": false,
+      "visible": false
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+      "bounds": [
+        1077,
+        13,
+        163,
+        29
+      ]
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+      "bounds": [
+        63,
+        89,
+        164,
+        30
+      ],
+      "value": "48 V discharge bench"
+    },
+    {
+      "name": "ElectroCAD project file path",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": true,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+      "bounds": [
+        63,
+        124,
+        164,
+        30
+      ],
+      "value": "captiongroupv2"
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Save the current design inputs as an ElectroCAD JSON project.",
+      "bounds": [
+        19,
+        159,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Choose a location and save the current ElectroCAD design as a project.",
+      "bounds": [
+        125,
+        159,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+      "bounds": [
+        19,
+        193,
+        208,
+        29
+      ]
+    },
+    {
+      "name": "Hide project path",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Hide the project path field.",
+      "bounds": [
+        190,
+        227,
+        37,
+        29
+      ]
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "bounds": [
+        19,
+        269,
+        208,
+        29
+      ]
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "bounds": [
+        19,
+        269,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "bounds": [
+        125,
+        269,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Scroll hierarchy upward, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+      "bounds": [
+        124,
+        357,
+        24,
+        24
+      ]
+    },
+    {
+      "name": "Scroll hierarchy downward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+      "bounds": [
+        150,
+        357,
+        24,
+        24
+      ]
+    },
+    {
+      "name": "Select Battery",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+      "bounds": [
+        176,
+        358,
+        51,
+        21
+      ]
+    },
+    {
+      "name": "Design panel",
+      "role": "scroll pane",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "bounds": [
+        19,
+        410,
+        208,
+        114
+      ]
+    },
+    {
+      "name": "Physical component hierarchy",
+      "role": "tree",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "bounds": [
+        19,
+        410,
+        208,
+        240
+      ]
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "bounds": [
+        19,
+        410,
+        208,
+        60
+      ]
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "bounds": [
+        19,
+        470,
+        208,
+        60
+      ]
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "bounds": [
+        19,
+        530,
+        208,
+        60
+      ]
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "bounds": [
+        19,
+        590,
+        208,
+        60
+      ]
+    },
+    {
+      "name": "Fit scene to viewport",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "bounds": [
+        785,
+        111,
+        70,
+        29
+      ]
+    },
+    {
+      "name": "Reset camera to default view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "bounds": [
+        863,
+        111,
+        80,
+        29
+      ]
+    },
+    {
+      "name": "Show camera view controls",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Shows the camera axes and six axis snap buttons.",
+      "bounds": [
+        831,
+        490,
+        112,
+        30
+      ]
+    },
+    {
+      "name": "Scroll Properties upward, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "bounds": [
+        1181,
+        69,
+        24,
+        24
+      ]
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "bounds": [
+        1209,
+        69,
+        24,
+        24
+      ]
+    },
+    {
+      "name": "Battery capacity in amp-hours",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model.",
+      "bounds": [
+        977,
+        352,
+        171,
+        37
+      ],
+      "value": "20"
+    },
+    {
+      "name": "Apply battery capacity",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the battery capacity in Ah to the design model.",
+      "bounds": [
+        1182,
+        352,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Battery internal resistance in ohms",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Enter a finite positive internal resistance in ohms for the flat-OCV battery model.",
+      "bounds": [
+        977,
+        424,
+        178,
+        37
+      ],
+      "value": "0.08"
+    },
+    {
+      "name": "Apply battery internal resistance",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the battery internal resistance in Ω to the design model.",
+      "bounds": [
+        1182,
+        424,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Battery nominal voltage in volts",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model.",
+      "bounds": [
+        977,
+        496,
+        179,
+        37
+      ],
+      "value": "48"
+    },
+    {
+      "name": "Apply battery nominal voltage",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the battery nominal voltage in V to the design model.",
+      "bounds": [
+        1182,
+        496,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Battery terminal voltage cutoff in volts",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff.",
+      "bounds": [
+        977,
+        568,
+        179,
+        37
+      ],
+      "value": "40"
+    },
+    {
+      "name": "Apply battery voltage cutoff",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the battery voltage cutoff in V to the design model.",
+      "bounds": [
+        1182,
+        568,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Ready · 1 s fixed steps · 1 h run",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "bounds": [
+        94,
+        600,
+        571,
+        19
+      ]
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+      "bounds": [
+        12,
+        646,
+        78,
+        37
+      ]
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+      "bounds": [
+        118,
+        646,
+        84,
+        37
+      ],
+      "value": "3600"
+    },
+    {
+      "name": "Run Until",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run toward the finite absolute simulation time entered in seconds.",
+      "bounds": [
+        221,
+        646,
+        70,
+        37
+      ]
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "focusable": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Pause after the current fixed simulation step completes.",
+      "bounds": [
+        299,
+        646,
+        53,
+        37
+      ]
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "focusable": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+      "bounds": [
+        360,
+        646,
+        64,
+        37
+      ]
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "focusable": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Advance exactly one fixed simulation step, then pause.",
+      "bounds": [
+        432,
+        646,
+        83,
+        37
+      ]
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "focusable": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "No active or paused simulation to cancel",
+      "bounds": [
+        523,
+        646,
+        58,
+        37
+      ]
+    }
+  ]
+}
