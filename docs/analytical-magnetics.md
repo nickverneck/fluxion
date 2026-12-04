@@ -116,6 +116,46 @@ the independent square-loop center result
 tolerance covers formula and summation rounding at ordinary reference scales;
 it does not imply physical accuracy beyond the stated model assumptions.
 
+### Ordered multi-polyline field sampling
+
+`sample_polyline_contributions_field` accepts an ordered list of
+`(&Polyline3, Amps)` contributions and an ordered list of observation points.
+Every path carries its own explicit orientation: positive conventional current
+follows its vertex order and negative current reverses it. The sampler
+evaluates paths serially in source order for each observation and uses
+compensated checked `f64` accumulation for the field components. Results
+retain input observation order and contain one `MagneticFieldSample` per point.
+A singular or unrepresentable contribution reports the first `FieldError` at
+that observation in source order; it does not prevent later observation points
+from being evaluated. Every path result and ordered partial sum is checked in
+`f64`, so an unrepresentable intermediate sum returns an error even if later
+opposite sources could mathematically cancel it. With no sources, each
+observation receives zero field. With no observations, the result is empty.
+
+The operation is O(number of observations × total source segments). It adds no
+spatial acceleration, parallel reduction, path joining, inferred closure, or
+return conductor. Each contribution remains an ideal zero-radius filament in
+vacuum with prescribed steady current. Finite conductor cross-section,
+material response, current redistribution, skin/proximity effects, and
+time-varying retardation are not modeled. This API is a field superposition
+operation; it does not establish that the supplied open paths form a physical
+closed circuit.
+
+Project-route integration remains undefined until the project model has an
+explicit electrical direction contract. Current project geometry stores
+routes and semantic outbound/return roles, but does not specify terminal
+attachments or the signed current orientation of each route; the discharge
+solver currently reports a positive current magnitude. The field sampler must
+not infer these missing signs from route roles.
+
+Tests split a counterclockwise square into two open paths and compare their
+superposition to both a single closed polyline and the independent center
+formula. They also verify path-reversal/current-sign equivalence,
+equal-and-opposite cancellation, stable input order, per-observation singular
+and out-of-range errors, aggregate overflow reporting, and empty inputs. The
+64 `f64` epsilon relative tolerance is for ordinary-scale formula and
+accumulation rounding, not physical model uncertainty.
+
 ### Circular loop on its axis
 
 A thin loop of radius `R > 0` lies in the XY plane, centered at the origin. The

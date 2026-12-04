@@ -35,7 +35,8 @@ impl MagneticField {
     }
 }
 
-/// One ordered observation from [`sample_polyline_current_field`].
+/// One ordered observation from [`sample_polyline_current_field`] or
+/// [`sample_polyline_contributions_field`].
 ///
 /// `field` is an individual result so a singular or unrepresentable sample is
 /// reported at its original point without dropping valid samples before or
@@ -277,7 +278,12 @@ pub fn polyline_current_field(
             .into_iter()
             .enumerate()
         {
-            neumaier_add(&mut sums[index], &mut corrections[index], value)?;
+            neumaier_add(
+                &mut sums[index],
+                &mut corrections[index],
+                value,
+                "polyline current path",
+            )?;
         }
     }
 
@@ -327,10 +333,85 @@ pub fn sample_polyline_current_field(
         .collect()
 }
 
-fn neumaier_add(sum: &mut f64, correction: &mut f64, value: f64) -> Result<(), FieldError> {
+/// Samples the superposed field from ordered, explicitly oriented polyline
+/// current contributions.
+///
+/// Each `(path, current)` pair is an independent contribution. Positive
+/// conventional current follows that path's vertex order; negative current
+/// reverses its contribution. Paths are evaluated and accumulated in the
+/// caller's source order using deterministic serial `f64` arithmetic and
+/// compensated component sums. If a source is singular or outside the
+/// representable range at an observation, that sample keeps the first error
+/// encountered in source order. Other observation points are still evaluated.
+/// Each contribution and ordered partial sum is checked: an unrepresentable
+/// intermediate sum returns an error even if a later, opposite source could
+/// mathematically cancel it.
+/// With no source contributions, every supplied observation receives a zero
+/// field; with no observations, the result is empty.
+///
+/// Work is O(number of observations × total source segments). The paths may be
+/// open: this function does not infer terminals or current directions, join
+/// or close paths, or add return conductors. It retains the ideal zero-radius
+/// filament, vacuum/permeability, and prescribed steady-current assumptions of
+/// [`polyline_current_field`]. Project-route integration therefore requires an
+/// explicit electrical direction/current contract.
+pub fn sample_polyline_contributions_field(
+    contributions: &[(&Polyline3, Amps)],
+    observations: &[Point3],
+) -> Vec<MagneticFieldSample> {
+    observations
+        .iter()
+        .copied()
+        .map(|observation| MagneticFieldSample {
+            observation,
+            field: polyline_contributions_current_field(contributions, observation),
+        })
+        .collect()
+}
+
+fn polyline_contributions_current_field(
+    contributions: &[(&Polyline3, Amps)],
+    observation: Point3,
+) -> Result<MagneticField, FieldError> {
+    let mut sums = [0.0; 3];
+    let mut corrections = [0.0; 3];
+
+    for &(path, current) in contributions {
+        let field = polyline_current_field(path, observation, current)?;
+        for (index, value) in field.components().map(Teslas::get).into_iter().enumerate() {
+            neumaier_add(
+                &mut sums[index],
+                &mut corrections[index],
+                value,
+                "polyline current paths",
+            )?;
+        }
+    }
+
+    let components = [
+        sums[0] + corrections[0],
+        sums[1] + corrections[1],
+        sums[2] + corrections[2],
+    ];
+    if components.iter().any(|component| !component.is_finite()) {
+        return Err(FieldError::FieldOutOfRange("polyline current paths"));
+    }
+    Ok(MagneticField {
+        x: checked_teslas(components[0], "polyline current paths")?,
+        y: checked_teslas(components[1], "polyline current paths")?,
+        z: checked_teslas(components[2], "polyline current paths")?,
+    })
+}
+
+fn neumaier_add(
+    sum: &mut f64,
+    correction: &mut f64,
+    value: f64,
+    model: &'static str,
+) -> Result<(), FieldError> {
     let next = *sum + value;
     if !next.is_finite() {
-        return Err(FieldError::FieldOutOfRange("polyline current path"));
+        return Err(FieldError::FieldOutOfRange(model));
     }
     let compensation = if sum.abs() >= value.abs() {
         (*sum - next) + value
@@ -339,7 +420,10 @@ fn neumaier_add(sum: &mut f64, correction: &mut f64, value: f64) -> Result<(), F
     };
     let next_correction = *correction + compensation;
     if !next_correction.is_finite() {
-        return Err(FieldError::FieldOutOfRange("polyline current path"));
+        return Err(FieldError::FieldOutOfRange(model));
+    }
+    if !(next + next_correction).is_finite() {
+        return Err(FieldError::FieldOutOfRange(model));
     }
     *sum = next;
     *correction = next_correction;
@@ -721,6 +805,32 @@ mod tests {
     }
 
     #[test]
+    fn compensated_accumulation_rejects_unrepresentable_partial_before_later_cancellation() {
+        let mut sum = f64::MAX;
+        let mut correction = 0.0;
+        let small_increment = 2.0_f64.powi(968);
+
+        // Each small increment is only one eighth of an ulp at f64::MAX. The
+        // rounded running sum remains finite while Neumaier compensation
+        // accumulates the residual. Three leave a representable partial; a
+        // subsequent quarter-ulp term makes the corrected partial exceed the
+        // finite f64 range even though both accumulator fields remain finite.
+        for _ in 0..3 {
+            neumaier_add(&mut sum, &mut correction, small_increment, "test model").unwrap();
+        }
+        assert_eq!(sum, f64::MAX);
+        assert_eq!(correction, 3.0 * small_increment);
+        assert_eq!(
+            neumaier_add(&mut sum, &mut correction, 2.0_f64.powi(969), "test model"),
+            Err(FieldError::FieldOutOfRange("test model"))
+        );
+        // A later -f64::MAX could reduce the eventual corrected total back
+        // into range. It must not erase the unrepresentable ordered partial.
+        assert_eq!(sum, f64::MAX);
+        assert_eq!(correction, 3.0 * small_increment);
+    }
+
+    #[test]
     fn straight_wire_matches_reference_magnitude_and_right_hand_rule() {
         // Ampere-law reference: at 3 cm from an ideal 3 A infinite wire,
         // |B| = μ0 I/(2πr). Tolerance is 64 f64 eps to cover operation-order
@@ -1081,6 +1191,201 @@ mod tests {
         }
 
         assert!(sample_polyline_current_field(&path, &[], a(current)).is_empty());
+    }
+
+    #[test]
+    fn polyline_contributions_split_square_match_closed_form_and_single_path() {
+        let half_side = 0.5;
+        let bottom_left = point3([-half_side, -half_side, 0.0]);
+        let bottom_right = point3([half_side, -half_side, 0.0]);
+        let top_right = point3([half_side, half_side, 0.0]);
+        let top_left = point3([-half_side, half_side, 0.0]);
+        // Each source remains an open polyline. Their explicit vertex order
+        // follows one counterclockwise square loop when concatenated.
+        let first = Polyline3::new(vec![bottom_left, bottom_right, top_right]).unwrap();
+        let second = Polyline3::new(vec![top_right, top_left, bottom_left]).unwrap();
+        let complete = Polyline3::new(vec![
+            bottom_left,
+            bottom_right,
+            top_right,
+            top_left,
+            bottom_left,
+        ])
+        .unwrap();
+        let current = 2.0;
+        let observation = point3([0.0, 0.0, 0.0]);
+        let samples = sample_polyline_contributions_field(
+            &[(&first, a(current)), (&second, a(current))],
+            &[observation],
+        );
+        let actual = samples[0].field.unwrap();
+        let single_path = polyline_current_field(&complete, observation, a(current)).unwrap();
+
+        // Independent square-loop center reference: Bz = sqrt(2) μ0 I/(πa)
+        // for counterclockwise current. 64 eps covers rounded segment
+        // formulas and compensated accumulation, not model uncertainty.
+        let expected_z = 2.0_f64.sqrt() * VACUUM_PERMEABILITY_HENRY_PER_METER * current
+            / (core::f64::consts::PI * half_side);
+        assert_eq!(actual.x, Teslas::ZERO);
+        assert_eq!(actual.y, Teslas::ZERO);
+        assert_close(actual.z.get(), expected_z);
+        assert_field_close(actual, single_path, 64.0 * f64::EPSILON);
+    }
+
+    #[test]
+    fn polyline_contribution_reversal_matches_negative_current_and_cancels() {
+        let path = Polyline3::new(vec![
+            point3([-0.7, -0.4, 0.2]),
+            point3([0.6, -0.2, 0.8]),
+            point3([0.4, 0.9, -0.3]),
+        ])
+        .unwrap();
+        let reversed =
+            Polyline3::new(path.points().iter().copied().rev().collect::<Vec<_>>()).unwrap();
+        let observations = [point3([1.3, -0.9, 1.2]), point3([-1.0, 0.8, 0.5])];
+        let forward = sample_polyline_contributions_field(&[(&path, a(-3.5))], &observations);
+        let reversed_samples =
+            sample_polyline_contributions_field(&[(&reversed, a(3.5))], &observations);
+        for (sample, reversed_sample) in forward.iter().zip(&reversed_samples) {
+            assert_eq!(sample.observation, reversed_sample.observation);
+            assert_field_close(
+                sample.field.unwrap(),
+                reversed_sample.field.unwrap(),
+                64.0 * f64::EPSILON,
+            );
+        }
+
+        let off_wire = point3([1.3, -0.9, 1.2]);
+        let cancelled =
+            sample_polyline_contributions_field(&[(&path, a(3.5)), (&path, a(-3.5))], &[off_wire]);
+        assert_eq!(cancelled[0].observation, off_wire);
+        assert_eq!(cancelled[0].field.unwrap(), MagneticField::default());
+    }
+
+    #[test]
+    fn polyline_contribution_sampling_preserves_observation_and_source_order() {
+        let first =
+            Polyline3::new(vec![point3([0.0, 0.0, -1.0]), point3([0.0, 0.0, 1.0])]).unwrap();
+        let second =
+            Polyline3::new(vec![point3([-1.0, 0.5, 0.0]), point3([1.0, 0.5, 0.0])]).unwrap();
+        let contributions = [(&first, a(1.25)), (&second, a(-2.0))];
+        let observations = [
+            point3([0.4, -0.3, 0.6]),
+            point3([-0.6, 0.8, 0.1]),
+            point3([1.2, 0.1, -0.7]),
+        ];
+        let samples = sample_polyline_contributions_field(&contributions, &observations);
+        let repeated = sample_polyline_contributions_field(&contributions, &observations);
+        assert_eq!(samples, repeated, "fixed source order is deterministic");
+
+        for (index, observation) in observations.iter().copied().enumerate() {
+            assert_eq!(samples[index].observation, observation);
+            // Source terms are evaluated in the supplied tuple order and
+            // summed as ordinary vector contributions at each observation.
+            let first_field = polyline_current_field(&first, observation, a(1.25)).unwrap();
+            let second_field = polyline_current_field(&second, observation, a(-2.0)).unwrap();
+            let expected = MagneticField {
+                x: m_t(first_field.x.get() + second_field.x.get()),
+                y: m_t(first_field.y.get() + second_field.y.get()),
+                z: m_t(first_field.z.get() + second_field.z.get()),
+            };
+            assert_field_close(samples[index].field.unwrap(), expected, 64.0 * f64::EPSILON);
+        }
+    }
+
+    #[test]
+    fn polyline_contribution_sampling_keeps_errors_local_to_observations() {
+        let singular_path =
+            Polyline3::new(vec![point3([0.0, 0.0, -1.0]), point3([0.0, 0.0, 1.0])]).unwrap();
+        let other_path =
+            Polyline3::new(vec![point3([-1.0, 2.0, 0.0]), point3([1.0, 2.0, 0.0])]).unwrap();
+        let observations = [
+            point3([1.0, 0.0, 0.0]),
+            point3([0.0, 0.0, 0.0]),
+            point3([0.0, 1.0, 0.0]),
+        ];
+        let samples = sample_polyline_contributions_field(
+            &[(&singular_path, a(1.0)), (&other_path, a(0.5))],
+            &observations,
+        );
+        assert_eq!(samples.len(), observations.len());
+        for (sample, observation) in samples.iter().zip(observations) {
+            assert_eq!(sample.observation, observation);
+        }
+        assert!(samples[0].field.is_ok());
+        assert_eq!(samples[1].field, Err(FieldError::ObservationOnWireSegment));
+        assert!(samples[2].field.is_ok());
+
+        // A finite but unrepresentable source result is likewise retained at
+        // only its own observation, with valid neighboring samples preserved.
+        let overflow_path =
+            Polyline3::new(vec![point3([0.0, 0.0, -1.0]), point3([0.0, 0.0, 1.0])]).unwrap();
+        let overflow_observations = [
+            point3([1.0e-4, 0.0, 0.0]),
+            point3([1.0e-8, 0.0, 0.0]),
+            point3([-1.0e-4, 0.0, 0.0]),
+        ];
+        let overflow_samples = sample_polyline_contributions_field(
+            &[(&overflow_path, a(1.0e307))],
+            &overflow_observations,
+        );
+        assert!(overflow_samples[0].field.is_ok());
+        assert_eq!(
+            overflow_samples[1].field,
+            Err(FieldError::FieldOutOfRange("finite straight segment"))
+        );
+        assert!(overflow_samples[2].field.is_ok());
+    }
+
+    #[test]
+    fn polyline_contribution_sampling_reports_accumulation_overflow_and_empty_inputs() {
+        let path = Polyline3::new(vec![point3([0.0, 0.0, -1.0]), point3([0.0, 0.0, 1.0])]).unwrap();
+        let observation = point3([2.0e-7, 0.0, 0.0]);
+        let one_source =
+            sample_polyline_contributions_field(&[(&path, a(1.0e308))], &[observation]);
+        assert!(one_source[0].field.is_ok());
+        let overflow = sample_polyline_contributions_field(
+            &[(&path, a(1.0e308)), (&path, a(1.0e308))],
+            &[observation],
+        );
+        assert_eq!(
+            overflow[0].field,
+            Err(FieldError::FieldOutOfRange("polyline current paths"))
+        );
+
+        // The same signed sources have a representable total when cancellation
+        // occurs before the large positive contribution, but the supplied
+        // source order is significant: the other ordering overflows its
+        // intermediate partial sum and must report that error.
+        let cancellation_first = [
+            (&path, a(1.0e308)),
+            (&path, a(-1.0e308)),
+            (&path, a(1.0e308)),
+        ];
+        let ordered = sample_polyline_contributions_field(&cancellation_first, &[observation]);
+        let repeated = sample_polyline_contributions_field(&cancellation_first, &[observation]);
+        assert_eq!(ordered, repeated, "fixed source order is deterministic");
+        assert_eq!(ordered[0].field.unwrap(), one_source[0].field.unwrap());
+
+        let overflow_first = [
+            (&path, a(1.0e308)),
+            (&path, a(1.0e308)),
+            (&path, a(-1.0e308)),
+        ];
+        let reordered = sample_polyline_contributions_field(&overflow_first, &[observation]);
+        assert_eq!(
+            reordered[0].field,
+            Err(FieldError::FieldOutOfRange("polyline current paths"))
+        );
+
+        let observations = [point3([1.0, 0.0, 0.0]), point3([0.0, 1.0, 0.0])];
+        let zero_sources = sample_polyline_contributions_field(&[], &observations);
+        assert_eq!(zero_sources.len(), observations.len());
+        for (sample, observation) in zero_sources.iter().zip(observations) {
+            assert_eq!(sample.observation, observation);
+            assert_eq!(sample.field.unwrap(), MagneticField::default());
+        }
+        assert!(sample_polyline_contributions_field(&[(&path, a(1.0))], &[]).is_empty());
     }
 
     #[test]
