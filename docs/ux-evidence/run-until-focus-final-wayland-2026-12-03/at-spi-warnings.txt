@@ -1,0 +1,100 @@
+
+(process:205941): atspi-WARNING **: 20:10:48.068: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:10:48.068: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:205941): atspi-WARNING **: 20:11:07.449: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:205941): atspi-WARNING **: 20:11:09.424: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:09.424: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:205941): atspi-WARNING **: 20:11:13.448: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:205941): atspi-WARNING **: 20:11:13.448: AT-SPI: Unknown signature so for RemoveAccessible
+Traceback (most recent call last):
+  File "/tmp/ec-run-until-final/wide-final.py", line 49, in <module>
+    run_until(1000000, '14-cancel')
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ec-run-until-final/wide-final.py", line 14, in run_until
+    focus('Run Until')
+    ~~~~~^^^^^^^^^^^^^
+  File "/tmp/ec-run-until-final/drive.py", line 77, in focus
+    ok = find(name).grab_focus()
+         ~~~~^^^^^^
+  File "/tmp/ec-run-until-final/drive.py", line 31, in find
+    return next(node for node in nodes() if node.get_name() == name)
+StopIteration

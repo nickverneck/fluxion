@@ -1095,6 +1095,274 @@ enum WorkerFinish {
     SolverError(String),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RunUntilFocusObservation {
+    RunUntil,
+    TargetTime,
+    Pause,
+    Unfocused,
+    Other,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RunUntilFocusDestination {
+    Pause,
+    Resume,
+    Results,
+    SingleStep,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RunUntilFocusPhase {
+    AwaitingPauseHandoff,
+    MonitoringPause,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RunUntilFocusDecision {
+    Keep,
+    Focus(RunUntilFocusDestination),
+    Clear,
+}
+
+fn run_until_focus_decision(
+    phase: RunUntilFocusPhase,
+    worker_active: bool,
+    stop_pending: bool,
+    current_focus: RunUntilFocusObservation,
+    other_focus_enabled: bool,
+    completion_destination: RunUntilFocusDestination,
+) -> RunUntilFocusDecision {
+    if worker_active {
+        match current_focus {
+            RunUntilFocusObservation::RunUntil | RunUntilFocusObservation::TargetTime
+                if !stop_pending =>
+            {
+                RunUntilFocusDecision::Focus(RunUntilFocusDestination::Pause)
+            }
+            RunUntilFocusObservation::Unfocused
+                if !stop_pending && phase == RunUntilFocusPhase::AwaitingPauseHandoff =>
+            {
+                RunUntilFocusDecision::Focus(RunUntilFocusDestination::Pause)
+            }
+            RunUntilFocusObservation::RunUntil
+            | RunUntilFocusObservation::TargetTime
+            | RunUntilFocusObservation::Pause
+            | RunUntilFocusObservation::Unfocused
+            | RunUntilFocusObservation::Other => RunUntilFocusDecision::Keep,
+        }
+    } else {
+        match current_focus {
+            RunUntilFocusObservation::Other if other_focus_enabled => RunUntilFocusDecision::Clear,
+            _ => RunUntilFocusDecision::Focus(completion_destination),
+        }
+    }
+}
+
+fn run_until_focus_destination(
+    finish: Option<&WorkerFinish>,
+    has_results: bool,
+    can_resume: bool,
+) -> RunUntilFocusDestination {
+    match finish {
+        Some(WorkerFinish::Paused) if can_resume => RunUntilFocusDestination::Resume,
+        _ if has_results => RunUntilFocusDestination::Results,
+        _ if can_resume => RunUntilFocusDestination::Resume,
+        _ => RunUntilFocusDestination::SingleStep,
+    }
+}
+
+fn run_until_focus_observation(
+    phase: RunUntilFocusPhase,
+    current: RunUntilFocusObservation,
+) -> RunUntilFocusObservation {
+    if phase == RunUntilFocusPhase::MonitoringPause
+        && matches!(
+            current,
+            RunUntilFocusObservation::RunUntil | RunUntilFocusObservation::TargetTime
+        )
+    {
+        RunUntilFocusObservation::Other
+    } else {
+        current
+    }
+}
+
+#[cfg(test)]
+mod run_until_focus_policy_tests {
+    use super::{
+        run_until_focus_decision, run_until_focus_destination, run_until_focus_observation,
+        RunUntilFocusDecision, RunUntilFocusDestination, RunUntilFocusObservation,
+        RunUntilFocusPhase, WorkerFinish,
+    };
+
+    #[test]
+    fn short_completed_run_until_moves_pause_focus_to_results() {
+        let destination =
+            run_until_focus_destination(Some(&WorkerFinish::ReachedTarget), true, false);
+        let decision = run_until_focus_decision(
+            RunUntilFocusPhase::MonitoringPause,
+            false,
+            false,
+            RunUntilFocusObservation::Pause,
+            true,
+            destination,
+        );
+
+        assert_eq!(destination, RunUntilFocusDestination::Results);
+        assert_eq!(
+            decision,
+            RunUntilFocusDecision::Focus(RunUntilFocusDestination::Results)
+        );
+    }
+
+    #[test]
+    fn long_run_until_keeps_pause_as_the_active_focus_destination() {
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::AwaitingPauseHandoff,
+                true,
+                false,
+                RunUntilFocusObservation::RunUntil,
+                true,
+                RunUntilFocusDestination::Results,
+            ),
+            RunUntilFocusDecision::Focus(RunUntilFocusDestination::Pause)
+        );
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::MonitoringPause,
+                true,
+                false,
+                RunUntilFocusObservation::Pause,
+                true,
+                RunUntilFocusDestination::Results,
+            ),
+            RunUntilFocusDecision::Keep
+        );
+    }
+
+    #[test]
+    fn later_user_focus_is_preserved_after_run_until_completes() {
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::MonitoringPause,
+                false,
+                false,
+                RunUntilFocusObservation::Other,
+                true,
+                RunUntilFocusDestination::Results,
+            ),
+            RunUntilFocusDecision::Clear
+        );
+    }
+
+    #[test]
+    fn temporary_other_focus_does_not_clear_recovery_while_worker_is_active() {
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::MonitoringPause,
+                true,
+                false,
+                RunUntilFocusObservation::Other,
+                true,
+                RunUntilFocusDestination::Results,
+            ),
+            RunUntilFocusDecision::Keep
+        );
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::MonitoringPause,
+                true,
+                false,
+                RunUntilFocusObservation::Pause,
+                true,
+                RunUntilFocusDestination::Results,
+            ),
+            RunUntilFocusDecision::Keep
+        );
+
+        let destination = run_until_focus_destination(Some(&WorkerFinish::Paused), true, true);
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::MonitoringPause,
+                false,
+                false,
+                RunUntilFocusObservation::Pause,
+                true,
+                destination,
+            ),
+            RunUntilFocusDecision::Focus(RunUntilFocusDestination::Resume)
+        );
+    }
+
+    #[test]
+    fn unfocused_state_is_reclaimed_only_before_the_initial_pause_handoff() {
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::AwaitingPauseHandoff,
+                true,
+                false,
+                RunUntilFocusObservation::Unfocused,
+                true,
+                RunUntilFocusDestination::Results,
+            ),
+            RunUntilFocusDecision::Focus(RunUntilFocusDestination::Pause)
+        );
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::MonitoringPause,
+                true,
+                false,
+                RunUntilFocusObservation::Unfocused,
+                true,
+                RunUntilFocusDestination::Results,
+            ),
+            RunUntilFocusDecision::Keep
+        );
+    }
+
+    #[test]
+    fn unavailable_cancel_focus_moves_to_results_when_run_completes() {
+        assert_eq!(
+            run_until_focus_decision(
+                RunUntilFocusPhase::MonitoringPause,
+                false,
+                false,
+                RunUntilFocusObservation::Other,
+                false,
+                RunUntilFocusDestination::Results,
+            ),
+            RunUntilFocusDecision::Focus(RunUntilFocusDestination::Results)
+        );
+    }
+
+    #[test]
+    fn target_time_focus_after_handoff_is_treated_as_user_moved_focus() {
+        assert_eq!(
+            run_until_focus_observation(
+                RunUntilFocusPhase::MonitoringPause,
+                RunUntilFocusObservation::TargetTime,
+            ),
+            RunUntilFocusObservation::Other
+        );
+        assert_eq!(
+            run_until_focus_observation(
+                RunUntilFocusPhase::MonitoringPause,
+                RunUntilFocusObservation::RunUntil,
+            ),
+            RunUntilFocusObservation::Other
+        );
+        assert_eq!(
+            run_until_focus_observation(
+                RunUntilFocusPhase::AwaitingPauseHandoff,
+                RunUntilFocusObservation::TargetTime,
+            ),
+            RunUntilFocusObservation::TargetTime
+        );
+    }
+}
+
 impl WorkerFinish {
     fn solver_error(&self) -> Option<&str> {
         match self {
@@ -3658,6 +3926,12 @@ struct PublishedRunStartAnnouncement {
     message: &'static str,
 }
 
+#[derive(Clone, Copy)]
+struct RunUntilFocusRecovery {
+    worker_generation: u64,
+    phase: RunUntilFocusPhase,
+}
+
 struct Workbench {
     model: Option<SimulationModel>,
     project_geometry: Option<ProjectGeometry>,
@@ -3794,6 +4068,7 @@ struct Workbench {
     run_counter: u64,
     visible_run_id: Option<u64>,
     worker_generation: u64,
+    run_until_focus_recovery: Option<RunUntilFocusRecovery>,
     worker_command: Option<Arc<AtomicU8>>,
     run_start_live_announcement: Option<PublishedRunStartAnnouncement>,
     terminal_live_announcement: Option<PublishedTerminalAnnouncement>,
@@ -4699,6 +4974,7 @@ impl Workbench {
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
+                run_until_focus_recovery: None,
                 worker_command: None,
                 run_start_live_announcement: None,
                 terminal_live_announcement: None,
@@ -4993,6 +5269,7 @@ impl Workbench {
                 run_counter: 0,
                 visible_run_id: None,
                 worker_generation: 0,
+                run_until_focus_recovery: None,
                 worker_command: None,
                 run_start_live_announcement: None,
                 terminal_live_announcement: None,
@@ -6060,6 +6337,105 @@ impl Workbench {
         self.battery_cutoff_voltage_error = None;
         self.ambient_temperature_error = None;
         self.convection_error = None;
+    }
+
+    fn run_until_from_focused_control(
+        &mut self,
+        activated_focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let was_focused = activated_focus.is_focused(window);
+        let previous_generation = self.worker_generation;
+        self.simulation_action(SimulationAction::RunUntil, cx);
+        if was_focused
+            && self.worker_generation != previous_generation
+            && self.worker_command.is_some()
+        {
+            self.run_until_focus_recovery = Some(RunUntilFocusRecovery {
+                worker_generation: self.worker_generation,
+                phase: RunUntilFocusPhase::AwaitingPauseHandoff,
+            });
+            self.update_run_until_focus_recovery(window, cx);
+        }
+    }
+
+    fn update_run_until_focus_recovery(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(recovery) = self.run_until_focus_recovery else {
+            return;
+        };
+        if recovery.worker_generation != self.worker_generation {
+            self.run_until_focus_recovery = None;
+            return;
+        }
+
+        let focused = window.focused(cx);
+        let current_focus = if self.run_until_focus.is_focused(window) {
+            RunUntilFocusObservation::RunUntil
+        } else if self.target_focus.is_focused(window) {
+            RunUntilFocusObservation::TargetTime
+        } else if self.pause_focus.is_focused(window) {
+            RunUntilFocusObservation::Pause
+        } else if focused.is_none()
+            || focused
+                .as_ref()
+                .is_some_and(|focused| focused == &self.root_focus)
+        {
+            RunUntilFocusObservation::Unfocused
+        } else {
+            RunUntilFocusObservation::Other
+        };
+        let current_focus = run_until_focus_observation(recovery.phase, current_focus);
+        if current_focus == RunUntilFocusObservation::Pause {
+            if let Some(recovery) = &mut self.run_until_focus_recovery {
+                recovery.phase = RunUntilFocusPhase::MonitoringPause;
+            }
+        }
+        let worker_active = self.worker_command.is_some();
+        let stop_pending = self
+            .worker_command
+            .as_deref()
+            .is_some_and(|signal| WorkerCommand::pending(signal) != WorkerCommand::Continue);
+        let can_resume = self.run.session.as_ref().is_some_and(|session| {
+            session.state.stop_event().is_none() && !session.target_complete()
+        });
+        let destination = run_until_focus_destination(
+            self.run.result.as_ref().map(|result| &result.finish),
+            self.show_results,
+            can_resume,
+        );
+        let other_focus_enabled = focused
+            .as_ref()
+            .is_none_or(|focused| focused != &self.cancel_focus || self.cancel_action_available());
+        match run_until_focus_decision(
+            recovery.phase,
+            worker_active,
+            stop_pending,
+            current_focus,
+            other_focus_enabled,
+            destination,
+        ) {
+            RunUntilFocusDecision::Keep => {}
+            RunUntilFocusDecision::Clear => self.run_until_focus_recovery = None,
+            RunUntilFocusDecision::Focus(destination) => {
+                let focus = match destination {
+                    RunUntilFocusDestination::Pause => &self.pause_focus,
+                    RunUntilFocusDestination::Resume => &self.resume_focus,
+                    RunUntilFocusDestination::Results => &self.results_tab_focus,
+                    RunUntilFocusDestination::SingleStep => &self.single_step_focus,
+                };
+                window.focus(focus, cx);
+                if destination == RunUntilFocusDestination::Pause
+                    && self.pause_focus.is_focused(window)
+                {
+                    if let Some(recovery) = &mut self.run_until_focus_recovery {
+                        recovery.phase = RunUntilFocusPhase::MonitoringPause;
+                    }
+                } else if !worker_active {
+                    self.run_until_focus_recovery = None;
+                }
+            }
+        }
     }
 
     fn simulation_action(&mut self, action: SimulationAction, cx: &mut Context<Self>) {
@@ -7601,6 +7977,7 @@ fn save_picker_location(current_path: &str) -> (PathBuf, String) {
 
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.update_run_until_focus_recovery(window, cx);
         if let Some(role) = self.viewport_pending_role.take() {
             self.request_role_selection_from_control(role, window, cx);
         }
@@ -19748,6 +20125,7 @@ fn simulation_action_button(
     focus: FocusHandle,
     action: SimulationAction,
 ) -> AnyElement {
+    let focus_for_click = focus.clone();
     div()
         .px_2()
         .py_2()
@@ -19769,7 +20147,13 @@ fn simulation_action_button(
                 .tab_index(simulation_action_tab_index(action))
                 .track_focus(&focus)
                 .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
-                .on_click(cx.listener(move |this, _, _, cx| this.simulation_action(action, cx)))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if action == SimulationAction::RunUntil {
+                        this.run_until_from_focused_control(&focus_for_click, window, cx);
+                    } else {
+                        this.simulation_action(action, cx);
+                    }
+                }))
                 .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                     if event.keystroke.key == "tab" {
                         let reverse = event.keystroke.modifiers.shift;
@@ -19887,6 +20271,7 @@ fn absolute_time_field(
         input = input.aria_numeric_value(value);
     }
     if enabled {
+        let focus_for_key = focus.clone();
         input = input
             .tab_index(TARGET_TIME_TAB_INDEX)
             .track_focus(&focus)
@@ -19928,7 +20313,7 @@ fn absolute_time_field(
                     }
                     window.prevent_default();
                 } else if event.keystroke.key == "enter" {
-                    this.simulation_action(SimulationAction::RunUntil, cx);
+                    this.run_until_from_focused_control(&focus_for_key, window, cx);
                     window.prevent_default();
                 }
             }));

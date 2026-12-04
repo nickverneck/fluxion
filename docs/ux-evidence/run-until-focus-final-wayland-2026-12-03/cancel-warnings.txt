@@ -1,0 +1,9 @@
+
+(process:206089): atspi-WARNING **: 20:13:29.509: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:206089): atspi-WARNING **: 20:13:29.509: AT-SPI: Unknown signature so for RemoveAccessible
+Traceback (most recent call last):
+  File "/tmp/ec-run-until-final/cancel-final.py", line 19, in <module>
+    raise RuntimeError('target completion not observed')
+RuntimeError: target completion not observed

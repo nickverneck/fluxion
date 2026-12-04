@@ -1,0 +1,70 @@
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+AT-SPI Focus Run Until True
+
+large-before-run
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 647, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until", "role": "button", "rect": [221, 646, 72, 39], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [301, 647, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [362, 647, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [525, 647, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+large-before-run 1292,702 1256x756
+started large target 700000
+waiting_for_completion_s 0.0 ['Pause']
+waiting_for_completion_s 10.0 ['Pause']
+completion_observed ['Complete · reached t = 700000.000 s']
+
+large-completed-after-2s-settle
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Sample 700000 of 700000 \u00b7 t = 700000 s", "role": "panel", "rect": [244, 517, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+large-completed-after-2s-settle 1292,702 1256x756
+
+large-after-tab-1s-settle
+{"name": "Current chart, Circuit current, 700000 reports, 1\u20137.0e5 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [244, 121, 233, 289], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 700000 of 700000 \u00b7 t = 700000 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+large-after-tab-1s-settle 1292,702 1256x756
+
+large-after-second-tab-1s-settle
+{"name": "Terminal/load chart, Battery terminal, Load, 700000 reports, 1\u20137.0e5 s, displayed Y range: 47.59\u201347.69 V", "role": "panel", "rect": [483, 121, 234, 291], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 700000 of 700000 \u00b7 t = 700000 s", "role": "panel", "rect": [244, 486, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+large-after-second-tab-1s-settle 1292,702 1256x756
+
+large-after-shift-tab-1s-settle
+{"name": "Current chart, Circuit current, 700000 reports, 1\u20137.0e5 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [244, 121, 233, 289], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 700000 of 700000 \u00b7 t = 700000 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+large-after-shift-tab-1s-settle 1292,702 1256x756
+
+large-after-second-shift-tab-1s-settle
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Sample 700000 of 700000 \u00b7 t = 700000 s", "role": "panel", "rect": [244, 486, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+large-after-second-shift-tab-1s-settle 1292,702 1256x756

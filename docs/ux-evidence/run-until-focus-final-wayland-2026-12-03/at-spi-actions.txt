@@ -1,0 +1,144 @@
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "350000"}
+AT-SPI Focus Run Until True
+
+01-library-handoff
+{"name": "Running asynchronously toward t = 350000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds, unavailable", "role": "entry", "rect": [118, 647, 84, 37], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "350000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 647, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause", "role": "button", "rect": [299, 646, 55, 39], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [362, 647, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel", "role": "button", "rect": [525, 647, 58, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+01-library-handoff 1292,702 1256x756
+AT-SPI Focus Library True
+
+02-library-active
+{"name": "Library", "role": "page tab", "rect": [124, 258, 103, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Running asynchronously toward t = 350000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds, unavailable", "role": "entry", "rect": [118, 646, 84, 37], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "350000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause", "role": "button", "rect": [299, 646, 53, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel", "role": "button", "rect": [523, 646, 58, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+02-library-active 1292,702 1256x756
+
+03-library-complete-focus-preserved
+{"name": "Library", "role": "page tab", "rect": [124, 258, 103, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 350000 of 350000 \u00b7 t = 350000 s", "role": "panel", "rect": [244, 515, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 350000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "350000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+03-library-complete-focus-preserved 1292,702 1256x756
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "370000"}
+AT-SPI Focus Run Until True
+
+04-direct-handoff
+{"name": "Sample 350000 of 350000 \u00b7 t = 350000 s", "role": "panel", "rect": [244, 515, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Running asynchronously toward t = 370000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds, unavailable", "role": "entry", "rect": [118, 647, 84, 37], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "370000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 647, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause", "role": "button", "rect": [299, 646, 55, 39], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [362, 647, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel", "role": "button", "rect": [525, 647, 58, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+04-direct-handoff 1292,702 1256x756
+
+05-direct-complete-results
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Sample 370000 of 370000 \u00b7 t = 370000 s", "role": "panel", "rect": [244, 517, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 370000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "370000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+05-direct-complete-results 1292,702 1256x756
+
+06-direct-complete-tab-current
+{"name": "Current chart, Circuit current, 370000 reports, 1\u20133.7e5 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [244, 152, 233, 289], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 370000 of 370000 \u00b7 t = 370000 s", "role": "panel", "rect": [244, 515, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 370000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "370000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+06-direct-complete-tab-current 1292,702 1256x756
+
+07-direct-complete-shift-tab-results
+{"name": "Current chart, Circuit current, 370000 reports, 1\u20133.7e5 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [244, 121, 233, 289], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 370000 of 370000 \u00b7 t = 370000 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 370000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "370000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+07-direct-complete-shift-tab-results 1292,702 1256x756
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+AT-SPI Focus Run Until True
+
+08-return-pause-handoff
+{"name": "Sample 370000 of 370000 \u00b7 t = 370000 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Running asynchronously toward t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds, unavailable", "role": "entry", "rect": [118, 647, 84, 37], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 647, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause", "role": "button", "rect": [299, 646, 55, 39], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [362, 647, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel", "role": "button", "rect": [525, 647, 58, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+08-return-pause-handoff 1292,702 1256x756
+
+09-return-pause-tab-cancel
+{"name": "Sample 370000 of 370000 \u00b7 t = 370000 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Running asynchronously toward t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds, unavailable", "role": "entry", "rect": [118, 647, 84, 37], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 647, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause", "role": "button", "rect": [299, 647, 53, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 647, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel", "role": "button", "rect": [523, 646, 60, 39], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+09-return-pause-tab-cancel 1292,702 1256x756
+
+10-return-pause-shift-tab-pause
+{"name": "Sample 370000 of 370000 \u00b7 t = 370000 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Running asynchronously toward t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds, unavailable", "role": "entry", "rect": [118, 647, 84, 37], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 647, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause", "role": "button", "rect": [299, 646, 55, 39], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [362, 647, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel", "role": "button", "rect": [525, 647, 58, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+10-return-pause-shift-tab-pause 1292,702 1256x756
+
+11-return-pause-complete-results
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Sample 700000 of 700000 \u00b7 t = 700000 s", "role": "panel", "rect": [244, 486, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+11-return-pause-complete-results 1292,702 1256x756
+
+12-return-pause-complete-tab
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Sample 700000 of 700000 \u00b7 t = 700000 s", "role": "panel", "rect": [244, 486, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+12-return-pause-complete-tab 1292,702 1256x756
+
+13-return-pause-complete-shift-tab
+{"name": "Current chart, Circuit current, 700000 reports, 1\u20137.0e5 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [244, 121, 233, 289], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 700000 of 700000 \u00b7 t = 700000 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 700000.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+13-return-pause-complete-shift-tab 1292,702 1256x756
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "700000"}

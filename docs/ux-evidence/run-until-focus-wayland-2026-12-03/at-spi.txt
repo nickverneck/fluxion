@@ -1,0 +1,251 @@
+AT-SPI snapshots from the first native Wayland retest. Bounds are relative to the client.
+
+AT-SPI Click Library True
+AT-SPI Click Show Load in design view True
+AT-SPI Focus Load resistance in ohms True
+AT-SPI Click Apply load resistance True
+  entry 'Absolute simulation target time in seconds' [118, 594, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+AT-SPI Focus Run Until True
+
+01-compact-run-until-focus
+  entry 'Absolute simulation target time in seconds' [118, 594, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until' [221, 594, 70, 37]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 594, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 594, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 594, 58, 37]  VISIBLE, SHOWING
+
+02-compact-complete-results-focus
+  button 'Show Results view' [261, 56, 70, 31]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING, SELECTED
+  panel 'Sample 3 of 3 · t = 3 s' [176, 517, 602, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 3.000 s' [94, 546, 443, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 594, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 594, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 594, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 594, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 594, 58, 37]  VISIBLE, SHOWING
+
+03-compact-complete-tab
+  panel 'Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A' [176, 121, 197, 289]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 3 of 3 · t = 3 s' [176, 484, 602, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 3.000 s' [94, 546, 443, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 594, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 594, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 594, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 594, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 594, 58, 37]  VISIBLE, SHOWING
+
+04-compact-complete-shift-tab
+  button 'Show Results view' [261, 56, 70, 31]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING, SELECTED
+  panel 'Sample 3 of 3 · t = 3 s' [176, 486, 602, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 3.000 s' [94, 546, 443, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 594, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 594, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 594, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 594, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 594, 58, 37]  VISIBLE, SHOWING
+
+AT-SPI Click Library True
+AT-SPI Click Show Battery in design view True
+AT-SPI Focus Battery capacity in amp-hours True
+AT-SPI Click Apply battery capacity True
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+AT-SPI Focus Run Until True
+
+05-wide-active-pause-focus
+  panel 'Running asynchronously toward t = 300000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds, unavailable' [118, 647, 84, 37]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 647, 70, 37]  VISIBLE, SHOWING
+  button 'Pause' [299, 646, 55, 39]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Resume, unavailable' [362, 647, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel' [525, 647, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+06-wide-active-tab
+  panel 'Running asynchronously toward t = 300000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds, unavailable' [118, 647, 84, 37]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 647, 70, 37]  VISIBLE, SHOWING
+  button 'Pause' [299, 647, 53, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 647, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel' [523, 646, 60, 39]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+07-wide-active-shift-tab
+  panel 'Running asynchronously toward t = 300000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds, unavailable' [118, 647, 84, 37]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 647, 70, 37]  VISIBLE, SHOWING
+  button 'Pause' [299, 646, 55, 39]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Resume, unavailable' [362, 647, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel' [525, 647, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+first run after completion [''] ['Complete · reached t = 300000.000 s']
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+AT-SPI Focus Run Until True
+AT-SPI GrabFocus to unavailable entry True
+
+08-wide-active-target-focus-request
+  panel 'Sample 300000 of 300000 · t = 300000 s' [244, 515, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Running asynchronously toward t = 550000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds, unavailable' [118, 647, 84, 37]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 647, 70, 37]  VISIBLE, SHOWING
+  button 'Pause' [299, 646, 55, 39]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Resume, unavailable' [362, 647, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel' [525, 647, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+active Tab ['Cancel'] ['Running asynchronously toward t = 550000.000 s']
+active Shift+Tab ['Pause'] ['Running asynchronously toward t = 550000.000 s']
+
+09-wide-paused-after-traversal
+  frame '' [-1, -1, -1, -1]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 328096 of 328096 · t = 328096 s' [244, 515, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Paused at t = 328096.000 s · Resume target = 550000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until' [221, 646, 70, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume' [360, 646, 64, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Cancel' [523, 646, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+10-wide-paused-after-traversal-tab
+  frame '' [-1, -1, -1, -1]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 328096 of 328096 · t = 328096 s' [244, 515, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Paused at t = 328096.000 s · Resume target = 550000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until' [221, 646, 70, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume' [360, 646, 64, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Cancel' [523, 646, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+11-wide-paused-after-traversal-shift-tab
+  frame '' [-1, -1, -1, -1]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 328096 of 328096 · t = 328096 s' [244, 515, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Paused at t = 328096.000 s · Resume target = 550000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until' [221, 646, 70, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume' [360, 646, 64, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Cancel' [523, 646, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+AT-SPI Focus Run Until True
+
+12-wide-paused-direct-resume-focus
+  panel 'Sample 329283 of 329283 · t = 329283 s' [244, 515, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Paused at t = 329283.000 s · Resume target = 575000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 647, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until' [221, 647, 70, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 647, 53, 37]  VISIBLE, SHOWING
+  button 'Resume' [360, 646, 66, 39]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Cancel' [525, 647, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+  entry 'Absolute simulation target time in seconds' [118, 647, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+AT-SPI Focus Run Until True
+AT-SPI Focus Library True
+
+13-wide-active-user-library-focus
+  page tab 'Library' [124, 258, 103, 31]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 329283 of 329283 · t = 329283 s' [244, 515, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Running asynchronously toward t = 350000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds, unavailable' [118, 646, 84, 37]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause' [299, 646, 53, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel' [523, 646, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+14-wide-complete-user-library-focus-preserved
+  page tab 'Library' [124, 258, 103, 31]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 350000 of 350000 · t = 350000 s' [244, 515, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 350000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 646, 58, 37]  VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+AT-SPI Focus Run Until True
+
+15-wide-complete-direct-results-focus
+  button 'Show Results view' [329, 56, 70, 31]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING, SELECTED
+  panel 'Sample 370000 of 370000 · t = 370000 s' [244, 517, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 370000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 646, 58, 37]  VISIBLE, SHOWING
+
+16-wide-complete-direct-tab
+  panel 'Current chart, Circuit current, 370000 reports, 1–3.7e5 s, displayed Y range: 3.77–4.16 A' [244, 152, 233, 289]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 370000 of 370000 · t = 370000 s' [244, 515, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 370000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 646, 58, 37]  VISIBLE, SHOWING
+
+17-wide-complete-direct-shift-tab
+  panel 'Current chart, Circuit current, 370000 reports, 1–3.7e5 s, displayed Y range: 3.77–4.16 A' [244, 121, 233, 289]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 370000 of 370000 · t = 370000 s' [244, 484, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 370000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 646, 58, 37]  VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+AT-SPI Focus Run Until True
+
+18-wide-active-pause-focus-after-traversal
+  panel 'Sample 370000 of 370000 · t = 370000 s' [244, 484, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Running asynchronously toward t = 390000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds, unavailable' [118, 647, 84, 37]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 647, 70, 37]  VISIBLE, SHOWING
+  button 'Pause' [299, 646, 55, 39]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Resume, unavailable' [362, 647, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel' [525, 647, 58, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+19-wide-complete-frame-focus-after-traversal
+  frame '' [-1, -1, -1, -1]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 390000 of 390000 · t = 390000 s' [244, 484, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 390000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 646, 58, 37]  VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+AT-SPI Focus Run Until True
+
+20-wide-active-cancel-focus
+  panel 'Sample 390000 of 390000 · t = 390000 s' [244, 484, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Running asynchronously toward t = 410000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds, unavailable' [118, 647, 84, 37]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 647, 70, 37]  VISIBLE, SHOWING
+  button 'Pause' [299, 647, 53, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 647, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel' [523, 646, 60, 39]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+
+21-wide-complete-cancel-unavailable-frame-focus
+  frame '' [-1, -1, -1, -1]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 410000 of 410000 · t = 410000 s' [244, 484, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 410000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 646, 58, 37]  VISIBLE, SHOWING
+
+22-wide-complete-cancel-unavailable-tab
+  frame '' [-1, -1, -1, -1]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 410000 of 410000 · t = 410000 s' [244, 484, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 410000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 646, 58, 37]  VISIBLE, SHOWING
+
+23-wide-complete-cancel-unavailable-shift-tab
+  frame '' [-1, -1, -1, -1]  FOCUSED, FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Sample 410000 of 410000 · t = 410000 s' [244, 484, 712, 130]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  panel 'Complete · reached t = 410000.000 s' [94, 600, 571, 19]  ENABLED, SENSITIVE, VISIBLE, SHOWING
+  entry 'Absolute simulation target time in seconds' [118, 646, 84, 37]  FOCUSABLE, ENABLED, SENSITIVE, VISIBLE, SHOWING
+  button 'Run Until, unavailable' [221, 646, 70, 37]  VISIBLE, SHOWING
+  button 'Pause, unavailable' [299, 646, 53, 37]  VISIBLE, SHOWING
+  button 'Resume, unavailable' [360, 646, 64, 37]  VISIBLE, SHOWING
+  button 'Cancel, unavailable' [523, 646, 58, 37]  VISIBLE, SHOWING

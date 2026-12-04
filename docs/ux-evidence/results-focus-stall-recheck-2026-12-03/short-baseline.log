@@ -1,0 +1,43 @@
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+AT-SPI Focus Run Until True
+
+short-before-run
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+{"name": "Run Until", "role": "button", "rect": [221, 646, 70, 37], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+short-before-run 1292,702 1256x756
+
+short-completed-settled
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [244, 517, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+short-completed-settled 1292,702 1256x756
+
+short-after-tab-settled
+{"name": "Current chart, Circuit current, 3 reports, 1\u20133 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [244, 121, 233, 289], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [244, 484, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+short-after-tab-settled 1292,702 1256x756
+
+short-after-shift-tab-settled
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [244, 486, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+{"name": "Run Until, unavailable", "role": "button", "rect": [221, 646, 70, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Pause, unavailable", "role": "button", "rect": [299, 646, 53, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Resume, unavailable", "role": "button", "rect": [360, 646, 64, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Cancel, unavailable", "role": "button", "rect": [523, 646, 58, 37], "states": ["VISIBLE", "SHOWING"]}
+short-after-shift-tab-settled 1292,702 1256x756

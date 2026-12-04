@@ -1,0 +1,5 @@
+
+(process:208793): atspi-WARNING **: 20:29:51.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:208793): atspi-WARNING **: 20:29:51.811: AT-SPI: Unknown signature so for RemoveAccessible
