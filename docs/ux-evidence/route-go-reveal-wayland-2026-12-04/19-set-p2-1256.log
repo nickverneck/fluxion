@@ -1,0 +1,2 @@
+AT-SPI Focus Outbound wire route point number True
+{"name": "Outbound wire route point number", "role": "entry", "rect": [977, 346, 213, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}

@@ -59,6 +59,7 @@ const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 74;
 const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 75;
 const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 76;
 const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 77;
+const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 78;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
 const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
@@ -3246,6 +3247,18 @@ fn route_draft_destination_label(target: RouteDraftNavigationTarget) -> String {
     }
 }
 
+fn route_point_draft_status_message(
+    pending_navigation: Option<RouteDraftNavigationTarget>,
+) -> String {
+    match pending_navigation {
+        Some(target) => format!(
+            "Unapplied route-coordinate draft. Confirm to discard it and continue to {}; Keep editing preserves these values. Project geometry and results are unchanged until Apply.",
+            route_draft_destination_label(target)
+        ),
+        None => "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.".to_owned(),
+    }
+}
+
 fn route_length_display(meters: f64) -> String {
     length_display::format_approximate_metric_length(meters)
         .unwrap_or_else(|| "Invalid length".to_owned())
@@ -3630,6 +3643,7 @@ struct InspectorEditors<'a> {
     wire: WireEditorOptions<'a>,
     route_point: RoutePointEditorOptions<'a>,
     route_point_inspect_local_focus: FocusHandle,
+    route_point_return_to_editor_focus: FocusHandle,
     route_inspection_notice: Option<&'a str>,
     route_measurement_target_input: &'a str,
     route_measurement_target_focus: FocusHandle,
@@ -4065,6 +4079,7 @@ struct Workbench {
     route_draft_keep_focus: FocusHandle,
     route_point_focus_point_focus: FocusHandle,
     route_point_inspect_local_focus: FocusHandle,
+    route_point_return_to_editor_focus: FocusHandle,
     route_measurement_target_focus: FocusHandle,
     route_measurement_run_focus: FocusHandle,
     run_counter: u64,
@@ -4964,6 +4979,10 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX)
                     .tab_stop(true),
+                route_point_return_to_editor_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX)
+                    .tab_stop(true),
                 route_measurement_target_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_MEASUREMENT_TARGET_TAB_INDEX)
@@ -5256,6 +5275,10 @@ impl Workbench {
                 route_point_inspect_local_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_return_to_editor_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX)
                     .tab_stop(true),
                 route_measurement_target_focus: cx
                     .focus_handle()
@@ -8492,6 +8515,7 @@ impl Render for Workbench {
                     scroll_targets: &self.route_point_scroll_targets,
                 },
                 route_point_inspect_local_focus: self.route_point_inspect_local_focus.clone(),
+                route_point_return_to_editor_focus: self.route_point_return_to_editor_focus.clone(),
                 route_measurement_target_input: &self.route_measurement_target_input,
                 route_measurement_target_focus: self.route_measurement_target_focus.clone(),
                 route_measurement_run_focus: self.route_measurement_run_focus.clone(),
@@ -11674,6 +11698,10 @@ mod project_file_tests {
             ROUTE_MEASUREMENT_TARGET_TAB_INDEX + 1,
             ROUTE_MEASUREMENT_RUN_TAB_INDEX
         );
+        assert_eq!(
+            ROUTE_MEASUREMENT_RUN_TAB_INDEX + 1,
+            ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX
+        );
     }
 
     #[test]
@@ -13778,6 +13806,7 @@ fn inspector_panel(
         wire: wire_editor,
         route_point: route_point_editor_options,
         route_point_inspect_local_focus,
+        route_point_return_to_editor_focus,
         route_inspection_notice,
         route_measurement_target_input,
         route_measurement_target_focus,
@@ -13811,6 +13840,9 @@ fn inspector_panel(
         route_point_editor_options.draft.point_index,
         project_geometry,
     );
+    let route_point_number_focus_for_return = route_point_editor_options.point_number_focus.clone();
+    let route_point_number_scroll_target_for_return =
+        route_point_editor_options.scroll_targets[RoutePointFocusStop::PointNumber.index()].clone();
     let mut route_measurement_result = None;
     let pinned_saved_context = saved_point_summary.as_ref().map(|summary| {
         let focus_for_click = route_point_inspect_local_focus.clone();
@@ -13934,7 +13966,8 @@ fn inspector_panel(
             .id("route-measurement-controls")
             .debug_selector(|| "route-measurement-controls".to_owned());
         let inspect = div()
-            .w_full()
+            .flex_1()
+            .min_w(px(0.0))
             .flex()
             .items_center()
             .justify_center()
@@ -13947,6 +13980,7 @@ fn inspector_panel(
             .text_xs()
             .text_color(rgb(ACCENT))
             .id("route-point-inspect-local")
+            .debug_selector(|| "route-point-inspect-local".to_owned())
             .tab_index(ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX)
             .track_focus(&route_point_inspect_local_focus)
             .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
@@ -13969,7 +14003,60 @@ fn inspector_panel(
                     window.prevent_default();
                 }
             }))
-            .child("Inspect local route");
+            .child("Inspect route");
+        let return_to_editor_focus = route_point_return_to_editor_focus.clone();
+        let number_focus_for_return = route_point_number_focus_for_return.clone();
+        let number_scroll_target_for_return =
+            route_point_number_scroll_target_for_return.clone();
+        let return_to_editor = div()
+            .flex_1()
+            .min_w(px(0.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .px_2()
+            .py_1()
+            .bg(rgb(0x17202a))
+            .border_1()
+            .border_color(rgb(ACCENT))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(ACCENT))
+            .id("route-point-return-to-editor")
+            .debug_selector(|| "route-point-return-to-editor".to_owned())
+            .tab_index(ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX)
+            .track_focus(&return_to_editor_focus)
+            .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .role(gpui::accesskit::Role::Button)
+            .aria_label(format!("Edit {role_name} route"))
+            .aria_description(format!(
+                "Return Properties to the {role_name} route point editor and focus its one-based point number field. The saved route, any unapplied coordinates, and simulation results remain unchanged."
+            ))
+            .on_click(cx.listener(move |_, _, window, cx| {
+                window.focus(&number_focus_for_return, cx);
+                reveal_inspector_target_after_frame(
+                    number_scroll_target_for_return.clone(),
+                    window,
+                    cx,
+                );
+            }))
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "tab" {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                }
+            }))
+            .child("Edit route");
+        let route_context_actions = div()
+            .w_full()
+            .flex()
+            .gap_1()
+            .child(inspect)
+            .child(return_to_editor);
         let mut pinned_context = div()
             .w_full()
             .flex()
@@ -13977,7 +14064,9 @@ fn inspector_panel(
             .gap_1()
             .child(saved_route_point_summary_element(summary));
         if pinned_route_context_mode == PinnedRouteContextMode::Inspection {
-            pinned_context = pinned_context.child(inspect).child(measurement_inputs);
+            pinned_context = pinned_context
+                .child(route_context_actions)
+                .child(measurement_inputs);
             route_measurement_result = route_measurement_notice.map(|notice| {
                 route_measurement_notice_element(
                     notice,
@@ -14982,6 +15071,7 @@ fn route_point_editor(
         .text_xs()
         .text_color(rgb(if enabled { TEXT } else { MUTED }))
         .id("route-point-number-input")
+        .debug_selector(|| "route-point-number-input".to_owned())
         .role(gpui::accesskit::Role::TextInput)
         .aria_label(format!("{} route point number", role.title()))
         .aria_value(point_number.clone())
@@ -15050,6 +15140,7 @@ fn route_point_editor(
         .text_xs()
         .text_color(rgb(if enabled { BODY } else { DIM }))
         .id("route-point-go")
+        .debug_selector(|| "route-point-go".to_owned())
         .role(gpui::accesskit::Role::Button)
         .aria_label(format!("Go to {} route point", role.title()))
         .aria_description(format!(
@@ -15124,12 +15215,11 @@ fn route_point_editor(
             go_scroll_target.remember_editor_bounds(bounds);
         });
     let draft_status = draft_has_changes.then(|| {
-        let status_message = match pending_navigation {
-            Some(target) => format!(
-                "Unapplied route-coordinate draft. Confirm to discard it and continue to {}; Keep editing preserves these values. Project geometry and results are unchanged until Apply.",
-                route_draft_destination_label(target)
-            ),
-            None => "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.".to_owned(),
+        let status_message = route_point_draft_status_message(pending_navigation);
+        let visible_status_message = if pending_navigation.is_some() {
+            status_message.clone()
+        } else {
+            "Draft not applied".to_owned()
         };
         let status = div()
             .px_2()
@@ -15144,7 +15234,10 @@ fn route_point_editor(
             .debug_selector(|| "route-point-draft-status".to_owned())
             .role(gpui::accesskit::Role::Status)
             .aria_label(status_message.clone())
-            .child(status_message)
+            .child(visible_status_message)
+            .when(pending_navigation.is_none(), |status| {
+                status.flex_1().min_w(px(0.0))
+            })
             .into_any_element();
         let actions = if pending_navigation.is_some() {
             let discard_focus = draft_action_focus.clone();
@@ -15267,22 +15360,26 @@ fn route_point_editor(
                 .into_any_element()
         };
         let scroll_target = draft_action_scroll_target.clone();
-        div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(status)
-            .child(actions)
-            .on_children_prepainted(move |children, _, _| {
-                let Some(first) = children.first() else {
-                    return;
-                };
-                let mut bounds = *first;
-                for child in children.iter().skip(1) {
-                    bounds = union_editor_reveal_bounds(bounds, *child);
-                }
-                scroll_target.remember_editor_bounds(bounds);
-            })
+        let container = if pending_navigation.is_some() {
+            div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(status)
+                .child(actions)
+        } else {
+            div().flex().items_center().gap_1().child(status).child(actions)
+        };
+        container.on_children_prepainted(move |children, _, _| {
+            let Some(first) = children.first() else {
+                return;
+            };
+            let mut bounds = *first;
+            for child in children.iter().skip(1) {
+                bounds = union_editor_reveal_bounds(bounds, *child);
+            }
+            scroll_target.remember_editor_bounds(bounds);
+        })
     });
     let previous_name = format!(
         "Previous point before {} of {}",
@@ -15653,6 +15750,15 @@ fn route_point_editor(
             }
             apply_scroll_target.remember_editor_bounds(bounds);
         });
+    // Keep a pending navigation decision beside the point selector it gates.
+    // Ordinary draft feedback sits beside the coordinate fields instead, so
+    // revealing the focused X field also reveals the status rather than
+    // scrolling it behind the pinned inspector context.
+    let (navigation_draft_status, coordinate_draft_status) = if pending_navigation.is_some() {
+        (draft_status, None)
+    } else {
+        (None, draft_status)
+    };
     let mut editor = div()
         .flex()
         .flex_col()
@@ -15673,9 +15779,10 @@ fn route_point_editor(
                 )),
         )
         .children(context_row)
-        .children(draft_status)
+        .children(navigation_draft_status)
         .child(point_jump_section)
         .child(previous_next_row)
+        .children(coordinate_draft_status)
         .children(coordinate_inputs)
         .child(apply_row);
     editor = editor.children(point_rows).children(preview_note);
@@ -21046,12 +21153,12 @@ mod wire_summary_values_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod route_inspector_visibility_layout_tests {
     use super::{
-        demonstration_model, step, DeliveredRun, DischargeRoleId, Point3, Polyline3,
-        ProjectGeometry, ResultSnapshot, RouteMeasurementNotice, RouteMeasurementOutcome,
-        RoutePointFocusStop, RunSession, Workbench, WorkerFinish,
+        demonstration_model, route_point_draft_status_message, step, DeliveredRun, DischargeRoleId,
+        Point3, Polyline3, ProjectGeometry, ResultSnapshot, RouteMeasurementNotice,
+        RouteMeasurementOutcome, RoutePointFocusStop, RunSession, Workbench, WorkerFinish,
     };
     use electrocad_units::Seconds;
-    use gpui::{px, size, Bounds, Pixels, TestAppContext, VisualTestContext};
+    use gpui::{point, px, size, Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext};
 
     fn route_geometry() -> ProjectGeometry {
         let point = |x: f64, y: f64| Point3::from_meters(x, y, 0.0).unwrap();
@@ -21216,6 +21323,21 @@ mod route_inspector_visibility_layout_tests {
         draw_settled(visual);
         let measurement_controls_bounds =
             assert_visible_in_window(visual, "route-measurement-controls", width, height);
+        let return_to_editor_bounds =
+            assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+        let inspect_route_bounds =
+            assert_visible_in_window(visual, "route-point-inspect-local", width, height);
+        assert_pinned_bounds_stable(
+            inspect_route_bounds,
+            Bounds::from_corners(
+                point(inspect_route_bounds.left(), return_to_editor_bounds.top()),
+                point(
+                    inspect_route_bounds.right(),
+                    return_to_editor_bounds.bottom(),
+                ),
+            ),
+            "Inspect/Edit actions share a compact pinned row",
+        );
 
         // Reproduce Go to P2 and back to P1 while the saved P1→P2 measurement
         // remains intact. Go must hand focus to the editable X draft.
@@ -21246,10 +21368,17 @@ mod route_inspector_visibility_layout_tests {
         assert!(focused, "Go to P1 focuses the X coordinate field");
         let controls_after_navigation =
             assert_visible_in_window(visual, "route-measurement-controls", width, height);
+        let return_after_navigation =
+            assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
         assert_pinned_bounds_stable(
             measurement_controls_bounds,
             controls_after_navigation,
             "Measure controls after Go P2→P1",
+        );
+        assert_pinned_bounds_stable(
+            return_to_editor_bounds,
+            return_after_navigation,
+            "Edit route after Go P2→P1",
         );
         assert_eq!(project_point, 0.0, "the saved route stays unchanged");
         assert_eq!(report_count, 1, "the completed result remains available");
@@ -21258,11 +21387,11 @@ mod route_inspector_visibility_layout_tests {
             .expect("the focused X input has painted bounds");
         assert_visible_in_bounds(x_bounds, properties_bounds, "X after Go to P1");
 
-        // The first changed value inserts the unapplied-draft status above the
-        // coordinate rows. The test harness does not run GPUI next-frame
-        // callbacks; after painting the new layout it verifies that the same
-        // scroll target moves X back into view. Native Wayland validation covers
-        // the production callback path.
+        // The first changed value places unapplied-draft feedback immediately
+        // before the coordinate rows. The test harness does not run GPUI
+        // next-frame callbacks; after painting the new layout it verifies that
+        // the same scroll target moves X back into view. A native viewport is
+        // required to judge full-message visibility at production sizes.
         visual.simulate_input(".1");
         draw_settled(visual);
         let draft_reveal_changed = visual.update(|_, cx| {
@@ -21306,10 +21435,17 @@ mod route_inspector_visibility_layout_tests {
         assert!(focused, "typing keeps focus on the X coordinate field");
         let controls_after_draft =
             assert_visible_in_window(visual, "route-measurement-controls", width, height);
+        let return_after_draft =
+            assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
         assert_pinned_bounds_stable(
             measurement_controls_bounds,
             controls_after_draft,
             "Measure controls after draft feedback",
+        );
+        assert_pinned_bounds_stable(
+            return_to_editor_bounds,
+            return_after_draft,
+            "Edit route after draft feedback",
         );
         assert_eq!(coordinate, "0.1");
         assert_eq!(
@@ -21324,9 +21460,22 @@ mod route_inspector_visibility_layout_tests {
             visual.debug_bounds("route-point-draft-status").is_some(),
             "the test exercises the layout-changing draft feedback"
         );
+        let draft_status_bounds =
+            assert_visible_in_window(visual, "route-point-draft-status", width, height);
+        assert_eq!(
+            route_point_draft_status_message(None),
+            "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.",
+            "the live status label retains its complete saved-state and result explanation"
+        );
+        assert!(draft_status_bounds.size.height.0 > 0.0);
         let x_bounds = visual
             .debug_bounds("route-point-x-input")
             .expect("the focused X input has painted bounds after the draft update");
+        assert_intersects_properties(visual, "route-point-draft-status", properties_bounds);
+        assert!(
+            draft_status_bounds.bottom().0 <= x_bounds.top().0 + 1.0,
+            "the unapplied-draft status remains above the focused X editor: {draft_status_bounds:?} vs {x_bounds:?}"
+        );
         assert!(
             x_bounds.top().0 >= properties_bounds.top().0 - 1.0
                 && x_bounds.bottom().0 <= properties_bounds.bottom().0 + 1.0,
@@ -21359,6 +21508,89 @@ mod route_inspector_visibility_layout_tests {
                 *target_point_index
             }),
             1
+        );
+
+        let edit_route = visual
+            .debug_bounds("route-point-return-to-editor")
+            .expect("the return-to-editor action remains pinned after result reveal");
+        visual.simulate_click(
+            point(
+                px(edit_route.origin.x.0 + edit_route.size.width.0 / 2.0),
+                px(edit_route.origin.y.0 + edit_route.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+        assert!(
+            visual
+                .update(|window, cx| { view.read(cx).route_point_number_focus.is_focused(window) }),
+            "Edit route focuses the existing point-number field"
+        );
+        let editor_reveal_changed = visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                let changed = workbench.route_point_scroll_targets
+                    [RoutePointFocusStop::PointNumber.index()]
+                .scroll_editor_into_view();
+                if changed {
+                    cx.notify();
+                }
+                changed
+            })
+        });
+        assert!(
+            editor_reveal_changed,
+            "the existing point-number target can return Properties to route editing"
+        );
+        draw_settled(visual);
+        let (properties_bounds, route_number_focused, saved_point, draft_coordinate, report_count) =
+            visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.inspector_scroll.bounds(),
+                    workbench.route_point_number_focus.is_focused(window),
+                    workbench
+                        .project_geometry
+                        .as_ref()
+                        .expect("the saved routed fixture remains loaded")
+                        .outbound()
+                        .points()[0]
+                        .x()
+                        .get(),
+                    workbench.route_point_draft.coordinates_m[0].clone(),
+                    workbench
+                        .run
+                        .result
+                        .as_ref()
+                        .map(|result| result.reports.len())
+                        .unwrap_or_default(),
+                )
+            });
+        assert!(
+            route_number_focused,
+            "focus remains on the visible route editor"
+        );
+        assert_visible_in_properties(visual, "route-point-number-input", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-go", properties_bounds);
+        assert!(
+            visual.debug_bounds("route-point-draft-status").is_some(),
+            "the complete unapplied-draft status remains mounted after returning to the editor"
+        );
+        assert_eq!(saved_point, 0.0, "returning does not change saved geometry");
+        assert_eq!(draft_coordinate, "0.1", "returning preserves the draft");
+        assert_eq!(report_count, 1, "returning preserves the completed run");
+        let controls_after_editor_reveal =
+            assert_visible_in_window(visual, "route-measurement-controls", width, height);
+        let return_after_editor_reveal =
+            assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+        assert_pinned_bounds_stable(
+            measurement_controls_bounds,
+            controls_after_editor_reveal,
+            "Measure controls after returning to the route editor",
+        );
+        assert_pinned_bounds_stable(
+            return_to_editor_bounds,
+            return_after_editor_reveal,
+            "Edit route after returning to the route editor",
         );
     }
 

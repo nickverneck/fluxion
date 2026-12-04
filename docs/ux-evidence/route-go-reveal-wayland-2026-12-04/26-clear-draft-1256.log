@@ -1,0 +1,11 @@
+
+(process:251330): atspi-WARNING **: 01:45:39.028: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:251330): atspi-WARNING **: 01:45:39.028: AT-SPI: Unknown signature so for RemoveAccessible
+AT-SPI Focus Outbound wire point 1 X coordinate in metres True
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [977, 244, 256, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+X= {'name': 'Outbound wire point 1 X coordinate in metres', 'role': 'entry', 'rect': [977, 244, 256, 31], 'states': ['FOCUSED', 'FOCUSABLE', 'VISIBLE', 'SHOWING'], 'text': '0'}
+status entries []
+{"name": "Outbound wire point 1 X coordinate in metres", "role": "entry", "rect": [977, 244, 256, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0"}
+saved Read-only saved geometry for Outbound wire point 1 of 70. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.
+run Complete · reached t = 3.000 s

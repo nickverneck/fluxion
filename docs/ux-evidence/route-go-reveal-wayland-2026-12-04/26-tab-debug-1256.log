@@ -1,0 +1,24 @@
+before
+{"name": "Design", "role": "page tab", "rect": [19, 258, 102, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m", "role": "tree item", "rect": [19, 399, 208, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Edit Outbound wire route", "role": "button", "rect": [1106, 189, 127, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Copper selected for Outbound wire", "role": "radio button", "rect": [977, -325, 124, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+after one
+{"name": "Project name", "role": "entry", "rect": [63, 89, 164, 30], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "70 point outbound context UX fixture"}
+{"name": "Design", "role": "page tab", "rect": [19, 258, 102, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m", "role": "tree item", "rect": [19, 399, 208, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Copper selected for Outbound wire", "role": "radio button", "rect": [977, -327, 124, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+after two
+{"name": "Save project", "role": "button", "rect": [19, 124, 103, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [19, 260, 102, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m", "role": "tree item", "rect": [19, 401, 208, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Copper selected for Outbound wire", "role": "radio button", "rect": [977, -327, 124, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+after three
+{"name": "Save project as", "role": "button", "rect": [124, 124, 103, 31], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [19, 260, 102, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m", "role": "tree item", "rect": [19, 401, 208, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Copper selected for Outbound wire", "role": "radio button", "rect": [977, -327, 124, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}

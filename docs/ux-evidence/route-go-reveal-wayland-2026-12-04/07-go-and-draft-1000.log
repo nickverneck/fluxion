@@ -1,0 +1,61 @@
+/tmp/ec-route-vis/drive_route_go.py:70: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  assert node.get_action_name(0).lower() == 'click', name
+
+(process:244349): atspi-WARNING **: 00:56:59.433: AT-SPI: Unknown signature so for RemoveAccessible
+AT-SPI Focus Outbound wire route point number True
+AT-SPI Click Go to Outbound wire route point True
+{"name": "Project name", "role": "entry", "rect": [59, 89, 102, 30], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "70 point outbound context UX fixture"}
+{"name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json", "role": "status bar", "rect": [15, 226, 146, 19], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [90, 258, 71, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [15, 399, 146, 73], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [15, 339, 146, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m", "role": "tree item", "rect": [15, 399, 146, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 1.02 m", "role": "tree item", "rect": [15, 459, 146, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 10.00 \u03a9 resistive", "role": "tree item", "rect": [15, 519, 146, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Results scroll position: top", "role": "panel", "rect": [703, 95, 19, 19], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Current chart, Circuit current, 3 reports, 1\u20133 s, displayed Y range: 4.48\u20134.95 A", "role": "panel", "rect": [176, 152, 195, 289], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1\u20133 s, displayed Y range: 47.12\u201347.65 V", "role": "panel", "rect": [379, 152, 196, 289], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3 reports, 1\u20133 s, displayed Y range: 25.01\u201325.03 \u00b0C", "role": "panel", "rect": [583, 152, 195, 289], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [176, 515, 602, 130], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Absolute tolerance \u00b7 J", "role": "entry", "rect": [189, 1253, 168, 41], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Relative tolerance \u00b7 fraction", "role": "entry", "rect": [365, 1253, 168, 41], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Saved \u00b7 Outbound \u00b7 P2/70", "role": "status bar", "rect": [797, 97, 184, 107], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Target Outbound wire route point number", "role": "entry", "rect": [797, 283, 108, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Material for Outbound wire", "role": "panel", "rect": [797, -361, 184, 37], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Outbound wire conductor size in AWG", "role": "entry", "rect": [797, -289, 83, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "12"}
+{"name": "Outbound wire conductor length in m, read-only because the conductor length is derived from its physical route", "role": "entry", "rect": [797, -217, 125, 37], "states": ["VISIBLE", "SHOWING"], "text": "17.933971805640663"}
+{"name": "Outbound wire initial temperature in \u00b0C", "role": "entry", "rect": [797, -27, 100, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "25"}
+{"name": "Shared ambient temperature in \u00b0C", "role": "entry", "rect": [797, 45, 100, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "25"}
+{"name": "Shared convection coefficient in W/(m\u00b2\u00b7K)", "role": "entry", "rect": [797, 117, 56, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "10"}
+{"name": "Outbound wire route point number", "role": "entry", "rect": [797, 336, 141, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "2"}
+{"name": "Outbound wire point 2 X coordinate in metres", "role": "entry", "rect": [797, 433, 184, 29], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0.25"}
+{"name": "Outbound wire point 2 Y coordinate in metres", "role": "entry", "rect": [797, 493, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0.05"}
+{"name": "Outbound wire point 2 Z coordinate in metres", "role": "entry", "rect": [797, 553, 184, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0.01"}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 546, 443, 19], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Simulation started.", "role": "status bar", "rect": [11, 525, 1, 1], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Simulation complete. Results are available.", "role": "status bar", "rect": [11, 525, 1, 1], "states": ["VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 594, 84, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING"], "text": "3"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m", "role": "tree item", "rect": [15, 399, 146, 60], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [261, 56, 68, 29], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Copper selected for Outbound wire", "role": "radio button", "rect": [797, -361, 88, 37], "states": ["FOCUSABLE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire point 2 X coordinate in metres", "role": "entry", "rect": [797, 433, 184, 29], "states": ["FOCUSED", "FOCUSABLE", "VISIBLE", "SHOWING"], "text": "0.25"}
+07-go-p2-1000 1420,730 1000x700
+AT-SPI Focus Outbound wire route point number True
+AT-SPI Click Go to Outbound wire route point True
+Traceback (most recent call last):
+  File "/tmp/ec-route-vis/drive_route_go.py", line 100, in <module>
+    exec(sys.argv[1])
+    ~~~~^^^^^^^^^^^^^
+  File "<string>", line 1, in <module>
+  File "/tmp/ec-route-vis/drive_route_go.py", line 94, in set_entry
+    focus(name)
+    ~~~~~^^^^^^
+  File "/tmp/ec-route-vis/drive_route_go.py", line 77, in focus
+    ok = find(name).grab_focus()
+         ~~~~^^^^^^
+  File "/tmp/ec-route-vis/drive_route_go.py", line 31, in find
+    return next(node for node in nodes() if node.get_name() == name)
+StopIteration

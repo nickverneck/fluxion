@@ -1,0 +1,4 @@
+Build command: cargo build --manifest-path prototypes/workbench-ui/Cargo.toml --bin electrocad-workbench-prototype
+Build result: success (Finished `dev` profile [unoptimized] target(s) in 0.92s)
+Launched target/debug/electrocad-workbench-prototype as PID 248140.
+Hyprland client: workspace 3, xwayland=false, floating=true; tested at 1000x700 and 1256x756.
