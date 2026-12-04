@@ -168,13 +168,19 @@ unmodified diode law in the original KCL and voltage-constraint equations; it
 does not check only the tangent system. It uses componentwise backward error
 `<= 1e-12`, an absolute node-voltage update of `1e-12 V`, and an absolute
 voltage-source branch-current update of `1e-12 A` by default. The default
-iteration budget is 64 Newton updates. Updates are limited to `0.1 V` per
+iteration budget is 50 Newton updates. Before the first tangent assembly, the
+solver seeds node potentials in ideal-voltage-source constraint components
+that include ground using their weighted source offsets relative to ground.
+Nodes outside those source components and ungrounded source components keep
+the zero initial guess; voltage-source branch-current unknowns also start at
+zero. This is only an initial guess: later iterates and convergence checks
+still use the original circuit equations. Updates are limited to `0.1 V` per
 node and backtracked until the nonlinear residual decreases. Callers can
 configure these limits with `DcNewtonOptions`; a failed solve returns an
-iteration, line-search, or diode-range error. Raising the budget from 50 to 64
-allows up to 14 additional sparse Newton updates before a nonconvergence
-return; it does not guarantee convergence for other circuits. The
-solver never clamps the physical exponent and does not add a hidden gmin.
+iteration, line-search, or diode-range error. The source-aware seed allows the
+documented 5 V parallel-diode and 48 V single-diode fixtures to converge
+within 50 updates. This does not guarantee convergence for other circuits.
+The solver never clamps the physical exponent and does not add a hidden gmin.
 The differential conductance is evaluated in log space, so an intermediate
 `exp(Vd/(n*VT))` underflow cannot erase a still-representable derivative. If
 the exact derivative itself is below the smallest representable `f64`, its
@@ -217,15 +223,23 @@ an explicit acceptance limit checked together with branch-sum KCL and the
 original-equation residual; neither limit is a general solver-error bound or
 physical model uncertainty.
 
-The regression verifies that `solve_dc()` with its default `0.1 V` step cap and
-64-update budget converges to this fixture's reference. An explicit 50-update
-comparison with all other defaults unchanged still returns
-`DcNewtonDidNotConverge` with a componentwise residual above `1e-12` (about
-`1.04e-4`). This bounded default change covers this exact synthetic topology
-only; it is not evidence of general nonlinear convergence or a claim about
-other source levels, device stiffness, or topologies. The per-update voltage
-cap, backtracking, convergence tolerances, and residual gate are unchanged.
-Residual-decreasing backtracking is still applied to accepted updates.
+The regression verifies that both `solve_dc()` and an explicit 50-update solve
+with the default `0.1 V` step cap converge to this fixture's reference after
+source-aware initial seeding. This bounded result covers this exact synthetic
+topology only; it is not evidence of general nonlinear convergence or a claim
+about other source levels, device stiffness, or topologies. The per-update
+voltage cap, backtracking, convergence tolerances, and residual gate are
+unchanged. Residual-decreasing backtracking is still applied to accepted
+updates.
+
+A separate synthetic 48 V source, `1 kΩ` series resistor, and fixed-300 K
+`Is=1e-12 A`, `n=1` diode checks source seeding at a larger source level. Its
+independent scalar KCL reference uses bisection on a finite `[0 V, 1 V]`
+bracket (the full 48 V source value would overflow the reference exponential).
+Both the default and explicit 50-update solve match the reference voltage and
+branch currents within `2e-12 V` and `2e-15 A`, and satisfy the original
+equation componentwise residual gate of `1e-12`. This is still one lumped
+synthetic diode topology, not a convergence guarantee for arbitrary circuits.
 
 Reference tests and tolerances for the current DC slice:
 
@@ -240,7 +254,8 @@ Reference tests and tolerances for the current DC slice:
 | Full-pattern rank-one sparse system | `[[1,1],[2,2]] x = [1,2]` is numerically rank one despite every coordinate being present; the observed faer path returns non-finite solution values | Exact `NonFiniteSolution` variant; non-finite values are rejected, with no numerical-rank claim |
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
-| Two parallel fixed-temperature Shockley diodes | Synthetic `5 V`/`1 kΩ` source with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. Default `0.1 V`/64-update options converge for this fixture; explicit 50-update options return nonconvergence. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
+| 48 V fixed-temperature Shockley diode | Synthetic `48 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage and currents with independent scalar bisection over the finite `[0 V, 1 V]` KCL bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
+| Two parallel fixed-temperature Shockley diodes | Synthetic `5 V`/`1 kΩ` source with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are

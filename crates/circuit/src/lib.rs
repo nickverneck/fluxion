@@ -358,7 +358,7 @@ pub struct DcNewtonOptions {
 impl Default for DcNewtonOptions {
     fn default() -> Self {
         Self {
-            max_iterations: 64,
+            max_iterations: 50,
             maximum_voltage_step: Volts::new(0.1).expect("finite default voltage step"),
             absolute_voltage_tolerance: Volts::new(1.0e-12).expect("finite default tolerance"),
             absolute_current_tolerance: Amps::new(1.0e-12).expect("finite default tolerance"),
@@ -823,7 +823,7 @@ impl Circuit {
     fn solve_dc_nonlinear(&self, options: DcNewtonOptions) -> Result<DcSolution, CircuitError> {
         self.validate_ground_reference()?;
         self.validate_floating_nodes()?;
-        self.validate_voltage_source_constraints()?;
+        let initial_node_potentials = self.source_referenced_node_potentials()?;
 
         let node_indices: BTreeMap<NodeId, usize> = self
             .nodes
@@ -844,10 +844,15 @@ impl Circuit {
             voltage_source_rows.insert(source.id(), node_count + index);
         }
 
-        // The zero state is deterministic and gives every Shockley junction a
-        // finite initial tangent. A bounded update and residual-decreasing
-        // backtracking handle the first move toward the source solution.
+        // Seed only source-constrained nodes whose ideal-voltage-source graph
+        // is referenced to ground. Ungrounded source components retain the
+        // deterministic zero gauge; all source-current unknowns remain zero.
+        // This is an initial guess only: later states are governed by the
+        // original nonlinear equations and unchanged convergence checks.
         let mut state = vec![0.0; dimension];
+        for (node, potential) in initial_node_potentials {
+            state[node_indices[&node]] = potential;
+        }
         let mut residual =
             self.nonlinear_backward_error(&node_indices, &voltage_source_rows, &state)?;
 
@@ -1344,15 +1349,15 @@ impl Circuit {
         }
     }
 
-    fn validate_voltage_source_constraints(&self) -> Result<(), CircuitError> {
-        let nodes: Vec<&NodeId> = self.nodes.iter().collect();
-        let ground_index = nodes.len();
-        let indices: BTreeMap<&NodeId, usize> = nodes
+    fn voltage_source_constraint_sets(&self) -> Result<WeightedDisjointSets, CircuitError> {
+        let ground_index = self.nodes.len();
+        let indices: BTreeMap<&NodeId, usize> = self
+            .nodes
             .iter()
             .enumerate()
-            .map(|(index, node)| (*node, index))
+            .map(|(index, node)| (node, index))
             .collect();
-        let mut sets = WeightedDisjointSets::new(nodes.len() + 1);
+        let mut sets = WeightedDisjointSets::new(ground_index + 1);
         for element in &self.elements {
             if let Element::VoltageSource {
                 positive,
@@ -1380,7 +1385,35 @@ impl Circuit {
                 }
             }
         }
-        Ok(())
+        Ok(sets)
+    }
+
+    /// Returns initial node potentials only for ideal-source constraint
+    /// components that include ground. Nodes in all other source components
+    /// retain the zero initial gauge. This does not project subsequent solver
+    /// iterates onto the source constraints.
+    fn source_referenced_node_potentials(&self) -> Result<BTreeMap<NodeId, f64>, CircuitError> {
+        let ground_index = self.nodes.len();
+        let mut sets = self.voltage_source_constraint_sets()?;
+        let (ground_root, ground_offset) = sets
+            .find(ground_index)
+            .ok_or(CircuitError::NonFiniteSolution)?;
+        let mut potentials = BTreeMap::new();
+        for (index, node) in self.nodes.iter().enumerate() {
+            let (root, offset) = sets.find(index).ok_or(CircuitError::NonFiniteSolution)?;
+            if root == ground_root {
+                let potential = offset - ground_offset;
+                if !potential.is_finite() {
+                    return Err(CircuitError::NonFiniteSolution);
+                }
+                potentials.insert(node.clone(), potential);
+            }
+        }
+        Ok(potentials)
+    }
+
+    fn validate_voltage_source_constraints(&self) -> Result<(), CircuitError> {
+        self.voltage_source_constraint_sets().map(|_| ())
     }
 }
 
@@ -2201,6 +2234,7 @@ mod tests {
         saturation_current: f64,
         emission_coefficient: f64,
         temperature_k: f64,
+        upper_bracket_voltage: f64,
     ) -> f64 {
         // Independent scalar reference for KCL in the series circuit:
         // (Vs - Vd)/R = Is * expm1(Vd/(n*k*T/q)). The test uses bisection,
@@ -2211,7 +2245,8 @@ mod tests {
                 - (supply_voltage - voltage) / resistance
         };
         let mut lower = 0.0;
-        let mut upper = supply_voltage;
+        let mut upper = upper_bracket_voltage;
+        assert!(upper.is_finite() && upper > 0.0 && upper <= supply_voltage);
         assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
         for _ in 0..200 {
             let midpoint = lower + 0.5 * (upper - lower);
@@ -2266,7 +2301,7 @@ mod tests {
         let (circuit, diode_node, supply, resistance, saturation, temperature) =
             synthetic_series_diode();
         let expected_voltage =
-            bisect_series_diode_voltage(supply, resistance, saturation, 1.0, temperature);
+            bisect_series_diode_voltage(supply, resistance, saturation, 1.0, temperature, supply);
         let expected_current = (supply - expected_voltage) / resistance;
 
         let result = circuit.solve_dc().unwrap();
@@ -2292,6 +2327,89 @@ mod tests {
         );
         assert!(result.componentwise_backward_error() <= 1.0e-12);
         assert_eq!(result.matrix_order(), 3);
+    }
+
+    #[test]
+    fn solves_48v_shockley_diode_against_finite_bracket_bisection_at_50_iterations() {
+        // Synthetic 48 V source, 1 kΩ series resistor, and ideal fixed-300 K
+        // diode with Is=1 pA and n=1. The finite 1 V bisection bracket avoids
+        // evaluating the independent exponential near the 48 V source value.
+        // Breakdown, charge storage, series resistance, temperature-dependent
+        // parameters, and self-heating are excluded.
+        let supply_voltage = 48.0;
+        let resistance = 1_000.0;
+        let saturation_current = 1.0e-12;
+        let temperature_k = 300.0;
+        let mut circuit = Circuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let junction = circuit.add_node("junction").unwrap();
+        circuit
+            .add_voltage_source(
+                "V1",
+                supply.clone(),
+                NodeId::ground(),
+                volts(supply_voltage),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply, junction.clone(), ohms(resistance))
+            .unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                junction.clone(),
+                NodeId::ground(),
+                amps(saturation_current),
+                1.0,
+                kelvins(temperature_k),
+            )
+            .unwrap();
+
+        let expected_voltage = bisect_series_diode_voltage(
+            supply_voltage,
+            resistance,
+            saturation_current,
+            1.0,
+            temperature_k,
+            1.0,
+        );
+        let expected_current = (supply_voltage - expected_voltage) / resistance;
+        let explicit_50 = circuit
+            .solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        let default_result = circuit.solve_dc().unwrap();
+        for result in [&explicit_50, &default_result] {
+            close(
+                result.node_voltage(&junction).unwrap().get(),
+                expected_voltage,
+                2.0e-12,
+            );
+            close(
+                result.node_voltage(&NodeId::ground()).unwrap().get(),
+                0.0,
+                0.0,
+            );
+            close(
+                result.branch_current("D1").unwrap().get(),
+                expected_current,
+                2.0e-15,
+            );
+            close(
+                result.branch_current("R1").unwrap().get(),
+                expected_current,
+                2.0e-15,
+            );
+            close(
+                result.branch_current("V1").unwrap().get(),
+                -expected_current,
+                2.0e-15,
+            );
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 3);
+        }
     }
 
     #[test]
@@ -2348,53 +2466,47 @@ mod tests {
             });
         let expected_resistor_current = (supply_voltage - expected_voltage) / resistance;
 
-        // Keep the previous iteration budget as an explicit comparison: for
-        // this fixture, 50 updates are insufficient with the unchanged 0.1 V
-        // cap, while the new default budget reaches the same operating point.
-        assert!(matches!(
-            circuit.solve_dc_with_options(DcNewtonOptions {
+        let explicit_50 = circuit
+            .solve_dc_with_options(DcNewtonOptions {
                 max_iterations: 50,
                 ..DcNewtonOptions::default()
-            }),
-            Err(CircuitError::DcNewtonDidNotConverge {
-                iterations: 50,
-                backward_error,
-            }) if backward_error > 1.0e-12
-        ));
-
-        let result = circuit.solve_dc().unwrap();
-        close(
-            result.node_voltage(&junction).unwrap().get(),
-            expected_voltage,
-            2.0e-12,
-        );
-        close(
-            result.branch_current("D1").unwrap().get(),
-            expected_currents[0],
-            2.0e-12,
-        );
-        close(
-            result.branch_current("D2").unwrap().get(),
-            expected_currents[1],
-            2.0e-12,
-        );
-        close(
-            result.branch_current("R1").unwrap().get(),
-            expected_resistor_current,
-            2.0e-12,
-        );
-        close(
-            result.branch_current("V1").unwrap().get(),
-            -expected_resistor_current,
-            2.0e-12,
-        );
-        close(
-            expected_currents.iter().sum(),
-            expected_resistor_current,
-            2.0e-12,
-        );
-        assert!(result.componentwise_backward_error() <= 1.0e-12);
-        assert_eq!(result.matrix_order(), 3);
+            })
+            .unwrap();
+        let default_result = circuit.solve_dc().unwrap();
+        for result in [&explicit_50, &default_result] {
+            close(
+                result.node_voltage(&junction).unwrap().get(),
+                expected_voltage,
+                2.0e-12,
+            );
+            close(
+                result.branch_current("D1").unwrap().get(),
+                expected_currents[0],
+                2.0e-12,
+            );
+            close(
+                result.branch_current("D2").unwrap().get(),
+                expected_currents[1],
+                2.0e-12,
+            );
+            close(
+                result.branch_current("R1").unwrap().get(),
+                expected_resistor_current,
+                2.0e-12,
+            );
+            close(
+                result.branch_current("V1").unwrap().get(),
+                -expected_resistor_current,
+                2.0e-12,
+            );
+            close(
+                expected_currents.iter().sum(),
+                expected_resistor_current,
+                2.0e-12,
+            );
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 3);
+        }
     }
 
     #[test]
@@ -2708,6 +2820,72 @@ mod tests {
             circuit.solve_dc(),
             Err(CircuitError::RedundantVoltageConstraint("V2".into()))
         );
+    }
+
+    #[test]
+    fn seeds_ground_referenced_voltage_source_components_with_signed_offsets() {
+        let mut circuit = Circuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let midpoint = circuit.add_node("midpoint").unwrap();
+        let load = circuit.add_node("load").unwrap();
+        let negative = circuit.add_node("negative").unwrap();
+        circuit
+            .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(48.0))
+            .unwrap();
+        circuit
+            .add_voltage_source("V2", supply.clone(), midpoint.clone(), volts(12.0))
+            .unwrap();
+        circuit
+            .add_voltage_source("V3", midpoint.clone(), load.clone(), volts(4.0))
+            .unwrap();
+        circuit
+            .add_voltage_source("V4", NodeId::ground(), negative.clone(), volts(7.0))
+            .unwrap();
+
+        let seeded = circuit.source_referenced_node_potentials().unwrap();
+        close(seeded[&supply], 48.0, 0.0);
+        close(seeded[&midpoint], 36.0, 0.0);
+        close(seeded[&load], 32.0, 0.0);
+        close(seeded[&negative], -7.0, 0.0);
+    }
+
+    #[test]
+    fn does_not_seed_ungrounded_source_components_connected_by_a_resistor() {
+        let mut circuit = Circuit::new();
+        let resistor_node = circuit.add_node("resistor_node").unwrap();
+        let source_low = circuit.add_node("source_low").unwrap();
+        let source_high = circuit.add_node("source_high").unwrap();
+        circuit
+            .add_resistor(
+                "Rground",
+                resistor_node.clone(),
+                NodeId::ground(),
+                ohms(1_000.0),
+            )
+            .unwrap();
+        circuit
+            .add_resistor(
+                "Rlink",
+                resistor_node.clone(),
+                source_low.clone(),
+                ohms(1_000.0),
+            )
+            .unwrap();
+        circuit
+            .add_voltage_source(
+                "Vfloating",
+                source_high.clone(),
+                source_low.clone(),
+                volts(3.0),
+            )
+            .unwrap();
+
+        let seeded = circuit.source_referenced_node_potentials().unwrap();
+        // The full nonlinear unknown vector starts at zero, so neither node
+        // in this ungrounded source graph receives an arbitrary root gauge.
+        assert!(!seeded.contains_key(&source_low));
+        assert!(!seeded.contains_key(&source_high));
+        assert!(!seeded.contains_key(&resistor_node));
     }
 
     #[test]
