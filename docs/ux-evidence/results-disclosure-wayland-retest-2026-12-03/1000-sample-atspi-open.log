@@ -1,0 +1,4 @@
+AT-SPI Click Show exact sample values True
+{"name": "Hide exact sample values", "role": "button", "rect": [185, 209, 584, 29], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+PARAGRAPH Sample 3 of 3 · t = 3 s. Circuit current: 3.9665311265546572 A · Battery terminal voltage: 47.682677509875624 V · Load voltage: 47.59837351865589 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.02195143353003 °C (end-of-step) · Return · Cu AWG12: 25.02195143353003 °C (end-of-step).
+1000-sample-after-atspi-click 250,100 1000x700

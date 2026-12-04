@@ -1,0 +1,17 @@
+{"name": "Project name", "role": "entry", "rect": [59, 89, 102, 30], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48 V discharge bench"}
+{"name": "Design", "role": "page tab", "rect": [15, 234, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [90, 234, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [15, 375, 146, 97], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [15, 375, 146, 62], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 437, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 497, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 24.00 \u03a9 resistive", "role": "tree item", "rect": [15, 557, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery capacity in amp-hours", "role": "entry", "rect": [797, 371, 99, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "20"}
+{"name": "Battery internal resistance in ohms", "role": "entry", "rect": [797, 443, 106, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "0.08"}
+{"name": "Battery nominal voltage in volts", "role": "entry", "rect": [797, 515, 107, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48"}
+{"name": "Battery terminal voltage cutoff in volts", "role": "entry", "rect": [797, 587, 107, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "40"}
+{"name": "Ready \u00b7 1 s fixed steps \u00b7 1 h run", "role": "panel", "rect": [94, 546, 443, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 594, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3600"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [15, 234, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [15, 375, 146, 62], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}

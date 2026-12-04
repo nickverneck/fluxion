@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from drive import *; click("Scroll Results downward"); summary(); shot("1000-sample-near-bottom")
+                         ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ec-results-disclosure/drive.py", line 69, in click
+    node = find(name)
+  File "/tmp/ec-results-disclosure/drive.py", line 31, in find
+    return next(node for node in nodes() if node.get_name() == name)
+StopIteration

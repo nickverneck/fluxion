@@ -1,0 +1,27 @@
+AT-SPI Focus Show Results view True
+{"name": "Project name", "role": "entry", "rect": [59, 89, 102, 30], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48 V discharge bench"}
+{"name": "Save to keep these design changes.", "role": "status bar", "rect": [15, 226, 146, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [90, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [15, 399, 146, 73], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [15, 256, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 316, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 376, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [15, 436, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Results scroll position: bottom", "role": "panel", "rect": [682, 97, 40, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Current chart, Circuit current, 3 reports, 1\u20133 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [176, -782, 195, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1\u20133 s, displayed Y range: 47.59\u201347.69 V", "role": "panel", "rect": [379, -782, 196, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3 reports, 1\u20133 s, displayed Y range: 25.01\u201325.02 \u00b0C", "role": "panel", "rect": [583, -782, 195, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [176, -419, 602, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute tolerance \u00b7 J", "role": "entry", "rect": [189, 319, 168, 41], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Relative tolerance \u00b7 fraction", "role": "entry", "rect": [365, 319, 168, 41], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Load resistance in ohms", "role": "entry", "rect": [797, 333, 106, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "12"}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 546, 443, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Simulation started.", "role": "status bar", "rect": [11, 525, 1, 1], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Simulation complete. Results are available.", "role": "status bar", "rect": [11, 525, 1, 1], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 594, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [15, 436, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [261, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+1000-results-bottom 250,100 1000x700

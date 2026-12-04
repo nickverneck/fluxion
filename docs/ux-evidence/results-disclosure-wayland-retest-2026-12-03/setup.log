@@ -1,0 +1,38 @@
+AT-SPI Focus Load: 24.00 Ω resistive True
+{"name": "Project name", "role": "entry", "rect": [59, 89, 102, 30], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48 V discharge bench"}
+{"name": "Design", "role": "page tab", "rect": [15, 234, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [90, 234, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [15, 375, 146, 97], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [15, 230, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 290, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 350, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 24.00 \u03a9 resistive", "role": "tree item", "rect": [15, 410, 146, 62], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load resistance in ohms", "role": "entry", "rect": [797, 333, 106, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "24"}
+{"name": "Ready \u00b7 1 s fixed steps \u00b7 1 h run", "role": "panel", "rect": [94, 546, 443, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 594, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3600"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [15, 234, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 24.00 \u03a9 resistive", "role": "tree item", "rect": [15, 410, 146, 62], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+AT-SPI Focus Load resistance in ohms True
+configured-load-1000 250,100 1000x700
+AT-SPI Click Apply load resistance True
+--- after load update ---
+{"name": "Project name", "role": "entry", "rect": [59, 89, 102, 30], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48 V discharge bench"}
+{"name": "Save to keep these design changes.", "role": "status bar", "rect": [15, 226, 146, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [90, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [15, 399, 146, 73], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [15, 256, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 316, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 376, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [15, 436, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load resistance in ohms", "role": "entry", "rect": [797, 333, 106, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "12"}
+{"name": "Load updated \u00b7 next run starts at t = 0 s", "role": "panel", "rect": [94, 546, 443, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 594, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3600"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [15, 436, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Apply load resistance", "role": "button", "rect": [930, 333, 51, 37], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+AT-SPI Focus Absolute simulation target time in seconds True
+target-3s-1000 250,100 1000x700
+AT-SPI Focus Run Until True

@@ -1,0 +1,4 @@
+AT-SPI Focus Show exact sample values True
+{"name": "Show exact sample values", "role": "button", "rect": [185, 307, 584, 29], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "COLLAPSED"]}
+before {'name': 'Show exact sample values', 'role': 'button', 'rect': [185, 307, 584, 29], 'states': ['FOCUSED', 'FOCUSABLE', 'ENABLED', 'SENSITIVE', 'VISIBLE', 'SHOWING', 'EXPANDABLE', 'COLLAPSED']}
+1000-sample-focused-before-open 250,100 1000x700

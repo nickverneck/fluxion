@@ -1,0 +1,7 @@
+{'address': '0x55a37f549440', 'mapped': True, 'hidden': False, 'visible': True, 'acceptsInput': True, 'at': [250, 100], 'size': [1256, 756], 'workspace': {'address': '2', 'id': 2, 'type': 'normal', 'name': '2'}, 'floating': True, 'monitor': 0, 'class': '', 'title': '', 'initialClass': '', 'initialTitle': '', 'pid': 213710, 'xwayland': False, 'pinned': False, 'pinFullscreened': False, 'fullscreen': 0, 'fullscreenClient': 0, 'fullscreenHandler': 'default', 'allowedOverFullscreen': True, 'grouped': [], 'tags': [], 'swallowing': '0x0', 'focusHistoryID': 0, 'inhibitingIdle': False, 'xdgTag': '', 'xdgDescription': '', 'contentType': 'none', 'tearingHint': False, 'stableId': '1800004e'}
+AT-SPI Focus Hide exact sample values True
+{"name": "Hide exact sample values", "role": "button", "rect": [253, 683, 694, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+1256-sample-focused-expanded 250,100 1256x756
+AT-SPI Focus Hide exact data details for Wire temp chart True
+{"name": "Hide exact data details for Wire temp chart", "role": "button", "rect": [733, 372, 214, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+1256-wire-chart-focused-expanded 250,100 1256x756

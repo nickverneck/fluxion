@@ -1,0 +1,18 @@
+Initial target
+{"name": "Show exact sample values", "role": "button", "rect": [253, 574, 694, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "COLLAPSED"]}
+AT-SPI Click Show exact sample values True
+{"name": "Hide exact sample values", "role": "button", "rect": [253, 209, 694, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+PARAGRAPH Sample 3 of 3 · t = 3 s. Circuit current: 3.9665311265546572 A · Battery terminal voltage: 47.682677509875624 V · Load voltage: 47.59837351865589 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.02195143353003 °C (end-of-step) · Return · Cu AWG12: 25.02195143353003 °C (end-of-step).
+wide-sample-atspi-open 250,100 1256x756
+{"name": "Show exact sample values", "role": "button", "rect": [253, 209, 694, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "COLLAPSED"]}
+wide-sample-after-Return-close 250,100 1256x756
+{"name": "Hide exact sample values", "role": "button", "rect": [253, 209, 694, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+PARAGRAPH Sample 3 of 3 · t = 3 s. Circuit current: 3.9665311265546572 A · Battery terminal voltage: 47.682677509875624 V · Load voltage: 47.59837351865589 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.02195143353003 °C (end-of-step) · Return · Cu AWG12: 25.02195143353003 °C (end-of-step).
+wide-sample-after-Return-open 250,100 1256x756
+{"name": "Show exact sample values", "role": "button", "rect": [253, 209, 694, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "COLLAPSED"]}
+wide-sample-after-Space-close 250,100 1256x756
+{"name": "Hide exact sample values", "role": "button", "rect": [253, 209, 694, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+PARAGRAPH Sample 3 of 3 · t = 3 s. Circuit current: 3.9665311265546572 A · Battery terminal voltage: 47.682677509875624 V · Load voltage: 47.59837351865589 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.02195143353003 °C (end-of-step) · Return · Cu AWG12: 25.02195143353003 °C (end-of-step).
+wide-sample-after-Space-open 250,100 1256x756
+{"name": "Show exact sample values", "role": "button", "rect": [253, 209, 694, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "COLLAPSED"]}
+wide-sample-collapsed-before-chart 250,100 1256x756

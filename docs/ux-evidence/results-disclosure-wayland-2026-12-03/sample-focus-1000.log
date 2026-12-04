@@ -1,0 +1,7 @@
+AT-SPI Focus Show exact sample values True
+{"name": "Show exact sample values", "role": "button", "rect": [185, 603, 584, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "COLLAPSED"]}
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [15, 436, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [261, 56, 68, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show exact sample values", "role": "button", "rect": [185, 603, 584, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "COLLAPSED"]}
+1000-sample-focused 250,100 1000x700

@@ -4087,10 +4087,8 @@ struct Workbench {
     results_chart_focus: [FocusHandle; 3],
     results_chart_details_focus: [FocusHandle; 3],
     results_chart_scroll_anchors: [ScrollAnchor; 3],
-    results_chart_detail_content_anchors: [ScrollAnchor; 3],
     results_chart_details_open: [bool; 3],
     results_sample_scroll_anchor: ScrollAnchor,
-    results_sample_details_content_anchor: ScrollAnchor,
     results_previous_sample_focus: FocusHandle,
     results_next_sample_focus: FocusHandle,
     results_sample_details_focus: FocusHandle,
@@ -4674,11 +4672,7 @@ impl Workbench {
         });
         let results_chart_scroll_anchors: [ScrollAnchor; 3] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(results_scroll.clone()));
-        let results_chart_detail_content_anchors: [ScrollAnchor; 3] =
-            std::array::from_fn(|_| ScrollAnchor::for_handle(results_scroll.clone()));
         let results_sample_scroll_anchor = ScrollAnchor::for_handle(results_scroll.clone());
-        let results_sample_details_content_anchor =
-            ScrollAnchor::for_handle(results_scroll.clone());
         let battery_scroll_targets: [BatteryScrollTarget; 4] =
             std::array::from_fn(|_| BatteryScrollTarget::for_handle(inspector_scroll.clone()));
         let wire_material_scroll_target =
@@ -5011,11 +5005,8 @@ impl Workbench {
                 results_chart_focus: results_chart_focus.clone(),
                 results_chart_details_focus: results_chart_details_focus.clone(),
                 results_chart_scroll_anchors: results_chart_scroll_anchors.clone(),
-                results_chart_detail_content_anchors: results_chart_detail_content_anchors.clone(),
                 results_chart_details_open: [false; 3],
                 results_sample_scroll_anchor: results_sample_scroll_anchor.clone(),
-                results_sample_details_content_anchor: results_sample_details_content_anchor
-                    .clone(),
                 results_previous_sample_focus: cx
                     .focus_handle()
                     .tab_index(RESULTS_PREVIOUS_SAMPLE_TAB_INDEX)
@@ -5306,10 +5297,8 @@ impl Workbench {
                 results_chart_focus,
                 results_chart_details_focus,
                 results_chart_scroll_anchors,
-                results_chart_detail_content_anchors,
                 results_chart_details_open: [false; 3],
                 results_sample_scroll_anchor,
-                results_sample_details_content_anchor,
                 results_previous_sample_focus: cx
                     .focus_handle()
                     .tab_index(RESULTS_PREVIOUS_SAMPLE_TAB_INDEX)
@@ -8335,14 +8324,12 @@ impl Render for Workbench {
                     self.results_chart_focus.clone(),
                     self.results_chart_details_focus.clone(),
                     self.results_chart_scroll_anchors.clone(),
-                    self.results_chart_detail_content_anchors.clone(),
                     self.results_chart_details_open,
                     self.results_previous_sample_focus.clone(),
                     self.results_next_sample_focus.clone(),
                     self.results_sample_details_focus.clone(),
                     self.results_sample_details_open,
                     self.results_sample_scroll_anchor.clone(),
-                    self.results_sample_details_content_anchor.clone(),
                     &self.results_scroll,
                 )
             } else {
@@ -17534,14 +17521,12 @@ fn results_panel(
     chart_focus: [FocusHandle; 3],
     chart_details_focus: [FocusHandle; 3],
     chart_scroll_anchors: [ScrollAnchor; 3],
-    chart_detail_content_anchors: [ScrollAnchor; 3],
     chart_details_open: [bool; 3],
     previous_sample_focus: FocusHandle,
     next_sample_focus: FocusHandle,
     sample_details_focus: FocusHandle,
     sample_details_open: bool,
     sample_scroll_anchor: ScrollAnchor,
-    sample_details_content_anchor: ScrollAnchor,
     scroll_handle: &ScrollHandle,
 ) -> AnyElement {
     let outbound_label = model.map_or_else(
@@ -17596,7 +17581,6 @@ fn results_panel(
             focus: chart_focus[0].clone(),
             details_focus: chart_details_focus[0].clone(),
             scroll_anchor: chart_scroll_anchors[0].clone(),
-            detail_content_anchor: chart_detail_content_anchors[0].clone(),
             tab_index: RESULTS_CHART_TAB_INDICES[0],
             details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[0],
             details_open: chart_details_open[0],
@@ -17614,7 +17598,6 @@ fn results_panel(
             focus: chart_focus[1].clone(),
             details_focus: chart_details_focus[1].clone(),
             scroll_anchor: chart_scroll_anchors[1].clone(),
-            detail_content_anchor: chart_detail_content_anchors[1].clone(),
             tab_index: RESULTS_CHART_TAB_INDICES[1],
             details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[1],
             details_open: chart_details_open[1],
@@ -17632,7 +17615,6 @@ fn results_panel(
             focus: chart_focus[2].clone(),
             details_focus: chart_details_focus[2].clone(),
             scroll_anchor: chart_scroll_anchors[2].clone(),
-            detail_content_anchor: chart_detail_content_anchors[2].clone(),
             tab_index: RESULTS_CHART_TAB_INDICES[2],
             details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[2],
             details_open: chart_details_open[2],
@@ -17675,7 +17657,6 @@ fn results_panel(
         sample_details_focus,
         sample_details_open,
         sample_scroll_anchor,
-        sample_details_content_anchor,
     );
 
     let ledger = energy_ledger_panel(result);
@@ -17697,6 +17678,7 @@ fn results_panel(
             .min_w(px(0.0))
             .min_h(px(0.0))
             .id("results-scroll-content")
+            .debug_selector(|| "results-scroll-content".to_owned())
             .overflow_y_scroll()
             .track_scroll(scroll_handle)
             .on_scroll_wheel(cx.listener(|_, _, _, cx| {
@@ -17984,7 +17966,6 @@ fn result_sample_inspector(
     details_focus: FocusHandle,
     details_open: bool,
     scroll_anchor: ScrollAnchor,
-    details_content_anchor: ScrollAnchor,
 ) -> AnyElement {
     let selected_index =
         normalized_result_sample_index(selected_index, result.reports.len()).unwrap_or(0);
@@ -18020,9 +18001,8 @@ fn result_sample_inspector(
     let details_focus = details_focus.tab_stop(details_enabled);
     let details_focus_for_a11y = details_focus.clone();
     let workbench_for_a11y = workbench.clone();
-    let scroll_anchor_for_a11y = scroll_anchor.clone();
-    let details_anchor_for_click = details_content_anchor.clone();
-    let details_anchor_for_a11y = details_content_anchor.clone();
+    let details_scroll_anchor_for_click = scroll_anchor.clone();
+    let details_scroll_anchor_for_a11y = scroll_anchor.clone();
     let details_button = div()
         .px_2()
         .py_1()
@@ -18033,6 +18013,7 @@ fn result_sample_inspector(
         .text_xs()
         .text_color(rgb(if details_enabled { ACCENT } else { DIM }))
         .id("results-sample-details-toggle")
+        .debug_selector(|| "results-sample-details-toggle".to_owned())
         .tab_index(RESULTS_SAMPLE_DETAILS_TAB_INDEX)
         .tab_stop(details_enabled)
         .track_focus(&details_focus)
@@ -18052,7 +18033,7 @@ fn result_sample_inspector(
                 return;
             }
             if this.toggle_results_sample_details(cx) {
-                let anchor = details_anchor_for_click.clone();
+                let anchor = details_scroll_anchor_for_click.clone();
                 cx.on_next_frame(window, move |_, window, cx| {
                     scroll_results_content_anchor(&anchor, window, cx);
                 });
@@ -18062,10 +18043,9 @@ fn result_sample_inspector(
             if !details_enabled {
                 return;
             }
-            let anchor = details_anchor_for_a11y.clone();
+            let anchor = details_scroll_anchor_for_a11y.clone();
             let _ = workbench_for_a11y.update(app, |this, cx| {
                 window.focus(&details_focus_for_a11y, cx);
-                scroll_results_content_anchor(&scroll_anchor_for_a11y, window, cx);
                 if this.toggle_results_sample_details(cx) {
                     cx.on_next_frame(window, move |_, window, cx| {
                         scroll_results_content_anchor(&anchor, window, cx);
@@ -18097,7 +18077,7 @@ fn result_sample_inspector(
         .text_xs()
         .text_color(rgb(BODY))
         .id("results-sample-exact-values")
-        .anchor_scroll(details_open.then_some(details_content_anchor))
+        .debug_selector(|| "results-sample-exact-values".to_owned())
         .role(gpui::accesskit::Role::Paragraph)
         .aria_label(exact_details_label)
         .aria_description(if details_open {
@@ -18356,7 +18336,6 @@ struct ChartFocusTarget {
     focus: FocusHandle,
     details_focus: FocusHandle,
     scroll_anchor: ScrollAnchor,
-    detail_content_anchor: ScrollAnchor,
     tab_index: isize,
     details_tab_index: isize,
     details_open: bool,
@@ -18399,7 +18378,6 @@ fn plot_panel(
     let accessible_name = plot_accessible_name(title, unit, reports, &lines, range);
     let details_open = focus.details_open;
     let details_index = focus.details_index;
-    let detail_content_anchor = focus.detail_content_anchor.clone();
     let workbench_for_a11y = cx.entity().downgrade();
     let range_label = range.map_or_else(
         || "No finite samples".to_owned(),
@@ -18600,26 +18578,29 @@ fn plot_panel(
         .text_xs()
         .text_color(rgb(ACCENT))
         .id(format!("results-chart-details-toggle-{details_index}"))
+        .debug_selector(move || format!("results-chart-details-toggle-{details_index}"))
         .tab_index(focus.details_tab_index)
         .track_focus(&focus.details_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
         .role(gpui::accesskit::Role::Button)
         .aria_label(chart_details_toggle_name(title, details_open))
         .aria_expanded(details_open);
-    let click_detail_content_anchor = detail_content_anchor.clone();
-    let a11y_detail_content_anchor = detail_content_anchor.clone();
+    let details_focus_for_a11y = focus.details_focus.clone();
+    let details_scroll_anchor_for_click = focus.scroll_anchor.clone();
+    let details_scroll_anchor_for_a11y = focus.scroll_anchor.clone();
     let details_button = details_button
         .on_click(cx.listener(move |this, _, window, cx| {
             if this.toggle_results_chart_details(details_index, cx) {
-                let anchor = click_detail_content_anchor.clone();
+                let anchor = details_scroll_anchor_for_click.clone();
                 cx.on_next_frame(window, move |_, window, cx| {
                     scroll_results_content_anchor(&anchor, window, cx);
                 });
             }
         }))
         .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
-            let anchor = a11y_detail_content_anchor.clone();
+            let anchor = details_scroll_anchor_for_a11y.clone();
             let _ = workbench_for_a11y.update(app, |this, cx| {
+                window.focus(&details_focus_for_a11y, cx);
                 if this.toggle_results_chart_details(details_index, cx) {
                     cx.on_next_frame(window, move |_, window, cx| {
                         scroll_results_content_anchor(&anchor, window, cx);
@@ -18647,7 +18628,7 @@ fn plot_panel(
         .text_xs()
         .text_color(rgb(BODY))
         .id(chart_detail_paragraph_id(details_index))
-        .anchor_scroll(details_open.then_some(focus.detail_content_anchor.clone()))
+        .debug_selector(move || chart_detail_paragraph_id(details_index))
         .role(gpui::accesskit::Role::Paragraph)
         .aria_label(details_accessible_text.clone())
         .a11y_synthetic_children(|builder| {
@@ -20939,6 +20920,249 @@ mod chart_details_layout_tests {
             first_detail.origin.y >= first_card.origin.y + first_card.size.height,
             "full-width detail section should follow the chart row"
         );
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod results_disclosure_focus_layout_tests {
+    use super::{
+        demonstration_model, plot_accessible_description, result_sample_copy, step,
+        wire_series_label, wire_temperature_plot_lines, DeliveredRun, PlotRange,
+        ResultSnapshot, RunSession, Workbench, WorkerFinish,
+    };
+    use electrocad_units::Seconds;
+    use gpui::{point, px, size, FocusHandle, Modifiers, TestAppContext, VisualTestContext};
+
+    #[derive(Clone, Copy)]
+    enum Disclosure {
+        Sample,
+        WireTemperatureChart,
+    }
+
+    impl Disclosure {
+        fn selector(self) -> &'static str {
+            match self {
+                Self::Sample => "results-sample-details-toggle",
+                Self::WireTemperatureChart => "results-chart-details-toggle-2",
+            }
+        }
+
+        fn paragraph_selector(self) -> &'static str {
+            match self {
+                Self::Sample => "results-sample-exact-values",
+                Self::WireTemperatureChart => "results-chart-details-2",
+            }
+        }
+
+        fn open(self, workbench: &Workbench) -> bool {
+            match self {
+                Self::Sample => workbench.results_sample_details_open,
+                Self::WireTemperatureChart => workbench.results_chart_details_open[2],
+            }
+        }
+
+        fn focus(self, workbench: &Workbench) -> &FocusHandle {
+            match self {
+                Self::Sample => &workbench.results_sample_details_focus,
+                Self::WireTemperatureChart => &workbench.results_chart_details_focus[2],
+            }
+        }
+    }
+
+    fn completed_result() -> ResultSnapshot {
+        let model = demonstration_model().expect("built-in model is valid");
+        let mut state = model.initial_state();
+        let report = step(&model, &mut state, Seconds::new(1.0).unwrap())
+            .expect("one deterministic step succeeds");
+        let session = RunSession {
+            model,
+            state,
+            reports: vec![report],
+            target_time_s: 1.0,
+        };
+        ResultSnapshot::from_session(&session, WorkerFinish::ReachedTarget, false)
+            .expect("the fixture retains one report")
+    }
+
+    fn expected_paragraph_text(result: &ResultSnapshot, disclosure: Disclosure) -> String {
+        let model = demonstration_model().expect("built-in model is valid");
+        let labels = [wire_series_label(&model, 0), wire_series_label(&model, 1)];
+        match disclosure {
+            Disclosure::Sample => result_sample_copy(
+                0,
+                &result.reports,
+                [&labels[0], &labels[1]],
+            )
+            .expect("fixture retains a sample")
+            .accessible_summary,
+            Disclosure::WireTemperatureChart => {
+                let lines = wire_temperature_plot_lines(&result.reports, labels);
+                let range = PlotRange::from_reports(&result.reports, &lines);
+                plot_accessible_description(
+                    "Wire temp",
+                    "°C",
+                    &result.reports,
+                    &lines,
+                    range,
+                    "Conductor temperatures are post-step values at each report time.",
+                )
+            }
+        }
+    }
+
+    fn draw(visual: &mut VisualTestContext) {
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        visual.run_until_parked();
+    }
+
+    fn reveal_control(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        disclosure: Disclosure,
+    ) {
+        let button = visual
+            .debug_bounds(disclosure.selector())
+            .expect("disclosure button has painted bounds");
+        let (viewport, offset, maximum) = visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            (
+                workbench.results_scroll.bounds(),
+                workbench.results_scroll.offset(),
+                workbench.results_scroll.max_offset(),
+            )
+        });
+        let top = button.origin.y.0;
+        let bottom = top + button.size.height.0;
+        let viewport_top = viewport.origin.y.0;
+        let viewport_bottom = viewport_top + viewport.size.height.0;
+        let desired_offset = if bottom > viewport_bottom - 4.0 {
+            offset.y.0 - (bottom - (viewport_bottom - 4.0))
+        } else if top < viewport_top + 4.0 {
+            offset.y.0 + ((viewport_top + 4.0) - top)
+        } else {
+            offset.y.0
+        }
+        .clamp(-maximum.y.0, 0.0);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench
+                    .results_scroll
+                    .set_offset(gpui::point(offset.x, px(desired_offset)));
+                cx.notify();
+            })
+        });
+        draw(visual);
+    }
+
+    fn check_disclosure_at_size(width: f32, height: f32, disclosure: Disclosure) {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        draw(visual);
+
+        let result = completed_result();
+        let expected_paragraph = expected_paragraph_text(&result, disclosure);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.run = DeliveredRun {
+                    result: Some(result),
+                    status: "Complete · reached t = 1.000 s".to_owned(),
+                    ..Default::default()
+                };
+                workbench.show_results = true;
+                cx.notify();
+            })
+        });
+        draw(visual);
+
+        assert!(
+            !visual.update(|_, cx| disclosure.open(view.read(cx))),
+            "each viewport-size case starts from a fresh, collapsed Results state"
+        );
+        reveal_control(visual, &view, disclosure);
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                window.focus(disclosure.focus(workbench), cx);
+            })
+        });
+        visual.run_until_parked();
+        draw(visual);
+        assert!(visual.update(|window, cx| {
+            disclosure.focus(view.read(cx)).is_focused(window)
+        }), "test setup focuses the disclosure toggle");
+
+        for (state, expected_open) in [("open", true), ("close", false)] {
+            let button = visual
+                .debug_bounds(disclosure.selector())
+                .expect("disclosure button has painted bounds");
+            visual.simulate_click(
+                point(
+                    px(button.origin.x.0 + button.size.width.0 / 2.0),
+                    px(button.origin.y.0 + button.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw(visual);
+            draw(visual);
+            draw(visual);
+            let (is_open, focused, scroll_bounds) = visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    disclosure.open(workbench),
+                    disclosure.focus(workbench).is_focused(window),
+                    workbench.results_scroll.bounds(),
+                )
+            });
+            assert_eq!(is_open, expected_open, "{state}: disclosure state");
+            assert!(focused, "{state}: focus remains on the disclosure control");
+            let button = visual
+                .debug_bounds(disclosure.selector())
+                .expect("disclosure button has painted bounds");
+            let left = button.origin.x.0;
+            let top = button.origin.y.0;
+            let right = left + button.size.width.0;
+            let bottom = top + button.size.height.0;
+            let viewport_left = scroll_bounds.origin.x.0;
+            let viewport_top = scroll_bounds.origin.y.0;
+            let viewport_right = viewport_left + scroll_bounds.size.width.0;
+            let viewport_bottom = viewport_top + scroll_bounds.size.height.0;
+            assert!(
+                left >= viewport_left - 1.0
+                    && right <= viewport_right + 1.0
+                    && top >= viewport_top - 1.0
+                    && bottom <= viewport_bottom + 1.0,
+                "{state}: focused toggle {button:?} must be fully visible inside Results viewport {scroll_bounds:?} at {width}×{height}"
+            );
+            let paragraph = visual
+                .debug_bounds(disclosure.paragraph_selector())
+                .expect("stable detail Paragraph remains mounted");
+            if expected_open {
+                assert!(
+                    paragraph.size.height.0 > 0.0,
+                    "open detail paragraph must remain rendered: {paragraph:?}"
+                );
+                // GPUI exposes the rendered AccessKit tree when the test platform
+                // has accessibility updates enabled. In that case, verify the
+                // complete paragraph label is available to assistive technology.
+                if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                    assert!(
+                        tree.contains(&expected_paragraph),
+                        "open disclosure must expose its complete paragraph in the AccessKit tree"
+                    );
+                }
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn exact_sample_and_wire_temperature_disclosures_keep_focus_visible_at_compact_and_wide_sizes()
+    {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            for disclosure in [Disclosure::Sample, Disclosure::WireTemperatureChart] {
+                check_disclosure_at_size(width, height, disclosure);
+            }
+        }
     }
 }
 

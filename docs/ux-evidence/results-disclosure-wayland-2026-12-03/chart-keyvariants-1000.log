@@ -1,0 +1,6 @@
+state after Enter
+{"name": "Hide exact data details for Wire temp chart", "role": "button", "rect": [592, 372, 177, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+1000-chart-after-Enter-key 250,100 1000x700
+state after space
+{"name": "Hide exact data details for Wire temp chart", "role": "button", "rect": [592, 372, 177, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+1000-chart-after-space-lowercase 250,100 1000x700

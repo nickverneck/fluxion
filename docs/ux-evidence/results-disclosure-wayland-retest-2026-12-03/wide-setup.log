@@ -1,0 +1,80 @@
+AT-SPI Focus Load: 24.00 Ω resistive True
+AT-SPI Focus Load resistance in ohms True
+wide-configured-load 250,100 1256x756
+AT-SPI Click Apply load resistance True
+--- after load update ---
+{"name": "Project name", "role": "entry", "rect": [63, 89, 164, 30], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48 V discharge bench"}
+{"name": "Save to keep these design changes.", "role": "status bar", "rect": [19, 226, 208, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [19, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [125, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [19, 399, 208, 125], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [19, 265, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [19, 325, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [19, 385, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [19, 445, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load resistance in ohms", "role": "entry", "rect": [977, 333, 178, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "12"}
+{"name": "Load updated \u00b7 next run starts at t = 0 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3600"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [19, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [19, 445, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Apply load resistance", "role": "button", "rect": [1182, 333, 51, 37], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load resistance in ohms", "role": "entry", "rect": [977, 333, 178, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "12"}
+AT-SPI Focus Absolute simulation target time in seconds True
+wide-target-3s 250,100 1256x756
+AT-SPI Focus Run Until True
+--- completed ---
+{"name": "Project name", "role": "entry", "rect": [63, 89, 164, 30], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48 V discharge bench"}
+{"name": "Save to keep these design changes.", "role": "status bar", "rect": [19, 226, 208, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [19, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [125, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [19, 399, 208, 125], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [19, 265, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [19, 325, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [19, 385, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [19, 445, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Results scroll position: top", "role": "panel", "rect": [881, 97, 19, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Current chart, Circuit current, 3 reports, 1\u20133 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [244, 154, 232, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1\u20133 s, displayed Y range: 47.59\u201347.69 V", "role": "panel", "rect": [484, 154, 232, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3 reports, 1\u20133 s, displayed Y range: 25.01\u201325.02 \u00b0C", "role": "panel", "rect": [724, 154, 232, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [244, 517, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute tolerance \u00b7 J", "role": "entry", "rect": [257, 1217, 168, 41], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Relative tolerance \u00b7 fraction", "role": "entry", "rect": [433, 1217, 168, 41], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Load resistance in ohms", "role": "entry", "rect": [977, 333, 178, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "12"}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Simulation started.", "role": "status bar", "rect": [11, 581, 1, 1], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Simulation complete. Results are available.", "role": "status bar", "rect": [11, 581, 1, 1], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [19, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [19, 445, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 70, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+wide-completed-3s 250,100 1256x756
+AT-SPI Click Show Results view True
+--- fresh wide Results view ---
+{"name": "Project name", "role": "entry", "rect": [63, 89, 164, 30], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48 V discharge bench"}
+{"name": "Save to keep these design changes.", "role": "status bar", "rect": [19, 226, 208, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [19, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [125, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [19, 399, 208, 125], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [19, 265, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [19, 325, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [19, 385, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [19, 445, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Results scroll position: top", "role": "panel", "rect": [881, 95, 19, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Current chart, Circuit current, 3 reports, 1\u20133 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [244, 152, 232, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1\u20133 s, displayed Y range: 47.59\u201347.69 V", "role": "panel", "rect": [484, 152, 232, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3 reports, 1\u20133 s, displayed Y range: 25.01\u201325.02 \u00b0C", "role": "panel", "rect": [724, 152, 232, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [244, 515, 712, 130], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute tolerance \u00b7 J", "role": "entry", "rect": [257, 1215, 168, 41], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Relative tolerance \u00b7 fraction", "role": "entry", "rect": [433, 1215, 168, 41], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Load resistance in ohms", "role": "entry", "rect": [977, 333, 178, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "12"}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 600, 571, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Simulation started.", "role": "status bar", "rect": [11, 581, 1, 1], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Simulation complete. Results are available.", "role": "status bar", "rect": [11, 581, 1, 1], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 646, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [19, 258, 102, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [19, 445, 208, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [329, 56, 68, 29], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+wide-results-collapsed-fresh 250,100 1256x756

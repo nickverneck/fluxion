@@ -1,0 +1,19 @@
+{
+  "address": "0x55a37f549440",
+  "at": [
+    250,
+    100
+  ],
+  "size": [
+    1000,
+    700
+  ],
+  "floating": true,
+  "workspace": {
+    "address": "2",
+    "id": 2,
+    "type": "normal",
+    "name": "2"
+  },
+  "xwayland": false
+}

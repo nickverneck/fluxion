@@ -1,0 +1,2 @@
+
+(process:215384): atspi-WARNING **: 21:03:33.957: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau

@@ -1,0 +1,40 @@
+application electrocad-workbench-prototype
+button Open command palette Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.
+entry Project name Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Sh
+button Save project Save the current design inputs as an ElectroCAD JSON project.
+button Save project as Choose a location and save the current ElectroCAD design as a project.
+button Open project Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.
+button Show project path Show the project path field to enter a file location.
+page tab list Workbench sidebar views
+page tab Design
+page tab Library
+button Scroll hierarchy upward, unavailable Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport cam
+button Scroll hierarchy downward Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport cam
+button Select Battery Pointer shortcut to select Battery and reveal its hierarchy row.
+scroll pane Design panel
+tree Physical component hierarchy
+tree item Battery: 48 V · 20 Ah Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Outbound wire: Cu · AWG 12 · 2.00 m Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Return wire: Cu · AWG 12 · 2.00 m Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Load: 24.00 Ω resistive Use Enter or Space to select. Up and Down move between hierarchy items.
+button Fit scene to viewport
+button Reset camera to default view
+button Show camera view controls Shows the camera axes and six axis snap buttons.
+button Scroll Properties upward, unavailable Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected compon
+button Scroll Properties downward Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected compon
+entry Battery capacity in amp-hours Enter a finite positive capacity in amp-hours for the flat-OCV battery model.
+button Apply battery capacity Validate and apply the battery capacity in Ah to the design model.
+entry Battery internal resistance in ohms Enter a finite positive internal resistance in ohms for the flat-OCV battery model.
+button Apply battery internal resistance Validate and apply the battery internal resistance in Ω to the design model.
+entry Battery nominal voltage in volts Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model.
+button Apply battery nominal voltage Validate and apply the battery nominal voltage in V to the design model.
+entry Battery terminal voltage cutoff in volts Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff.
+button Apply battery voltage cutoff Validate and apply the battery voltage cutoff in V to the design model.
+panel Ready · 1 s fixed steps · 1 h run
+button Run 1 hour Run the read-only demonstration model for one simulated hour from its initial state.
+entry Absolute simulation target time in seconds Enter a finite absolute simulation time in seconds, later than the current simulation time.
+button Run Until Run toward the finite absolute simulation time entered in seconds.
+button Pause, unavailable Pause after the current fixed simulation step completes.
+button Resume, unavailable Continue the paused simulation from its retained physical state and toward its stored target.
+button Single Step Advance exactly one fixed simulation step, then pause.
+button Cancel, unavailable No active or paused simulation to cancel

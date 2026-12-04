@@ -1,0 +1,78 @@
+{"name": "Project name", "role": "entry", "rect": [59, 89, 102, 30], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "48 V discharge bench"}
+{"name": "Save to keep these design changes.", "role": "status bar", "rect": [15, 226, 146, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Library", "role": "page tab", "rect": [90, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Design panel", "role": "scroll pane", "rect": [15, 399, 146, 73], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Battery: 48 V \u00b7 20 Ah", "role": "tree item", "rect": [15, 256, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 316, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m", "role": "tree item", "rect": [15, 376, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [15, 436, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Results scroll position: middle", "role": "panel", "rect": [683, 95, 39, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Current chart, Circuit current, 3 reports, 1\u20133 s, displayed Y range: 3.77\u20134.16 A", "role": "panel", "rect": [176, -242, 195, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1\u20133 s, displayed Y range: 47.59\u201347.69 V", "role": "panel", "rect": [379, -242, 196, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3 reports, 1\u20133 s, displayed Y range: 25.01\u201325.02 \u00b0C", "role": "panel", "rect": [583, -242, 195, 289], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Sample 3 of 3 \u00b7 t = 3 s", "role": "panel", "rect": [176, 121, 602, 132], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute tolerance \u00b7 J", "role": "entry", "rect": [189, 861, 168, 41], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Relative tolerance \u00b7 fraction", "role": "entry", "rect": [365, 861, 168, 41], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": ""}
+{"name": "Load resistance in ohms", "role": "entry", "rect": [797, 333, 106, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "12"}
+{"name": "Complete \u00b7 reached t = 3.000 s", "role": "panel", "rect": [94, 546, 443, 19], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Simulation started.", "role": "status bar", "rect": [11, 525, 1, 1], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Simulation complete. Results are available.", "role": "status bar", "rect": [11, 525, 1, 1], "states": ["ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"]}
+{"name": "Absolute simulation target time in seconds", "role": "entry", "rect": [118, 594, 84, 37], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING"], "text": "3"}
+focused/selected
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [15, 436, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [261, 56, 68, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show exact sample values", "role": "button", "rect": [185, 209, 584, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "COLLAPSED"]}
+application electrocad-workbench-prototype
+button Open command palette Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.
+entry Project name Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Sh
+button Save project Save the current design inputs as an ElectroCAD JSON project.
+button Save project as Choose a location and save the current ElectroCAD design as a project.
+button Open project Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.
+button Show project path Show the project path field to enter a file location.
+status bar Save to keep these design changes.
+page tab list Workbench sidebar views
+page tab Design
+page tab Library
+button Scroll hierarchy upward Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport cam
+button Scroll hierarchy downward Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport cam
+button Select Battery Pointer shortcut to select Battery and reveal its hierarchy row.
+scroll pane Design panel
+tree Physical component hierarchy
+tree item Battery: 48 V · 20 Ah Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Outbound wire: Cu · AWG 12 · 2.00 m Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Return wire: Cu · AWG 12 · 2.00 m Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Load: 12.00 Ω resistive Use Enter or Space to select. Up and Down move between hierarchy items.
+button Show Viewport view Show the 3D viewport.
+button Show Results view In Results view, Home scrolls to the plot header and End scrolls to the final energy ledger and tolerance controls. Shif
+panel Results scroll position: middle
+button Scroll Results upward Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the view
+button Scroll Results downward Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the view
+panel Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A
+button Show exact data details for Current chart
+panel Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.59–47.69 V
+button Show exact data details for Terminal/load chart
+panel Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.01–25.02 °C
+button Show exact data details for Wire temp chart
+panel Sample 3 of 3 · t = 3 s Visible values are rounded; Show exact sample values reveals full precision.
+button Previous retained simulation sample Moves only the selected report sample.
+button Next retained simulation sample, unavailable Moves only the selected report sample.
+button Show exact sample values Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temper
+entry Absolute tolerance · J Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.
+entry Relative tolerance · fraction Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.
+button Apply energy residual tolerance and assess ledger
+button Scroll Properties upward, unavailable Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected compon
+button Scroll Properties downward Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected compon
+entry Load resistance in ohms Enter a finite positive resistance in ohms, then apply it to the design model.
+button Apply load resistance Validate and apply the load resistance in ohms.
+panel Complete · reached t = 3.000 s
+status bar Simulation started.
+status bar Simulation complete. Results are available.
+button Run 1 hour Run the read-only demonstration model for one simulated hour from its initial state.
+entry Absolute simulation target time in seconds target must be later than current simulation time
+button Run Until, unavailable Run toward the finite absolute simulation time entered in seconds.
+button Pause, unavailable Pause after the current fixed simulation step completes.
+button Resume, unavailable Continue the paused simulation from its retained physical state and toward its stored target.
+button Single Step Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one se
+button Cancel, unavailable No active or paused simulation to cancel

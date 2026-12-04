@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/tmp/ec-results-disclosure-retest/wide_chart.py", line 15, in <module>
+    describe(find('Show exact data details for Wire temp chart'))
+             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ec-results-disclosure-retest/drive.py", line 31, in find
+    return next(node for node in nodes() if node.get_name() == name)
+                                 ~~~~~^^
+  File "/tmp/ec-results-disclosure-retest/drive.py", line 28, in nodes
+    raise RuntimeError('App absent')
+RuntimeError: App absent

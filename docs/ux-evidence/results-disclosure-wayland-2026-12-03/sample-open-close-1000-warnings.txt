@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from drive import *; focus("Show exact sample values"); print("before", describe(find("Show exact sample values"))); shot("1000-sample-focused-before-open"); key("Return"); time.sleep(.6); print("after-open-toggle", describe(find("Hide exact sample values"))); paragraphs=[n for n in nodes() if n.get_role_name()=="paragraph"]; print("paragraph-count", len(paragraphs)); [print("paragraph", describe(n), "text", Atspi.Text.get_text(n,0,-1)) for n in paragraphs]; shot("1000-sample-open-return"); key("Space"); time.sleep(.4); print("after-space-close", describe(find("Show exact sample values"))); selected(); shot("1000-sample-closed-space")
+                                                                                                                                                                                                                                     ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ec-results-disclosure/drive.py", line 31, in find
+    return next(node for node in nodes() if node.get_name() == name)
+StopIteration

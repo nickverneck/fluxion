@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from drive import *; key("Space"); time.sleep(.4); dump(); selected(); shot("1000-chart-after-space-close"); click("Show exact data details for Wire temp chart"); focus("Hide exact data details for Wire temp chart"); key("Return"); time.sleep(.4); dump(); selected(); shot("1000-chart-after-return-focused")
+                                                                                                                 ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ec-results-disclosure/drive.py", line 69, in click
+    node = find(name)
+  File "/tmp/ec-results-disclosure/drive.py", line 31, in find
+    return next(node for node in nodes() if node.get_name() == name)
+StopIteration

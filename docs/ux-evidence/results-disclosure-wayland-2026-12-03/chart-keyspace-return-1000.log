@@ -1,0 +1,58 @@
+application electrocad-workbench-prototype
+button Open command palette Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.
+entry Project name Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Sh
+button Save project Save the current design inputs as an ElectroCAD JSON project.
+button Save project as Choose a location and save the current ElectroCAD design as a project.
+button Open project Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.
+button Show project path Show the project path field to enter a file location.
+status bar Save to keep these design changes.
+page tab list Workbench sidebar views
+page tab Design
+page tab Library
+button Scroll hierarchy upward Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport cam
+button Scroll hierarchy downward Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport cam
+button Select Battery Pointer shortcut to select Battery and reveal its hierarchy row.
+scroll pane Design panel
+tree Physical component hierarchy
+tree item Battery: 48 V · 20 Ah Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Outbound wire: Cu · AWG 12 · 2.00 m Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Return wire: Cu · AWG 12 · 2.00 m Use Enter or Space to select. Up and Down move between hierarchy items.
+tree item Load: 12.00 Ω resistive Use Enter or Space to select. Up and Down move between hierarchy items.
+button Show Viewport view Show the 3D viewport.
+button Show Results view In Results view, Home scrolls to the plot header and End scrolls to the final energy ledger and tolerance controls. Shif
+panel Results scroll position: middle
+button Scroll Results upward Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the view
+button Scroll Results downward Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the view
+panel Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A
+button Show exact data details for Current chart
+panel Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.59–47.69 V
+button Show exact data details for Terminal/load chart
+panel Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.01–25.02 °C
+button Hide exact data details for Wire temp chart
+paragraph Wire temp chart. 3 report samples. Series: Outbound · Cu AWG12, Return · Cu AWG12. Data time range: 1–3 s. Displayed time axis: 1–3 s. Displayed Y axis range: 25.006628987945888–25.022681073795944 °C. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 °C. The rendered curve uses every retained report sample. Conductor temperatures are post-step values at each report time.
+panel Sample 3 of 3 · t = 3 s Visible values are rounded; Show exact sample values reveals full precision.
+button Previous retained simulation sample Moves only the selected report sample.
+button Next retained simulation sample, unavailable Moves only the selected report sample.
+button Show exact sample values Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temper
+entry Absolute tolerance · J Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.
+entry Relative tolerance · fraction Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.
+button Apply energy residual tolerance and assess ledger
+button Scroll Properties upward, unavailable Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected compon
+button Scroll Properties downward Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected compon
+entry Load resistance in ohms Enter a finite positive resistance in ohms, then apply it to the design model.
+button Apply load resistance Validate and apply the load resistance in ohms.
+panel Complete · reached t = 3.000 s
+status bar Simulation started.
+status bar Simulation complete. Results are available.
+button Run 1 hour Run the read-only demonstration model for one simulated hour from its initial state.
+entry Absolute simulation target time in seconds target must be later than current simulation time
+button Run Until, unavailable Run toward the finite absolute simulation time entered in seconds.
+button Pause, unavailable Pause after the current fixed simulation step completes.
+button Resume, unavailable Continue the paused simulation from its retained physical state and toward its stored target.
+button Single Step Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one se
+button Cancel, unavailable No active or paused simulation to cancel
+{"name": "Design", "role": "page tab", "rect": [15, 258, 71, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Load: 12.00 \u03a9 resistive", "role": "tree item", "rect": [15, 436, 146, 60], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Show Results view", "role": "button", "rect": [261, 56, 68, 29], "states": ["FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "SELECTED"]}
+{"name": "Hide exact data details for Wire temp chart", "role": "button", "rect": [592, 372, 177, 31], "states": ["FOCUSED", "FOCUSABLE", "ENABLED", "SENSITIVE", "VISIBLE", "SHOWING", "EXPANDABLE", "EXPANDED"]}
+1000-chart-after-space-close 250,100 1000x700
