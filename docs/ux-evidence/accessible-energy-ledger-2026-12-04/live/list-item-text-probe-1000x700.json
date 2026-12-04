@@ -1,0 +1,51 @@
+{
+  "window_size": "1000x700",
+  "ledger_list_items": [
+    {
+      "name": "Battery chemical decrease",
+      "child_count": 0,
+      "atspi_text": null,
+      "atspi_text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+    },
+    {
+      "name": "Battery internal-resistance heat",
+      "child_count": 0,
+      "atspi_text": null,
+      "atspi_text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+    },
+    {
+      "name": "Load energy",
+      "child_count": 0,
+      "atspi_text": null,
+      "atspi_text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+    },
+    {
+      "name": "Wire stored heat · aggregate",
+      "child_count": 0,
+      "atspi_text": null,
+      "atspi_text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+    },
+    {
+      "name": "Net wire-to-ambient convection · aggregate",
+      "child_count": 0,
+      "atspi_text": null,
+      "atspi_text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+    },
+    {
+      "name": "Numerical residual",
+      "child_count": 0,
+      "atspi_text": null,
+      "atspi_text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+    }
+  ],
+  "expected_visible_values": [
+    "5.711805e2 J",
+    "3.776009e0 J",
+    "5.664013e2 J",
+    "9.946382e-1 J",
+    "8.516898e-3 J",
+    "-7.927686e-15 J"
+  ],
+  "exact_values_found_in_any_accessible_name_description_or_text": [],
+  "list_item_count": 6
+}

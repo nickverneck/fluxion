@@ -1,0 +1,31 @@
+{
+  "active_workspace": {
+    "id": 2,
+    "name": "2"
+  },
+  "settings": {
+    "atspi_enabled": "(<false>,)",
+    "toolkit_accessibility": "true",
+    "screen_reader": "false"
+  },
+  "pid_259162": {
+    "pid": 259162,
+    "address": "0x55a37f549440",
+    "workspace": {
+      "id": 3,
+      "name": "3"
+    },
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "xwayland": false,
+    "mapped": true,
+    "floating": true
+  },
+  "observation": "Starting state recorded before enabling AT-SPI and launching critic PID 289126."
+}

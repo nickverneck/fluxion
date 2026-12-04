@@ -1,0 +1,189 @@
+{
+  "1000x700": {
+    "list_item_count": 6,
+    "items": [
+      {
+        "label": "Battery chemical decrease",
+        "name": "Battery chemical decrease: 571.1805104869966 J",
+        "value_j": "571.1805104869966",
+        "value_occurrences_in_name": 1,
+        "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+        "description_available": true
+      },
+      {
+        "label": "Battery internal-resistance heat",
+        "name": "Battery internal-resistance heat: 3.776008976391048 J",
+        "value_j": "3.776008976391048",
+        "value_occurrences_in_name": 1,
+        "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+        "description_available": true
+      },
+      {
+        "label": "Load energy",
+        "name": "Load energy: 566.4013464586573 J",
+        "value_j": "566.4013464586573",
+        "value_occurrences_in_name": 1,
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "description_available": true
+      },
+      {
+        "label": "Wire stored heat · aggregate",
+        "name": "Wire stored heat · aggregate: 0.9946381544191406 J",
+        "value_j": "0.9946381544191406",
+        "value_occurrences_in_name": 1,
+        "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed.",
+        "description_available": true
+      },
+      {
+        "label": "Net wire-to-ambient convection · aggregate",
+        "name": "Net wire-to-ambient convection · aggregate: 0.008516897529150792 J",
+        "value_j": "0.008516897529150792",
+        "value_occurrences_in_name": 1,
+        "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them.",
+        "description_available": true
+      },
+      {
+        "label": "Numerical residual",
+        "name": "Numerical residual: -0.000000000000007927686285214008 J",
+        "value_j": "-0.000000000000007927686285214008",
+        "value_occurrences_in_name": 1,
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "description_available": true
+      }
+    ],
+    "group_name": "Run energy ledger",
+    "group_description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.00000000000000000e0 seconds. Selecting a different retained report sample does not change this ledger.",
+    "no_limit": "NO LIMIT · choose and apply both tolerances"
+  },
+  "1256x756": {
+    "list_item_count": 6,
+    "items": [
+      {
+        "label": "Battery chemical decrease",
+        "name": "Battery chemical decrease: 571.1805104869966 J",
+        "value_j": "571.1805104869966",
+        "value_occurrences_in_name": 1,
+        "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+        "description_available": true
+      },
+      {
+        "label": "Battery internal-resistance heat",
+        "name": "Battery internal-resistance heat: 3.776008976391048 J",
+        "value_j": "3.776008976391048",
+        "value_occurrences_in_name": 1,
+        "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+        "description_available": true
+      },
+      {
+        "label": "Load energy",
+        "name": "Load energy: 566.4013464586573 J",
+        "value_j": "566.4013464586573",
+        "value_occurrences_in_name": 1,
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "description_available": true
+      },
+      {
+        "label": "Wire stored heat · aggregate",
+        "name": "Wire stored heat · aggregate: 0.9946381544191406 J",
+        "value_j": "0.9946381544191406",
+        "value_occurrences_in_name": 1,
+        "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed.",
+        "description_available": true
+      },
+      {
+        "label": "Net wire-to-ambient convection · aggregate",
+        "name": "Net wire-to-ambient convection · aggregate: 0.008516897529150792 J",
+        "value_j": "0.008516897529150792",
+        "value_occurrences_in_name": 1,
+        "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them.",
+        "description_available": true
+      },
+      {
+        "label": "Numerical residual",
+        "name": "Numerical residual: -0.000000000000007927686285214008 J",
+        "value_j": "-0.000000000000007927686285214008",
+        "value_occurrences_in_name": 1,
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "description_available": true
+      }
+    ],
+    "group_name": "Run energy ledger",
+    "group_description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.00000000000000000e0 seconds. Selecting a different retained report sample does not change this ledger.",
+    "no_limit": "NO LIMIT · choose and apply both tolerances"
+  },
+  "sample_navigation": {
+    "from": "Sample 3 of 3 · t = 3 s",
+    "to": "Sample 2 of 3 · t = 2 s",
+    "same_six_ledger_names_and_values": true,
+    "same_descriptions": true,
+    "cumulative_ledger_time": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.00000000000000000e0 seconds. Selecting a different retained report sample does not change this ledger."
+  },
+  "atspi_text_probe": {
+    "items": [
+      {
+        "name": "Battery chemical decrease: 571.1805104869966 J",
+        "available": false,
+        "error_type": "Error",
+        "error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+      },
+      {
+        "name": "Battery internal-resistance heat: 3.776008976391048 J",
+        "available": false,
+        "error_type": "Error",
+        "error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+      },
+      {
+        "name": "Load energy: 566.4013464586573 J",
+        "available": false,
+        "error_type": "Error",
+        "error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+      },
+      {
+        "name": "Wire stored heat · aggregate: 0.9946381544191406 J",
+        "available": false,
+        "error_type": "Error",
+        "error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+      },
+      {
+        "name": "Net wire-to-ambient convection · aggregate: 0.008516897529150792 J",
+        "available": false,
+        "error_type": "Error",
+        "error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+      },
+      {
+        "name": "Numerical residual: -0.000000000000007927686285214008 J",
+        "available": false,
+        "error_type": "Error",
+        "error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)"
+      }
+    ],
+    "available_count": 0,
+    "unavailable_count": 6
+  },
+  "prior_capture_comparison": {
+    "1000x700": {
+      "size_current": [
+        1000,
+        700
+      ],
+      "size_prior": [
+        1000,
+        700
+      ],
+      "same_dimensions": true,
+      "pixel_difference_bbox": null
+    },
+    "1256x756": {
+      "size_current": [
+        1256,
+        756
+      ],
+      "size_prior": [
+        1256,
+        756
+      ],
+      "same_dimensions": true,
+      "pixel_difference_bbox": null
+    }
+  }
+}

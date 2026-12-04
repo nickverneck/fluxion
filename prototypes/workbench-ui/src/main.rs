@@ -20096,45 +20096,105 @@ fn paint_chart_line(
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct EnergyLedgerAccessibleTerm {
+    id: &'static str,
+    label: &'static str,
+    description: &'static str,
+    value_j: f64,
+}
+
+fn energy_ledger_accessible_terms(ledger: EnergyLedger) -> [EnergyLedgerAccessibleTerm; 5] {
+    [
+        EnergyLedgerAccessibleTerm {
+            id: "energy-ledger-battery-chemical",
+            label: "Battery chemical decrease",
+            description:
+                "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+            value_j: ledger.battery_chemical_decrease.get(),
+        },
+        EnergyLedgerAccessibleTerm {
+            id: "energy-ledger-battery-internal-heat",
+            label: "Battery internal-resistance heat",
+            description:
+                "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+            value_j: ledger.battery_internal_heat.get(),
+        },
+        EnergyLedgerAccessibleTerm {
+            id: "energy-ledger-load",
+            label: "Load energy",
+            description:
+                "Positive means energy is delivered across the boundary to the external resistive load.",
+            value_j: ledger.load_energy.get(),
+        },
+        EnergyLedgerAccessibleTerm {
+            id: "energy-ledger-wire-stored-heat",
+            label: "Wire stored heat · aggregate",
+            description:
+                "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed.",
+            value_j: ledger.wire_stored_heat.get(),
+        },
+        EnergyLedgerAccessibleTerm {
+            id: "energy-ledger-wire-ambient-heat",
+            label: "Net wire-to-ambient convection · aggregate",
+            description:
+                "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them.",
+            value_j: ledger.wire_heat_to_ambient.get(),
+        },
+    ]
+}
+
+const ENERGY_LEDGER_RESIDUAL_DESCRIPTION: &str = "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.";
+
+fn energy_ledger_scope_accessible_description(scope: EnergyAccountingScope, time_s: f64) -> String {
+    let scope = match scope {
+        EnergyAccountingScope::BatteryReservoirAndConductors => "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient.",
+    };
+    format!(
+        "{scope} These are cumulative run totals at simulation time {time_s:.17e} seconds. Selecting a different retained report sample does not change this ledger."
+    )
+}
+
 fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
     let ledger = result.ledger;
     let residual = ledger.residual().map(|value| value.get());
-    let terms = [
-        (
-            "Battery chemical decrease",
-            "Energy removed from the battery reservoir",
-            ledger.battery_chemical_decrease.get(),
-        ),
-        (
-            "Battery internal-resistance heat",
-            "External battery thermal sink",
-            ledger.battery_internal_heat.get(),
-        ),
-        (
-            "Load energy",
-            "Delivered across the boundary to the external resistor",
-            ledger.load_energy.get(),
-        ),
-        (
-            "Wire stored heat · aggregate",
-            "Combined change in outbound + return wire thermal stores; no per-wire ledger split is exposed",
-            ledger.wire_stored_heat.get(),
-        ),
-        (
-            "Net wire-to-ambient convection · aggregate",
-            "Signed combined convection from outbound + return wires to ambient; negative means ambient warms the wires",
-            ledger.wire_heat_to_ambient.get(),
-        ),
-    ];
-    let rows = terms
+    let rows = energy_ledger_accessible_terms(ledger)
         .into_iter()
-        .map(|(name, description, value)| energy_row(name, description, format!("{value:.6e} J")));
+        .map(|term| {
+            energy_row(
+                term.id,
+                term.label,
+                term.description,
+                format!("{:.6e} J", term.value_j),
+                exact_energy_accessible_value(term.value_j),
+            )
+        });
+    let residual_display = residual.as_ref().map_or_else(
+        |error| format!("Unavailable · {error}"),
+        |value| format!("{value:.6e} J"),
+    );
+    let residual_accessible_value = residual.as_ref().map_or_else(
+        |error| format!("Unavailable · {error}"),
+        |value| exact_energy_accessible_value(*value),
+    );
+    let rows = rows.chain(std::iter::once(energy_row(
+        "energy-ledger-numerical-residual",
+        "Numerical residual",
+        ENERGY_LEDGER_RESIDUAL_DESCRIPTION,
+        residual_display,
+        residual_accessible_value,
+    )));
+    let scope_description = energy_ledger_scope_accessible_description(result.scope, result.time_s);
     let scope = match result.scope {
         EnergyAccountingScope::BatteryReservoirAndConductors => {
             "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient."
         }
     };
     div()
+        .id("energy-ledger-panel")
+        .role(gpui::accesskit::Role::Group)
+        .aria_label("Run energy ledger")
+        .aria_description(scope_description)
         .flex_none()
         .flex()
         .flex_col()
@@ -20145,25 +20205,37 @@ fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
         .border_color(rgb(BORDER))
         .rounded_md()
         .child(section_label("Final energy ledger · joules"))
+        .child(div().text_xs().text_color(rgb(MUTED)).child(scope))
         .child(
             div()
-                .text_xs()
-                .text_color(rgb(MUTED))
-                .child(scope),
+                .id("energy-ledger-rows")
+                .role(gpui::accesskit::Role::List)
+                .aria_label("Energy ledger entries, values in joules")
+                .flex()
+                .flex_col()
+                .gap_2()
+                .children(rows),
         )
-        .children(rows)
-        .child(energy_row(
-            "Numerical residual",
-            "Battery chemical decrease − battery heat − load energy − wire stored heat − ambient heat",
-            residual.map_or_else(|error| format!("Unavailable · {error}"), |value| {
-                format!("{value:.6e} J")
-            }),
-        ))
         .into_any_element()
 }
 
-fn energy_row(label: &'static str, description: &'static str, value: String) -> AnyElement {
+fn exact_energy_accessible_value(value_j: f64) -> String {
+    format!("{value_j} J")
+}
+
+fn energy_row(
+    id: &'static str,
+    label: &'static str,
+    description: &'static str,
+    display_value: String,
+    accessible_value: String,
+) -> AnyElement {
+    let accessible_name = energy_row_accessible_name(label, &accessible_value);
     div()
+        .id(id)
+        .role(gpui::accesskit::Role::ListItem)
+        .aria_label(accessible_name)
+        .aria_description(description)
         .flex()
         .flex_row()
         .items_start()
@@ -20187,9 +20259,27 @@ fn energy_row(label: &'static str, description: &'static str, value: String) -> 
                 .flex_none()
                 .text_xs()
                 .text_color(rgb(BODY))
-                .child(value),
+                .child(display_value),
         )
         .into_any_element()
+}
+
+fn energy_row_accessible_name(label: &str, value: &str) -> String {
+    format!("{label}: {value}")
+}
+
+fn energy_tolerance_status(display: &ToleranceDisplay) -> (String, u32) {
+    match display {
+        ToleranceDisplay::NoLimit => (
+            "NO LIMIT · choose and apply both tolerances".to_owned(),
+            GOLD,
+        ),
+        ToleranceDisplay::Invalid(error) => (format!("INVALID · NO LIMIT · {error}"), ORANGE),
+        ToleranceDisplay::Assessed(assessment) if assessment.within_tolerance => {
+            ("WITHIN TOLERANCE".to_owned(), GOOD)
+        }
+        ToleranceDisplay::Assessed(_) => ("EXCEEDED TOLERANCE".to_owned(), ORANGE),
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -20203,17 +20293,7 @@ fn tolerance_panel(
     relative_focus: FocusHandle,
     assess_focus: FocusHandle,
 ) -> AnyElement {
-    let (status, status_color) = match display {
-        ToleranceDisplay::NoLimit => (
-            "NO LIMIT · choose and apply both tolerances".to_owned(),
-            GOLD,
-        ),
-        ToleranceDisplay::Invalid(error) => (format!("INVALID · NO LIMIT · {error}"), ORANGE),
-        ToleranceDisplay::Assessed(assessment) if assessment.within_tolerance => {
-            ("WITHIN TOLERANCE".to_owned(), GOOD)
-        }
-        ToleranceDisplay::Assessed(_) => ("EXCEEDED TOLERANCE".to_owned(), ORANGE),
-    };
+    let (status, status_color) = energy_tolerance_status(display);
     let result_details = match display {
         ToleranceDisplay::Assessed(assessment) => div()
             .flex_none()
@@ -20304,6 +20384,12 @@ fn tolerance_panel(
         )
         .child(
             div()
+                .id("energy-tolerance-status")
+                .role(gpui::accesskit::Role::Group)
+                .aria_label(status.clone())
+                .aria_description(
+                    "Tolerance assessment applies only to this energy-ledger residual; it does not validate model fidelity.",
+                )
                 .text_xs()
                 .text_color(rgb(status_color))
                 .child(status),
@@ -21520,6 +21606,26 @@ mod route_inspector_visibility_layout_tests {
         };
         ResultSnapshot::from_session(&session, WorkerFinish::ReachedTarget, false)
             .expect("the fixture retains one report")
+    }
+
+    pub(super) fn completed_result_with_three_samples() -> ResultSnapshot {
+        let model = demonstration_model().expect("built-in model is valid");
+        let mut state = model.initial_state();
+        let mut reports = Vec::new();
+        for _ in 0..3 {
+            reports.push(
+                step(&model, &mut state, Seconds::new(1.0).unwrap())
+                    .expect("each deterministic step succeeds"),
+            );
+        }
+        let session = RunSession {
+            model,
+            state,
+            reports,
+            target_time_s: 3.0,
+        };
+        ResultSnapshot::from_session(&session, WorkerFinish::ReachedTarget, false)
+            .expect("the fixture retains three reports")
     }
 
     fn draw(visual: &mut VisualTestContext) {
@@ -23923,9 +24029,10 @@ mod library_catalog_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod hierarchy_accessibility_action_tests {
     use super::{
-        demonstration_model, step, DeliveredRun, DischargeRoleId, Point3, Polyline3,
-        ProjectGeometry, ResultSnapshot, RolePresentation, RouteDraftNavigationTarget,
-        RunSession, Workbench, WorkerFinish,
+        demonstration_model, exact_energy_accessible_value, step, DeliveredRun, DischargeRoleId,
+        Point3, Polyline3, ProjectGeometry, ResultSampleDirection, ResultSnapshot,
+        ResultsScrollEdge, RolePresentation, RouteDraftNavigationTarget, RunSession, Workbench,
+        WorkerFinish,
     };
     use electrocad_units::Seconds;
     use gpui::{
@@ -23996,6 +24103,24 @@ mod hierarchy_accessibility_action_tests {
         draw(visual);
     }
 
+    fn install_three_sample_result(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) {
+        let result =
+            super::route_inspector_visibility_layout_tests::completed_result_with_three_samples();
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.run = DeliveredRun {
+                    result: Some(result),
+                    status: "Complete · reached t = 3.000 s".to_owned(),
+                    ..Default::default()
+                };
+                workbench.visible_run_id = Some(8);
+                workbench.show_results = true;
+                cx.notify();
+            })
+        });
+        draw(visual);
+    }
+
     fn result_plot_data(
         view: &gpui::Entity<Workbench>,
         visual: &VisualTestContext,
@@ -24021,9 +24146,8 @@ mod hierarchy_accessibility_action_tests {
         install_completed_result(&view, visual);
         let expected_plot_data = result_plot_data(&view, visual);
         let role = DischargeRoleId::ResistiveLoad;
-        let role_focus = visual.update(|_, cx| {
-            view.read(cx).hierarchy_focus[role.order_index()].clone()
-        });
+        let role_focus =
+            visual.update(|_, cx| view.read(cx).hierarchy_focus[role.order_index()].clone());
 
         visual.update(|window, cx| {
             view.update(cx, |workbench, cx| {
@@ -24032,8 +24156,8 @@ mod hierarchy_accessibility_action_tests {
         });
         draw(visual);
 
-        let (selected, keyboard_focus, row_focused, visible_run_id, status, result_data) =
-            visual.update(|window, cx| {
+        let (selected, keyboard_focus, row_focused, visible_run_id, status, result_data) = visual
+            .update(|window, cx| {
                 let workbench = view.read(cx);
                 let result = workbench
                     .run
@@ -24051,7 +24175,10 @@ mod hierarchy_accessibility_action_tests {
             });
         assert_eq!(selected, role);
         assert_eq!(keyboard_focus, Some(role));
-        assert!(row_focused, "the accessible action leaves focus on its TreeItem");
+        assert!(
+            row_focused,
+            "the accessible action leaves focus on its TreeItem"
+        );
         assert_eq!(visible_run_id, Some(7));
         assert_eq!(status, "Complete · reached t = 1.000 s");
         assert!(Arc::ptr_eq(&expected_plot_data, &result_data));
@@ -24060,7 +24187,11 @@ mod hierarchy_accessibility_action_tests {
             let load_label = tree
                 .find("\"label\": \"Load: ")
                 .expect("Load TreeItem remains in the accessibility tree");
-            let load_node = tree[load_label..].lines().take(12).collect::<Vec<_>>().join("\n");
+            let load_node = tree[load_label..]
+                .lines()
+                .take(12)
+                .collect::<Vec<_>>()
+                .join("\n");
             assert!(
                 load_node.contains("\"role\": \"TreeItem\"")
                     && load_node.contains("\"selected\": true"),
@@ -24097,6 +24228,129 @@ mod hierarchy_accessibility_action_tests {
     }
 
     #[gpui::test]
+    fn energy_ledger_accessibility_exposes_exact_rows_and_keeps_run_totals_distinct_from_samples() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw(visual);
+            install_three_sample_result(&view, visual);
+
+            let (expected_values, expected_ledger) = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("two-sample fixture remains installed");
+                (
+                    [
+                        exact_energy_accessible_value(
+                            result.ledger.battery_chemical_decrease.get(),
+                        ),
+                        exact_energy_accessible_value(result.ledger.battery_internal_heat.get()),
+                        exact_energy_accessible_value(result.ledger.load_energy.get()),
+                        exact_energy_accessible_value(result.ledger.wire_stored_heat.get()),
+                        exact_energy_accessible_value(result.ledger.wire_heat_to_ambient.get()),
+                        exact_energy_accessible_value(result.ledger.residual().unwrap().get()),
+                    ],
+                    result.ledger,
+                )
+            });
+
+            // Make sure the ledger is inside the viewport before inspecting its
+            // accessible subtree; this mirrors keyboard End in the live UI.
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                })
+            });
+            draw(visual);
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains("\"label\": \"Run energy ledger\""),
+                    "named ledger group is available at {width}×{height}: {tree}"
+                );
+                assert!(
+                    tree.contains("\"role\": \"List\"") && tree.contains("\"role\": \"ListItem\""),
+                    "ledger entries use list semantics at {width}×{height}: {tree}"
+                );
+                for label in [
+                    "Battery chemical decrease",
+                    "Battery internal-resistance heat",
+                    "Load energy",
+                    "Wire stored heat · aggregate",
+                    "Net wire-to-ambient convection · aggregate",
+                    "Numerical residual",
+                ] {
+                    assert!(
+                        tree.contains(&format!("\"label\": \"{label}: ")),
+                        "ledger entry {label:?} includes its exact value in the accessible name at {width}×{height}: {tree}"
+                    );
+                }
+                for value in &expected_values {
+                    assert!(
+                        tree.contains(value),
+                        "full-precision joule value {value:?} is available as accessible text at {width}×{height}: {tree}"
+                    );
+                }
+                assert!(
+                    tree.contains(
+                        "Signed combined change in outbound + return wire thermal stores"
+                    ) && tree.contains("negative means ambient adds heat to them")
+                        && tree.contains(
+                            "This is numerical imbalance, not a physical energy transfer."
+                        ),
+                    "sign conventions and residual meaning remain in the accessible tree: {tree}"
+                );
+                assert!(
+                    tree.contains(
+                        "cumulative run totals at simulation time 3.00000000000000000e0 seconds"
+                    ) && tree.contains(
+                        "Selecting a different retained report sample does not change this ledger."
+                    ),
+                    "ledger scope identifies run end time independently of the selected sample: {tree}"
+                );
+                assert!(
+                    tree.contains("\"label\": \"NO LIMIT · choose and apply both tolerances\""),
+                    "the no-limit state remains a named, non-live accessibility node at {width}×{height}: {tree}"
+                );
+            }
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    assert_eq!(workbench.selected_result_sample, 0);
+                    workbench.move_result_sample(ResultSampleDirection::Next, cx);
+                    assert_eq!(workbench.selected_result_sample, 1);
+                })
+            });
+            draw(visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                })
+            });
+            draw(visual);
+
+            let (ledger_after_navigation, selected_time) =
+                visual.read_entity(&view, |workbench, _| {
+                    let result = workbench
+                        .run
+                        .result
+                        .as_ref()
+                        .expect("sample navigation retains the run result");
+                    (
+                        result.ledger,
+                        result.reports[workbench.selected_result_sample].time.get(),
+                    )
+                });
+            assert_eq!(selected_time, 2.0, "navigation selects the 2 s report");
+            assert_ne!(selected_time, 3.0, "ledger endpoint remains at 3 s");
+            assert_eq!(ledger_after_navigation, expected_ledger);
+        }
+    }
+
+    #[gpui::test]
     fn dirty_route_draft_activation_keeps_selection_and_focuses_confirmation() {
         let mut app = TestAppContext::single();
         let (view, visual) = app.add_window_view(Workbench::new);
@@ -24107,18 +24361,15 @@ mod hierarchy_accessibility_action_tests {
         let geometry = geometry_fixture();
         let selected_role = DischargeRoleId::OutboundConductor;
         let target_role = DischargeRoleId::ReturnConductor;
-        let role_focus = visual.update(|_, cx| {
-            view.read(cx).hierarchy_focus[target_role.order_index()].clone()
-        });
+        let role_focus =
+            visual.update(|_, cx| view.read(cx).hierarchy_focus[target_role.order_index()].clone());
         visual.update(|_, cx| {
             view.update(cx, |workbench, cx| {
                 workbench.project_geometry = Some(geometry.clone());
                 workbench.selected.set(selected_role);
-                workbench.route_point_draft.load_point(
-                    geometry.outbound(),
-                    selected_role,
-                    0,
-                );
+                workbench
+                    .route_point_draft
+                    .load_point(geometry.outbound(), selected_role, 0);
                 workbench.route_point_draft.coordinates_m[0] = "0.5".to_owned();
                 cx.notify();
             })
@@ -24127,18 +24378,13 @@ mod hierarchy_accessibility_action_tests {
 
         visual.update(|window, cx| {
             view.update(cx, |workbench, cx| {
-                workbench.activate_hierarchy_role_accessibly(
-                    target_role,
-                    &role_focus,
-                    window,
-                    cx,
-                );
+                workbench.activate_hierarchy_role_accessibly(target_role, &role_focus, window, cx);
             })
         });
         draw(visual);
 
-        let (selected, pending, role_focused, confirmation_focused, run_id, result_data) =
-            visual.update(|window, cx| {
+        let (selected, pending, role_focused, confirmation_focused, run_id, result_data) = visual
+            .update(|window, cx| {
                 let workbench = view.read(cx);
                 (
                     workbench.selected.get(),
@@ -24158,8 +24404,14 @@ mod hierarchy_accessibility_action_tests {
             });
         assert_eq!(selected, selected_role);
         assert_eq!(pending, Some(RouteDraftNavigationTarget::Role(target_role)));
-        assert!(!role_focused, "pending navigation does not focus the target TreeItem");
-        assert!(confirmation_focused, "focus moves to the confirmation actions");
+        assert!(
+            !role_focused,
+            "pending navigation does not focus the target TreeItem"
+        );
+        assert!(
+            confirmation_focused,
+            "focus moves to the confirmation actions"
+        );
         assert_eq!(run_id, Some(7));
         assert!(Arc::ptr_eq(&expected_plot_data, &result_data));
     }
@@ -24195,9 +24447,8 @@ mod hierarchy_accessibility_action_tests {
             (DischargeRoleId::ReturnConductor, "enter"),
             (DischargeRoleId::ResistiveLoad, "space"),
         ] {
-            let focus = visual.update(|_, cx| {
-                view.read(cx).hierarchy_focus[role.order_index()].clone()
-            });
+            let focus =
+                visual.update(|_, cx| view.read(cx).hierarchy_focus[role.order_index()].clone());
             visual.update(|window, cx| window.focus(&focus, cx));
             visual.run_until_parked();
             activate_key(visual, key);
@@ -24236,6 +24487,88 @@ mod result_view_tests {
             wire_stored_heat: Joules::new(5.0).unwrap(),
             wire_heat_to_ambient: Joules::new(4.0).unwrap(),
         }
+    }
+
+    #[test]
+    fn accessible_energy_rows_preserve_names_signed_boundary_meanings_and_units() {
+        let terms = energy_ledger_accessible_terms(ledger_with_one_joule_residual());
+        assert_eq!(
+            terms.map(|term| term.label),
+            [
+                "Battery chemical decrease",
+                "Battery internal-resistance heat",
+                "Load energy",
+                "Wire stored heat · aggregate",
+                "Net wire-to-ambient convection · aggregate",
+            ]
+        );
+        assert_eq!(
+            terms.map(|term| term.value_j),
+            [100.0, 10.0, 80.0, 5.0, 4.0]
+        );
+        assert!(terms[0].description.contains("enters the boundary balance"));
+        assert!(terms[1]
+            .description
+            .contains("battery thermal storage is outside this model"));
+        assert!(terms[2].description.contains("external resistive load"));
+        assert!(terms[3].description.contains("negative means it decreased"));
+        assert!(terms[4]
+            .description
+            .contains("negative means ambient adds heat to them"));
+        for term in terms {
+            let exact_value = exact_energy_accessible_value(term.value_j);
+            let accessible_name = energy_row_accessible_name(term.label, &exact_value);
+            assert_eq!(accessible_name, format!("{}: {exact_value}", term.label));
+            assert_eq!(
+                accessible_name.matches(&exact_value).count(),
+                1,
+                "{} exposes its exact SI value once through the accessible name",
+                term.label
+            );
+            assert!(!term.description.contains(&exact_value));
+        }
+        assert!(ENERGY_LEDGER_RESIDUAL_DESCRIPTION.contains(
+            "battery chemical decrease minus battery internal-resistance heat, load energy"
+        ));
+        assert!(ENERGY_LEDGER_RESIDUAL_DESCRIPTION
+            .contains("numerical imbalance, not a physical energy transfer"));
+        let residual_value = exact_energy_accessible_value(-1.25e-14);
+        let residual_name = energy_row_accessible_name("Numerical residual", &residual_value);
+        assert_eq!(residual_name, "Numerical residual: -0.0000000000000125 J");
+        assert_eq!(residual_name.matches(&residual_value).count(), 1);
+    }
+
+    #[test]
+    fn accessible_energy_values_round_trip_exactly_with_joule_units() {
+        for value in [0.0, -0.0, 0.1, -4.0, 1.234_567_890_123_456_7, 1.0e200] {
+            let accessible = exact_energy_accessible_value(value);
+            let numeric = accessible
+                .strip_suffix(" J")
+                .expect("accessible ledger text carries SI joules")
+                .parse::<f64>()
+                .expect("accessible numeric text parses as f64");
+            assert_eq!(numeric.to_bits(), value.to_bits());
+        }
+    }
+
+    #[test]
+    fn accessible_energy_scope_and_no_limit_status_state_the_boundary_and_snapshot() {
+        let scope = energy_ledger_scope_accessible_description(
+            EnergyAccountingScope::BatteryReservoirAndConductors,
+            3.0,
+        );
+        assert!(scope.contains("battery chemical reservoir and both wire thermal nodes"));
+        assert!(scope
+            .contains("cumulative run totals at simulation time 3.00000000000000000e0 seconds"));
+        assert!(scope
+            .contains("Selecting a different retained report sample does not change this ledger."));
+
+        let (status, _) = energy_tolerance_status(&ToleranceDisplay::NoLimit);
+        assert_eq!(status, "NO LIMIT · choose and apply both tolerances");
+        assert!(
+            simulation_boundary_info(false, "Residual tolerance: NO LIMIT")
+                .contains("Residual tolerance: NO LIMIT")
+        );
     }
 
     #[test]

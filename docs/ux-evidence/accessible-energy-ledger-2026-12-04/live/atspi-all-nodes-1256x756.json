@@ -1,0 +1,794 @@
+[
+  {
+    "index": 0,
+    "name": "electrocad-workbench-prototype",
+    "role": "application",
+    "children": 1,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "main",
+      "role": "desktop frame"
+    }
+  },
+  {
+    "index": 1,
+    "name": "",
+    "role": "frame",
+    "children": 43,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "electrocad-workbench-prototype",
+      "role": "application"
+    }
+  },
+  {
+    "index": 2,
+    "name": "Open command palette",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 3,
+    "name": "Project name",
+    "role": "entry",
+    "children": 0,
+    "text": "48 V discharge bench",
+    "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 4,
+    "name": "Save project",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Save the current design inputs as an ElectroCAD JSON project.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 5,
+    "name": "Save project as",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Choose a location and save the current ElectroCAD design as a project.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 6,
+    "name": "Open project",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 7,
+    "name": "Show project path",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Show the project path field to enter a file location.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 8,
+    "name": "Save to keep these design changes.",
+    "role": "status bar",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 9,
+    "name": "Workbench sidebar views",
+    "role": "page tab list",
+    "children": 2,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 10,
+    "name": "Design",
+    "role": "page tab",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "Workbench sidebar views",
+      "role": "page tab list"
+    }
+  },
+  {
+    "index": 11,
+    "name": "Library",
+    "role": "page tab",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "Workbench sidebar views",
+      "role": "page tab list"
+    }
+  },
+  {
+    "index": 12,
+    "name": "Scroll hierarchy upward",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 13,
+    "name": "Scroll hierarchy downward, unavailable",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 14,
+    "name": "Select Battery",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 15,
+    "name": "Design panel",
+    "role": "scroll pane",
+    "children": 1,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 16,
+    "name": "Physical component hierarchy",
+    "role": "tree",
+    "children": 4,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "Design panel",
+      "role": "scroll pane"
+    }
+  },
+  {
+    "index": 17,
+    "name": "Battery: 48 V · 20 Ah",
+    "role": "tree item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "parent": {
+      "name": "Physical component hierarchy",
+      "role": "tree"
+    }
+  },
+  {
+    "index": 18,
+    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "parent": {
+      "name": "Physical component hierarchy",
+      "role": "tree"
+    }
+  },
+  {
+    "index": 19,
+    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "parent": {
+      "name": "Physical component hierarchy",
+      "role": "tree"
+    }
+  },
+  {
+    "index": 20,
+    "name": "Load: 12.00 Ω resistive",
+    "role": "tree item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "parent": {
+      "name": "Physical component hierarchy",
+      "role": "tree"
+    }
+  },
+  {
+    "index": 21,
+    "name": "Show Viewport view",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Show the 3D viewport.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 22,
+    "name": "Show Results view",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "In Results view, Home scrolls to the plot header and End scrolls to the final energy ledger and tolerance controls. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 23,
+    "name": "Results scroll position: bottom",
+    "role": "panel",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 24,
+    "name": "Scroll Results upward",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 25,
+    "name": "Scroll Results downward, unavailable",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 26,
+    "name": "Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A",
+    "role": "panel",
+    "children": 1,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 27,
+    "name": "Show exact data details for Current chart",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A",
+      "role": "panel"
+    }
+  },
+  {
+    "index": 28,
+    "name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.59–47.69 V",
+    "role": "panel",
+    "children": 1,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 29,
+    "name": "Show exact data details for Terminal/load chart",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.59–47.69 V",
+      "role": "panel"
+    }
+  },
+  {
+    "index": 30,
+    "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.007–25.023 °C",
+    "role": "panel",
+    "children": 1,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 31,
+    "name": "Show exact data details for Wire temp chart",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.007–25.023 °C",
+      "role": "panel"
+    }
+  },
+  {
+    "index": 32,
+    "name": "",
+    "role": "paragraph",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 33,
+    "name": "",
+    "role": "paragraph",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 34,
+    "name": "",
+    "role": "paragraph",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 35,
+    "name": "Sample 2 of 3 · t = 2 s",
+    "role": "panel",
+    "children": 4,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 36,
+    "name": "Previous retained simulation sample",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Moves only the selected report sample.",
+    "parent": {
+      "name": "Sample 2 of 3 · t = 2 s",
+      "role": "panel"
+    }
+  },
+  {
+    "index": 37,
+    "name": "Next retained simulation sample",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Moves only the selected report sample.",
+    "parent": {
+      "name": "Sample 2 of 3 · t = 2 s",
+      "role": "panel"
+    }
+  },
+  {
+    "index": 38,
+    "name": "Show exact sample values",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temperatures from this retained sample.",
+    "parent": {
+      "name": "Sample 2 of 3 · t = 2 s",
+      "role": "panel"
+    }
+  },
+  {
+    "index": 39,
+    "name": "",
+    "role": "paragraph",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "Sample 2 of 3 · t = 2 s",
+      "role": "panel"
+    }
+  },
+  {
+    "index": 40,
+    "name": "Run energy ledger",
+    "role": "panel",
+    "children": 1,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.00000000000000000e0 seconds. Selecting a different retained report sample does not change this ledger.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 41,
+    "name": "Energy ledger entries, values in joules",
+    "role": "list",
+    "children": 6,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "Run energy ledger",
+      "role": "panel"
+    }
+  },
+  {
+    "index": 42,
+    "name": "Battery chemical decrease",
+    "role": "list item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+    "parent": {
+      "name": "Energy ledger entries, values in joules",
+      "role": "list"
+    }
+  },
+  {
+    "index": 43,
+    "name": "Battery internal-resistance heat",
+    "role": "list item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+    "parent": {
+      "name": "Energy ledger entries, values in joules",
+      "role": "list"
+    }
+  },
+  {
+    "index": 44,
+    "name": "Load energy",
+    "role": "list item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+    "parent": {
+      "name": "Energy ledger entries, values in joules",
+      "role": "list"
+    }
+  },
+  {
+    "index": 45,
+    "name": "Wire stored heat · aggregate",
+    "role": "list item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed.",
+    "parent": {
+      "name": "Energy ledger entries, values in joules",
+      "role": "list"
+    }
+  },
+  {
+    "index": 46,
+    "name": "Net wire-to-ambient convection · aggregate",
+    "role": "list item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them.",
+    "parent": {
+      "name": "Energy ledger entries, values in joules",
+      "role": "list"
+    }
+  },
+  {
+    "index": 47,
+    "name": "Numerical residual",
+    "role": "list item",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+    "parent": {
+      "name": "Energy ledger entries, values in joules",
+      "role": "list"
+    }
+  },
+  {
+    "index": 48,
+    "name": "Absolute tolerance · J",
+    "role": "entry",
+    "children": 0,
+    "text": "",
+    "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 49,
+    "name": "Relative tolerance · fraction",
+    "role": "entry",
+    "children": 0,
+    "text": "",
+    "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 50,
+    "name": "Apply energy residual tolerance and assess ledger",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 51,
+    "name": "NO LIMIT · choose and apply both tolerances",
+    "role": "panel",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Tolerance assessment applies only to this energy-ledger residual; it does not validate model fidelity.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 52,
+    "name": "Scroll Properties upward, unavailable",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 53,
+    "name": "Scroll Properties downward",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 54,
+    "name": "Load resistance in ohms",
+    "role": "entry",
+    "children": 0,
+    "text": "12",
+    "description": "Enter a finite positive resistance in ohms, then apply it to the design model.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 55,
+    "name": "Apply load resistance",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Validate and apply the load resistance in ohms.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 56,
+    "name": "Complete · reached t = 3.000 s",
+    "role": "panel",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 57,
+    "name": "Simulation started.",
+    "role": "status bar",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 58,
+    "name": "Simulation complete. Results are available.",
+    "role": "status bar",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 59,
+    "name": "Run 1 hour",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 60,
+    "name": "Absolute simulation target time in seconds",
+    "role": "entry",
+    "children": 0,
+    "text": "3",
+    "description": "target must be later than current simulation time",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 61,
+    "name": "Run Until, unavailable",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Run toward the finite absolute simulation time entered in seconds.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 62,
+    "name": "Pause, unavailable",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Pause after the current fixed simulation step completes.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 63,
+    "name": "Resume, unavailable",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 64,
+    "name": "Single Step",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one second.",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  },
+  {
+    "index": 65,
+    "name": "Cancel, unavailable",
+    "role": "button",
+    "children": 0,
+    "text_error": "atspi_error: Unknown interface 'org.a11y.atspi.Text' (1)",
+    "description": "No active or paused simulation to cancel",
+    "parent": {
+      "name": "",
+      "role": "frame"
+    }
+  }
+]

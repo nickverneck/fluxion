@@ -1,0 +1,69 @@
+{
+  "active_workspace": {
+    "address": "2",
+    "id": 2,
+    "type": "normal",
+    "name": "2",
+    "monitor": "HDMI-A-1",
+    "monitorID": 0,
+    "windows": 2,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a37f58cab0",
+    "lastwindowtitle": "(16) Capturing and Mineralizing Atmospheric CO2 In My Garage - YouTube - Google Chrome",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+  },
+  "settings": {
+    "toolkit_accessibility": "true",
+    "screen_reader": "false",
+    "atspi_enabled": "(<false>,)"
+  },
+  "critic_pid_289126_running": false,
+  "critic_pid_289126_client": null,
+  "pid_259162_running": true,
+  "pid_259162": {
+    "address": "0x55a37f549440",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "workspace": {
+      "address": "3",
+      "id": 3,
+      "type": "normal",
+      "name": "3"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "",
+    "title": "",
+    "initialClass": "",
+    "initialTitle": "",
+    "pid": 259162,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 1,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "18000060"
+  }
+}
