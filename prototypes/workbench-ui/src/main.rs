@@ -1937,6 +1937,8 @@ struct ViewportOptions {
     gizmo_focus: [FocusHandle; 6],
     min_width: f32,
     compact: bool,
+    #[cfg(test)]
+    scroll_event_count: Rc<Cell<usize>>,
 }
 
 struct SimulationBarLayout {
@@ -3977,6 +3979,8 @@ struct Workbench {
     camera: Rc<Cell<viewport::CameraState>>,
     viewport_pointer_state: Rc<RefCell<ViewportPointerState>>,
     viewport_pending_ui_update: Rc<Cell<bool>>,
+    #[cfg(test)]
+    viewport_scroll_event_count: Rc<Cell<usize>>,
     viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
     view_controls_expanded: bool,
     viewport_scene: viewport::SharedViewport,
@@ -4796,6 +4800,8 @@ impl Workbench {
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
                 viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
                 viewport_pending_ui_update: Rc::new(Cell::new(false)),
+                #[cfg(test)]
+                viewport_scroll_event_count: Rc::new(Cell::new(0)),
                 viewport_canvas_bounds: Rc::new(Cell::new(None)),
                 view_controls_expanded: false,
                 viewport_scene: viewport::shared(),
@@ -5094,6 +5100,8 @@ impl Workbench {
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
                 viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
                 viewport_pending_ui_update: Rc::new(Cell::new(false)),
+                #[cfg(test)]
+                viewport_scroll_event_count: Rc::new(Cell::new(0)),
                 viewport_canvas_bounds: Rc::new(Cell::new(None)),
                 view_controls_expanded: false,
                 viewport_scene: viewport::shared(),
@@ -8237,6 +8245,7 @@ impl Render for Workbench {
         };
         let sidebar_content_panel = div()
             .id(sidebar_panel_id)
+            .debug_selector(move || sidebar_panel_id.to_owned())
             .flex_1()
             .min_h(px(0.0))
             .w_full()
@@ -8360,6 +8369,8 @@ impl Render for Workbench {
                     gizmo_focus: self.gizmo_focus.clone(),
                     min_width: viewport_min_width,
                     compact,
+                    #[cfg(test)]
+                    scroll_event_count: self.viewport_scroll_event_count.clone(),
                 },
             )
         };
@@ -16227,6 +16238,7 @@ fn side_panel(
                 .flex_1()
                 .min_h(px(0.0))
                 .id("inspector-scroll")
+                .debug_selector(|| "inspector-scroll".to_owned())
                 .overflow_y_scroll()
                 .track_scroll(scroll_handle)
                 .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.stop_propagation()))
@@ -16441,7 +16453,8 @@ fn viewport_panel(
             }
         }
     })
-    .size_full();
+    .size_full()
+    .debug_selector(|| "viewport-canvas-input".to_owned());
 
     let camera_for_input = camera.clone();
     let selected_for_pick = selected.clone();
@@ -16697,6 +16710,8 @@ fn viewport_panel(
     .right_0()
     .bottom_0();
 
+    #[cfg(test)]
+    let viewport_scroll_event_count = options.scroll_event_count.clone();
     let viewport = div()
         .relative()
         .flex_1()
@@ -16709,9 +16724,13 @@ fn viewport_panel(
         .rounded_md()
         .on_scroll_wheel(cx.listener({
             let pending_ui_update = pending_ui_update.clone();
+            #[cfg(test)]
+            let viewport_scroll_event_count = viewport_scroll_event_count.clone();
             move |_, _: &ScrollWheelEvent, _, cx| {
-                // The SurfaceInput child's wheel handler has updated camera state before
-                // this parent bubble listener runs.
+                #[cfg(test)]
+                viewport_scroll_event_count.set(viewport_scroll_event_count.get() + 1);
+                // SurfaceInput applies camera zoom first when the viewport is available; flush
+                // that pending UI update here.
                 flush_viewport_ui_update(&pending_ui_update, || cx.notify());
             }
         }))
@@ -22643,9 +22662,8 @@ mod results_sample_navigation_pinned_tests {
                     Modifiers::none(),
                 );
                 draw_settled(visual);
-                let results_tab_focus = visual.read_entity(&view, |workbench, _| {
-                    workbench.results_tab_focus.clone()
-                });
+                let results_tab_focus =
+                    visual.read_entity(&view, |workbench, _| workbench.results_tab_focus.clone());
                 visual.update(|window, cx| {
                     view.update(cx, |_, cx| window.focus(&results_tab_focus, cx));
                 });
@@ -27518,5 +27536,292 @@ mod simulation_control_tests {
         assert_eq!(snapshot.time_s, 0.0);
         assert_eq!(snapshot.reports.len(), 1);
         assert_eq!(snapshot.reports[0].stop_event, Some(event));
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod scroll_wheel_routing_tests {
+    use super::{DischargeRoleId, Workbench};
+    use electrocad_simulation::SimulationConfig;
+    use gpui::{
+        point, px, size, Modifiers, Pixels, ScrollDelta, ScrollWheelEvent, TestAppContext,
+        VisualTestContext,
+    };
+
+    #[derive(Debug, PartialEq)]
+    struct RoutingState {
+        hierarchy_offset_y: f32,
+        hierarchy_max_y: f32,
+        inspector_offset_y: f32,
+        inspector_max_y: f32,
+        camera: super::viewport::CameraState,
+        selected: DischargeRoleId,
+        config: Option<SimulationConfig>,
+        project_revision: u64,
+        project_name: String,
+        show_results: bool,
+        result_summary: Option<(f64, usize)>,
+        result_status: String,
+        viewport_error: Option<String>,
+        viewport_scroll_event_count: usize,
+    }
+
+    fn draw(visual: &mut VisualTestContext) {
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        visual.run_until_parked();
+    }
+
+    fn draw_settled(visual: &mut VisualTestContext) {
+        for _ in 0..3 {
+            draw(visual);
+        }
+    }
+
+    fn center(bounds: gpui::Bounds<Pixels>) -> gpui::Point<Pixels> {
+        point(
+            px((bounds.left().0 + bounds.right().0) * 0.5),
+            px((bounds.top().0 + bounds.bottom().0) * 0.5),
+        )
+    }
+
+    fn selector_center(
+        visual: &mut VisualTestContext,
+        selector: &'static str,
+    ) -> gpui::Point<Pixels> {
+        let bounds = visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} should have painted bounds"));
+        center(bounds)
+    }
+
+    fn state(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) -> RoutingState {
+        visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            RoutingState {
+                hierarchy_offset_y: workbench.hierarchy_scroll.offset().y.0,
+                hierarchy_max_y: workbench.hierarchy_scroll.max_offset().y.0,
+                inspector_offset_y: workbench.inspector_scroll.offset().y.0,
+                inspector_max_y: workbench.inspector_scroll.max_offset().y.0,
+                camera: workbench.camera.get(),
+                selected: workbench.selected.get(),
+                config: workbench.model.as_ref().map(|model| model.config().clone()),
+                project_revision: workbench.project_revision,
+                project_name: workbench.project_name.clone(),
+                show_results: workbench.show_results,
+                result_summary: workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .map(|result| (result.time_s, result.reports.len())),
+                result_status: workbench.run.status.clone(),
+                viewport_error: workbench.viewport_error.lock().unwrap().clone(),
+                viewport_scroll_event_count: workbench.viewport_scroll_event_count.get(),
+            }
+        })
+    }
+
+    fn simulate_wheel(
+        visual: &mut VisualTestContext,
+        position: gpui::Point<Pixels>,
+        delta: ScrollDelta,
+    ) {
+        visual.simulate_mouse_move(position, None::<gpui::MouseButton>, Modifiers::none());
+        visual.simulate_event(ScrollWheelEvent {
+            position,
+            delta,
+            modifiers: Modifiers::none(),
+            ..Default::default()
+        });
+        draw_settled(visual);
+    }
+
+    fn assert_scroll_offset_is_bounded(offset_y: f32, max_y: f32, label: &str) {
+        assert!(max_y > 0.0, "{label} is expected to overflow here");
+        assert!(
+            offset_y <= 0.0 && offset_y >= -max_y - 1.0,
+            "{label} offset should remain within its discovered scroll range: {offset_y} / {max_y}"
+        );
+    }
+
+    fn check_window_size(width: f32, height: f32) {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.selected.set(DischargeRoleId::OutboundConductor);
+                workbench.show_results = false;
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+
+        let initial = state(&view, visual);
+        let hierarchy_position = selector_center(visual, "sidebar-panel-design");
+        let properties_position = selector_center(visual, "inspector-scroll");
+        let viewport_bounds = visual
+            .debug_bounds("viewport-canvas-input")
+            .expect("viewport input canvas should have painted bounds");
+        let viewport_position = point(
+            px(viewport_bounds.right().0 - 16.0),
+            px((viewport_bounds.top().0 + viewport_bounds.bottom().0) * 0.5),
+        );
+        eprintln!(
+            "{width}×{height}: wheel points Design={hierarchy_position:?}, Properties={properties_position:?}, viewport={viewport_position:?}"
+        );
+        eprintln!(
+            "{width}×{height}: hierarchy max_offset_y={:.1}px, Properties max_offset_y={:.1}px, viewport_error={:?}",
+            initial.hierarchy_max_y, initial.inspector_max_y, initial.viewport_error
+        );
+
+        simulate_wheel(
+            visual,
+            hierarchy_position,
+            ScrollDelta::Pixels(point(px(0.0), px(-64.0))),
+        );
+        let after_hierarchy = state(&view, visual);
+        if initial.hierarchy_max_y > 0.0 {
+            assert_ne!(
+                after_hierarchy.hierarchy_offset_y, initial.hierarchy_offset_y,
+                "Design wheel event should move the hierarchy at {width}×{height}"
+            );
+            assert_scroll_offset_is_bounded(
+                after_hierarchy.hierarchy_offset_y,
+                after_hierarchy.hierarchy_max_y,
+                "Design hierarchy",
+            );
+        } else {
+            eprintln!("{width}×{height}: Design hierarchy has no overflow; checked wheel no-op");
+            assert_eq!(
+                after_hierarchy.hierarchy_offset_y, initial.hierarchy_offset_y,
+                "non-overflowing Design hierarchy stays at its current offset"
+            );
+        }
+        eprintln!(
+            "{width}×{height}: after Design wheel hierarchy offset_y={:.1}px, Properties offset_y={:.1}px",
+            after_hierarchy.hierarchy_offset_y, after_hierarchy.inspector_offset_y
+        );
+        assert_eq!(
+            after_hierarchy.inspector_offset_y, initial.inspector_offset_y,
+            "Design wheel event must not scroll Properties"
+        );
+        assert_eq!(
+            after_hierarchy.camera, initial.camera,
+            "Design wheel event must not zoom or otherwise move the viewport camera"
+        );
+        assert_eq!(after_hierarchy.selected, initial.selected);
+        assert_eq!(after_hierarchy.config, initial.config);
+        assert_eq!(after_hierarchy.project_revision, initial.project_revision);
+        assert_eq!(after_hierarchy.project_name, initial.project_name);
+        assert_eq!(after_hierarchy.show_results, initial.show_results);
+        assert_eq!(after_hierarchy.result_summary, initial.result_summary);
+        assert_eq!(after_hierarchy.result_status, initial.result_status);
+        assert_eq!(
+            after_hierarchy.viewport_scroll_event_count, initial.viewport_scroll_event_count,
+            "Design wheel event must not reach the viewport wheel listener"
+        );
+
+        simulate_wheel(
+            visual,
+            properties_position,
+            ScrollDelta::Lines(point(0.0, -2.0)),
+        );
+        let after_properties = state(&view, visual);
+        if after_hierarchy.inspector_max_y > 0.0 {
+            assert_ne!(
+                after_properties.inspector_offset_y, after_hierarchy.inspector_offset_y,
+                "Properties wheel event should move the inspector at {width}×{height}"
+            );
+            assert_scroll_offset_is_bounded(
+                after_properties.inspector_offset_y,
+                after_properties.inspector_max_y,
+                "Properties inspector",
+            );
+        } else {
+            eprintln!("{width}×{height}: Properties has no overflow; checked wheel no-op");
+            assert_eq!(
+                after_properties.inspector_offset_y, after_hierarchy.inspector_offset_y,
+                "non-overflowing Properties inspector stays at its current offset"
+            );
+        }
+        eprintln!(
+            "{width}×{height}: after Properties wheel hierarchy offset_y={:.1}px, Properties offset_y={:.1}px",
+            after_properties.hierarchy_offset_y, after_properties.inspector_offset_y
+        );
+        assert_eq!(
+            after_properties.hierarchy_offset_y, after_hierarchy.hierarchy_offset_y,
+            "Properties wheel event must not scroll Design"
+        );
+        assert_eq!(
+            after_properties.camera, after_hierarchy.camera,
+            "Properties wheel event must not zoom or otherwise move the viewport camera"
+        );
+        assert_eq!(after_properties.selected, initial.selected);
+        assert_eq!(after_properties.config, initial.config);
+        assert_eq!(after_properties.project_revision, initial.project_revision);
+        assert_eq!(after_properties.project_name, initial.project_name);
+        assert_eq!(after_properties.show_results, initial.show_results);
+        assert_eq!(after_properties.result_summary, initial.result_summary);
+        assert_eq!(after_properties.result_status, initial.result_status);
+        assert_eq!(
+            after_properties.viewport_scroll_event_count,
+            after_hierarchy.viewport_scroll_event_count,
+            "Properties wheel event must not reach the viewport wheel listener"
+        );
+
+        simulate_wheel(
+            visual,
+            viewport_position,
+            ScrollDelta::Pixels(point(px(0.0), px(-48.0))),
+        );
+        let after_viewport = state(&view, visual);
+        assert_eq!(
+            after_viewport.viewport_scroll_event_count,
+            after_properties.viewport_scroll_event_count + 1,
+            "viewport-coordinate ScrollWheelEvent should reach the viewport parent"
+        );
+        if let Some(reason) = after_properties.viewport_error.as_deref() {
+            assert!(
+                reason.contains("NoDevice"),
+                "TestPlatform viewport input is unavailable for the reported reason: {reason}"
+            );
+            assert_eq!(
+                after_viewport.camera, after_properties.camera,
+                "the app must suppress camera input while the viewport reports an unavailable device"
+            );
+            eprintln!(
+                "{width}×{height}: viewport wheel reached the parent; SurfaceInput was disabled by {reason}"
+            );
+        } else {
+            assert_ne!(
+                after_viewport.camera, after_properties.camera,
+                "viewport wheel event should change only the camera at {width}×{height}"
+            );
+        }
+        eprintln!(
+            "{width}×{height}: after viewport wheel hierarchy offset_y={:.1}px, Properties offset_y={:.1}px",
+            after_viewport.hierarchy_offset_y, after_viewport.inspector_offset_y
+        );
+        assert_eq!(
+            after_viewport.hierarchy_offset_y, after_properties.hierarchy_offset_y,
+            "viewport wheel event must not scroll Design"
+        );
+        assert_eq!(
+            after_viewport.inspector_offset_y, after_properties.inspector_offset_y,
+            "viewport wheel event must not scroll Properties"
+        );
+        assert_eq!(after_viewport.selected, initial.selected);
+        assert_eq!(after_viewport.config, initial.config);
+        assert_eq!(after_viewport.project_revision, initial.project_revision);
+        assert_eq!(after_viewport.project_name, initial.project_name);
+        assert_eq!(after_viewport.show_results, initial.show_results);
+        assert_eq!(after_viewport.result_summary, initial.result_summary);
+        assert_eq!(after_viewport.result_status, initial.result_status);
+    }
+
+    #[gpui::test]
+    fn scroll_wheel_events_route_only_to_the_design_properties_or_viewport_target() {
+        check_window_size(1_000.0, 700.0);
+        check_window_size(1_256.0, 756.0);
     }
 }
