@@ -358,7 +358,7 @@ pub struct DcNewtonOptions {
 impl Default for DcNewtonOptions {
     fn default() -> Self {
         Self {
-            max_iterations: 50,
+            max_iterations: 64,
             maximum_voltage_step: Volts::new(0.1).expect("finite default voltage step"),
             absolute_voltage_tolerance: Volts::new(1.0e-12).expect("finite default tolerance"),
             absolute_current_tolerance: Amps::new(1.0e-12).expect("finite default tolerance"),
@@ -2348,24 +2348,21 @@ mod tests {
             });
         let expected_resistor_current = (supply_voltage - expected_voltage) / resistance;
 
+        // Keep the previous iteration budget as an explicit comparison: for
+        // this fixture, 50 updates are insufficient with the unchanged 0.1 V
+        // cap, while the new default budget reaches the same operating point.
         assert!(matches!(
-            circuit.solve_dc(),
+            circuit.solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            }),
             Err(CircuitError::DcNewtonDidNotConverge {
                 iterations: 50,
                 backward_error,
             }) if backward_error > 1.0e-12
         ));
 
-        // The default 0.1 V cap allows only 50 source-node updates for this
-        // 5 V constraint and does not converge within the default iteration
-        // budget. A 1 V cap still uses residual-decreasing backtracking and
-        // lets this fixture reach its operating point within 50 iterations.
-        let result = circuit
-            .solve_dc_with_options(DcNewtonOptions {
-                maximum_voltage_step: volts(1.0),
-                ..DcNewtonOptions::default()
-            })
-            .unwrap();
+        let result = circuit.solve_dc().unwrap();
         close(
             result.node_voltage(&junction).unwrap().get(),
             expected_voltage,
