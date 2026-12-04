@@ -3,7 +3,8 @@
 The new `electrocad-electromagnetics` crate provides five headless, SI-unit
 models returning magnetic flux density **B** in teslas using `f64` arithmetic.
 They are analytical preview/reference models; they are not general field
-solvers and do not advance in time.
+solvers. A separate API can evaluate caller-supplied current samples as
+quasistatic field frames, but it does not solve transient electromagnetics.
 
 ## Models and sign conventions
 
@@ -155,6 +156,30 @@ equal-and-opposite cancellation, stable input order, per-observation singular
 and out-of-range errors, aggregate overflow reporting, and empty inputs. The
 64 `f64` epsilon relative tolerance is for ordinary-scale formula and
 accumulation rounding, not physical model uncertainty.
+
+### Quasistatic magnetic-field frames
+
+`sample_quasistatic_magnetic_field_frames` accepts an ordered list of
+`(&Polyline3, &[Amps])` contributions, a shared ordered `&[Seconds]`, and an
+ordered list of observation points. Each source's current slice must contain
+one sample per time. The function rejects negative or non-increasing times and
+trajectory-length mismatches before evaluating any fields. It returns one
+`MagneticFieldFrame` per time, retaining the time and one
+`MagneticFieldSample` per observation in input order. Singular or
+unrepresentable fields remain local to their frame and observation.
+
+Each frame treats its supplied currents as steady and reuses the ideal
+zero-radius filament model in vacuum. This is a sequence of independent
+magnetostatic snapshots; the API does not interpolate between samples, solve
+Faraday induction, model retardation or radiation, or infer current signs from
+project-route roles. Changing snapshots do not establish a transient
+electromagnetic solution or its energy balance. Empty time input returns no
+frames; with no sources, every observation in every frame has zero field.
+
+Tests preserve time and observation order, verify zero/positive/negative
+current behavior, linear field scaling, reversed-path equivalence, and keep
+singular/out-of-range errors local across frames. Invalid chronology and
+current-sample dimensions are rejected before sampling.
 
 ### Circular loop on its axis
 

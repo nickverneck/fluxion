@@ -9,7 +9,7 @@ use core::f64::consts::TAU;
 use core::fmt;
 
 use electrocad_geometry::{Point3, Polyline3};
-use electrocad_units::{Amps, Meters, Teslas};
+use electrocad_units::{Amps, Meters, Seconds, Teslas};
 
 /// 2022 CODATA recommended vacuum permeability in H/m (equivalently N/A²).
 ///
@@ -35,8 +35,9 @@ impl MagneticField {
     }
 }
 
-/// One ordered observation from [`sample_polyline_current_field`] or
-/// [`sample_polyline_contributions_field`].
+/// One ordered observation from [`sample_polyline_current_field`],
+/// [`sample_polyline_contributions_field`], or
+/// [`sample_quasistatic_magnetic_field_frames`].
 ///
 /// `field` is an individual result so a singular or unrepresentable sample is
 /// reported at its original point without dropping valid samples before or
@@ -48,6 +49,71 @@ pub struct MagneticFieldSample {
     /// The field at `observation`, or the specific model error for that point.
     pub field: Result<MagneticField, FieldError>,
 }
+
+/// One explicitly timed, quasistatic magnetic-field snapshot.
+///
+/// `samples` retains the caller's observation order and keeps point-local
+/// field errors. The snapshot evaluates the supplied currents as steady at
+/// `time`; it is not a transient Maxwell solution.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MagneticFieldFrame {
+    /// Caller-supplied simulation time in seconds.
+    pub time: Seconds,
+    /// Field results in the caller's observation order.
+    pub samples: Vec<MagneticFieldSample>,
+}
+
+/// Invalid time sequence or current-trajectory dimensions for quasistatic
+/// field sampling.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum FieldFramesError {
+    /// A current trajectory does not contain one sample for every time.
+    CurrentSampleCountMismatch {
+        source_index: usize,
+        expected: usize,
+        actual: usize,
+    },
+    /// Simulation times must not precede zero.
+    NegativeTime { time_index: usize, time: Seconds },
+    /// Simulation times must be strictly increasing.
+    NonIncreasingTime {
+        time_index: usize,
+        previous: Seconds,
+        current: Seconds,
+    },
+}
+
+impl fmt::Display for FieldFramesError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::CurrentSampleCountMismatch {
+                source_index,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "source {source_index} has {actual} current samples; expected {expected}"
+            ),
+            Self::NegativeTime { time_index, time } => write!(
+                f,
+                "field frame time at index {time_index} is negative: {} s",
+                time.get()
+            ),
+            Self::NonIncreasingTime {
+                time_index,
+                previous,
+                current,
+            } => write!(
+                f,
+                "field frame time at index {time_index} ({}) must be greater than the previous time ({})",
+                current.get(),
+                previous.get()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for FieldFramesError {}
 
 /// Invalid source geometry or a field value outside the representable f64
 /// range.
@@ -367,6 +433,66 @@ pub fn sample_polyline_contributions_field(
             field: polyline_contributions_current_field(contributions, observation),
         })
         .collect()
+}
+
+/// Samples explicitly supplied current trajectories as quasistatic magnetic
+/// field frames.
+///
+/// Each source is an explicitly oriented polyline paired with one current
+/// sample per supplied time. For each frame, the current is treated as steady
+/// and the existing filamentary field model is evaluated at every observation.
+/// Times must be nonnegative and strictly increasing. All time and trajectory
+/// dimensions are validated before any field evaluation; physical field errors
+/// remain local to their observation within a frame.
+///
+/// This function does not interpolate currents between times, integrate
+/// Faraday induction, model retardation or radiation, or infer current signs
+/// from project roles. Changing snapshots are not a transient electromagnetic
+/// solution. With no times, the result is empty; with no sources, each
+/// observation in each frame receives a zero field.
+pub fn sample_quasistatic_magnetic_field_frames(
+    contributions: &[(&Polyline3, &[Amps])],
+    times: &[Seconds],
+    observations: &[Point3],
+) -> Result<Vec<MagneticFieldFrame>, FieldFramesError> {
+    for (time_index, &time) in times.iter().enumerate() {
+        if time.get() < 0.0 {
+            return Err(FieldFramesError::NegativeTime { time_index, time });
+        }
+        if time_index > 0 {
+            let previous = times[time_index - 1];
+            if time <= previous {
+                return Err(FieldFramesError::NonIncreasingTime {
+                    time_index,
+                    previous,
+                    current: time,
+                });
+            }
+        }
+    }
+
+    for (source_index, (_, current_samples)) in contributions.iter().enumerate() {
+        if current_samples.len() != times.len() {
+            return Err(FieldFramesError::CurrentSampleCountMismatch {
+                source_index,
+                expected: times.len(),
+                actual: current_samples.len(),
+            });
+        }
+    }
+
+    let mut frames = Vec::with_capacity(times.len());
+    for (time_index, &time) in times.iter().enumerate() {
+        let frame_contributions = contributions
+            .iter()
+            .map(|(path, current_samples)| (*path, current_samples[time_index]))
+            .collect::<Vec<_>>();
+        frames.push(MagneticFieldFrame {
+            time,
+            samples: sample_polyline_contributions_field(&frame_contributions, observations),
+        });
+    }
+    Ok(frames)
 }
 
 fn polyline_contributions_current_field(
@@ -1386,6 +1512,152 @@ mod tests {
             assert_eq!(sample.field.unwrap(), MagneticField::default());
         }
         assert!(sample_polyline_contributions_field(&[(&path, a(1.0))], &[]).is_empty());
+    }
+
+    fn seconds(value: f64) -> Seconds {
+        Seconds::new(value).unwrap()
+    }
+
+    #[test]
+    fn quasistatic_field_frames_preserve_time_observation_and_current_order() {
+        let path = Polyline3::new(vec![point3([0.0, 0.0, -1.0]), point3([0.0, 0.0, 1.0])]).unwrap();
+        let reversed =
+            Polyline3::new(path.points().iter().copied().rev().collect::<Vec<_>>()).unwrap();
+        let times = [seconds(0.0), seconds(0.5), seconds(2.0)];
+        let currents = [a(0.0), a(2.0), a(-2.0)];
+        let observations = [point3([1.0, 0.0, 0.0]), point3([0.0, 2.0, 0.0])];
+
+        let frames =
+            sample_quasistatic_magnetic_field_frames(&[(&path, &currents)], &times, &observations)
+                .unwrap();
+        assert_eq!(frames.len(), times.len());
+        for (frame, time) in frames.iter().zip(times) {
+            assert_eq!(frame.time, time);
+            assert_eq!(frame.samples.len(), observations.len());
+            for (sample, observation) in frame.samples.iter().zip(observations) {
+                assert_eq!(sample.observation, observation);
+            }
+        }
+
+        for sample in &frames[0].samples {
+            assert_eq!(sample.field.unwrap(), MagneticField::default());
+        }
+
+        let unit_current = sample_polyline_contributions_field(&[(&path, a(1.0))], &observations);
+        let reversed_path_positive =
+            sample_polyline_contributions_field(&[(&reversed, a(2.0))], &observations);
+        for index in 0..observations.len() {
+            let one_amp = unit_current[index].field.unwrap();
+            let two_amps = frames[1].samples[index].field.unwrap();
+            assert_field_close(
+                two_amps,
+                MagneticField {
+                    x: m_t(2.0 * one_amp.x.get()),
+                    y: m_t(2.0 * one_amp.y.get()),
+                    z: m_t(2.0 * one_amp.z.get()),
+                },
+                64.0 * f64::EPSILON,
+            );
+            let negative_two_amps = frames[2].samples[index].field.unwrap();
+            assert_field_close(
+                negative_two_amps,
+                MagneticField {
+                    x: m_t(-two_amps.x.get()),
+                    y: m_t(-two_amps.y.get()),
+                    z: m_t(-two_amps.z.get()),
+                },
+                64.0 * f64::EPSILON,
+            );
+            assert_field_close(
+                negative_two_amps,
+                reversed_path_positive[index].field.unwrap(),
+                64.0 * f64::EPSILON,
+            );
+        }
+    }
+
+    #[test]
+    fn quasistatic_field_frames_keep_physical_errors_local_to_frame_and_observation() {
+        let path = Polyline3::new(vec![point3([0.0, 0.0, -1.0]), point3([0.0, 0.0, 1.0])]).unwrap();
+        let times = [seconds(0.0), seconds(1.0), seconds(2.0)];
+        let currents = [a(0.0), a(1.0e308), a(1.0)];
+        let observations = [
+            point3([0.0, 0.0, 0.0]),
+            point3([1.0e-8, 0.0, 0.0]),
+            point3([1.0e-4, 0.0, 0.0]),
+        ];
+
+        let frames =
+            sample_quasistatic_magnetic_field_frames(&[(&path, &currents)], &times, &observations)
+                .unwrap();
+
+        for sample in &frames[0].samples {
+            assert_eq!(sample.field.unwrap(), MagneticField::default());
+        }
+        assert_eq!(
+            frames[1].samples[0].field,
+            Err(FieldError::ObservationOnWireSegment)
+        );
+        assert_eq!(
+            frames[1].samples[1].field,
+            Err(FieldError::FieldOutOfRange("finite straight segment"))
+        );
+        assert!(frames[1].samples[2].field.is_ok());
+        assert_eq!(
+            frames[2].samples[0].field,
+            Err(FieldError::ObservationOnWireSegment)
+        );
+        assert!(frames[2].samples[1].field.is_ok());
+        assert!(frames[2].samples[2].field.is_ok());
+    }
+
+    #[test]
+    fn quasistatic_field_frames_reject_invalid_times_and_trajectory_dimensions() {
+        let path = Polyline3::new(vec![point3([0.0, 0.0, -1.0]), point3([0.0, 0.0, 1.0])]).unwrap();
+        let two_times = [seconds(0.0), seconds(1.0)];
+        let one_current = [a(1.0)];
+        assert_eq!(
+            sample_quasistatic_magnetic_field_frames(
+                &[(&path, &one_current)],
+                &two_times,
+                &[point3([0.0, 0.0, 0.0])],
+            ),
+            Err(FieldFramesError::CurrentSampleCountMismatch {
+                source_index: 0,
+                expected: 2,
+                actual: 1,
+            })
+        );
+
+        let no_currents: [Amps; 0] = [];
+        assert_eq!(
+            sample_quasistatic_magnetic_field_frames(&[], &[seconds(-1.0)], &[]),
+            Err(FieldFramesError::NegativeTime {
+                time_index: 0,
+                time: seconds(-1.0),
+            })
+        );
+        assert_eq!(
+            sample_quasistatic_magnetic_field_frames(&[], &[seconds(0.0), seconds(0.0)], &[]),
+            Err(FieldFramesError::NonIncreasingTime {
+                time_index: 1,
+                previous: seconds(0.0),
+                current: seconds(0.0),
+            })
+        );
+        assert_eq!(
+            sample_quasistatic_magnetic_field_frames(&[], &[seconds(1.0), seconds(0.5)], &[]),
+            Err(FieldFramesError::NonIncreasingTime {
+                time_index: 1,
+                previous: seconds(1.0),
+                current: seconds(0.5),
+            })
+        );
+        assert!(
+            sample_quasistatic_magnetic_field_frames(&[(&path, &no_currents)], &[], &[])
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
