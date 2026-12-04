@@ -241,6 +241,18 @@ branch currents within `2e-12 V` and `2e-15 A`, and satisfy the original
 equation componentwise residual gate of `1e-12`. This is still one lumped
 synthetic diode topology, not a convergence guarantee for arbitrary circuits.
 
+The parallel-diode reference also runs at a synthetic `48 V` supply with the
+same `1 kΩ` resistor and diode parameters. The independent summed-KCL
+bisection uses the finite `[0 V, 1 V]` bracket and gives
+`Vd ≈ 0.63532891875604047 V`, `ID1 ≈ 47.1038151685179 mA`,
+`ID2 ≈ 0.260855912726 mA`, and `IR ≈ 47.3646710812440 mA`. Both the default
+and explicit 50-update solves are checked against these values, branch-current
+sum, source sign, and the original-equation componentwise residual. Voltage
+tolerance is `2e-12 V`, branch/source/resistor current tolerance is `2e-12 A`,
+and residual must be `<=1e-12`. The bisection's 200 iterations reach binary64
+voltage resolution. These checks cover only this synthetic fixed-temperature
+ideal-diode topology; they do not establish general convergence.
+
 Reference tests and tolerances for the current DC slice:
 
 | Test | Reference equations and assumptions | Tolerance |
@@ -255,7 +267,7 @@ Reference tests and tolerances for the current DC slice:
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 | 48 V fixed-temperature Shockley diode | Synthetic `48 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage and currents with independent scalar bisection over the finite `[0 V, 1 V]` KCL bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
-| Two parallel fixed-temperature Shockley diodes | Synthetic `5 V`/`1 kΩ` source with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
+| Two parallel fixed-temperature Shockley diodes | Synthetic `5 V` and `48 V` supplies through `1 kΩ`, with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. The 48 V reference uses a finite `[0 V, 1 V]` bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are
