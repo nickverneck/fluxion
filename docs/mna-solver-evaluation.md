@@ -89,7 +89,7 @@ In this exact-source 31-batch paired run, rsparse's fresh solve was faster in se
 
 ### Current validation harness
 
-The current example computes componentwise backward error using the preserved unfactored CSC coefficients and right-hand side. It checks all configured backends against an independent DC divider and a hand-stamped nonsymmetric VCVS fixture, and validates signed edge currents as well as node voltages and source current on every grid solve, including timed solves. A smoke run of the current example exercises these checks and emits its own timing and grid error measurements.
+The current example computes componentwise backward error using the preserved unfactored CSC coefficients and right-hand side. It checks all configured backends against an independent DC divider, a hand-derived multi-loop resistive bridge, and a hand-stamped nonsymmetric VCVS fixture, and validates signed edge currents as well as node voltages and source current on every grid solve, including timed solves. The small reference fixtures are quality gates, not timed benchmarks; a smoke run exercises these checks and emits timing and grid error measurements for the generated grid cases.
 
 The VCVS fixture exercises the nonsymmetric coefficient pattern produced by a voltage-controlled voltage source. Its unknown order is `[v1, v2, i_v]`, where node voltages are in volts and `i_v` is positive from output node 2 to ground in amperes. A `1 S` shunt at node 1 and a `1 A` current injection into node 1 give `v1 = 1 V`. A `0.5 S` shunt at node 2 and the output branch current give `0.5 v2 + i_v = 0 A`; the VCVS gain of 2 enforces `v2 - 2 v1 = 0 V`. The canonical f64 CSC coefficients and RHS are the common source for each backend adapter:
 
@@ -100,6 +100,17 @@ The VCVS fixture exercises the nonsymmetric coefficient pattern produced by a vo
 ```
 
 The independent solution is `[1 V, 2 V, -1 A]`. The negative branch current follows the declared output-to-ground positive direction and means the dependent source supplies power in this idealized fixture. The nonzero `-2` control coefficient has no transpose entry in the node-1 KCL row, so the matrix is nonsymmetric. Each backend must satisfy componentwise backward error `<= 1e-12` and absolute error `<= 1e-12` for each voltage/current unknown. These gates preserve about 12 decimal places on this well-scaled, order-one system, whose binary coefficients and reference values are exactly representable; they leave margin above expected `f64` solve roundoff without claiming a general forward-error bound. The coefficients and reference state are directly hand-derived; this checks a small linear MNA pattern and does not validate a general VCVS component model or the circuit solver as a whole.
+
+The 12 V resistive bridge fixture expands the reference check beyond a one-node divider. Its unknown order is `[v_supply, v_a, v_b, i_source]`. A 1 kΩ upper resistor connects the ideal 12 V source to node A, a 2 kΩ resistor connects A to ground, a 1.5 kΩ upper resistor connects the source to node B, a 1 kΩ resistor connects B to ground, and a 1 kΩ bridge joins A to B. The source branch current is positive from the source's positive terminal to ground. Stamping these three KCL rows plus `v_supply = 12 V` gives the original 4×4 MNA equations:
+
+```text
+⎡ 1/1000+1/1500  -1/1000             -1/1500                 1 ⎤ ⎡v_supply⎤   ⎡ 0 A ⎤
+⎢ -1/1000         1/1000+1/2000+1/1000 -1/1000                0 ⎥ ⎢v_a     ⎥ = ⎢ 0 A ⎥
+⎢ -1/1500        -1/1000              1/1500+1/1000+1/1000   0 ⎥ ⎢v_b     ⎥   ⎢ 0 A ⎥
+⎣ 1               0                    0                      0 ⎦ ⎣i_source⎦   ⎣12 V ⎦
+```
+
+After clearing conductance denominators, the node equations reduce to `15 v_a - 6 v_b = 72` and `-6 v_a + 16 v_b = 48`, so the exact reference voltages are `v_supply = 12 V`, `v_a = 120/17 V`, and `v_b = 96/17 V`. Ohm's law gives source-to-A current `21/4250 A`, A-to-ground `3/850 A`, source-to-B `18/4250 A`, B-to-ground `24/4250 A`, and A-to-B bridge current `6/4250 A`. KCL at the supply gives `i_source = -39/4250 A`; its negative sign means the source supplies the network under the declared positive branch-current convention. The example checks every configured backend (faer and rsparse by default, KLU with `klu-benchmark`) against those references and against componentwise backward error on the original 11-entry CSC matrix. The fixture gates are `eta <= 1e-12`, absolute voltage error `<= 1e-12 V`, and branch-current error `<= 1e-15 A`. They are narrow regression thresholds for this exactly derived, moderate-scale passive network and expected `f64` roundoff; they are not general solver bounds or timing results. This benchmark fixture does not add a production bridge component, transient behavior, or evidence about broader circuit families by itself.
 
 ## Opt-in system-linked KLU comparison (P2 #4)
 

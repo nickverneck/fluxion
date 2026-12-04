@@ -58,9 +58,10 @@ fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let options = Options::parse(args)?;
     check_divider()?;
+    check_bridge()?;
     check_vcvs()?;
     eprintln!(
-        "Checked 12 V divider and nonsymmetric VCVS fixture on all configured backends. VCVS requires backward error <= 1e-12 and absolute solution error <= 1e-12 SI. Each grid solve requires backward error <= 1e-12, node error <= 1e-10 V, source error <= 1e-10 A and signed 1 S edge error <= 2e-10 A. Contrast is edge/shunt conductance."
+        "Checked 12 V divider, 12 V resistive bridge, and nonsymmetric VCVS fixtures on all configured backends. The divider/bridge require backward error <= 1e-12, node error <= 1e-12 V, and branch-current error <= 1e-15 A; VCVS requires backward error <= 1e-12 and absolute solution error <= 1e-12 SI. Each grid solve requires backward error <= 1e-12, node error <= 1e-10 V, source error <= 1e-10 A and signed 1 S edge error <= 2e-10 A. Contrast is edge/shunt conductance."
     );
     writeln!(
         output,
@@ -643,6 +644,136 @@ fn check_divider() -> Result<(), String> {
     Ok(())
 }
 
+fn make_bridge_system() -> System {
+    // Unknowns are [v_supply, v_a, v_b, i_source]. The ideal source enforces
+    // v_supply = 12 V. The network has two source-to-ground legs (1 kΩ/2 kΩ
+    // and 1.5 kΩ/1 kΩ) joined by a 1 kΩ bridge from node A to node B. Source
+    // current is positive from the source's positive terminal to ground.
+    let upper_a = 1.0 / 1_000.0;
+    let lower_a = 1.0 / 2_000.0;
+    let upper_b = 1.0 / 1_500.0;
+    let lower_b = 1.0 / 1_000.0;
+    let bridge = 1.0 / 1_000.0;
+    System {
+        entries: vec![
+            // Supply KCL: upper-leg currents plus source branch current.
+            (0, 0, upper_a + upper_b),
+            (0, 1, -upper_a),
+            (0, 2, -upper_b),
+            (0, 3, 1.0),
+            // Node A KCL.
+            (1, 0, -upper_a),
+            (1, 1, upper_a + lower_a + bridge),
+            (1, 2, -bridge),
+            // Node B KCL.
+            (2, 0, -upper_b),
+            (2, 1, -bridge),
+            (2, 2, upper_b + lower_b + bridge),
+            // Ideal source voltage constraint.
+            (3, 0, 1.0),
+        ],
+        rhs: vec![0.0, 0.0, 0.0, 12.0],
+    }
+}
+
+fn check_bridge() -> Result<(), String> {
+    // Solving the two node equations gives
+    //   15 v_a - 6 v_b = 72, -6 v_a + 16 v_b = 48,
+    // hence v_a = 120/17 V and v_b = 96/17 V. Branch currents follow
+    // directly from Ohm's law; the source branch current is negative because
+    // its declared positive direction is into the source while it supplies
+    // the network.
+    const REFERENCE: [f64; 4] = [12.0, 120.0 / 17.0, 96.0 / 17.0, -39.0 / 4_250.0];
+    const MAX_VOLTAGE_ERROR: f64 = 1.0e-12;
+    const MAX_CURRENT_ERROR: f64 = 1.0e-15;
+
+    let system = make_bridge_system();
+    let csc = canonical_csc(&system)?;
+    let matrix = faer_matrix(&csc)?;
+    #[allow(unused_mut)]
+    let mut solutions = vec![
+        (FAER_NAME, solve_faer(&matrix, &system.rhs)?),
+        (
+            RSPARSE_NAME,
+            solve_rsparse(&rsparse_matrix(&csc)?, &system.rhs)?,
+        ),
+    ];
+    #[cfg(feature = "klu-benchmark")]
+    solutions.push((KLU_NAME, solve_klu(&klu_csc(&csc)?, &system.rhs)?.solution));
+
+    let g_upper_a = 1.0 / 1_000.0;
+    let g_lower_a = 1.0 / 2_000.0;
+    let g_upper_b = 1.0 / 1_500.0;
+    let g_lower_b = 1.0 / 1_000.0;
+    let g_bridge = 1.0 / 1_000.0;
+    for (name, solution) in solutions {
+        checked_backward_error(name, &system.entries, &system.rhs, &solution)?;
+        for (quantity, actual, expected, tolerance) in [
+            (
+                "supply voltage (V)",
+                solution[0],
+                REFERENCE[0],
+                MAX_VOLTAGE_ERROR,
+            ),
+            (
+                "node A voltage (V)",
+                solution[1],
+                REFERENCE[1],
+                MAX_VOLTAGE_ERROR,
+            ),
+            (
+                "node B voltage (V)",
+                solution[2],
+                REFERENCE[2],
+                MAX_VOLTAGE_ERROR,
+            ),
+            (
+                "source current (A)",
+                solution[3],
+                REFERENCE[3],
+                MAX_CURRENT_ERROR,
+            ),
+            (
+                "source-to-A current (A)",
+                (solution[0] - solution[1]) * g_upper_a,
+                21.0 / 4_250.0,
+                MAX_CURRENT_ERROR,
+            ),
+            (
+                "A-to-ground current (A)",
+                solution[1] * g_lower_a,
+                3.0 / 850.0,
+                MAX_CURRENT_ERROR,
+            ),
+            (
+                "source-to-B current (A)",
+                (solution[0] - solution[2]) * g_upper_b,
+                18.0 / 4_250.0,
+                MAX_CURRENT_ERROR,
+            ),
+            (
+                "B-to-ground current (A)",
+                solution[2] * g_lower_b,
+                24.0 / 4_250.0,
+                MAX_CURRENT_ERROR,
+            ),
+            (
+                "A-to-B bridge current (A)",
+                (solution[1] - solution[2]) * g_bridge,
+                6.0 / 4_250.0,
+                MAX_CURRENT_ERROR,
+            ),
+        ] {
+            if (actual - expected).abs() > tolerance {
+                return Err(format!(
+                    "{name} resistive bridge {quantity}: got {actual:e}, expected {expected:e} within {tolerance:e}"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn make_vcvs_system() -> System {
     // Unknowns are [v1 (V), v2 (V), i_v (A)]. The 1 S resistor from node 1
     // to ground and a 1 A current injection into node 1 give v1 = 1 V. At
@@ -887,6 +1018,14 @@ mod tests {
     }
 
     #[test]
+    fn both_sparse_lu_backends_recover_hand_derived_resistive_bridge() {
+        let system = make_bridge_system();
+        assert_eq!(system.rhs, [0.0, 0.0, 0.0, 12.0]);
+        assert_eq!(system.entries.len(), 11);
+        check_bridge().unwrap();
+    }
+
+    #[test]
     fn sparse_lu_backends_recover_hand_stamped_nonsymmetric_vcvs() {
         let system = make_vcvs_system();
         assert_eq!(system.rhs, [1.0, 0.0, 0.0]);
@@ -917,7 +1056,7 @@ mod tests {
 
     #[cfg(feature = "klu-benchmark")]
     #[test]
-    fn klu_recovers_manufactured_grid_state_and_independent_divider() {
+    fn klu_recovers_manufactured_grid_state_divider_and_resistive_bridge() {
         for contrast in [1.0, 1.0e3, 1.0e6] {
             let system = make_system(8, contrast).expect("valid fixture");
             let csc = canonical_csc(&system).unwrap();
@@ -927,6 +1066,7 @@ mod tests {
             checked_grid_quality(KLU_NAME, 8, &system.entries, &system.rhs, &solution).unwrap();
         }
         check_divider().unwrap();
+        check_bridge().unwrap();
     }
 
     #[cfg(feature = "klu-benchmark")]
