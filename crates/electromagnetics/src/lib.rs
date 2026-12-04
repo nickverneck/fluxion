@@ -35,6 +35,19 @@ impl MagneticField {
     }
 }
 
+/// One ordered observation from [`sample_polyline_current_field`].
+///
+/// `field` is an individual result so a singular or unrepresentable sample is
+/// reported at its original point without dropping valid samples before or
+/// after it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MagneticFieldSample {
+    /// The SI observation point supplied by the caller.
+    pub observation: Point3,
+    /// The field at `observation`, or the specific model error for that point.
+    pub field: Result<MagneticField, FieldError>,
+}
+
 /// Invalid source geometry or a field value outside the representable f64
 /// range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -281,6 +294,37 @@ pub fn polyline_current_field(
         y: checked_teslas(components[1], "polyline current path")?,
         z: checked_teslas(components[2], "polyline current path")?,
     })
+}
+
+/// Evaluates a piecewise-straight current path at each observation point.
+///
+/// Current direction follows the order of `path.points()`, as in
+/// [`polyline_current_field`]. The result contains exactly one sample per
+/// input point in the same order. Each sample keeps its own `Result`: a
+/// singular or unrepresentable field is reported at that point, and does not
+/// remove, replace, or prevent evaluation of other samples. An empty
+/// `observations` slice returns an empty vector.
+///
+/// This is a direct deterministic `f64` evaluation with work proportional to
+/// observation count times segment count. It does not add spatial
+/// acceleration, parallel reductions, or time dependence. The path may be
+/// open; this function does not infer terminal direction, close the path, or
+/// add a return conductor. It retains the ideal zero-radius filament,
+/// vacuum/permeability, and prescribed steady-current limits of
+/// [`polyline_current_field`].
+pub fn sample_polyline_current_field(
+    path: &Polyline3,
+    observations: &[Point3],
+    current: Amps,
+) -> Vec<MagneticFieldSample> {
+    observations
+        .iter()
+        .copied()
+        .map(|observation| MagneticFieldSample {
+            observation,
+            field: polyline_current_field(path, observation, current),
+        })
+        .collect()
 }
 
 fn neumaier_add(sum: &mut f64, correction: &mut f64, value: f64) -> Result<(), FieldError> {
@@ -954,6 +998,219 @@ mod tests {
         let reversed_field =
             polyline_current_field(&reversed, point3([0.0; 3]), a(current)).unwrap();
         assert_close(reversed_field.z.get(), -field.z.get());
+    }
+
+    #[test]
+    fn polyline_field_sampling_matches_independent_square_loop_center_reference() {
+        let half_side = 0.5;
+        let path = Polyline3::new(vec![
+            point3([-half_side, -half_side, 0.0]),
+            point3([half_side, -half_side, 0.0]),
+            point3([half_side, half_side, 0.0]),
+            point3([-half_side, half_side, 0.0]),
+            point3([-half_side, -half_side, 0.0]),
+        ])
+        .unwrap();
+        let current = 2.0;
+        let observations = [
+            point3([0.0, 0.0, 0.0]),
+            point3([0.0, 0.0, 0.25]),
+            point3([1.0, 0.5, -0.25]),
+        ];
+
+        let samples = sample_polyline_current_field(&path, &observations, a(current));
+        assert_eq!(samples.len(), observations.len());
+        for (sample, observation) in samples.iter().zip(observations) {
+            assert_eq!(sample.observation, observation);
+            assert!(sample.field.is_ok());
+        }
+
+        // Independent closed form at the center of a square loop of half-side
+        // a: each side contributes μ0 I sqrt(2)/(4πa) in +Z. Thus
+        // Bz = sqrt(2) μ0 I/(πa) for counterclockwise conventional current.
+        // The 64 epsilon relative tolerance covers the four segment formulas
+        // and their compensated sum, not physical model uncertainty.
+        let expected_center_z = 2.0_f64.sqrt() * VACUUM_PERMEABILITY_HENRY_PER_METER * current
+            / (core::f64::consts::PI * half_side);
+        let center = samples[0].field.unwrap();
+        assert_eq!(center.x, Teslas::ZERO);
+        assert_eq!(center.y, Teslas::ZERO);
+        assert_close(center.z.get(), expected_center_z);
+    }
+
+    #[test]
+    fn polyline_field_sampling_reverses_with_current_and_preserves_input_order() {
+        let path = Polyline3::new(vec![
+            point3([-0.5, -0.5, 0.0]),
+            point3([0.5, -0.5, 0.0]),
+            point3([0.5, 0.5, 0.0]),
+            point3([-0.5, 0.5, 0.0]),
+            point3([-0.5, -0.5, 0.0]),
+        ])
+        .unwrap();
+        let observations = [
+            point3([0.0, 0.0, 0.2]),
+            point3([0.0, 0.0, 0.0]),
+            point3([0.2, -0.1, 0.3]),
+        ];
+        let current = 3.0;
+
+        let forward = sample_polyline_current_field(&path, &observations, a(current));
+        let reversed = sample_polyline_current_field(&path, &observations, a(-current));
+        assert_eq!(forward.len(), observations.len());
+        assert_eq!(reversed.len(), observations.len());
+        for (index, observation) in observations.iter().copied().enumerate() {
+            assert_eq!(forward[index].observation, observation);
+            assert_eq!(reversed[index].observation, observation);
+            let forward_field = forward[index].field.unwrap();
+            let reversed_field = reversed[index].field.unwrap();
+            assert_field_close(
+                reversed_field,
+                MagneticField {
+                    x: m_t(-forward_field.x.get()),
+                    y: m_t(-forward_field.y.get()),
+                    z: m_t(-forward_field.z.get()),
+                },
+                64.0 * f64::EPSILON,
+            );
+            assert_eq!(
+                forward[index].field,
+                polyline_current_field(&path, observation, a(current)),
+                "batch order must match the caller's observation order"
+            );
+        }
+
+        assert!(sample_polyline_current_field(&path, &[], a(current)).is_empty());
+    }
+
+    #[test]
+    fn polyline_field_sampling_is_translation_and_proper_rotation_covariant() {
+        let vertices = [
+            [0.1, -0.4, 0.2],
+            [0.8, 0.1, 1.2],
+            [1.4, 1.3, 0.7],
+            [-0.2, 0.9, -0.3],
+        ];
+        let path =
+            Polyline3::new(vertices.iter().copied().map(point3).collect::<Vec<_>>()).unwrap();
+        let observations = [point3([2.1, -1.2, 0.3]), point3([-1.0, 1.7, 2.4])];
+        let current = a(4.5);
+        let baseline = sample_polyline_current_field(&path, &observations, current);
+
+        let translation = [12.0, -8.5, 3.25];
+        let translated_path = Polyline3::new(
+            path.points()
+                .iter()
+                .map(|point| {
+                    point3(add3(
+                        [point.x().get(), point.y().get(), point.z().get()],
+                        translation,
+                    ))
+                })
+                .collect::<Vec<_>>(),
+        )
+        .unwrap();
+        let translated_observations = observations.map(|observation| {
+            point3(add3(
+                [
+                    observation.x().get(),
+                    observation.y().get(),
+                    observation.z().get(),
+                ],
+                translation,
+            ))
+        });
+        let translated =
+            sample_polyline_current_field(&translated_path, &translated_observations, current);
+        for (actual, expected) in translated.iter().zip(&baseline) {
+            assert_field_close(actual.field.unwrap(), expected.field.unwrap(), 2.0e-13);
+        }
+
+        // Proper cyclic axis rotation (x,y,z) -> (y,z,x), determinant +1.
+        let rotated_path = Polyline3::new(
+            path.points()
+                .iter()
+                .map(|point| {
+                    point3(rotate_cyclic([
+                        point.x().get(),
+                        point.y().get(),
+                        point.z().get(),
+                    ]))
+                })
+                .collect::<Vec<_>>(),
+        )
+        .unwrap();
+        let rotated_observations = observations.map(|observation| {
+            point3(rotate_cyclic([
+                observation.x().get(),
+                observation.y().get(),
+                observation.z().get(),
+            ]))
+        });
+        let rotated = sample_polyline_current_field(&rotated_path, &rotated_observations, current);
+        for (actual, expected) in rotated.iter().zip(&baseline) {
+            let expected_field = expected.field.unwrap();
+            let expected_components = rotate_cyclic(expected_field.components().map(Teslas::get));
+            assert_field_close(
+                actual.field.unwrap(),
+                MagneticField {
+                    x: m_t(expected_components[0]),
+                    y: m_t(expected_components[1]),
+                    z: m_t(expected_components[2]),
+                },
+                2.0e-13,
+            );
+        }
+    }
+
+    #[test]
+    fn polyline_field_sampling_keeps_singular_and_unrepresentable_errors_per_point() {
+        let path = Polyline3::new(vec![
+            point3([0.0, 0.0, -1.0]),
+            point3([0.0, 0.0, 0.0]),
+            point3([0.0, 0.0, 1.0]),
+        ])
+        .unwrap();
+        let observations = [
+            point3([1.0, 0.0, 0.0]),
+            point3([0.0, 0.0, 0.0]),
+            point3([0.0, 1.0, 0.0]),
+        ];
+        let samples = sample_polyline_current_field(&path, &observations, a(1.0));
+        assert_eq!(samples.len(), observations.len());
+        for (sample, observation) in samples.iter().zip(observations) {
+            assert_eq!(
+                sample.field,
+                polyline_current_field(&path, observation, a(1.0))
+            );
+        }
+        assert!(samples[0].field.is_ok());
+        assert_eq!(samples[1].field, Err(FieldError::ObservationOnWireSegment));
+        assert!(samples[2].field.is_ok());
+
+        // A very near, finite observation can still request an unrepresentable
+        // field. Keep its specific error in place without dropping valid
+        // samples before or after it.
+        let overflow_observations = [
+            point3([1.0, 0.0, 0.0]),
+            point3([1.0e-8, 0.0, 0.0]),
+            point3([0.0, 1.0, 0.0]),
+        ];
+        let overflow_samples =
+            sample_polyline_current_field(&path, &overflow_observations, a(1.0e307));
+        assert_eq!(overflow_samples.len(), overflow_observations.len());
+        for (sample, observation) in overflow_samples.iter().zip(overflow_observations) {
+            assert_eq!(
+                sample.field,
+                polyline_current_field(&path, observation, a(1.0e307))
+            );
+        }
+        assert!(overflow_samples[0].field.is_ok());
+        assert_eq!(
+            overflow_samples[1].field,
+            Err(FieldError::FieldOutOfRange("polyline current path"))
+        );
+        assert!(overflow_samples[2].field.is_ok());
     }
 
     #[test]

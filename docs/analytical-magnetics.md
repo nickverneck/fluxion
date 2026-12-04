@@ -93,6 +93,29 @@ rounding. Other tests compare ordered polyline evaluation with explicit
 segment superposition, reverse the vertex order, reject a point on a segment,
 and reject a sum whose components exceed the representable `f64` range.
 
+### Ordered polyline field sampling
+
+`sample_polyline_current_field` evaluates the same ordered polyline
+contribution for each supplied observation point. Its result has one
+`MagneticFieldSample` per input point in stable input order. Each sample
+retains its observation point and a `Result<MagneticField, FieldError>`; a
+singular or out-of-range sample is reported at that point without being
+skipped, replaced, or preventing later observations from being evaluated. An
+empty observation slice produces an empty result.
+
+This is an API for sampling the existing steady-current filament model, not a
+new physical approximation. Its work is O(number of observation points ×
+number of path segments); it does not add a spatial acceleration structure,
+parallel reduction, terminal inference, path closure, or return conductor.
+Every point retains the polyline model's vacuum, zero-radius, and prescribed
+current limits. Tests compare batch entries to scalar calls in input order,
+check current reversal and translation/proper-rotation covariance, retain a
+singular or unrepresentable sample beside valid neighboring samples, and check
+the independent square-loop center result
+`Bz = sqrt(2) μ0 I/(πa)` for half-side `a`. The 64 `f64` epsilon relative
+tolerance covers formula and summation rounding at ordinary reference scales;
+it does not imply physical accuracy beyond the stated model assumptions.
+
 ### Circular loop on its axis
 
 A thin loop of radius `R > 0` lies in the XY plane, centered at the origin. The
