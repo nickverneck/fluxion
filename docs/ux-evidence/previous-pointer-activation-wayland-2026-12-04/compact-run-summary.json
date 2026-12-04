@@ -1,0 +1,17 @@
+{
+  "action": "simulation-complete",
+  "label": "1000x700",
+  "target_s": 2,
+  "elapsed_ms": 545.940659,
+  "sample": "Sample 2 of 2 · t = 2 s",
+  "status": "Complete · reached t = 2.000 s",
+  "report_count": 2,
+  "window": {
+    "pid": 277322,
+    "workspace": 4,
+    "at": [100, 100],
+    "size": [1000, 700],
+    "xwayland": false
+  },
+  "provenance": "Transcribed from the first live driver output. Its redirected log was overwritten during later harness retries; the final retained sample and chart metadata are recorded in pointer-activation-1000.jsonl."
+}
