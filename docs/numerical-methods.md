@@ -62,6 +62,39 @@ tolerance. This evaluates arithmetic closure for the ledger's declared
 boundary only: it does not validate model fidelity or correctness of each term.
 The current CLI and workbench do not configure or display this assessment yet.
 
+Localized voltage- and SOC-cutoff regressions also check that event accounting
+uses the shortened `StepReport.elapsed`, rather than the requested 1000 s step.
+Each fixture stops in its first report, so that report ledger is also the
+whole-run ledger. The independent references compute battery energy as
+`Voc * I * elapsed`, internal-resistance heat as `I² * R_internal * elapsed`,
+and load energy as `I² * R_load * elapsed`. For each copper wire, the test
+re-expands AWG diameter/area and the named `rho20`/`alpha_R` resistance law at
+the report's average wire temperature to calculate Joule input. It separately
+computes retained heat from wire mass, specific heat, and endpoint-minus-start
+temperature, and ambient heat from `h * pi * diameter * length *
+(T_average - T_ambient) * elapsed`. These terms are compared individually
+with the ledger, and independent wire Joule input is compared with retained
+plus ambient heat. The per-term and whole-run residual tolerance is `1e-7 J`;
+this fixture-specific bound covers f64 arithmetic differences in the
+independent equations while remaining small relative to the checked energy
+transfers. It is not a general ledger acceptance tolerance. Event time must
+equal the report and final-state time.
+
+For the SOC fixture, modeled chemical energy is defined as
+`Voc * capacity_Ah * 3600 * SOC`. Its initial SOC is 1, cutoff SOC is 0.5,
+capacity is 0.1 Ah, and the requested step is 1000 s. The SOC endpoint is set
+exactly to cutoff while event localization retains the high side of a
+`1e-12 * max(requested_step, 1 s) = 1e-9 s` interval. The test allows at most
+`5e-6 J` between ledger chemical decrease and the energy implied by the exact
+SOC delta; this exceeds the conservative `48 V * 48 A * 1e-9 s = 2.304e-6 J`
+time-bracket estimate plus binary64 arithmetic margin. The voltage fixture
+uses a 42 V cutoff, 2 Ω battery resistance, two 100 m AWG 22 copper wires
+initially at 190 °C, and a 1 Ω load. It checks the localized terminal voltage
+and energy terms from the event's actual elapsed time. These tests validate
+ledger interval/accounting consistency for the declared lumped model; they do
+not validate battery electrochemistry, material data accuracy, or spatial
+thermal physics.
+
 ## DC linear MNA baseline
 
 `electrocad-circuit` implements headless linear DC MNA and a limited fixed-step
@@ -450,6 +483,8 @@ The current headless slice includes these independent checks:
 | Fixed-step convergence | One-hour reduced model at 20 s and 5 s maximum steps; comparison is a convergence check, not absolute accuracy | 1e-6 SOC and 1e-4 K endpoint temperature |
 | Clock representation | Repeated 0.2 s steps from zero to 10 s and a 0.2 s step at 1000.1 s; endpoint addition is binary64 and the accepted represented-interval error is capped at 1e-9 relative | Run completes without a clock error and ends at or within one ULP below 10 s; at 1000.1 s the exact 0.2 s request advances; a 1.25 s request at 2^53 s is rejected before state mutation |
 | Long-horizon SOC cutoff | Default demonstration model, 1 s maximum step, Run Until 100000 s; event time is a deterministic implementation baseline, not an independent analytical result | SOC cutoff at 34344.32257497555 s ±1e-8 s; 34345 reports; cutoff, final-state, and final-report times agree |
+| Localized SOC-cutoff energy | 48 V, 0.1 Ah, initial SOC 1, cutoff SOC 0.5, 1000 s requested step; independent electrical and wire energy terms use the shortened report interval; chemical decrease also compared with `Voc × capacity × 3600 × SOC decrease` | Per-ledger term and residual `<=1e-7 J`; SOC-derived chemical energy difference `<=5e-6 J`, based on the 1e-9 s event bracket and a conservative 48 A bound |
+| Localized voltage-cutoff energy | 42 V terminal cutoff, 2 Ω internal resistance, two 100 m AWG 22 copper wires initially at 190 °C, 1 Ω load, 1000 s requested step; independently reconstruct all ledger terms from the localized report interval and average temperatures | Per-ledger term, wire Joule/thermal balance, and residual `<=1e-7 J`; event, report, and final-state times agree |
 | Repeatability | Identical material/configuration, initial state, end time, and fixed step | Exact equality of the resulting Rust state/report values |
 | Energy closure | A step with changing wire temperature and resistance, plus a one-hour run | 1e-8 J one-step residual; 1e-7 J one-hour residual |
 

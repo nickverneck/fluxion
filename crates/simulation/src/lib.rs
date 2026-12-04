@@ -1399,6 +1399,126 @@ mod tests {
         }
     }
 
+    fn independent_copper_wire_properties(wire: WireConfig, temperature_c: f64) -> (f64, f64, f64) {
+        let diameter_m = 0.127e-3 * 92.0_f64.powf((36.0 - f64::from(wire.awg)) / 39.0);
+        let area_m2 = std::f64::consts::PI * diameter_m.powi(2) / 4.0;
+        let resistance_ohm =
+            1.7241e-8 * wire.length.get() / area_m2 * (1.0 + 0.00393 * (temperature_c - 20.0));
+        let thermal_capacity_j_per_k = area_m2 * wire.length.get() * 8_890.0 * 385.1;
+        let external_area_m2 = std::f64::consts::PI * diameter_m * wire.length.get();
+        (resistance_ohm, thermal_capacity_j_per_k, external_area_m2)
+    }
+
+    fn independent_step_energy_reference(
+        cfg: &SimulationConfig,
+        report: &StepReport,
+        initial_wire_temperatures: [Celsius; 2],
+    ) -> (EnergyLedger, f64) {
+        let current_a = report.current.get();
+        let elapsed_s = report.elapsed.get();
+        let mut wire_stored_heat_j = 0.0;
+        let mut wire_ambient_heat_j = 0.0;
+        for (index, initial_temperature) in initial_wire_temperatures.iter().copied().enumerate() {
+            let wire = cfg.conductors[index];
+            let (_, capacity_j_per_k, external_area_m2) = independent_copper_wire_properties(
+                wire,
+                report.conductor_average_temperatures[index].get(),
+            );
+            wire_stored_heat_j += capacity_j_per_k
+                * (report.conductor_temperatures[index].get() - initial_temperature.get());
+            wire_ambient_heat_j += cfg.convection_coefficient.get()
+                * external_area_m2
+                * (report.conductor_average_temperatures[index].get()
+                    - cfg.ambient_temperature.get())
+                * elapsed_s;
+        }
+        let wire_joule_energy_j = (0..2)
+            .map(|index| {
+                let (resistance_ohm, _, _) = independent_copper_wire_properties(
+                    cfg.conductors[index],
+                    report.conductor_average_temperatures[index].get(),
+                );
+                current_a.powi(2) * resistance_ohm * elapsed_s
+            })
+            .sum::<f64>();
+
+        (
+            EnergyLedger {
+                battery_chemical_decrease: Joules::new(
+                    cfg.battery.nominal_voltage.get() * current_a * elapsed_s,
+                )
+                .unwrap(),
+                battery_internal_heat: Joules::new(
+                    current_a.powi(2) * cfg.battery.internal_resistance.get() * elapsed_s,
+                )
+                .unwrap(),
+                load_energy: Joules::new(current_a.powi(2) * cfg.load_resistance.get() * elapsed_s)
+                    .unwrap(),
+                wire_stored_heat: Joules::new(wire_stored_heat_j).unwrap(),
+                wire_heat_to_ambient: Joules::new(wire_ambient_heat_j).unwrap(),
+            },
+            wire_joule_energy_j,
+        )
+    }
+
+    fn assert_cutoff_energy_matches_reference(
+        report: &StepReport,
+        expected: EnergyLedger,
+        expected_wire_joule_j: f64,
+    ) {
+        // This fixture-specific 1e-7 J comparison bound covers f64 arithmetic
+        // noise in the independently recomputed terms while remaining small
+        // relative to the checked energy transfers. It is not a general ledger
+        // acceptance tolerance.
+        let tolerance_j = 1.0e-7;
+        assert!(expected.residual().unwrap().get().abs() <= tolerance_j);
+        for (name, actual, expected) in [
+            (
+                "battery chemical decrease",
+                report.energy.battery_chemical_decrease.get(),
+                expected.battery_chemical_decrease.get(),
+            ),
+            (
+                "battery internal heat",
+                report.energy.battery_internal_heat.get(),
+                expected.battery_internal_heat.get(),
+            ),
+            (
+                "load energy",
+                report.energy.load_energy.get(),
+                expected.load_energy.get(),
+            ),
+            (
+                "wire stored heat",
+                report.energy.wire_stored_heat.get(),
+                expected.wire_stored_heat.get(),
+            ),
+            (
+                "wire heat to ambient",
+                report.energy.wire_heat_to_ambient.get(),
+                expected.wire_heat_to_ambient.get(),
+            ),
+        ] {
+            assert!(
+                (actual - expected).abs() <= tolerance_j,
+                "{name}: actual {actual} J, independent reference {expected} J"
+            );
+        }
+        assert!(
+            (report.energy.wire_stored_heat.get() + report.energy.wire_heat_to_ambient.get()
+                - expected_wire_joule_j)
+                .abs()
+                <= tolerance_j,
+            "wire store plus ambient heat must match independent I²R input"
+        );
+        assert!(
+            report.energy_residual.get().abs() <= tolerance_j,
+            "whole-run energy residual {} J exceeds {tolerance_j} J",
+            report.energy_residual.get()
+        );
+        assert_eq!(report.energy.residual().unwrap(), report.energy_residual);
+    }
+
     #[test]
     fn built_in_profiles_expose_source_linked_si_metadata() {
         let copper = Material::Copper.profile();
@@ -1889,21 +2009,61 @@ mod tests {
         let mut cfg = config(Material::Copper);
         cfg.battery.capacity = AmpHours::new(0.1).unwrap();
         cfg.battery.cutoff_soc = 0.5;
-        let model = SimulationModel::new(cfg).unwrap();
+        let model = SimulationModel::new(cfg.clone()).unwrap();
+        let initial_state = model.initial_state();
+        let initial_wire_temperatures = initial_state.wire_temperatures();
         let summary = run_until(
             &model,
-            model.initial_state(),
+            initial_state.clone(),
             Seconds::new(10_000.0).unwrap(),
             Seconds::new(1_000.0).unwrap(),
         )
         .unwrap();
         let final_report = summary.reports.last().unwrap();
-        assert!(matches!(
-            final_report.stop_event,
-            Some(StopEvent::StateOfChargeCutoff { .. })
-        ));
-        assert!(final_report.elapsed.get() < 1_000.0);
+        let event_time = match final_report.stop_event {
+            Some(StopEvent::StateOfChargeCutoff {
+                time,
+                state_of_charge,
+            }) => {
+                assert_eq!(state_of_charge, cfg.battery.cutoff_soc);
+                time
+            }
+            event => panic!("expected SOC cutoff event, got {event:?}"),
+        };
+        assert_eq!(summary.reports.len(), 1);
+        assert!(final_report.elapsed.get() > 0.0 && final_report.elapsed.get() < 1_000.0);
         assert!((summary.final_state.state_of_charge() - 0.5).abs() < 1.0e-12);
+        assert_eq!(event_time, final_report.time);
+        assert_eq!(event_time, summary.final_state.time());
+        assert_eq!(final_report.time.get(), final_report.elapsed.get());
+        assert_eq!(
+            summary.final_state.stop_event(),
+            final_report.stop_event.as_ref()
+        );
+        assert_eq!(summary.final_state.energy(), &final_report.energy);
+
+        let (expected_energy, expected_wire_joule_j) =
+            independent_step_energy_reference(&cfg, final_report, initial_wire_temperatures);
+        assert_cutoff_energy_matches_reference(
+            final_report,
+            expected_energy,
+            expected_wire_joule_j,
+        );
+
+        // The SOC event pins the endpoint exactly to 0.5 even though bisection
+        // retains the high side of a 1e-9 s event interval. The resulting
+        // chemical-energy discrepancy is bounded by 48 V × 48 A × 1e-9 s;
+        // 5e-6 J includes roundoff margin and is still far below the 8.64 kJ
+        // modeled chemical decrease for this event.
+        let chemical_decrease_from_soc_j = cfg.battery.nominal_voltage.get()
+            * cfg.battery.capacity.get()
+            * 3_600.0
+            * (initial_state.state_of_charge() - summary.final_state.state_of_charge());
+        assert!(
+            (final_report.energy.battery_chemical_decrease.get() - chemical_decrease_from_soc_j)
+                .abs()
+                <= 5.0e-6
+        );
     }
 
     #[test]
@@ -1970,8 +2130,10 @@ mod tests {
         cfg.conductors = [wire; 2];
         cfg.load_resistance = Ohms::new(1.0).unwrap();
         cfg.initial_wire_temperatures = [Celsius::new(190.0).unwrap(); 2];
-        let model = SimulationModel::new(cfg).unwrap();
-        let mut state = model.initial_state();
+        let model = SimulationModel::new(cfg.clone()).unwrap();
+        let initial_state = model.initial_state();
+        let initial_wire_temperatures = initial_state.wire_temperatures();
+        let mut state = initial_state;
         let report = step(&model, &mut state, Seconds::new(1_000.0).unwrap()).unwrap();
         assert!(matches!(
             report.stop_event,
@@ -1982,6 +2144,19 @@ mod tests {
         // this test exercises a downward crossing as the initially hot wires cool.
         assert!(report.conductor_temperatures[0].get() < 190.0);
         assert!((report.battery_terminal_voltage.get() - 42.0).abs() < 1.0e-6);
+        let event_time = match report.stop_event {
+            Some(StopEvent::VoltageCutoff { time, .. }) => time,
+            event => panic!("expected voltage cutoff event, got {event:?}"),
+        };
+        assert_eq!(event_time, report.time);
+        assert_eq!(event_time, state.time());
+        assert_eq!(report.time.get(), report.elapsed.get());
+        assert_eq!(state.stop_event(), report.stop_event.as_ref());
+        assert_eq!(state.energy(), &report.energy);
+
+        let (expected_energy, expected_wire_joule_j) =
+            independent_step_energy_reference(&cfg, &report, initial_wire_temperatures);
+        assert_cutoff_energy_matches_reference(&report, expected_energy, expected_wire_joule_j);
     }
 
     #[test]

@@ -7,6 +7,7 @@
 3. [x] Implement lumped wire heating and ambient convection with fixed-step analytic thermal advancement and a documented energy balance.
 4. [x] Implement battery SOC and voltage cutoff event handling with localized stop time.
 5. [x] Implement per-run energy ledger with load boundary, retained wire heat, ambient heat, internal battery loss, and visible residual.
+   - [x] Validate that voltage- and SOC-cutoff ledgers use the localized event interval. Independent references recompute electrical and wire terms from shortened elapsed time, AWG geometry, average temperatures, and endpoint wire storage; SOC chemical decrease is also compared with the nominal-voltage/capacity/SOC definition using a bound from event-time tolerance. Per-term and whole-run closure pass at the documented tolerances. This validates the lumped ledger boundary, not model fidelity; see [numerical methods](numerical-methods.md).
 6. [x] Export structured Rust reports and round-trip-safe CSV, including termination reason and energy boundary.
 7. [x] Add reference tests for Ohm/KVL, AWG geometry, temperature resistance, I²R heating, Newton cooling, battery sag/SOC/cutoff, energy balance, convergence, repeatability, and one-hour operation.
 8. [x] Add a CLI demo; the default one-hour case runs in under one second in the recorded environment.
