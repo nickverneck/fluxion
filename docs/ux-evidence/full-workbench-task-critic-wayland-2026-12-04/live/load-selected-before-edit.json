@@ -1,0 +1,126 @@
+{
+  "label": "load-selected-before-edit",
+  "rows": [
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 230,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 290,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 350,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": true,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 410,
+        "width": 146,
+        "height": 62
+      }
+    },
+    {
+      "name": "Load resistance in ohms",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "24",
+      "description": "Enter a finite positive resistance in ohms, then apply it to the design model.",
+      "extents": {
+        "x": 797,
+        "y": 333,
+        "width": 106,
+        "height": 37
+      }
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "3600",
+      "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+      "extents": {
+        "x": 118,
+        "y": 594,
+        "width": 84,
+        "height": 37
+      }
+    },
+    {
+      "name": "Run Until",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run toward the finite absolute simulation time entered in seconds.",
+      "extents": {
+        "x": 221,
+        "y": 594,
+        "width": 70,
+        "height": 37
+      }
+    }
+  ]
+}

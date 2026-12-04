@@ -1,0 +1,45 @@
+{
+  "active_workspace": {
+    "address": "2",
+    "id": 2,
+    "type": "normal",
+    "name": "2",
+    "monitor": "HDMI-A-1",
+    "monitorID": 0,
+    "windows": 2,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a37f58cab0",
+    "lastwindowtitle": "(16) Capturing and Mineralizing Atmospheric CO2 In My Garage - YouTube - Google Chrome",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+  },
+  "atspi_enabled": "(<false>,)",
+  "toolkit_accessibility": "true",
+  "screen_reader": "false",
+  "pid_259162": {
+    "pid": 259162,
+    "address": "0x55a37f549440",
+    "workspace": {
+      "address": "3",
+      "id": 3,
+      "type": "normal",
+      "name": "3"
+    },
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "floating": true,
+    "xwayland": false,
+    "mapped": true
+  },
+  "pid_279467": null,
+  "pid_259162_accessibility": {
+    "found": false,
+    "rows": []
+  }
+}

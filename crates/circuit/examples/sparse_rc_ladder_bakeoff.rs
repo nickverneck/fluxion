@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use electrocad_klu_benchmark_adapter as klu;
 use faer::col::Col;
 use faer::linalg::solvers::Solve;
+use faer::sparse::linalg::solvers::{Lu, SymbolicLu};
 use faer::sparse::{SparseColMat, Triplet};
 use rsparse::data::Sprs;
 
@@ -59,6 +60,7 @@ struct Sample {
     setup: Duration,
     symbolic: Duration,
     numeric: Duration,
+    one_shot: Duration,
     refactor: Duration,
     solve: Duration,
     total: Duration,
@@ -206,30 +208,172 @@ fn rsparse_matrix(csc: &CscMatrix) -> Result<Sprs<f64>, String> {
 }
 
 fn solve_faer(fixture: &Fixture) -> Result<Sample, String> {
+    solve_faer_detailed(fixture).map(|(sample, _)| sample)
+}
+
+fn solve_faer_detailed(fixture: &Fixture) -> Result<(Sample, Vec<f64>), String> {
     let started = Instant::now();
     let conversion_started = Instant::now();
     let matrix = faer_matrix(&fixture.csc)?;
     let conversion = conversion_started.elapsed();
     let factor_started = Instant::now();
     let factorization = matrix.sp_lu().map_err(|error| format!("{error:?}"))?;
-    let numeric = factor_started.elapsed();
+    let one_shot = factor_started.elapsed();
     let rhs = Col::from_fn(fixture.rhs.len(), |index| fixture.rhs[index]);
     let solve_started = Instant::now();
     let solution = factorization.solve(&rhs);
     let solve = solve_started.elapsed();
     let solution: Vec<f64> = solution.iter().copied().collect();
+    let quality = check_solution(fixture, &solution)?;
     let total = started.elapsed();
-    Ok(Sample {
+    let sample = Sample {
         conversion,
         setup: Duration::ZERO,
         symbolic: Duration::ZERO,
-        numeric,
+        numeric: Duration::ZERO,
+        one_shot,
         refactor: Duration::ZERO,
         solve,
         total,
-        quality: check_solution(fixture, &solution)?,
+        quality,
         #[cfg(feature = "klu-benchmark")]
         diagnostics: None,
+    };
+    Ok((sample, solution))
+}
+
+fn solve_faer_explicit(fixture: &Fixture) -> Result<(Sample, Vec<f64>), String> {
+    let started = Instant::now();
+    let conversion_started = Instant::now();
+    let matrix = faer_matrix(&fixture.csc)?;
+    let conversion = conversion_started.elapsed();
+    let symbolic_started = Instant::now();
+    let symbolic =
+        SymbolicLu::<usize>::try_new(matrix.symbolic()).map_err(|error| format!("{error:?}"))?;
+    let symbolic_time = symbolic_started.elapsed();
+    let numeric_started = Instant::now();
+    let factorization = Lu::try_new_with_symbolic(symbolic, matrix.as_ref())
+        .map_err(|error| format!("{error:?}"))?;
+    let numeric = numeric_started.elapsed();
+    let rhs = Col::from_fn(fixture.rhs.len(), |index| fixture.rhs[index]);
+    let solve_started = Instant::now();
+    let solution = factorization.solve(&rhs);
+    let solve = solve_started.elapsed();
+    let solution: Vec<f64> = solution.iter().copied().collect();
+    let quality = check_solution(fixture, &solution)?;
+    let total = started.elapsed();
+    let sample = Sample {
+        conversion,
+        setup: Duration::ZERO,
+        symbolic: symbolic_time,
+        numeric,
+        one_shot: Duration::ZERO,
+        refactor: Duration::ZERO,
+        solve,
+        total,
+        quality,
+        #[cfg(feature = "klu-benchmark")]
+        diagnostics: None,
+    };
+    Ok((sample, solution))
+}
+
+#[derive(Debug)]
+struct FaerReuseSequence {
+    steps: Vec<Sample>,
+    #[cfg(test)]
+    solutions: Vec<Vec<f64>>,
+    summary: Sample,
+}
+
+fn solve_faer_reuse_sequence(
+    base: &Fixture,
+    targets: &[Fixture],
+) -> Result<FaerReuseSequence, String> {
+    if targets.is_empty() {
+        return Err("symbolic-reuse sequence requires at least one target".into());
+    }
+    let started = Instant::now();
+    let mut conversion = Duration::ZERO;
+    let base_conversion_started = Instant::now();
+    let base_matrix = faer_matrix(&base.csc)?;
+    conversion += base_conversion_started.elapsed();
+    let symbolic_started = Instant::now();
+    let symbolic = SymbolicLu::<usize>::try_new(base_matrix.symbolic())
+        .map_err(|error| format!("{error:?}"))?;
+    let symbolic_time = symbolic_started.elapsed();
+
+    let mut steps = Vec::with_capacity(targets.len());
+    #[cfg(test)]
+    let mut solutions = Vec::with_capacity(targets.len());
+    let mut worst_quality = Quality {
+        backward_error: 0.0,
+        voltage_error_v: 0.0,
+        source_current_error_a: 0.0,
+    };
+    for target in targets {
+        let step_started = Instant::now();
+        // faer's safe numeric API requires precisely the pattern used during
+        // symbolic analysis. Check the full canonical CSC structure before
+        // every numeric factorization, including dimension and both index
+        // arrays; equal dimensions and nnz alone are not sufficient.
+        ensure_same_pattern(base, target)?;
+        let conversion_started = Instant::now();
+        let matrix = faer_matrix(&target.csc)?;
+        let target_conversion = conversion_started.elapsed();
+        conversion += target_conversion;
+        let numeric_started = Instant::now();
+        // This reuses fill-reducing symbolic analysis only. Faer performs a
+        // fresh numeric LU factorization and pivot selection for every target.
+        let factorization = Lu::try_new_with_symbolic(symbolic.clone(), matrix.as_ref())
+            .map_err(|error| format!("{error:?}"))?;
+        let numeric = numeric_started.elapsed();
+        let rhs = Col::from_fn(target.rhs.len(), |index| target.rhs[index]);
+        let solve_started = Instant::now();
+        let solution = factorization.solve(&rhs);
+        let solve = solve_started.elapsed();
+        let solution: Vec<f64> = solution.iter().copied().collect();
+        let quality = check_solution(target, &solution)?;
+        let total = step_started.elapsed();
+        worst_quality.backward_error = worst_quality.backward_error.max(quality.backward_error);
+        worst_quality.voltage_error_v = worst_quality.voltage_error_v.max(quality.voltage_error_v);
+        worst_quality.source_current_error_a = worst_quality
+            .source_current_error_a
+            .max(quality.source_current_error_a);
+        steps.push(Sample {
+            conversion: target_conversion,
+            setup: Duration::ZERO,
+            symbolic: Duration::ZERO,
+            numeric,
+            one_shot: Duration::ZERO,
+            refactor: Duration::ZERO,
+            solve,
+            total,
+            quality,
+            #[cfg(feature = "klu-benchmark")]
+            diagnostics: None,
+        });
+        #[cfg(test)]
+        solutions.push(solution);
+    }
+    let total = started.elapsed();
+    Ok(FaerReuseSequence {
+        steps,
+        #[cfg(test)]
+        solutions,
+        summary: Sample {
+            conversion,
+            setup: Duration::ZERO,
+            symbolic: symbolic_time,
+            numeric: Duration::ZERO,
+            one_shot: Duration::ZERO,
+            refactor: Duration::ZERO,
+            solve: Duration::ZERO,
+            total,
+            quality: worst_quality,
+            #[cfg(feature = "klu-benchmark")]
+            diagnostics: None,
+        },
     })
 }
 
@@ -254,6 +398,7 @@ fn solve_rsparse(fixture: &Fixture) -> Result<Sample, String> {
         setup: Duration::ZERO,
         symbolic: Duration::ZERO,
         numeric: Duration::ZERO,
+        one_shot: Duration::ZERO,
         refactor: Duration::ZERO,
         solve,
         total,
@@ -371,6 +516,7 @@ fn solve_klu_fresh(fixture: &Fixture) -> Result<Sample, String> {
         setup,
         symbolic,
         numeric,
+        one_shot: Duration::ZERO,
         refactor: Duration::ZERO,
         solve,
         total,
@@ -420,6 +566,7 @@ fn solve_klu_refactor(base: &Fixture, target: &Fixture) -> Result<Sample, String
         setup,
         symbolic,
         numeric,
+        one_shot: Duration::ZERO,
         refactor,
         solve,
         total,
@@ -447,11 +594,20 @@ fn median_sample(samples: &[Sample]) -> Sample {
     // noise can otherwise make summed phases disagree with the total median.
     let median_duration =
         |select: fn(&Sample) -> Duration| median(samples.iter().map(select).collect());
-    let quality = samples
-        .iter()
-        .min_by_key(|sample| sample.total)
-        .expect("nonempty repetition set")
-        .quality;
+    let quality = Quality {
+        backward_error: samples
+            .iter()
+            .map(|sample| sample.quality.backward_error)
+            .fold(0.0, f64::max),
+        voltage_error_v: samples
+            .iter()
+            .map(|sample| sample.quality.voltage_error_v)
+            .fold(0.0, f64::max),
+        source_current_error_a: samples
+            .iter()
+            .map(|sample| sample.quality.source_current_error_a)
+            .fold(0.0, f64::max),
+    };
     #[cfg(feature = "klu-benchmark")]
     let diagnostics = samples.iter().find_map(|sample| sample.diagnostics);
     Sample {
@@ -459,6 +615,7 @@ fn median_sample(samples: &[Sample]) -> Sample {
         setup: median_duration(|sample| sample.setup),
         symbolic: median_duration(|sample| sample.symbolic),
         numeric: median_duration(|sample| sample.numeric),
+        one_shot: median_duration(|sample| sample.one_shot),
         refactor: median_duration(|sample| sample.refactor),
         solve: median_duration(|sample| sample.solve),
         total: median_duration(|sample| sample.total),
@@ -502,96 +659,216 @@ fn write_row(
     #[cfg(not(feature = "klu-benchmark"))]
     let (condition, rcond, growth) = (String::new(), String::new(), String::new());
 
-    // Empty phase fields mean that a backend doesn't expose that timing. The
-    // `workflow_total_ms` includes all work represented by the mode, including
-    // seeding factors before the refactor row's steady-state update.
+    // Empty phase fields mean the phase is not separately exposed for this
+    // mode. The one-shot faer call includes symbolic and numeric factorization
+    // together; its elapsed time is deliberately not labelled `numeric_ms`.
     #[cfg(feature = "klu-benchmark")]
     let klu_backend = backend == KLU_NAME;
     #[cfg(not(feature = "klu-benchmark"))]
     let klu_backend = false;
     let klu_refactor = mode == "same_pattern_refactor_from_1ms";
     let faer_backend = backend == FAER_NAME;
-    writeln!(
-        output,
-        "rc_ladder,{:.9e},{},{},{backend},{mode},{repetitions},{},{},{},{},{},{},{},{:.6e},{:.6e},{:.6e},{condition},{rcond},{growth}",
-        fixture.dt_s,
-        fixture.csc.dimension,
-        fixture.csc.values.len(),
+    let faer_one_shot = mode == "one_shot";
+    let faer_explicit = mode == "fresh_explicit_phases";
+    let faer_reuse_step = mode == "same_pattern_symbolic_reuse_step";
+    let reuse_sequence = mode == "same_pattern_symbolic_reuse_sequence";
+    let row = [
+        "rc_ladder".to_string(),
+        format!("{:.9e}", fixture.dt_s),
+        fixture.csc.dimension.to_string(),
+        fixture.csc.values.len().to_string(),
+        backend.to_string(),
+        mode.to_string(),
+        repetitions.to_string(),
         csv_duration_ms(sample.conversion),
-        if klu_backend { csv_duration_ms(sample.setup) } else { String::new() },
-        if klu_backend { csv_duration_ms(sample.symbolic) } else { String::new() },
-        if klu_backend || faer_backend { csv_duration_ms(sample.numeric) } else { String::new() },
-        if klu_refactor { csv_duration_ms(sample.refactor) } else { String::new() },
+        if klu_backend {
+            csv_duration_ms(sample.setup)
+        } else {
+            String::new()
+        },
+        if klu_backend || faer_explicit || reuse_sequence {
+            csv_duration_ms(sample.symbolic)
+        } else {
+            String::new()
+        },
+        if klu_backend || faer_explicit || faer_reuse_step {
+            csv_duration_ms(sample.numeric)
+        } else {
+            String::new()
+        },
+        if faer_backend && faer_one_shot {
+            csv_duration_ms(sample.one_shot)
+        } else {
+            String::new()
+        },
+        if klu_refactor {
+            csv_duration_ms(sample.refactor)
+        } else {
+            String::new()
+        },
         csv_duration_ms(sample.solve),
+        if reuse_sequence {
+            String::new()
+        } else {
+            csv_duration_ms(sample.total)
+        },
+        format!("{:.6e}", sample.quality.backward_error),
+        format!("{:.6e}", sample.quality.voltage_error_v),
+        format!("{:.6e}", sample.quality.source_current_error_a),
+        condition,
+        rcond,
+        growth,
+    ];
+    writeln!(output, "{}", row.join(",")).map_err(|error| error.to_string())
+}
+
+fn write_reuse_sequence_summary(
+    output: &mut impl Write,
+    fixture: &Fixture,
+    repetitions: usize,
+    sample: Sample,
+) -> Result<(), String> {
+    let row = [
+        "rc_ladder".to_string(),
+        "sequence".to_string(),
+        fixture.csc.dimension.to_string(),
+        fixture.csc.values.len().to_string(),
+        FAER_NAME.to_string(),
+        "same_pattern_symbolic_reuse_sequence".to_string(),
+        repetitions.to_string(),
+        csv_duration_ms(sample.conversion),
+        String::new(),
+        csv_duration_ms(sample.symbolic),
+        String::new(),
+        String::new(),
+        String::new(),
+        String::new(),
         csv_duration_ms(sample.total),
-        sample.quality.backward_error,
-        sample.quality.voltage_error_v,
-        sample.quality.source_current_error_a,
-    )
-    .map_err(|error| error.to_string())
+        format!("{:.6e}", sample.quality.backward_error),
+        format!("{:.6e}", sample.quality.voltage_error_v),
+        format!("{:.6e}", sample.quality.source_current_error_a),
+        String::new(),
+        String::new(),
+        String::new(),
+    ];
+    writeln!(output, "{}", row.join(",")).map_err(|error| error.to_string())
 }
 
 fn run(args: impl Iterator<Item = String>, mut output: impl Write) -> Result<(), String> {
     let repetitions = parse_repetitions(args)?;
     writeln!(
         output,
-        "fixture,dt_s,dimension,nnz,backend,mode,repetitions,conversion_ms,setup_ms,symbolic_ms,numeric_ms,refactor_ms,solve_ms,workflow_total_ms,backward_error,max_voltage_error_v,source_current_error_a,condition_estimate_1_norm,rcond_u_diagonal,reciprocal_pivot_growth"
+        "fixture,dt_s,dimension,nnz,backend,mode,repetitions,conversion_ms,setup_ms,symbolic_ms,numeric_ms,one_shot_ms,refactor_ms,solve_ms,workflow_total_ms,backward_error,max_voltage_error_v,source_current_error_a,condition_estimate_1_norm,rcond_u_diagonal,reciprocal_pivot_growth"
     )
     .map_err(|error| error.to_string())?;
 
     let base = fixture(INITIAL_DT_S)?;
-    for dt_s in DT_SWEEP_S {
-        let target = fixture(dt_s)?;
-        ensure_same_pattern(&base, &target)?;
-        let mut faer_samples = timing_samples(repetitions)?;
-        let mut rsparse_samples = timing_samples(repetitions)?;
-        for _ in 0..repetitions {
-            faer_samples.push(solve_faer(&target)?);
-            rsparse_samples.push(solve_rsparse(&target)?);
+    let targets = DT_SWEEP_S
+        .into_iter()
+        .map(fixture)
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut one_shot_samples = Vec::with_capacity(targets.len());
+    let mut explicit_samples = Vec::with_capacity(targets.len());
+    let mut reuse_step_samples = Vec::with_capacity(targets.len());
+    let mut rsparse_samples = Vec::with_capacity(targets.len());
+    for _ in &targets {
+        one_shot_samples.push(timing_samples(repetitions)?);
+        explicit_samples.push(timing_samples(repetitions)?);
+        reuse_step_samples.push(timing_samples(repetitions)?);
+        rsparse_samples.push(timing_samples(repetitions)?);
+    }
+    let mut reuse_sequence_samples = timing_samples(repetitions)?;
+    #[cfg(feature = "klu-benchmark")]
+    let mut klu_fresh_samples = targets
+        .iter()
+        .map(|_| timing_samples(repetitions))
+        .collect::<Result<Vec<_>, _>>()?;
+    #[cfg(feature = "klu-benchmark")]
+    let mut klu_refactor_samples = targets
+        .iter()
+        .map(|_| timing_samples(repetitions))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    for _ in 0..repetitions {
+        for (index, target) in targets.iter().enumerate() {
+            ensure_same_pattern(&base, target)?;
+            one_shot_samples[index].push(solve_faer(target)?);
+            explicit_samples[index].push(solve_faer_explicit(target)?.0);
+            rsparse_samples[index].push(solve_rsparse(target)?);
+
+            #[cfg(feature = "klu-benchmark")]
+            {
+                klu_fresh_samples[index].push(solve_klu_fresh(target)?);
+                klu_refactor_samples[index].push(solve_klu_refactor(&base, target)?);
+            }
         }
+        let sequence = solve_faer_reuse_sequence(&base, &targets)?;
+        for (index, sample) in sequence.steps.into_iter().enumerate() {
+            reuse_step_samples[index].push(sample);
+        }
+        reuse_sequence_samples.push(sequence.summary);
+    }
+
+    for (index, target) in targets.iter().enumerate() {
         write_row(
             &mut output,
-            &target,
+            target,
             FAER_NAME,
-            "fresh",
+            "one_shot",
             repetitions,
-            median_sample(&faer_samples),
+            median_sample(&one_shot_samples[index]),
         )?;
         write_row(
             &mut output,
-            &target,
+            target,
+            FAER_NAME,
+            "fresh_explicit_phases",
+            repetitions,
+            median_sample(&explicit_samples[index]),
+        )?;
+        write_row(
+            &mut output,
+            target,
+            FAER_NAME,
+            "same_pattern_symbolic_reuse_step",
+            repetitions,
+            median_sample(&reuse_step_samples[index]),
+        )?;
+        write_row(
+            &mut output,
+            target,
             RSPARSE_NAME,
             "fresh",
             repetitions,
-            median_sample(&rsparse_samples),
+            median_sample(&rsparse_samples[index]),
         )?;
 
         #[cfg(feature = "klu-benchmark")]
         {
-            let mut fresh_samples = timing_samples(repetitions)?;
-            let mut refactor_samples = timing_samples(repetitions)?;
-            for _ in 0..repetitions {
-                fresh_samples.push(solve_klu_fresh(&target)?);
-                refactor_samples.push(solve_klu_refactor(&base, &target)?);
-            }
             write_row(
                 &mut output,
-                &target,
+                target,
                 KLU_NAME,
                 "fresh",
                 repetitions,
-                median_sample(&fresh_samples),
+                median_sample(&klu_fresh_samples[index]),
             )?;
             write_row(
                 &mut output,
-                &target,
+                target,
                 KLU_NAME,
                 "same_pattern_refactor_from_1ms",
                 repetitions,
-                median_sample(&refactor_samples),
+                median_sample(&klu_refactor_samples[index]),
             )?;
         }
     }
+    write_reuse_sequence_summary(
+        &mut output,
+        &base,
+        repetitions,
+        median_sample(&reuse_sequence_samples),
+    )?;
     Ok(())
 }
 
@@ -669,6 +946,40 @@ mod tests {
     }
 
     #[test]
+    fn faer_one_shot_explicit_fresh_and_symbolic_reuse_match_each_reference() {
+        let base = fixture(INITIAL_DT_S).unwrap();
+        let targets = DT_SWEEP_S.map(|dt_s| fixture(dt_s).unwrap());
+        let reused = solve_faer_reuse_sequence(&base, &targets).unwrap();
+        assert_eq!(reused.steps.len(), targets.len());
+        assert_eq!(reused.solutions.len(), targets.len());
+
+        for (index, target) in targets.iter().enumerate() {
+            let (one_shot, one_shot_solution) = solve_faer_detailed(target).unwrap();
+            let (explicit, explicit_solution) = solve_faer_explicit(target).unwrap();
+            let reused_quality = reused.steps[index].quality;
+            for quality in [one_shot.quality, explicit.quality, reused_quality] {
+                assert!(quality.backward_error <= BACKWARD_ERROR_LIMIT);
+                assert!(quality.voltage_error_v <= MAX_VOLTAGE_ERROR_V);
+                assert!(quality.source_current_error_a <= MAX_SOURCE_CURRENT_ERROR_A);
+            }
+            for (left, right) in [
+                (&one_shot_solution, &explicit_solution),
+                (&one_shot_solution, &reused.solutions[index]),
+                (&explicit_solution, &reused.solutions[index]),
+            ] {
+                let voltage_difference = left[..4]
+                    .iter()
+                    .zip(&right[..4])
+                    .map(|(a, b)| (a - b).abs())
+                    .fold(0.0_f64, f64::max);
+                let current_difference = (left[4] - right[4]).abs();
+                assert!(voltage_difference <= MAX_VOLTAGE_ERROR_V);
+                assert!(current_difference <= MAX_SOURCE_CURRENT_ERROR_A);
+            }
+        }
+    }
+
+    #[test]
     fn time_step_sweep_preserves_the_canonical_mna_pattern() {
         let base = fixture(INITIAL_DT_S).unwrap();
         assert_eq!(base.csc.values.len(), 12);
@@ -677,6 +988,23 @@ mod tests {
             ensure_same_pattern(&base, &target).unwrap();
             assert_eq!(target.csc.dimension, 5);
         }
+        assert!(DT_SWEEP_S
+            .iter()
+            .map(|dt_s| fixture(*dt_s).unwrap())
+            .any(|target| target.csc.values != base.csc.values));
+    }
+
+    #[test]
+    fn faer_symbolic_reuse_rejects_changed_row_pattern_before_numeric_factorization() {
+        let base = fixture(INITIAL_DT_S).unwrap();
+        let mut changed = fixture(DT_SWEEP_S[0]).unwrap();
+        changed.csc.row_indices[1] = 2;
+        validate_csc(&changed.csc).unwrap();
+        assert_eq!(changed.csc.dimension, base.csc.dimension);
+        assert_eq!(changed.csc.values.len(), base.csc.values.len());
+        assert_ne!(changed.csc.row_indices, base.csc.row_indices);
+        let error = solve_faer_reuse_sequence(&base, &[changed]).unwrap_err();
+        assert!(error.contains("altered the CSC pattern"));
     }
 
     #[test]

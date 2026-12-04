@@ -1,0 +1,803 @@
+[
+  {
+    "name": "electrocad-workbench-prototype",
+    "role": "application",
+    "children": 1,
+    "state": {
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": false,
+      "visible": false
+    },
+    "value_iface": "6.94166422223706e-310"
+  },
+  {
+    "name": "",
+    "role": "frame",
+    "children": 41,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Open command palette",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Project name",
+    "role": "entry",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "text": "48 V discharge bench",
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Save project",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Save project as",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Open project",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Show project path",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Save to keep these design changes.",
+    "role": "status bar",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Workbench sidebar views",
+    "role": "page tab list",
+    "children": 2,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Design",
+    "role": "page tab",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Library",
+    "role": "page tab",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Scroll hierarchy upward",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Scroll hierarchy downward, unavailable",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Select Battery",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Design panel",
+    "role": "scroll pane",
+    "children": 1,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Physical component hierarchy",
+    "role": "tree",
+    "children": 4,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Battery: 48 V · 20 Ah",
+    "role": "tree item",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Load: 12.00 Ω resistive",
+    "role": "tree item",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Show Viewport view",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Show Results view",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Results scroll position: middle",
+    "role": "panel",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Scroll Results upward",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": true,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Scroll Results downward",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A",
+    "role": "panel",
+    "children": 1,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Show exact data details for Current chart",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.59–47.69 V",
+    "role": "panel",
+    "children": 1,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Show exact data details for Terminal/load chart",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.007–25.023 °C",
+    "role": "panel",
+    "children": 1,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Show exact data details for Wire temp chart",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "",
+    "role": "paragraph",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "",
+    "role": "paragraph",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "",
+    "role": "paragraph",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Sample 3 of 3 · t = 3 s",
+    "role": "panel",
+    "children": 4,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Previous retained simulation sample",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Next retained simulation sample, unavailable",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Show exact sample values",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "",
+    "role": "paragraph",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Absolute tolerance · J",
+    "role": "entry",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Relative tolerance · fraction",
+    "role": "entry",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Apply energy residual tolerance and assess ledger",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Scroll Properties upward, unavailable",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Scroll Properties downward",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Load resistance in ohms",
+    "role": "entry",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "text": "12",
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Apply load resistance",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Complete · reached t = 3.000 s",
+    "role": "panel",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Simulation started.",
+    "role": "status bar",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Simulation complete. Results are available.",
+    "role": "status bar",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Run 1 hour",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Absolute simulation target time in seconds",
+    "role": "entry",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "text": "3",
+    "value_iface": "3.0"
+  },
+  {
+    "name": "Run Until, unavailable",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Pause, unavailable",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Resume, unavailable",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Single Step",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  },
+  {
+    "name": "Cancel, unavailable",
+    "role": "button",
+    "children": 0,
+    "state": {
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true
+    },
+    "value_iface": "6.9416635480651e-310"
+  }
+]
