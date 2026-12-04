@@ -68,7 +68,9 @@ const LOAD_RESISTANCE_TAB_INDEX: isize = 41;
 const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 42;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
-    "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR DIAMETER";
+    "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR CONDUCTOR SOLIDS";
+const ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION: &str =
+    "Material, size, initial temperature, shared ambient, and convection editable · length derived from route · viewport shows centerlines only; component/terminal poses and conductor solids are not rendered";
 const ROUTE_OVERLAP_SELECTION_HINT: &str =
     "At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.";
 const ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX: f32 = 84.0;
@@ -743,7 +745,8 @@ mod route_viewport_copy_tests {
         assert_eq!(title, "METRIC ROUTE CENTERLINES");
         assert!(caveat.contains("NO COMPONENT POSES"));
         assert!(caveat.contains("TERMINAL LOCATIONS"));
-        assert!(caveat.contains("DIAMETER"));
+        assert!(caveat.contains("CONDUCTOR SOLIDS"));
+        assert!(!caveat.contains("DIAMETER"));
     }
 
     #[test]
@@ -3291,6 +3294,94 @@ fn route_point_draft_status_message(
 fn route_length_display(meters: f64) -> String {
     length_display::format_approximate_metric_length(meters)
         .unwrap_or_else(|| "Invalid length".to_owned())
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct BareConductorDiameterPresentation {
+    visible_label: String,
+    visible_note: String,
+    accessible_name: String,
+    accessible_description: String,
+}
+
+fn bare_conductor_diameter_presentation(
+    part: DischargeRoleId,
+    wire: electrocad_simulation::WireConfig,
+) -> BareConductorDiameterPresentation {
+    let diameter = match wire.diameter() {
+        Ok(diameter) => diameter,
+        Err(error) => {
+            let failure = format!("AWG {} diameter calculation failed: {error}.", wire.awg);
+            return BareConductorDiameterPresentation {
+                visible_label: "Bare conductor diameter unavailable".to_owned(),
+                visible_note: failure.clone(),
+                accessible_name: format!("{} bare conductor diameter unavailable", part.title()),
+                accessible_description: format!(
+                    "The nominal bare-conductor diameter could not be derived. {failure} Insulation is excluded."
+                ),
+            };
+        }
+    };
+    let Some(display_value) = length_display::format_approximate_metric_length(diameter.get())
+    else {
+        let failure = format!(
+            "AWG {} produced a diameter that cannot be displayed as a finite nonnegative SI length.",
+            wire.awg
+        );
+        return BareConductorDiameterPresentation {
+            visible_label: "Bare conductor diameter unavailable".to_owned(),
+            visible_note: failure.clone(),
+            accessible_name: format!("{} bare conductor diameter unavailable", part.title()),
+            accessible_description: format!(
+                "The nominal bare-conductor diameter could not be displayed. {failure} Insulation is excluded."
+            ),
+        };
+    };
+
+    let diameter_m = diameter.get();
+    let full_precision_meters = format!("{diameter_m:.16e}");
+    BareConductorDiameterPresentation {
+        visible_label: format!("Bare conductor diameter: {display_value}"),
+        visible_note: format!("Nominal AWG {}; insulation excluded.", wire.awg),
+        accessible_name: format!(
+            "{} bare conductor diameter: {full_precision_meters} m",
+            part.title()
+        ),
+        accessible_description: format!(
+            "Nominal bare-conductor diameter calculated from the AWG diameter equation for AWG {}. The exact round-trip SI value is {full_precision_meters} m. Insulation is excluded.",
+            wire.awg
+        ),
+    }
+}
+
+fn bare_conductor_diameter_summary_element(
+    part: DischargeRoleId,
+    wire: electrocad_simulation::WireConfig,
+) -> AnyElement {
+    let presentation = bare_conductor_diameter_presentation(part, wire);
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .id("wire-bare-conductor-diameter")
+        .debug_selector(|| "wire-bare-conductor-diameter".to_owned())
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(presentation.accessible_name)
+        .aria_description(presentation.accessible_description)
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(presentation.visible_label),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(DIM))
+                .child(presentation.visible_note),
+        )
+        .into_any_element()
 }
 
 fn route_point_focus_after_navigation(
@@ -7983,7 +8074,7 @@ fn route_summary(route: &Polyline3) -> String {
         "segments"
     };
     format!(
-        "Route centerline: {segment_count} {segment_noun}, {}. Edit SI points in Geometry; component placement, terminal locations, and conductor diameter are not modeled.",
+        "Route centerline: {segment_count} {segment_noun}, {}. Edit SI points in Geometry; component placement, terminal locations, and conductor solids are not modeled.",
         route_length_display(route.total_length().get())
     )
 }
@@ -12692,7 +12783,7 @@ mod project_file_tests {
         assert!(summaries[0]
             .as_deref()
             .unwrap()
-            .contains("terminal locations, and conductor diameter are not modeled"));
+            .contains("terminal locations, and conductor solids are not modeled"));
     }
 
     #[test]
@@ -14192,7 +14283,7 @@ fn inspector_panel(
                 DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor
                     if project_geometry.is_some() =>
                 {
-                    "Material, size, initial temperature, shared ambient, and convection editable · length derived from route · viewport shows centerlines only; component/terminal poses and diameter are absent"
+                    ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION
                 }
                 DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => {
                     "Material, size, length, initial temperature, shared ambient, and convection editable · derived values read-only"
@@ -14691,6 +14782,7 @@ fn wire_parameter_editor(
                 scroll_target: options.scroll_targets[1].clone(),
             },
         ))
+        .child(bare_conductor_diameter_summary_element(part, wire))
         .child(wire_numeric_editor(
             cx,
             WireNumericEditorOptions {
@@ -21710,16 +21802,107 @@ mod wire_summary_values_tests {
     }
 }
 
+#[cfg(test)]
+mod bare_conductor_diameter_presentation_tests {
+    use super::*;
+
+    fn wire(awg: u8) -> electrocad_simulation::WireConfig {
+        electrocad_simulation::WireConfig::from_awg(
+            Material::Copper,
+            awg,
+            Meters::new(1.0).unwrap(),
+        )
+    }
+
+    #[test]
+    fn nominal_awg_diameters_use_metric_units_and_round_trip_exact_si_values() {
+        for (awg, expected_display) in [
+            (0, "Bare conductor diameter: ≈8.25146 mm"),
+            (12, "Bare conductor diameter: ≈2.05253 mm"),
+            (40, "Bare conductor diameter: ≈79.8711 µm"),
+        ] {
+            let wire = wire(awg);
+            let diameter_m = wire.diameter().unwrap().get();
+            let presentation =
+                bare_conductor_diameter_presentation(DischargeRoleId::OutboundConductor, wire);
+            assert_eq!(presentation.visible_label, expected_display);
+            assert_eq!(
+                presentation.visible_note,
+                format!("Nominal AWG {awg}; insulation excluded.")
+            );
+
+            let exact_text = format!("{diameter_m:.16e}");
+            assert_eq!(exact_text.parse::<f64>().unwrap(), diameter_m);
+            assert!(presentation
+                .accessible_name
+                .contains(&format!(": {exact_text} m")));
+            assert!(presentation
+                .accessible_description
+                .contains(&format!("exact round-trip SI value is {exact_text} m")));
+            assert!(presentation
+                .accessible_description
+                .contains("AWG diameter equation"));
+            assert!(presentation
+                .accessible_description
+                .contains("Insulation is excluded"));
+        }
+    }
+
+    #[test]
+    fn changing_awg_rederives_the_value_without_mutating_other_wire_parameters() {
+        let original = wire(12);
+        let changed = wire(0);
+        let original_presentation =
+            bare_conductor_diameter_presentation(DischargeRoleId::OutboundConductor, original);
+        let changed_presentation =
+            bare_conductor_diameter_presentation(DischargeRoleId::OutboundConductor, changed);
+
+        assert_ne!(
+            original_presentation.visible_label,
+            changed_presentation.visible_label
+        );
+        assert!(original_presentation.visible_note.contains("AWG 12"));
+        assert!(changed_presentation.visible_note.contains("AWG 0"));
+        assert_eq!(original.material, changed.material);
+        assert_eq!(original.length, changed.length);
+    }
+
+    #[test]
+    fn invalid_awg_reports_an_unavailable_diameter_instead_of_a_fabricated_value() {
+        let presentation =
+            bare_conductor_diameter_presentation(DischargeRoleId::OutboundConductor, wire(41));
+        assert_eq!(
+            presentation.visible_label,
+            "Bare conductor diameter unavailable"
+        );
+        assert!(presentation.visible_note.contains("AWG 41"));
+        assert!(presentation.accessible_name.contains("unavailable"));
+        assert!(presentation
+            .accessible_description
+            .contains("Insulation is excluded"));
+        assert!(!presentation.visible_label.contains("NaN"));
+        assert!(!presentation.visible_label.contains("inf"));
+    }
+
+    #[test]
+    fn routed_wire_caption_distinguishes_rendered_solids_from_derived_diameter() {
+        assert!(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("centerlines only"));
+        assert!(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("conductor solids are not rendered"));
+        assert!(!ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("diameter are absent"));
+    }
+}
+
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod route_inspector_visibility_layout_tests {
     use super::{
-        demonstration_model, route_point_context_row, route_point_controls_accessible_description,
-        route_point_controls_accessible_name, route_point_draft_status_message,
-        route_segment_display_label, step, viewport, DeliveredRun, DischargeRoleId, Point3,
-        Polyline3, Project, ProjectGeometry, ResultSnapshot, RouteMeasurementNotice,
-        RouteMeasurementOutcome, RoutePointFocusStop, RunSession, Workbench, WorkerFinish,
-        ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_POINT_CONTROLS_BUTTON_LABEL,
-        ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, ROUTE_POINT_TABLE_PREVIEW_LIMIT,
+        demonstration_model, inspector_reveal_offset, route_point_context_row,
+        route_point_controls_accessible_description, route_point_controls_accessible_name,
+        route_point_draft_status_message, route_segment_display_label, step, viewport,
+        DeliveredRun, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
+        RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop, RunSession,
+        Workbench, WorkerFinish, ROUTE_MEASUREMENT_RUN_TAB_INDEX,
+        ROUTE_POINT_CONTROLS_BUTTON_LABEL, ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX,
+        ROUTE_POINT_TABLE_PREVIEW_LIMIT,
     };
     use electrocad_units::Seconds;
     use gpui::{
@@ -22475,6 +22658,152 @@ mod route_inspector_visibility_layout_tests {
     fn show_point_controls_reveals_focus_and_preserves_route_state_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_route_point_controls_reveal(width, height);
+        }
+    }
+
+    #[gpui::test]
+    fn bare_conductor_diameter_is_visible_accessible_and_tab_neutral_at_both_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw(visual);
+            prepare_route_inspector(visual, &view);
+            draw_settled(visual);
+
+            let presentation = visual.read_entity(&view, |workbench, _| {
+                let wire = workbench
+                    .model
+                    .as_ref()
+                    .expect("wire inspector has a validated model")
+                    .config()
+                    .conductors[0];
+                super::bare_conductor_diameter_presentation(
+                    DischargeRoleId::OutboundConductor,
+                    wire,
+                )
+            });
+            assert!(presentation
+                .visible_label
+                .starts_with("Bare conductor diameter: ≈"));
+            assert!(presentation.visible_note.contains("insulation excluded"));
+
+            let diameter_bounds = visual
+                .debug_bounds("wire-bare-conductor-diameter")
+                .expect("the derived diameter summary is mounted in the wire inspector");
+            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    if let Some(next) = inspector_reveal_offset(
+                        properties_bounds,
+                        diameter_bounds,
+                        workbench.inspector_scroll.offset(),
+                        workbench.inspector_scroll.max_offset(),
+                    ) {
+                        workbench.inspector_scroll.set_offset(next);
+                        cx.notify();
+                    }
+                })
+            });
+            draw_settled(visual);
+            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            assert_visible_in_properties(visual, "wire-bare-conductor-diameter", properties_bounds);
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                let name = format!("\"label\": \"{}\"", presentation.accessible_name);
+                assert_eq!(
+                    tree.matches(&name).count(),
+                    1,
+                    "the derived read-only value is exposed once to assistive technology: {tree}"
+                );
+                assert!(
+                    tree.contains(&presentation.accessible_description),
+                    "accessible text explains AWG derivation, SI precision, and insulation scope: {tree}"
+                );
+            }
+
+            let before = visual.read_entity(&view, |workbench, _| {
+                let model = workbench.model.as_ref().expect("model remains loaded");
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("the inspector fixture retains a result");
+                (
+                    workbench.project_revision,
+                    model.config().clone(),
+                    workbench.project_geometry.clone(),
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                )
+            });
+
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    window.focus(&workbench.wire_awg_apply_focus, cx);
+                })
+            });
+            assert!(
+                visual
+                    .update(|window, cx| { view.read(cx).wire_awg_apply_focus.is_focused(window) }),
+                "AWG Apply is focusable before checking sequential Tab behavior"
+            );
+            visual.simulate_keystrokes("tab");
+            draw_settled(visual);
+            let (initial_temperature_focused, tree) = visual.update(|window, cx| {
+                (
+                    view.read(cx)
+                        .wire_initial_temperature_focus
+                        .is_focused(window),
+                    window.debug_a11y_tree_json(),
+                )
+            });
+            assert!(
+                initial_temperature_focused,
+                "the read-only diameter summary adds no Tab stop; the existing route-backed length row is skipped, so Tab moves from AWG Apply to Initial temperature at {width}×{height}; a11y tree: {tree:?}"
+            );
+
+            let after = visual.read_entity(&view, |workbench, _| {
+                let model = workbench.model.as_ref().expect("model remains loaded");
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("the inspector fixture retains its result");
+                (
+                    workbench.project_revision,
+                    model.config().clone(),
+                    workbench.project_geometry.clone(),
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                )
+            });
+            assert_eq!(after.0, before.0, "read-only display preserves revision");
+            assert_eq!(after.1, before.1, "read-only display preserves config");
+            assert_eq!(after.2, before.2, "read-only display preserves routes");
+            assert_eq!(after.3, before.3, "read-only display preserves camera");
+            assert_eq!(after.4, before.4, "read-only display preserves run ID");
+            assert_eq!(after.5, before.5, "read-only display preserves run counter");
+            assert_eq!(after.6, before.6, "read-only display preserves run status");
+            assert_eq!(
+                after.7, before.7,
+                "read-only display preserves energy ledger"
+            );
+            assert_eq!(after.8, before.8, "read-only display preserves reports");
+            assert!(
+                std::sync::Arc::ptr_eq(&after.9, &before.9),
+                "read-only display preserves plot data"
+            );
         }
     }
 

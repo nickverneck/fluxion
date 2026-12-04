@@ -1,0 +1,436 @@
+[
+  {
+    "name": "electrocad-workbench-prototype",
+    "role": "application",
+    "description": ""
+  },
+  {
+    "name": "Open command palette",
+    "role": "button",
+    "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+    "bounds": [
+      1077,
+      13,
+      163,
+      29
+    ]
+  },
+  {
+    "name": "Project name",
+    "role": "entry",
+    "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+    "bounds": [
+      63,
+      89,
+      164,
+      30
+    ]
+  },
+  {
+    "name": "Save project",
+    "role": "button",
+    "description": "Save the current design inputs as an ElectroCAD JSON project.",
+    "bounds": [
+      19,
+      124,
+      102,
+      29
+    ]
+  },
+  {
+    "name": "Save project as",
+    "role": "button",
+    "description": "Choose a location and save the current ElectroCAD design as a project.",
+    "bounds": [
+      125,
+      124,
+      102,
+      29
+    ]
+  },
+  {
+    "name": "Open project",
+    "role": "button",
+    "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+    "bounds": [
+      19,
+      158,
+      208,
+      29
+    ]
+  },
+  {
+    "name": "Show project path",
+    "role": "button",
+    "description": "Show the project path field to enter a file location.",
+    "bounds": [
+      191,
+      192,
+      36,
+      29
+    ]
+  },
+  {
+    "name": "Workbench sidebar views",
+    "role": "page tab list",
+    "description": "",
+    "bounds": [
+      19,
+      234,
+      208,
+      29
+    ]
+  },
+  {
+    "name": "Design",
+    "role": "page tab",
+    "description": "",
+    "bounds": [
+      19,
+      234,
+      102,
+      29
+    ]
+  },
+  {
+    "name": "Library",
+    "role": "page tab",
+    "description": "",
+    "bounds": [
+      125,
+      234,
+      102,
+      29
+    ]
+  },
+  {
+    "name": "Scroll hierarchy upward, unavailable",
+    "role": "button",
+    "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+    "bounds": [
+      124,
+      322,
+      24,
+      24
+    ]
+  },
+  {
+    "name": "Scroll hierarchy downward",
+    "role": "button",
+    "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+    "bounds": [
+      150,
+      322,
+      24,
+      24
+    ]
+  },
+  {
+    "name": "Select Battery",
+    "role": "button",
+    "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+    "bounds": [
+      176,
+      323,
+      51,
+      21
+    ]
+  },
+  {
+    "name": "Design panel",
+    "role": "scroll pane",
+    "description": "",
+    "bounds": [
+      19,
+      375,
+      208,
+      149
+    ]
+  },
+  {
+    "name": "Physical component hierarchy",
+    "role": "tree",
+    "description": "",
+    "bounds": [
+      19,
+      375,
+      208,
+      242
+    ]
+  },
+  {
+    "name": "Battery: 48 V · 20 Ah",
+    "role": "tree item",
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "bounds": [
+      19,
+      375,
+      208,
+      62
+    ]
+  },
+  {
+    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "bounds": [
+      19,
+      437,
+      208,
+      60
+    ]
+  },
+  {
+    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "bounds": [
+      19,
+      497,
+      208,
+      60
+    ]
+  },
+  {
+    "name": "Load: 24.00 Ω resistive",
+    "role": "tree item",
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "bounds": [
+      19,
+      557,
+      208,
+      60
+    ]
+  },
+  {
+    "name": "Fit scene to viewport",
+    "role": "button",
+    "description": "",
+    "bounds": [
+      785,
+      111,
+      70,
+      29
+    ]
+  },
+  {
+    "name": "Reset camera to default view",
+    "role": "button",
+    "description": "",
+    "bounds": [
+      863,
+      111,
+      80,
+      29
+    ]
+  },
+  {
+    "name": "Show camera view controls",
+    "role": "button",
+    "description": "Shows the camera axes and six axis snap buttons.",
+    "bounds": [
+      831,
+      490,
+      112,
+      30
+    ]
+  },
+  {
+    "name": "Scroll Properties upward, unavailable",
+    "role": "button",
+    "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+    "bounds": [
+      1181,
+      69,
+      24,
+      24
+    ]
+  },
+  {
+    "name": "Scroll Properties downward",
+    "role": "button",
+    "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+    "bounds": [
+      1209,
+      69,
+      24,
+      24
+    ]
+  },
+  {
+    "name": "Battery capacity in amp-hours",
+    "role": "entry",
+    "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model.",
+    "bounds": [
+      977,
+      352,
+      171,
+      37
+    ]
+  },
+  {
+    "name": "Apply battery capacity",
+    "role": "button",
+    "description": "Validate and apply the battery capacity in Ah to the design model.",
+    "bounds": [
+      1182,
+      352,
+      51,
+      37
+    ]
+  },
+  {
+    "name": "Battery internal resistance in ohms",
+    "role": "entry",
+    "description": "Enter a finite positive internal resistance in ohms for the flat-OCV battery model.",
+    "bounds": [
+      977,
+      424,
+      178,
+      37
+    ]
+  },
+  {
+    "name": "Apply battery internal resistance",
+    "role": "button",
+    "description": "Validate and apply the battery internal resistance in Ω to the design model.",
+    "bounds": [
+      1182,
+      424,
+      51,
+      37
+    ]
+  },
+  {
+    "name": "Battery nominal voltage in volts",
+    "role": "entry",
+    "description": "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model.",
+    "bounds": [
+      977,
+      496,
+      179,
+      37
+    ]
+  },
+  {
+    "name": "Apply battery nominal voltage",
+    "role": "button",
+    "description": "Validate and apply the battery nominal voltage in V to the design model.",
+    "bounds": [
+      1182,
+      496,
+      51,
+      37
+    ]
+  },
+  {
+    "name": "Battery terminal voltage cutoff in volts",
+    "role": "entry",
+    "description": "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff.",
+    "bounds": [
+      977,
+      568,
+      179,
+      37
+    ]
+  },
+  {
+    "name": "Apply battery voltage cutoff",
+    "role": "button",
+    "description": "Validate and apply the battery voltage cutoff in V to the design model.",
+    "bounds": [
+      1182,
+      568,
+      51,
+      37
+    ]
+  },
+  {
+    "name": "Ready · 1 s fixed steps · 1 h run",
+    "role": "panel",
+    "description": "",
+    "bounds": [
+      94,
+      600,
+      571,
+      19
+    ]
+  },
+  {
+    "name": "Run 1 hour",
+    "role": "button",
+    "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+    "bounds": [
+      12,
+      646,
+      78,
+      37
+    ]
+  },
+  {
+    "name": "Absolute simulation target time in seconds",
+    "role": "entry",
+    "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+    "bounds": [
+      118,
+      646,
+      84,
+      37
+    ]
+  },
+  {
+    "name": "Run Until",
+    "role": "button",
+    "description": "Run toward the finite absolute simulation time entered in seconds.",
+    "bounds": [
+      221,
+      646,
+      70,
+      37
+    ]
+  },
+  {
+    "name": "Pause, unavailable",
+    "role": "button",
+    "description": "Pause after the current fixed simulation step completes.",
+    "bounds": [
+      299,
+      646,
+      53,
+      37
+    ]
+  },
+  {
+    "name": "Resume, unavailable",
+    "role": "button",
+    "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+    "bounds": [
+      360,
+      646,
+      64,
+      37
+    ]
+  },
+  {
+    "name": "Single Step",
+    "role": "button",
+    "description": "Advance exactly one fixed simulation step, then pause.",
+    "bounds": [
+      432,
+      646,
+      83,
+      37
+    ]
+  },
+  {
+    "name": "Cancel, unavailable",
+    "role": "button",
+    "description": "No active or paused simulation to cancel",
+    "bounds": [
+      523,
+      646,
+      58,
+      37
+    ]
+  }
+]

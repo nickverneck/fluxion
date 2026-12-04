@@ -33,7 +33,9 @@ for its battery, outbound conductor, return conductor, and resistive load. Its
 stable semantic keys are shared by workbench hierarchy/inspector selection and
 viewport selection. V1 keeps the fixed illustrative scene. V2/V3 routed
 projects display only the two persisted conductor route centerlines; they do not invent battery/load
-poses, terminal attachments, or conductor diameter. Both routes are
+poses or terminal attachments and do not render diameter-scaled conductor solids. The selected-wire
+inspector derives the nominal bare-conductor diameter from AWG and states that insulation is
+excluded. Both routes are
 normalized together in an f64 local frame before conversion to render f32, and
 the saved SI points are not changed. Collapsed f32 segments and unrepresentable
 route bounds are reported as viewport errors. Picking in V2/V3 uses the rendered

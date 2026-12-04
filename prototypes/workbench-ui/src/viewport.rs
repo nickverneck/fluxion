@@ -2,7 +2,9 @@
 //!
 //! V1 draws a fixed illustrative scene whose coordinates are schematic. V2
 //! draws project route centerlines after shared, unitless display normalization;
-//! neither mode represents component poses, conductor diameter, or field results.
+//! neither mode represents component poses, rendered conductor solids, or field
+//! results. The wire inspector separately derives a nominal bare-conductor
+//! diameter from AWG, without modeling insulation.
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 

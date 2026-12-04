@@ -38,3 +38,7 @@ accessibility work tracked in the backlog.
 - [Fit scene](ux-evidence/workbench-v2-route-viewport-wayland/electrocad-v2-explicit-line-fit.png)
 - [Reset view](ux-evidence/workbench-v2-route-viewport-wayland/electrocad-v2-explicit-line-reset.png)
 - [Orbit and pan](ux-evidence/workbench-v2-route-viewport-wayland/electrocad-v2-explicit-line-1256-orbit.png), [pan](ux-evidence/workbench-v2-route-viewport-wayland/electrocad-v2-explicit-line-1256-pan.png)
+
+## Current geometry-copy clarification (2026-12-04)
+
+The review above records the copy and route-only rendering that existed during that walkthrough. The current viewport and route summary now say that diameter-scaled conductor solids are not rendered. The selected-wire inspector separately shows nominal AWG-derived bare-conductor diameter and says that insulation is excluded. See the [diameter property implementation and retest](ux-evidence/route-bare-conductor-diameter/implementation.md) and the [native copy correction retest](ux-evidence/route-bare-conductor-diameter/copy-correction-wayland.md).
