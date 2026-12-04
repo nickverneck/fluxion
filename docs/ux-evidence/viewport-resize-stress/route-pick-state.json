@@ -1,0 +1,48 @@
+{
+  "target": {
+    "pid": 318922,
+    "address": "0x55a37f5c2d00",
+    "workspace": 4,
+    "wayland_native": true,
+    "size": [
+      1256,
+      756
+    ],
+    "origin": [
+      100,
+      100
+    ]
+  },
+  "before_pick": {
+    "hierarchy_action": "Select Load: 10.00 \u03a9 resistive",
+    "accessible_entry": "Load resistance in ohms",
+    "screenshot": "10-load-before-route-pick.png"
+  },
+  "pick": {
+    "method": "Hyprland native Wayland cursor move followed by target-window synthetic mouse:272 shortcut",
+    "window_address": "address:0x55a37f5c2d00",
+    "global_screen_position": [
+      675,
+      442
+    ],
+    "target": "visible outbound route centerline"
+  },
+  "after_pick": {
+    "accessible_selected_route": "Saved \u00b7 Outbound \u00b7 P1/70",
+    "completed_run_status": "Stopped \u00b7 battery SOC cutoff at 14508.509434059852 s (SOC 0.050000)",
+    "screenshot": "11-route-pick-outbound.png"
+  },
+  "camera_followup": {
+    "fit": "12-fit-after-pick-1256x756.png",
+    "reset": "13-reset-after-pick-1256x756.png",
+    "final_fit_1000x700": "14-fit-final-1000x700.png",
+    "state_comparison": "interaction-state.json"
+  },
+  "limits": "This picker changes selected physical role, not the route-point index. P1/70 remained selected. The synthetic pointer is not a physical mouse/trackpad test.",
+  "point_navigation": {
+    "control": "Next point after 1 of 70",
+    "action": "Hyprland target-window mouse:272 shortcut at the visible Next control",
+    "observed_selection_transition": "Saved \u00b7 Outbound \u00b7 P1/70 \u2192 Saved \u00b7 Outbound \u00b7 P2/70",
+    "note": "The subsequent hierarchy selection of Load and viewport centerline pick returned the selected context to Outbound P1/70."
+  }
+}

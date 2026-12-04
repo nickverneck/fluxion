@@ -1,0 +1,422 @@
+[
+  {
+    "phase": "before fit/reset after route pick",
+    "selection_and_result_accessible_values": [
+      {
+        "role": "tree item",
+        "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m"
+      },
+      {
+        "role": "tree item",
+        "name": "Load: 10.00 \u03a9 resistive"
+      },
+      {
+        "role": "panel",
+        "name": "Reference scale: 5 m at the camera target plane. Perspective scale changes with depth."
+      },
+      {
+        "role": "status bar",
+        "name": "Saved \u00b7 Outbound \u00b7 P1/70"
+      },
+      {
+        "role": "panel",
+        "name": "Stopped \u00b7 battery SOC cutoff at 14508.509434059852 s (SOC 0.050000)"
+      }
+    ],
+    "client": {
+      "address": "0x55a37f5c2d00",
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1256,
+        756
+      ],
+      "workspace": {
+        "address": "4",
+        "id": 4,
+        "type": "normal",
+        "name": "4"
+      },
+      "floating": true,
+      "monitor": 0,
+      "class": "",
+      "title": "",
+      "initialClass": "",
+      "initialTitle": "",
+      "pid": 318922,
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 0,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false,
+      "stableId": "1800007a"
+    }
+  },
+  {
+    "phase": "Fit scene to viewport",
+    "selection_and_result_accessible_values": [
+      {
+        "role": "tree item",
+        "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m"
+      },
+      {
+        "role": "tree item",
+        "name": "Load: 10.00 \u03a9 resistive"
+      },
+      {
+        "role": "panel",
+        "name": "Reference scale: 5 m at the camera target plane. Perspective scale changes with depth."
+      },
+      {
+        "role": "status bar",
+        "name": "Saved \u00b7 Outbound \u00b7 P1/70"
+      },
+      {
+        "role": "panel",
+        "name": "Stopped \u00b7 battery SOC cutoff at 14508.509434059852 s (SOC 0.050000)"
+      }
+    ],
+    "client": {
+      "address": "0x55a37f5c2d00",
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1256,
+        756
+      ],
+      "workspace": {
+        "address": "4",
+        "id": 4,
+        "type": "normal",
+        "name": "4"
+      },
+      "floating": true,
+      "monitor": 0,
+      "class": "",
+      "title": "",
+      "initialClass": "",
+      "initialTitle": "",
+      "pid": 318922,
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 0,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false,
+      "stableId": "1800007a"
+    }
+  },
+  {
+    "phase": "Reset camera to default view",
+    "selection_and_result_accessible_values": [
+      {
+        "role": "tree item",
+        "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m"
+      },
+      {
+        "role": "tree item",
+        "name": "Load: 10.00 \u03a9 resistive"
+      },
+      {
+        "role": "panel",
+        "name": "Reference scale: 5 m at the camera target plane. Perspective scale changes with depth."
+      },
+      {
+        "role": "status bar",
+        "name": "Saved \u00b7 Outbound \u00b7 P1/70"
+      },
+      {
+        "role": "panel",
+        "name": "Stopped \u00b7 battery SOC cutoff at 14508.509434059852 s (SOC 0.050000)"
+      }
+    ],
+    "client": {
+      "address": "0x55a37f5c2d00",
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1256,
+        756
+      ],
+      "workspace": {
+        "address": "4",
+        "id": 4,
+        "type": "normal",
+        "name": "4"
+      },
+      "floating": true,
+      "monitor": 0,
+      "class": "",
+      "title": "",
+      "initialClass": "",
+      "initialTitle": "",
+      "pid": 318922,
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 0,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false,
+      "stableId": "1800007a"
+    }
+  },
+  {
+    "phase": "1000x700 before final fit",
+    "selection_and_result_accessible_values": [
+      {
+        "role": "tree item",
+        "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m"
+      },
+      {
+        "role": "tree item",
+        "name": "Load: 10.00 \u03a9 resistive"
+      },
+      {
+        "role": "panel",
+        "name": "Reference scale: 5 m at the camera target plane. Perspective scale changes with depth."
+      },
+      {
+        "role": "status bar",
+        "name": "Saved \u00b7 Outbound \u00b7 P1/70"
+      },
+      {
+        "role": "panel",
+        "name": "Stopped \u00b7 battery SOC cutoff at 14508.509434059852 s (SOC 0.050000)"
+      }
+    ],
+    "client": {
+      "address": "0x55a37f5c2d00",
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1000,
+        700
+      ],
+      "workspace": {
+        "address": "4",
+        "id": 4,
+        "type": "normal",
+        "name": "4"
+      },
+      "floating": true,
+      "monitor": 0,
+      "class": "",
+      "title": "",
+      "initialClass": "",
+      "initialTitle": "",
+      "pid": 318922,
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 0,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false,
+      "stableId": "1800007a"
+    }
+  },
+  {
+    "phase": "Fit scene to viewport",
+    "selection_and_result_accessible_values": [
+      {
+        "role": "tree item",
+        "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m"
+      },
+      {
+        "role": "tree item",
+        "name": "Load: 10.00 \u03a9 resistive"
+      },
+      {
+        "role": "panel",
+        "name": "Reference scale: 5 m at the camera target plane. Perspective scale changes with depth."
+      },
+      {
+        "role": "status bar",
+        "name": "Saved \u00b7 Outbound \u00b7 P1/70"
+      },
+      {
+        "role": "panel",
+        "name": "Stopped \u00b7 battery SOC cutoff at 14508.509434059852 s (SOC 0.050000)"
+      }
+    ],
+    "client": {
+      "address": "0x55a37f5c2d00",
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1000,
+        700
+      ],
+      "workspace": {
+        "address": "4",
+        "id": 4,
+        "type": "normal",
+        "name": "4"
+      },
+      "floating": true,
+      "monitor": 0,
+      "class": "",
+      "title": "",
+      "initialClass": "",
+      "initialTitle": "",
+      "pid": 318922,
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 0,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false,
+      "stableId": "1800007a"
+    }
+  },
+  {
+    "phase": "final after fit at 1000x700",
+    "selection_and_result_accessible_values": [
+      {
+        "role": "tree item",
+        "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m"
+      },
+      {
+        "role": "tree item",
+        "name": "Load: 10.00 \u03a9 resistive"
+      },
+      {
+        "role": "panel",
+        "name": "Reference scale: 5 m at the camera target plane. Perspective scale changes with depth."
+      },
+      {
+        "role": "status bar",
+        "name": "Saved \u00b7 Outbound \u00b7 P1/70"
+      },
+      {
+        "role": "panel",
+        "name": "Stopped \u00b7 battery SOC cutoff at 14508.509434059852 s (SOC 0.050000)"
+      }
+    ],
+    "client": {
+      "address": "0x55a37f5c2d00",
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1000,
+        700
+      ],
+      "workspace": {
+        "address": "4",
+        "id": 4,
+        "type": "normal",
+        "name": "4"
+      },
+      "floating": true,
+      "monitor": 0,
+      "class": "",
+      "title": "",
+      "initialClass": "",
+      "initialTitle": "",
+      "pid": 318922,
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 0,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false,
+      "stableId": "1800007a"
+    }
+  }
+]

@@ -1,0 +1,524 @@
+{
+  "environment": "Hyprland 0.57.2 native Wayland, RTX 3080, scale 1, HDMI-A-1 3840x2160 at 30 Hz",
+  "target_pid": 318922,
+  "target_workspace": 4,
+  "target_address": "0x55a37f5c2d00",
+  "initial_route_inspection_selected_point": "Outbound P1/70",
+  "completed_result": "Run #1, battery SOC cutoff at 14508.509434059852 s, 14509 reports, visible residual 8.076e-8 J",
+  "pre_resize_capture": "00-before-1000x700.png",
+  "initial_min_height_response": {
+    "requested_size": [
+      1120,
+      620
+    ],
+    "reported_size": [
+      1120,
+      700
+    ],
+    "reported_origin": [
+      40,
+      140
+    ],
+    "capture": {
+      "file": "00-min-height-clamp-1120x700.png",
+      "wall_start_utc": "2026-12-04T14:24:10.631+00:00",
+      "elapsed_ms": 66.2,
+      "start_ns": 128053396527897,
+      "end_ns": 128053462732221,
+      "crop_origin": [
+        100,
+        100
+      ],
+      "crop_size": [
+        1120,
+        700
+      ]
+    },
+    "explanation": "The Workbench declares a 1000x700 minimum window size; height 620 was clamped to 700. The first resize was not captured promptly; this late frame documents the settled minimum-height response only.",
+    "origin_after_normalization_before_capture": [
+      100,
+      100
+    ],
+    "capture_crop_matches_normalized_origin": true,
+    "capture_note": "The first resize origin was [40,140]; before this late settled capture the dedicated window was moved to [100,100], which matches the recorded screenshot crop. This image is not an immediate transition capture."
+  },
+  "baseline_captures": [
+    {
+      "file": "01-baseline-1000x700-early.png",
+      "wall_start_utc": "2026-12-04T14:24:10.882+00:00",
+      "elapsed_ms": 128.5,
+      "start_ns": 128053647190479,
+      "end_ns": 128053775657726,
+      "crop_origin": [
+        100,
+        100
+      ],
+      "crop_size": [
+        1000,
+        700
+      ]
+    },
+    {
+      "file": "02-baseline-1000x700-settled.png",
+      "wall_start_utc": "2026-12-04T14:24:11.367+00:00",
+      "elapsed_ms": 85.8,
+      "start_ns": 128054132341328,
+      "end_ns": 128054218126014,
+      "crop_origin": [
+        100,
+        100
+      ],
+      "crop_size": [
+        1000,
+        700
+      ]
+    }
+  ],
+  "sequence": [
+    {
+      "requested_size": [
+        1120,
+        700
+      ],
+      "before_size": [
+        1000,
+        700
+      ],
+      "before_origin": [
+        100,
+        100
+      ],
+      "relative_delta": [
+        120,
+        0
+      ],
+      "resize_dispatch_result": "ok",
+      "resize_dispatch_ms": 8.4,
+      "reported_size_after_resize": [
+        1120,
+        700
+      ],
+      "origin_after_resize": [
+        40,
+        100
+      ],
+      "origin_after_move": [
+        100,
+        100
+      ],
+      "early_capture_delay_after_move_ms": 56.6,
+      "early_capture": {
+        "file": "01-wide-intermediate-early.png",
+        "wall_start_utc": "2026-12-04T14:24:11.537+00:00",
+        "elapsed_ms": 105.1,
+        "start_ns": 128054302182320,
+        "end_ns": 128054407299806,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1120,
+          700
+        ]
+      },
+      "settled_capture_gap_ms": 359.1,
+      "settled_capture": {
+        "file": "01-wide-intermediate-settled.png",
+        "wall_start_utc": "2026-12-04T14:24:12.001+00:00",
+        "elapsed_ms": 108.2,
+        "start_ns": 128054766411002,
+        "end_ns": 128054874569922,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1120,
+          700
+        ]
+      },
+      "final_size": [
+        1120,
+        700
+      ],
+      "final_origin": [
+        100,
+        100
+      ],
+      "cycle": 1,
+      "label": "wide-intermediate"
+    },
+    {
+      "requested_size": [
+        1256,
+        756
+      ],
+      "before_size": [
+        1120,
+        700
+      ],
+      "before_origin": [
+        100,
+        100
+      ],
+      "relative_delta": [
+        136,
+        56
+      ],
+      "resize_dispatch_result": "ok",
+      "resize_dispatch_ms": 8.5,
+      "reported_size_after_resize": [
+        1256,
+        756
+      ],
+      "origin_after_resize": [
+        32,
+        72
+      ],
+      "origin_after_move": [
+        100,
+        100
+      ],
+      "early_capture_delay_after_move_ms": 57.0,
+      "early_capture": {
+        "file": "02-wide-endpoint-early.png",
+        "wall_start_utc": "2026-12-04T14:24:12.194+00:00",
+        "elapsed_ms": 122.4,
+        "start_ns": 128054959370523,
+        "end_ns": 128055081805718,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1256,
+          756
+        ]
+      },
+      "settled_capture_gap_ms": 359.4,
+      "settled_capture": {
+        "file": "02-wide-endpoint-settled.png",
+        "wall_start_utc": "2026-12-04T14:24:12.676+00:00",
+        "elapsed_ms": 107.7,
+        "start_ns": 128055441159925,
+        "end_ns": 128055548880334,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1256,
+          756
+        ]
+      },
+      "final_size": [
+        1256,
+        756
+      ],
+      "final_origin": [
+        100,
+        100
+      ],
+      "cycle": 2,
+      "label": "wide-endpoint"
+    },
+    {
+      "requested_size": [
+        1000,
+        1100
+      ],
+      "before_size": [
+        1256,
+        756
+      ],
+      "before_origin": [
+        100,
+        100
+      ],
+      "relative_delta": [
+        -256,
+        344
+      ],
+      "resize_dispatch_result": "ok",
+      "resize_dispatch_ms": 5.3,
+      "reported_size_after_resize": [
+        1000,
+        1100
+      ],
+      "origin_after_resize": [
+        228,
+        -72
+      ],
+      "origin_after_move": [
+        100,
+        100
+      ],
+      "early_capture_delay_after_move_ms": 56.8,
+      "early_capture": {
+        "file": "03-portrait-early.png",
+        "wall_start_utc": "2026-12-04T14:24:12.874+00:00",
+        "elapsed_ms": 145.8,
+        "start_ns": 128055639652805,
+        "end_ns": 128055785410952,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1000,
+          1100
+        ]
+      },
+      "settled_capture_gap_ms": 357.6,
+      "settled_capture": {
+        "file": "03-portrait-settled.png",
+        "wall_start_utc": "2026-12-04T14:24:13.378+00:00",
+        "elapsed_ms": 111.0,
+        "start_ns": 128056142962999,
+        "end_ns": 128056253962956,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1000,
+          1100
+        ]
+      },
+      "final_size": [
+        1000,
+        1100
+      ],
+      "final_origin": [
+        100,
+        100
+      ],
+      "cycle": 3,
+      "label": "portrait"
+    },
+    {
+      "requested_size": [
+        1000,
+        700
+      ],
+      "before_size": [
+        1000,
+        1100
+      ],
+      "before_origin": [
+        100,
+        100
+      ],
+      "relative_delta": [
+        0,
+        -400
+      ],
+      "resize_dispatch_result": "ok",
+      "resize_dispatch_ms": 5.2,
+      "reported_size_after_resize": [
+        1000,
+        700
+      ],
+      "origin_after_resize": [
+        100,
+        300
+      ],
+      "origin_after_move": [
+        100,
+        100
+      ],
+      "early_capture_delay_after_move_ms": 56.6,
+      "early_capture": {
+        "file": "04-original-endpoint-repeat-early.png",
+        "wall_start_utc": "2026-12-04T14:24:13.578+00:00",
+        "elapsed_ms": 132.3,
+        "start_ns": 128056342881687,
+        "end_ns": 128056475145914,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1000,
+          700
+        ]
+      },
+      "settled_capture_gap_ms": 358.1,
+      "settled_capture": {
+        "file": "04-original-endpoint-repeat-settled.png",
+        "wall_start_utc": "2026-12-04T14:24:14.068+00:00",
+        "elapsed_ms": 98.8,
+        "start_ns": 128056833246163,
+        "end_ns": 128056932072517,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1000,
+          700
+        ]
+      },
+      "final_size": [
+        1000,
+        700
+      ],
+      "final_origin": [
+        100,
+        100
+      ],
+      "cycle": 4,
+      "label": "original-endpoint-repeat"
+    },
+    {
+      "requested_size": [
+        1256,
+        756
+      ],
+      "before_size": [
+        1000,
+        700
+      ],
+      "before_origin": [
+        100,
+        100
+      ],
+      "relative_delta": [
+        256,
+        56
+      ],
+      "resize_dispatch_result": "ok",
+      "resize_dispatch_ms": 8.9,
+      "reported_size_after_resize": [
+        1256,
+        756
+      ],
+      "origin_after_resize": [
+        -28,
+        72
+      ],
+      "origin_after_move": [
+        100,
+        100
+      ],
+      "early_capture_delay_after_move_ms": 56.8,
+      "early_capture": {
+        "file": "05-wide-endpoint-repeat-early.png",
+        "wall_start_utc": "2026-12-04T14:24:14.262+00:00",
+        "elapsed_ms": 122.4,
+        "start_ns": 128057027385712,
+        "end_ns": 128057149746397,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1256,
+          756
+        ]
+      },
+      "settled_capture_gap_ms": 359.3,
+      "settled_capture": {
+        "file": "05-wide-endpoint-repeat-settled.png",
+        "wall_start_utc": "2026-12-04T14:24:14.744+00:00",
+        "elapsed_ms": 105.0,
+        "start_ns": 128057509025763,
+        "end_ns": 128057614067518,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1256,
+          756
+        ]
+      },
+      "final_size": [
+        1256,
+        756
+      ],
+      "final_origin": [
+        100,
+        100
+      ],
+      "cycle": 5,
+      "label": "wide-endpoint-repeat"
+    },
+    {
+      "requested_size": [
+        1000,
+        700
+      ],
+      "before_size": [
+        1256,
+        756
+      ],
+      "before_origin": [
+        100,
+        100
+      ],
+      "relative_delta": [
+        -256,
+        -56
+      ],
+      "resize_dispatch_result": "ok",
+      "resize_dispatch_ms": 5.1,
+      "reported_size_after_resize": [
+        1000,
+        700
+      ],
+      "origin_after_resize": [
+        228,
+        128
+      ],
+      "origin_after_move": [
+        100,
+        100
+      ],
+      "early_capture_delay_after_move_ms": 55.7,
+      "early_capture": {
+        "file": "06-final-original-early.png",
+        "wall_start_utc": "2026-12-04T14:24:14.934+00:00",
+        "elapsed_ms": 104.4,
+        "start_ns": 128057699292521,
+        "end_ns": 128057803649833,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1000,
+          700
+        ]
+      },
+      "settled_capture_gap_ms": 359.1,
+      "settled_capture": {
+        "file": "06-final-original-settled.png",
+        "wall_start_utc": "2026-12-04T14:24:15.397+00:00",
+        "elapsed_ms": 108.7,
+        "start_ns": 128058162776899,
+        "end_ns": 128058271434752,
+        "crop_origin": [
+          100,
+          100
+        ],
+        "crop_size": [
+          1000,
+          700
+        ]
+      },
+      "final_size": [
+        1000,
+        700
+      ],
+      "final_origin": [
+        100,
+        100
+      ],
+      "cycle": 6,
+      "label": "final-original"
+    }
+  ],
+  "capture_semantics": "Early captures were made ~40 ms after size dispatch plus origin normalization; settled captures followed ~350 ms plus screenshot capture time. Screenshot sampling does not measure GPU presentation, compositor presentation timing, frame pacing, or FPS. The explicit target 1000x700 baseline was present before and after the matrix; all logged sizes were accepted by the native client."
+}
