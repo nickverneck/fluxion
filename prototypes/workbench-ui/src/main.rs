@@ -27643,7 +27643,11 @@ mod scroll_wheel_routing_tests {
         );
     }
 
-    fn check_window_size(width: f32, height: f32) {
+    // GPUI layout can leave subpixel scroll range after rounding; treat at most
+    // 1 logical pixel of max_offset as zero for the explicit no-overflow case.
+    const HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX: f32 = 1.0;
+
+    fn check_window_size(width: f32, height: f32, expect_hierarchy_overflow: bool) {
         let mut app = TestAppContext::single();
         let (view, visual) = app.add_window_view(Workbench::new);
         visual.simulate_resize(size(px(width), px(height)));
@@ -27674,13 +27678,32 @@ mod scroll_wheel_routing_tests {
             initial.hierarchy_max_y, initial.inspector_max_y, initial.viewport_error
         );
 
+        if expect_hierarchy_overflow {
+            assert!(
+                initial.hierarchy_max_y > HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX,
+                "Design hierarchy should overflow at {width}×{height}: max_offset_y={} px",
+                initial.hierarchy_max_y
+            );
+        } else {
+            assert!(
+                initial.hierarchy_max_y.abs() <= HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX,
+                "Design hierarchy should have zero max_offset within {HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX} px at {width}×{height}: max_offset_y={} px",
+                initial.hierarchy_max_y
+            );
+            assert!(
+                initial.hierarchy_offset_y.abs() <= HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX,
+                "Design hierarchy should start at zero offset within {HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX} px at {width}×{height}: offset_y={} px",
+                initial.hierarchy_offset_y
+            );
+        }
+
         simulate_wheel(
             visual,
             hierarchy_position,
             ScrollDelta::Pixels(point(px(0.0), px(-64.0))),
         );
         let after_hierarchy = state(&view, visual);
-        if initial.hierarchy_max_y > 0.0 {
+        if expect_hierarchy_overflow {
             assert_ne!(
                 after_hierarchy.hierarchy_offset_y, initial.hierarchy_offset_y,
                 "Design wheel event should move the hierarchy at {width}×{height}"
@@ -27695,6 +27718,12 @@ mod scroll_wheel_routing_tests {
             assert_eq!(
                 after_hierarchy.hierarchy_offset_y, initial.hierarchy_offset_y,
                 "non-overflowing Design hierarchy stays at its current offset"
+            );
+            assert!(
+                after_hierarchy.hierarchy_max_y.abs()
+                    <= HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX,
+                "Design hierarchy max_offset remains zero within {HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX} px after wheel at {width}×{height}: {} px",
+                after_hierarchy.hierarchy_max_y
             );
         }
         eprintln!(
@@ -27821,7 +27850,9 @@ mod scroll_wheel_routing_tests {
 
     #[gpui::test]
     fn scroll_wheel_events_route_only_to_the_design_properties_or_viewport_target() {
-        check_window_size(1_000.0, 700.0);
-        check_window_size(1_256.0, 756.0);
+        check_window_size(1_000.0, 700.0, true);
+        check_window_size(1_256.0, 756.0, true);
+        check_window_size(1_256.0, 1_000.0, true);
+        check_window_size(1_256.0, 1_100.0, false);
     }
 }
