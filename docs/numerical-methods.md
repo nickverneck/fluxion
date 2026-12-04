@@ -177,9 +177,10 @@ zero. This is only an initial guess: later iterates and convergence checks
 still use the original circuit equations. Updates are limited to `0.1 V` per
 node and backtracked until the nonlinear residual decreases. Callers can
 configure these limits with `DcNewtonOptions`; a failed solve returns an
-iteration, line-search, or diode-range error. The source-aware seed allows the
-documented 5 V parallel-diode and 48 V single-diode fixtures to converge
-within 50 updates. This does not guarantee convergence for other circuits.
+iteration, line-search, or diode-range error. The source-aware seed allows all
+three documented multi-volt references (the 5 V and 48 V parallel-diode
+fixtures and the 48 V single-diode fixture) to converge within 50 updates.
+This does not guarantee convergence for other circuits.
 The solver never clamps the physical exponent and does not add a hidden gmin.
 The differential conductance is evaluated in log space, so an intermediate
 `exp(Vd/(n*VT))` underflow cannot erase a still-representable derivative. If
