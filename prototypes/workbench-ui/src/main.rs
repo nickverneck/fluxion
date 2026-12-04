@@ -8311,6 +8311,7 @@ impl Render for Workbench {
         let center = if let Some(result) = self.run.result.as_ref() {
             let content = if self.show_results {
                 results_panel(
+                    window,
                     cx,
                     result,
                     &self.absolute_tolerance_input,
@@ -11013,8 +11014,9 @@ fn project_text_display(
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod project_text_display_measurement_tests {
     use super::{
-        accessible_text_run, project_panel_feedback, project_text_character_widths,
-        project_text_input_content_width, project_text_visible_range,
+        accessible_text_run, chart_y_axis_width, format_axis_ticks, project_panel_feedback,
+        project_text_character_widths, project_text_input_content_width,
+        project_text_visible_range,
     };
     use gpui::{
         div, px, size, AnyWindowHandle, AppContext, Context, IntoElement, Render, TestAppContext,
@@ -11165,6 +11167,32 @@ mod project_text_display_measurement_tests {
             assert!(
                 measured_width <= available_width,
                 "the compact save notice should fit without clipping: {measured_width} px > {available_width} px"
+            );
+        })
+        .unwrap();
+    }
+
+    #[gpui::test]
+    fn narrow_range_chart_ticks_fit_a_measured_compact_axis_column() {
+        let mut cx = TestAppContext::single();
+        let window = AnyWindowHandle::from(
+            cx.open_window(size(px(1_000.0), px(700.0)), |_, _| TextMeasurementProbe),
+        );
+        cx.update_window(window, |_, window, cx| window.draw(cx).clear(cx))
+            .unwrap();
+
+        cx.update_window(window, |_, window, _| {
+            let labels = format_axis_ticks(&[25.006, 25.013, 25.020]);
+            let axis_width = chart_y_axis_width(&labels, window);
+            let widest_label = labels
+                .iter()
+                .map(|label| project_text_character_widths(label, window).iter().sum::<f32>())
+                .fold(0.0_f32, f32::max);
+
+            assert!(axis_width >= widest_label + 8.0);
+            assert!(
+                axis_width <= 56.0,
+                "narrow-range labels should fit without consuming excessive chart width: {axis_width} px"
             );
         })
         .unwrap();
@@ -17175,6 +17203,102 @@ fn format_axis_tick(value: f64) -> String {
     }
 }
 
+fn format_axis_ticks(values: &[f64]) -> Vec<String> {
+    let labels: Vec<_> = values.iter().copied().map(format_axis_tick).collect();
+    if axis_tick_labels_are_unique(&labels) {
+        return labels;
+    }
+
+    // Keep the familiar compact labels when they are already distinguishable.
+    // If rounding hides a real difference, increase the precision for the whole
+    // axis so tick labels continue to use a consistent scale.
+    for precision in 2..=15 {
+        let labels: Vec<_> = values
+            .iter()
+            .copied()
+            .map(|value| format_axis_tick_with_precision(value, precision))
+            .collect();
+        if axis_tick_labels_are_unique(&labels) {
+            return labels;
+        }
+    }
+
+    // Seventeen significant decimal digits distinguish finite f64 values. Use
+    // scientific notation for this rare fallback to keep large magnitudes
+    // readable even when their absolute decimal precision is very small.
+    values
+        .iter()
+        .map(|value| {
+            if !value.is_finite() {
+                "—".to_owned()
+            } else if *value == 0.0 {
+                "0".to_owned()
+            } else {
+                format!("{value:.16e}")
+            }
+        })
+        .collect()
+}
+
+fn axis_tick_labels_are_unique(labels: &[String]) -> bool {
+    labels
+        .iter()
+        .enumerate()
+        .all(|(index, label)| labels[..index].iter().all(|previous| previous != label))
+}
+
+fn format_axis_tick_with_precision(value: f64, precision: usize) -> String {
+    if !value.is_finite() {
+        return "—".to_owned();
+    }
+    if value == 0.0 {
+        return "0".to_owned();
+    }
+
+    let mut label = if value.abs() >= 10_000.0 || value.abs() < 0.01 {
+        format!("{value:.precision$e}")
+    } else {
+        format!("{value:.precision$}")
+    };
+
+    // Trim redundant zeros from the mantissa while leaving the exponent intact.
+    let exponent_index = label.find('e').unwrap_or(label.len());
+    let exponent = label.split_off(exponent_index);
+    while label.ends_with('0') {
+        label.pop();
+    }
+    if label.ends_with('.') {
+        label.pop();
+    }
+    label.push_str(&exponent);
+    if label == "-0" {
+        "0".to_owned()
+    } else {
+        label
+    }
+}
+
+fn chart_y_axis_width(labels: &[String], window: &Window) -> f32 {
+    const MIN_WIDTH: f32 = 40.0;
+    const HORIZONTAL_PADDING: f32 = 8.0;
+
+    let mut text_style = window.text_style();
+    text_style.font_size = rems(0.75).into();
+    let font_size = text_style.font_size.to_pixels(window.rem_size());
+    let widest_label = labels
+        .iter()
+        .map(|label| {
+            let run = text_style.to_run(label.len());
+            window
+                .text_system()
+                .shape_line(label.clone().into(), font_size, &[run], None)
+                .width
+                .0
+        })
+        .fold(0.0_f32, f32::max);
+    MIN_WIDTH.max(widest_label + HORIZONTAL_PADDING)
+}
+
 fn wire_temperature_plot_lines(reports: &[StepReport], labels: [String; 2]) -> Vec<PlotLine> {
     [
         (0, BLUE, PlotLinePattern::Solid),
@@ -17508,6 +17632,7 @@ fn view_tab_index(show_results: bool) -> isize {
 // obscure the direct mapping from Workbench state to the results screen.
 #[allow(clippy::too_many_arguments)]
 fn results_panel(
+    window: &Window,
     cx: &mut Context<Workbench>,
     result: &ResultSnapshot,
     absolute_input: &str,
@@ -17571,6 +17696,7 @@ fn results_panel(
     ];
     let temperature = wire_temperature_plot_lines(&result.reports, [outbound_label, return_label]);
     let current_chart = plot_panel(
+        window,
         cx,
         "Current",
         "A",
@@ -17588,6 +17714,7 @@ fn results_panel(
         },
     );
     let voltage_chart = plot_panel(
+        window,
         cx,
         "Terminal/load",
         "V",
@@ -17605,6 +17732,7 @@ fn results_panel(
         },
     );
     let temperature_chart = plot_panel(
+        window,
         cx,
         "Wire temp",
         "°C",
@@ -18363,7 +18491,9 @@ fn chart_detail_paragraph_id(index: usize) -> String {
     format!("results-chart-details-{index}")
 }
 
+#[allow(clippy::too_many_arguments)]
 fn plot_panel(
+    window: &Window,
     cx: &mut Context<Workbench>,
     title: &'static str,
     unit: &'static str,
@@ -18405,15 +18535,16 @@ fn plot_panel(
     let x_ticks = range
         .map(|range| axis_ticks(range.min_time_s, range.max_time_s, 1))
         .unwrap_or_default();
-    let y_tick_labels: Vec<_> = y_ticks
+    let y_tick_label_values: Vec<_> = format_axis_ticks(&y_ticks).into_iter().rev().collect();
+    let y_axis_width = chart_y_axis_width(&y_tick_label_values, window);
+    let y_tick_labels: Vec<_> = y_tick_label_values
         .iter()
-        .rev()
-        .map(|value| {
+        .map(|label| {
             div()
                 .flex_none()
                 .text_xs()
                 .text_color(rgb(MUTED))
-                .child(format_axis_tick(*value))
+                .child(label.clone())
                 .into_any_element()
         })
         .collect();
@@ -18541,7 +18672,7 @@ fn plot_panel(
         .gap_1()
         .child(
             div()
-                .w(px(40.0))
+                .w(px(y_axis_width))
                 .h(px(100.0))
                 .flex_none()
                 .flex()
@@ -18557,7 +18688,7 @@ fn plot_panel(
         .flex_none()
         .flex()
         .flex_row()
-        .child(div().w(px(44.0)).flex_none())
+        .child(div().w(px(y_axis_width + 4.0)).flex_none())
         .child(
             div()
                 .flex_1()
@@ -20927,8 +21058,8 @@ mod chart_details_layout_tests {
 mod results_disclosure_focus_layout_tests {
     use super::{
         demonstration_model, plot_accessible_description, result_sample_copy, step,
-        wire_series_label, wire_temperature_plot_lines, DeliveredRun, PlotRange,
-        ResultSnapshot, RunSession, Workbench, WorkerFinish,
+        wire_series_label, wire_temperature_plot_lines, DeliveredRun, PlotRange, ResultSnapshot,
+        RunSession, Workbench, WorkerFinish,
     };
     use electrocad_units::Seconds;
     use gpui::{point, px, size, FocusHandle, Modifiers, TestAppContext, VisualTestContext};
@@ -20988,13 +21119,11 @@ mod results_disclosure_focus_layout_tests {
         let model = demonstration_model().expect("built-in model is valid");
         let labels = [wire_series_label(&model, 0), wire_series_label(&model, 1)];
         match disclosure {
-            Disclosure::Sample => result_sample_copy(
-                0,
-                &result.reports,
-                [&labels[0], &labels[1]],
-            )
-            .expect("fixture retains a sample")
-            .accessible_summary,
+            Disclosure::Sample => {
+                result_sample_copy(0, &result.reports, [&labels[0], &labels[1]])
+                    .expect("fixture retains a sample")
+                    .accessible_summary
+            }
             Disclosure::WireTemperatureChart => {
                 let lines = wire_temperature_plot_lines(&result.reports, labels);
                 let range = PlotRange::from_reports(&result.reports, &lines);
@@ -21088,9 +21217,10 @@ mod results_disclosure_focus_layout_tests {
         });
         visual.run_until_parked();
         draw(visual);
-        assert!(visual.update(|window, cx| {
-            disclosure.focus(view.read(cx)).is_focused(window)
-        }), "test setup focuses the disclosure toggle");
+        assert!(
+            visual.update(|window, cx| { disclosure.focus(view.read(cx)).is_focused(window) }),
+            "test setup focuses the disclosure toggle"
+        );
 
         for (state, expected_open) in [("open", true), ("close", false)] {
             let button = visual
@@ -23212,6 +23342,10 @@ mod result_view_tests {
 
         let temperature_ticks = axis_ticks(20.0, 30.0, 2);
         assert_eq!(temperature_ticks, vec![20.0, 25.0, 30.0]);
+        assert_eq!(
+            format_axis_ticks(&temperature_ticks),
+            vec!["20", "25", "30"]
+        );
         assert_eq!(format_axis_tick(0.005), "5.0e-3");
         assert_eq!(format_axis_tick(-0.005), "-5.0e-3");
         assert_eq!(format_axis_tick(-12.5), "-12.5");
@@ -23221,6 +23355,30 @@ mod result_view_tests {
         assert_eq!(format_axis_tick(f64::NAN), "—");
         assert_eq!(format_axis_tick(f64::INFINITY), "—");
         assert!(axis_ticks(1.0, 1.0, 2).is_empty());
+    }
+
+    #[test]
+    fn colliding_axis_ticks_gain_shared_precision_without_changing_values() {
+        // Distinct temperatures near 25 °C used to round to the same two-decimal
+        // labels. The labels gain precision while the original f64 ticks remain
+        // untouched.
+        let temperatures = [25.006, 25.013, 25.020];
+        let labels = format_axis_ticks(&temperatures);
+        assert_eq!(labels, vec!["25.006", "25.013", "25.02"]);
+        assert!(axis_tick_labels_are_unique(&labels));
+        assert_eq!(temperatures, [25.006, 25.013, 25.020]);
+
+        // Scientific notation also receives enough precision when values are
+        // large but differ by a small absolute amount.
+        let large_values = [10_000.0, 10_000.1, 10_000.2];
+        let large_labels = format_axis_ticks(&large_values);
+        assert!(axis_tick_labels_are_unique(&large_labels));
+        assert_eq!(large_labels, vec!["1e4", "1.00001e4", "1.00002e4"]);
+
+        let around_zero = [-0.0004, 0.0, 0.0004];
+        let zero_labels = format_axis_ticks(&around_zero);
+        assert!(axis_tick_labels_are_unique(&zero_labels));
+        assert!(zero_labels.iter().all(|label| label != "-0"));
     }
 
     #[test]

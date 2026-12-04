@@ -1,0 +1,11 @@
+load-before '12'
+focus Load resistance in ohms True
+value Load resistance in ohms '12'
+apply-load True
+selected-load ['Load: 12.00 Ω resistive']
+target-before '3600'
+focus Absolute simulation target time in seconds True
+value Absolute simulation target time in seconds '3'
+run-until True
+run-status ['Complete · reached t = 3.000 s']
+result-controls ['Show Results view', 'Results scroll position: all visible', 'Scroll Results upward, unavailable', 'Scroll Results downward', 'Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A', 'Show exact data details for Current chart', 'Show exact data details for Terminal/load chart', 'Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.01–25.02 °C', 'Show exact data details for Wire temp chart']

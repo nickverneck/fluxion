@@ -1,0 +1,10 @@
+window 1256x756
+panel Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.01–25.02 °C
+chart-details-action [('Show exact data details for Wire temp chart', [<StateType.COLLAPSED: 5>, <StateType.ENABLED: 8>, <StateType.EXPANDABLE: 9>, <StateType.FOCUSABLE: 11>, <StateType.SENSITIVE: 24>, <StateType.SHOWING: 25>, <StateType.VISIBLE: 30>])]
+panel Sample 3 of 3 · t = 3 s
+panel Complete · reached t = 3.000 s
+run-metrics ['Sample 3 of 3 · t = 3 s', 'Complete · reached t = 3.000 s']
+sample-details-toggle True
+panel Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.01–25.02 °C
+panel Sample 3 of 3 · t = 3 s
+paragraph Sample 3 of 3 · t = 3 s. Circuit current: 3.9665311265546572 A · Battery terminal voltage: 47.682677509875624 V · Load voltage: 47.59837351865589 V. End-of-step conductor temperatures: Outbound · Cu AWG12: 25.02195143353003 °C (end-of-step) · Return · Cu AWG12: 25.02195143353003 °C (end-of-step).
