@@ -37,6 +37,7 @@ const BODY: u32 = 0xc0c9d6;
 const MUTED: u32 = 0x8794a5;
 const DIM: u32 = 0x667487;
 const ACCENT: u32 = 0x62d6d0;
+const RESULTS_SAMPLE_FOCUS_BACKGROUND: u32 = 0x1b2f40;
 const GOLD: u32 = 0xf3c969;
 const BLUE: u32 = 0x55b9ea;
 const HIERARCHY_FOCUS_BACKGROUND: u32 = 0x1b2f40;
@@ -18715,7 +18716,7 @@ fn result_sample_navigation_button(
         .tab_index(tab_index)
         .tab_stop(enabled)
         .track_focus(&focus)
-        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .focus_visible(results_sample_navigation_focus_style)
         .role(gpui::accesskit::Role::Button)
         .aria_label(result_sample_navigation_accessible_name(direction, enabled))
         .aria_description("Moves only the selected report sample.")
@@ -18861,6 +18862,26 @@ fn chart_details_region(details: [AnyElement; 3]) -> AnyElement {
         .debug_selector(|| "results-chart-details-region".to_owned())
         .children(details)
         .into_any_element()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct ResultsSampleFocusCue {
+    border: u32,
+    background: u32,
+}
+
+fn results_sample_focus_cue() -> ResultsSampleFocusCue {
+    ResultsSampleFocusCue {
+        border: ACCENT,
+        background: RESULTS_SAMPLE_FOCUS_BACKGROUND,
+    }
+}
+
+fn results_sample_navigation_focus_style(style: gpui::StyleRefinement) -> gpui::StyleRefinement {
+    // Keep the 1 px border width fixed. A stronger border and subtle fill
+    // change mark keyboard focus without moving the pinned row or charts.
+    let cue = results_sample_focus_cue();
+    style.border_color(rgb(cue.border)).bg(rgb(cue.background))
 }
 
 fn chart_detail_paragraph_id(index: usize) -> String {
@@ -19166,6 +19187,12 @@ fn plot_panel(
             "Terminal/load" => "results-voltage-chart",
             "Wire temp" => "results-temperature-chart",
             _ => "results-chart",
+        })
+        .debug_selector(move || match title {
+            "Current" => "results-current-chart".to_owned(),
+            "Terminal/load" => "results-voltage-chart".to_owned(),
+            "Wire temp" => "results-temperature-chart".to_owned(),
+            _ => "results-chart".to_owned(),
         })
         .anchor_scroll(Some(focus.scroll_anchor))
         .tab_index(focus.tab_index)
@@ -22410,8 +22437,9 @@ mod results_disclosure_focus_layout_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod results_sample_navigation_pinned_tests {
     use super::{
-        result_sample_navigation_accessible_name, result_sample_navigation_tab_stops, DeliveredRun,
-        ResultSampleDirection, ResultsScrollEdge, Workbench,
+        result_sample_navigation_accessible_name, result_sample_navigation_tab_stops,
+        results_sample_focus_cue, DeliveredRun, ResultSampleDirection, ResultsSampleFocusCue,
+        ResultsScrollEdge, Workbench, ACCENT, PANEL_ALT, RESULTS_SAMPLE_FOCUS_BACKGROUND,
     };
     use gpui::{
         point, px, size, AppContext, Bounds, FocusHandle, Modifiers, Pixels, TestAppContext,
@@ -22473,6 +22501,174 @@ mod results_sample_navigation_pinned_tests {
         visual.run_until_parked();
         draw(visual);
         assert!(visual.update(|window, _| focus.is_focused(window)));
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    struct SampleNavigationGeometry {
+        row: Bounds<Pixels>,
+        previous: Bounds<Pixels>,
+        next: Bounds<Pixels>,
+        current_chart: Bounds<Pixels>,
+    }
+
+    fn sample_navigation_geometry(visual: &mut VisualTestContext) -> SampleNavigationGeometry {
+        SampleNavigationGeometry {
+            row: visual
+                .debug_bounds("results-sample-navigation")
+                .expect("sample row is painted"),
+            previous: visual
+                .debug_bounds("results-sample-previous")
+                .expect("Previous is painted"),
+            next: visual
+                .debug_bounds("results-sample-next")
+                .expect("Next is painted"),
+            current_chart: visual
+                .debug_bounds("results-current-chart")
+                .expect("Current chart is painted"),
+        }
+    }
+
+    fn assert_same_bounds(
+        name: &str,
+        actual: Bounds<Pixels>,
+        expected: Bounds<Pixels>,
+        width: f32,
+        height: f32,
+    ) {
+        for (edge, actual, expected) in [
+            ("x", actual.origin.x.0, expected.origin.x.0),
+            ("y", actual.origin.y.0, expected.origin.y.0),
+            ("width", actual.size.width.0, expected.size.width.0),
+            ("height", actual.size.height.0, expected.size.height.0),
+        ] {
+            assert!(
+                (actual - expected).abs() <= 0.01,
+                "{name} {edge} changed when navigation received keyboard focus at {width}×{height}: {actual} vs {expected}"
+            );
+        }
+    }
+
+    fn assert_focus_cue_is_distinguishable() {
+        fn relative_luminance(color: u32) -> f64 {
+            fn linearize(channel: u32) -> f64 {
+                let channel = f64::from(channel) / 255.0;
+                if channel <= 0.04045 {
+                    channel / 12.92
+                } else {
+                    ((channel + 0.055) / 1.055).powf(2.4)
+                }
+            }
+
+            let red = linearize((color >> 16) & 0xff);
+            let green = linearize((color >> 8) & 0xff);
+            let blue = linearize(color & 0xff);
+            0.2126 * red + 0.7152 * green + 0.0722 * blue
+        }
+
+        let ResultsSampleFocusCue { border, background } = results_sample_focus_cue();
+        let lighter = relative_luminance(border).max(relative_luminance(PANEL_ALT));
+        let darker = relative_luminance(border).min(relative_luminance(PANEL_ALT));
+        let contrast = (lighter + 0.05) / (darker + 0.05);
+        assert_eq!(border, ACCENT, "keyboard focus uses the accent border");
+        assert_eq!(background, RESULTS_SAMPLE_FOCUS_BACKGROUND);
+        assert_ne!(
+            background, PANEL_ALT,
+            "keyboard focus fill differs from the unfocused button fill"
+        );
+        assert!(
+            contrast >= 3.0,
+            "focus border contrasts with the button fill by {contrast:.2}:1"
+        );
+    }
+
+    fn focus_navigation_by_tab(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        direction: ResultSampleDirection,
+        selected_index: usize,
+    ) {
+        // Results is tab stop 31, Previous is 32, and Next is 33. At either
+        // boundary, the disabled neighbor is absent from the sequential map.
+        visual.simulate_keystrokes("tab");
+        draw_settled(visual);
+        if selected_index == 1 && direction == ResultSampleDirection::Next {
+            visual.simulate_keystrokes("tab");
+            draw_settled(visual);
+        }
+
+        let focus = visual.read_entity(view, |workbench, _| match direction {
+            ResultSampleDirection::Previous => workbench.results_previous_sample_focus.clone(),
+            ResultSampleDirection::Next => workbench.results_next_sample_focus.clone(),
+        });
+        assert!(
+            visual.update(|window, _| focus.is_focused(window)),
+            "Tab navigation focuses {direction:?} for sample {} of 3",
+            selected_index + 1
+        );
+    }
+
+    fn check_navigation_focus_geometry(width: f32, height: f32) {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        draw_settled(visual);
+        install_three_sample_result(&view, visual);
+
+        for selected_index in 0..3 {
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.selected_result_sample = selected_index;
+                    workbench.scroll_results_to_edge(ResultsScrollEdge::Top, cx);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let [previous_enabled, next_enabled] =
+                result_sample_navigation_tab_stops(true, selected_index, 3);
+            for (direction, enabled) in [
+                (ResultSampleDirection::Previous, previous_enabled),
+                (ResultSampleDirection::Next, next_enabled),
+            ] {
+                if !enabled {
+                    continue;
+                }
+
+                // Start from a focused Results tab in pointer modality. Its
+                // normal 1 px border keeps the baseline row at its unfocused
+                // layout size; Tab then moves keyboard focus to navigation.
+                visual.simulate_mouse_move(
+                    point(px(1.0), px(1.0)),
+                    None::<gpui::MouseButton>,
+                    Modifiers::none(),
+                );
+                draw_settled(visual);
+                let results_tab_focus = visual.read_entity(&view, |workbench, _| {
+                    workbench.results_tab_focus.clone()
+                });
+                visual.update(|window, cx| {
+                    view.update(cx, |_, cx| window.focus(&results_tab_focus, cx));
+                });
+                visual.run_until_parked();
+                draw_settled(visual);
+                assert!(visual.update(|window, _| results_tab_focus.is_focused(window)));
+                assert!(!visual.update(|window, _| window.last_input_was_keyboard()));
+                let before = sample_navigation_geometry(visual);
+
+                focus_navigation_by_tab(visual, &view, direction, selected_index);
+                assert_focus_cue_is_distinguishable();
+                let after = sample_navigation_geometry(visual);
+
+                for (name, actual, expected) in [
+                    ("pinned row", after.row, before.row),
+                    ("Previous button", after.previous, before.previous),
+                    ("Next button", after.next, before.next),
+                    ("Current chart", after.current_chart, before.current_chart),
+                ] {
+                    assert_same_bounds(name, actual, expected, width, height);
+                }
+            }
+        }
     }
 
     fn assert_no_overlap(first: Bounds<Pixels>, second: Bounds<Pixels>, label: &str) {
@@ -22823,6 +23019,13 @@ mod results_sample_navigation_pinned_tests {
     fn retained_sample_navigation_stays_pinned_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_pinned_sample_navigation(width, height);
+        }
+    }
+
+    #[gpui::test]
+    fn sample_navigation_keyboard_focus_preserves_geometry_at_compact_and_wide_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            check_navigation_focus_geometry(width, height);
         }
     }
 }

@@ -1,0 +1,1895 @@
+{
+  "pid": 300794,
+  "captured_unix_time": 1796385827.7661433,
+  "tree": {
+    "role": "application",
+    "name": "electrocad-workbench-prototype",
+    "description": "",
+    "accessible_id": "",
+    "extents_screen": null,
+    "states": [],
+    "actions": [],
+    "value": null,
+    "text": null,
+    "interfaces": [
+      "Accessible",
+      "Application"
+    ],
+    "children": [
+      {
+        "role": "frame",
+        "name": "",
+        "description": "",
+        "accessible_id": "",
+        "extents_screen": {
+          "x": -1,
+          "y": -1,
+          "width": -1,
+          "height": -1
+        },
+        "states": [
+          "active",
+          "enabled",
+          "showing",
+          "sensitive",
+          "visible"
+        ],
+        "actions": [],
+        "value": null,
+        "text": null,
+        "interfaces": [
+          "Accessible",
+          "Component"
+        ],
+        "children": [
+          {
+            "role": "button",
+            "name": "Open command palette",
+            "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 1077,
+              "y": 13,
+              "width": 163,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Project name",
+            "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 63,
+              "y": 89,
+              "width": 164,
+              "height": 30
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "48 V discharge bench",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Save project",
+            "description": "Save the current design inputs as an ElectroCAD JSON project.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 19,
+              "y": 124,
+              "width": 102,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Save project as",
+            "description": "Choose a location and save the current ElectroCAD design as a project.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 125,
+              "y": 124,
+              "width": 102,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Open project",
+            "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 19,
+              "y": 158,
+              "width": 208,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show project path",
+            "description": "Show the project path field to enter a file location.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 191,
+              "y": 192,
+              "width": 36,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "status bar",
+            "name": "Save to keep these design changes.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 19,
+              "y": 226,
+              "width": 208,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "page tab list",
+            "name": "Workbench sidebar views",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 19,
+              "y": 258,
+              "width": 208,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component",
+              "Selection"
+            ],
+            "children": [
+              {
+                "role": "page tab",
+                "name": "Design",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 19,
+                  "y": 258,
+                  "width": 102,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "selected",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "page tab",
+                "name": "Library",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 125,
+                  "y": 258,
+                  "width": 102,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "name": "Scroll hierarchy upward",
+            "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 124,
+              "y": 346,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll hierarchy downward",
+            "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 150,
+              "y": 346,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Select Battery",
+            "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 347,
+              "width": 51,
+              "height": 21
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "scroll pane",
+            "name": "Design panel",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 19,
+              "y": 399,
+              "width": 208,
+              "height": 125
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "tree",
+                "name": "Physical component hierarchy",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 19,
+                  "y": 265,
+                  "width": 208,
+                  "height": 240
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component",
+                  "Selection"
+                ],
+                "children": [
+                  {
+                    "role": "tree item",
+                    "name": "Battery: 48 V · 20 Ah",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 19,
+                      "y": 265,
+                      "width": 208,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 19,
+                      "y": 325,
+                      "width": 208,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 19,
+                      "y": 385,
+                      "width": 208,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Load: 12.00 Ω resistive",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 19,
+                      "y": 445,
+                      "width": 208,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "selected",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "name": "Show Viewport view",
+            "description": "Show the 3D viewport.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 244,
+              "y": 56,
+              "width": 77,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show Results view",
+            "description": "In Results view, Home scrolls to the plot header and End scrolls to the final energy ledger and tolerance controls. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 329,
+              "y": 56,
+              "width": 68,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "selected",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Results scroll position: top",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 881,
+              "y": 95,
+              "width": 19,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll Results upward, unavailable",
+            "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 904,
+              "y": 93,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "focusable",
+              "showing",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll Results downward",
+            "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 932,
+              "y": 93,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Sample 1 of 3 · t = 1 s",
+            "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 244,
+              "y": 121,
+              "width": 712,
+              "height": 39
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Previous retained simulation sample, unavailable",
+                "description": "Moves only the selected report sample.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 830,
+                  "y": 126,
+                  "width": 68,
+                  "height": 29
+                },
+                "states": [
+                  "focusable",
+                  "showing",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "button",
+                "name": "Next retained simulation sample",
+                "description": "Moves only the selected report sample.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 902,
+                  "y": 126,
+                  "width": 45,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "focused",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 244,
+              "y": 195,
+              "width": 232,
+              "height": 289
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Show exact data details for Current chart",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 253,
+                  "y": 423,
+                  "width": 214,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.59–47.69 V",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 484,
+              "y": 195,
+              "width": 232,
+              "height": 289
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Show exact data details for Terminal/load chart",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 493,
+                  "y": 446,
+                  "width": 214,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.007–25.023 °C",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 724,
+              "y": 195,
+              "width": 232,
+              "height": 289
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Show exact data details for Wire temp chart",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 733,
+                  "y": 446,
+                  "width": 214,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "paragraph",
+            "name": "",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 244,
+              "y": 496,
+              "width": 712,
+              "height": 0
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "paragraph",
+            "name": "",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 244,
+              "y": 496,
+              "width": 712,
+              "height": 0
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "paragraph",
+            "name": "",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 244,
+              "y": 496,
+              "width": 712,
+              "height": 0
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Selected sample values",
+            "description": "Compact rounded electrical values and end-of-step conductor temperatures for the sample selected in the pinned Results navigation row.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 244,
+              "y": 558,
+              "width": 712,
+              "height": 97
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Show exact sample values",
+                "description": "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temperatures from this retained sample.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 253,
+                  "y": 613,
+                  "width": 694,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "paragraph",
+                "name": "",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 253,
+                  "y": 646,
+                  "width": 694,
+                  "height": 0
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Run energy ledger",
+            "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.00000000000000000e0 seconds. Selecting a different retained report sample does not change this ledger.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 244,
+              "y": 667,
+              "width": 712,
+              "height": 597
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "list",
+                "name": "Energy ledger entries, values in joules",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 257,
+                  "y": 772,
+                  "width": 686,
+                  "height": 479
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": [
+                  {
+                    "role": "list item",
+                    "name": "Battery chemical decrease: 571.1805104869966 J",
+                    "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 257,
+                      "y": 772,
+                      "width": 686,
+                      "height": 70
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Battery internal-resistance heat: 3.776008976391048 J",
+                    "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 257,
+                      "y": 850,
+                      "width": 686,
+                      "height": 70
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Load energy: 566.4013464586573 J",
+                    "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 257,
+                      "y": 928,
+                      "width": 686,
+                      "height": 51
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Wire stored heat · aggregate: 0.9946381544191406 J",
+                    "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 257,
+                      "y": 987,
+                      "width": 686,
+                      "height": 70
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Net wire-to-ambient convection · aggregate: 0.008516897529150792 J",
+                    "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 257,
+                      "y": 1065,
+                      "width": 686,
+                      "height": 70
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Numerical residual: -0.000000000000007927686285214008 J",
+                    "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 257,
+                      "y": 1143,
+                      "width": 686,
+                      "height": 108
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "entry",
+            "name": "Absolute tolerance · J",
+            "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 257,
+              "y": 1339,
+              "width": 168,
+              "height": 41
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Relative tolerance · fraction",
+            "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 433,
+              "y": 1339,
+              "width": 168,
+              "height": 41
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply energy residual tolerance and assess ledger",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 609,
+              "y": 1343,
+              "width": 113,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "NO LIMIT · choose and apply both tolerances",
+            "description": "Tolerance assessment applies only to this energy-ledger residual; it does not validate model fidelity.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 257,
+              "y": 1388,
+              "width": 686,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll Properties upward, unavailable",
+            "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 1181,
+              "y": 69,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "focusable",
+              "showing",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll Properties downward",
+            "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 1209,
+              "y": 69,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Load resistance in ohms",
+            "description": "Enter a finite positive resistance in ohms, then apply it to the design model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 977,
+              "y": 333,
+              "width": 178,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "12",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply load resistance",
+            "description": "Validate and apply the load resistance in ohms.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 1182,
+              "y": 333,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Complete · reached t = 3.000 s",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 94,
+              "y": 600,
+              "width": 571,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "status bar",
+            "name": "Simulation started.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 11,
+              "y": 581,
+              "width": 1,
+              "height": 1
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "status bar",
+            "name": "Simulation complete. Results are available.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 11,
+              "y": 581,
+              "width": 1,
+              "height": 1
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Run 1 hour",
+            "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 12,
+              "y": 646,
+              "width": 78,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Absolute simulation target time in seconds",
+            "description": "target must be later than current simulation time",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 118,
+              "y": 646,
+              "width": 84,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": 3.0,
+            "text": "3",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text",
+              "Value"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Run Until, unavailable",
+            "description": "Run toward the finite absolute simulation time entered in seconds.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 221,
+              "y": 646,
+              "width": 70,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Pause, unavailable",
+            "description": "Pause after the current fixed simulation step completes.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 299,
+              "y": 646,
+              "width": 53,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Resume, unavailable",
+            "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 360,
+              "y": 646,
+              "width": 64,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Single Step",
+            "description": "Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one second.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 432,
+              "y": 646,
+              "width": 83,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Cancel, unavailable",
+            "description": "No active or paused simulation to cancel",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 523,
+              "y": 646,
+              "width": 58,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

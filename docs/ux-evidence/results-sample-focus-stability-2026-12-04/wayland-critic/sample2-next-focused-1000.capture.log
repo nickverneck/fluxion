@@ -1,0 +1,2 @@
+/home/nick/dev/fluxion/docs/ux-evidence/results-sample-focus-stability-2026-12-04/wayland-critic/capture_tree.py:44: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  actions.append(safe(lambda index=index: node.get_action_name(index), ""))
