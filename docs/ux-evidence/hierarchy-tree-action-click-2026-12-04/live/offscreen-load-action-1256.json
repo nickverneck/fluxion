@@ -1,0 +1,383 @@
+{
+  "action": "offscreen_load_action_click_1256",
+  "returned": true,
+  "before": {
+    "battery": [
+      "enabled",
+      "focusable",
+      "focused",
+      "selectable",
+      "selected",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load_bounds": [
+      19,
+      557,
+      208,
+      60
+    ],
+    "results": [
+      {
+        "role": "button",
+        "name": "Show Results view",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Results scroll position: top",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Sample 3600 of 3600 · t = 3600 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Previous retained simulation sample",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Next retained simulation sample, unavailable",
+        "states": [
+          "focusable",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact sample values",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Absolute tolerance · J",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Relative tolerance · fraction",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply energy residual tolerance and assess ledger",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Complete · reached t = 3600.000 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation complete. Results are available.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ]
+  },
+  "after": {
+    "battery": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load": [
+      "enabled",
+      "focusable",
+      "focused",
+      "selectable",
+      "selected",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load_property": true,
+    "results": [
+      {
+        "role": "button",
+        "name": "Show Results view",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Results scroll position: top",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Sample 3600 of 3600 · t = 3600 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Previous retained simulation sample",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Next retained simulation sample, unavailable",
+        "states": [
+          "focusable",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact sample values",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Absolute tolerance · J",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Relative tolerance · fraction",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply energy residual tolerance and assess ledger",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Complete · reached t = 3600.000 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation complete. Results are available.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ]
+  },
+  "results_unchanged": true,
+  "screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/after-offscreen-load-action-1256x756.png",
+  "window": {
+    "at": [
+      1292,
+      702
+    ],
+    "size": [
+      1256,
+      756
+    ]
+  }
+}

@@ -1,0 +1,382 @@
+{
+  "action": "keep_editing_route_draft_after_attempted_load_selection",
+  "keep_action_return": true,
+  "before": {
+    "tree_items": [
+      {
+        "name": "Battery: 48 V \u00b7 20 Ah",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "name": "Return wire: Cu \u00b7 AWG 12 \u00b7 1.02 m",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "name": "Load: 10.00 \u03a9 resistive",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "role": "panel",
+        "name": "Current chart, Circuit current, 3600 reports, 1\u20133600 s, displayed Y range: 4.48\u20134.95 A",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1\u20133600 s, displayed Y range: 47.12\u201347.65 V",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3600 reports, 1\u20133600 s, displayed Y range: 24.92\u201326.94 \u00b0C",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Sample 3600 of 3600 \u00b7 t = 3600 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Complete \u00b7 reached t = 3600.000 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation complete. Results are available.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ],
+    "route_labels": [
+      {
+        "role": "status bar",
+        "name": "Unapplied route-coordinate draft. Confirm to discard it and continue to Load; Keep editing preserves these values. Project geometry and results are unchanged until Apply.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Discard route-coordinate draft and continue",
+        "states": [
+          "enabled",
+          "focusable",
+          "focused",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Keep editing route-coordinate draft",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ],
+    "route_entries": [
+      {
+        "name": "Outbound wire point 1 X coordinate in metres",
+        "value": "",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "name": "Outbound wire point 1 Y coordinate in metres",
+        "value": "",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "name": "Outbound wire point 1 Z coordinate in metres",
+        "value": "",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      }
+    ]
+  },
+  "after": {
+    "tree_items": [
+      {
+        "name": "Battery: 48 V \u00b7 20 Ah",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 17.93 m",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "name": "Return wire: Cu \u00b7 AWG 12 \u00b7 1.02 m",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "name": "Load: 10.00 \u03a9 resistive",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "role": "panel",
+        "name": "Current chart, Circuit current, 3600 reports, 1\u20133600 s, displayed Y range: 4.48\u20134.95 A",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1\u20133600 s, displayed Y range: 47.12\u201347.65 V",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3600 reports, 1\u20133600 s, displayed Y range: 24.92\u201326.94 \u00b0C",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Sample 3600 of 3600 \u00b7 t = 3600 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Complete \u00b7 reached t = 3600.000 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation complete. Results are available.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ],
+    "route_labels": [
+      {
+        "role": "status bar",
+        "name": "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ],
+    "route_entries": [
+      {
+        "name": "Outbound wire point 1 X coordinate in metres",
+        "value": "",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "focused",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "name": "Outbound wire point 1 Y coordinate in metres",
+        "value": "",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "name": "Outbound wire point 1 Z coordinate in metres",
+        "value": "",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      }
+    ]
+  },
+  "results_unchanged_from_before_confirmation": true,
+  "results_unchanged_from_completed_run": false,
+  "screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/dirty-route-draft-kept-editing-1256x756.png",
+  "window": {
+    "pid": 271987,
+    "at": [
+      1292,
+      702
+    ],
+    "size": [
+      1256,
+      756
+    ]
+  }
+}

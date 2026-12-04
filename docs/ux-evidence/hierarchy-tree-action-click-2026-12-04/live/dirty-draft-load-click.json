@@ -1,0 +1,2143 @@
+{
+  "action": "dirty_draft_load_accesskit_click",
+  "load_action_return": true,
+  "before": {
+    "draft_value": "1",
+    "x_focused": true,
+    "outbound_states": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "selected",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load_states": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "results": [
+      {
+        "role": "button",
+        "name": "Show Results view",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Results scroll position: top",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 4.48–4.95 A",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.12–47.65 V",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.92–26.94 °C",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Sample 3600 of 3600 · t = 3600 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Previous retained simulation sample",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Next retained simulation sample, unavailable",
+        "states": [
+          "focusable",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact sample values",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Absolute tolerance · J",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Relative tolerance · fraction",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply energy residual tolerance and assess ledger",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Complete · reached t = 3600.000 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation complete. Results are available.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "role": "application",
+        "name": "electrocad-workbench-prototype",
+        "states": []
+      },
+      {
+        "role": "button",
+        "name": "Open command palette",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Project name",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "ElectroCAD project file path",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Save project",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Save project as",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Open project",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Hide project path",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "page tab list",
+        "name": "Workbench sidebar views",
+        "states": [
+          "enabled",
+          "horizontal",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "page tab",
+        "name": "Design",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "page tab",
+        "name": "Library",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll hierarchy upward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll hierarchy downward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Select Battery",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "scroll pane",
+        "name": "Design panel",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree",
+        "name": "Physical component hierarchy",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree item",
+        "name": "Battery: 48 V · 20 Ah",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree item",
+        "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree item",
+        "name": "Return wire: Cu · AWG 12 · 1.02 m",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree item",
+        "name": "Load: 10.00 Ω resistive",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show Viewport view",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show Results view",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Results scroll position: top",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll Results upward, unavailable",
+        "states": [
+          "focusable",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll Results downward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 4.48–4.95 A",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact data details for Current chart",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.12–47.65 V",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact data details for Terminal/load chart",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.92–26.94 °C",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact data details for Wire temp chart",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Sample 3600 of 3600 · t = 3600 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Previous retained simulation sample",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Next retained simulation sample, unavailable",
+        "states": [
+          "focusable",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact sample values",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Absolute tolerance · J",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Relative tolerance · fraction",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply energy residual tolerance and assess ledger",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll Properties upward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll Properties downward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Saved · Outbound · P1/70",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Inspect local route around Outbound wire P1",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Edit Outbound wire route",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Target Outbound wire route point number",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Measure Outbound wire route distance",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Material for Outbound wire",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "radio button",
+        "name": "Copper selected for Outbound wire",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "radio button",
+        "name": "Select Aluminum for Outbound wire",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire conductor size in AWG",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply Outbound wire conductor size",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire conductor length in m, read-only because the conductor length is derived from its physical route",
+        "states": [
+          "editable",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply Outbound wire conductor length, read-only because the conductor length is derived from its physical route",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire initial temperature in °C",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply Outbound wire initial temperature",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Shared ambient temperature in °C",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply shared ambient temperature",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Shared convection coefficient in W/(m²·K)",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply shared convection coefficient",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire route point number",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Go to Outbound wire route point",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Previous point before 1 of 70",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Next point after 1 of 70",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Reset route-coordinate draft to selected saved point",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire point 1 X coordinate in metres",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "focused",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire point 1 Y coordinate in metres",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire point 1 Z coordinate in metres",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply Outbound wire point 1 coordinates",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Complete · reached t = 3600.000 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation started.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation complete. Results are available.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Run 1 hour",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Absolute simulation target time in seconds",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Run Until, unavailable",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Pause, unavailable",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Resume, unavailable",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Single Step",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Cancel, unavailable",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      }
+    ]
+  },
+  "after": {
+    "draft_value": "1",
+    "outbound_states": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "selected",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load_states": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load_property": false,
+    "focused": [
+      {
+        "role": "button",
+        "name": "Discard route-coordinate draft and continue"
+      }
+    ],
+    "results": [
+      {
+        "role": "button",
+        "name": "Show Results view",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Results scroll position: top",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 4.48–4.95 A",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.12–47.65 V",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.92–26.94 °C",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Sample 3600 of 3600 · t = 3600 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Previous retained simulation sample",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Next retained simulation sample, unavailable",
+        "states": [
+          "focusable",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact sample values",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Absolute tolerance · J",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Relative tolerance · fraction",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply energy residual tolerance and assess ledger",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Complete · reached t = 3600.000 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation complete. Results are available.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "role": "application",
+        "name": "electrocad-workbench-prototype",
+        "states": []
+      },
+      {
+        "role": "button",
+        "name": "Open command palette",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Project name",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "ElectroCAD project file path",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Save project",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Save project as",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Open project",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Hide project path",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "page tab list",
+        "name": "Workbench sidebar views",
+        "states": [
+          "enabled",
+          "horizontal",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "page tab",
+        "name": "Design",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "page tab",
+        "name": "Library",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll hierarchy upward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll hierarchy downward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Select Battery",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "scroll pane",
+        "name": "Design panel",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree",
+        "name": "Physical component hierarchy",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree item",
+        "name": "Battery: 48 V · 20 Ah",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree item",
+        "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree item",
+        "name": "Return wire: Cu · AWG 12 · 1.02 m",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "tree item",
+        "name": "Load: 10.00 Ω resistive",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show Viewport view",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show Results view",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Results scroll position: top",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll Results upward, unavailable",
+        "states": [
+          "focusable",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll Results downward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 4.48–4.95 A",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact data details for Current chart",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.12–47.65 V",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact data details for Terminal/load chart",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.92–26.94 °C",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact data details for Wire temp chart",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Sample 3600 of 3600 · t = 3600 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Previous retained simulation sample",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Next retained simulation sample, unavailable",
+        "states": [
+          "focusable",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Show exact sample values",
+        "states": [
+          "collapsed",
+          "enabled",
+          "expandable",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Absolute tolerance · J",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Relative tolerance · fraction",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply energy residual tolerance and assess ledger",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll Properties upward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Scroll Properties downward",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Saved · Outbound · P1/70",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Material for Outbound wire",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "radio button",
+        "name": "Copper selected for Outbound wire",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "selected",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "radio button",
+        "name": "Select Aluminum for Outbound wire",
+        "states": [
+          "enabled",
+          "focusable",
+          "selectable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire conductor size in AWG",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply Outbound wire conductor size",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire conductor length in m, read-only because the conductor length is derived from its physical route",
+        "states": [
+          "editable",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply Outbound wire conductor length, read-only because the conductor length is derived from its physical route",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire initial temperature in °C",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply Outbound wire initial temperature",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Shared ambient temperature in °C",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply shared ambient temperature",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Shared convection coefficient in W/(m²·K)",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply shared convection coefficient",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Unapplied route-coordinate draft. Confirm to discard it and continue to Load; Keep editing preserves these values. Project geometry and results are unchanged until Apply.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Discard route-coordinate draft and continue",
+        "states": [
+          "enabled",
+          "focusable",
+          "focused",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Keep editing route-coordinate draft",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire route point number",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Go to Outbound wire route point",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Previous point before 1 of 70",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Next point after 1 of 70",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire point 1 X coordinate in metres",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire point 1 Y coordinate in metres",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Outbound wire point 1 Z coordinate in metres",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Apply Outbound wire point 1 coordinates",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "panel",
+        "name": "Complete · reached t = 3600.000 s",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation started.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "status bar",
+        "name": "Simulation complete. Results are available.",
+        "states": [
+          "enabled",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Run 1 hour",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "entry",
+        "name": "Absolute simulation target time in seconds",
+        "states": [
+          "editable",
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "single-line",
+          "visible",
+          "selectable-text"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Run Until, unavailable",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Pause, unavailable",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Resume, unavailable",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Single Step",
+        "states": [
+          "enabled",
+          "focusable",
+          "sensitive",
+          "showing",
+          "visible"
+        ]
+      },
+      {
+        "role": "button",
+        "name": "Cancel, unavailable",
+        "states": [
+          "showing",
+          "visible"
+        ]
+      }
+    ]
+  },
+  "results_unchanged": true,
+  "before_screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/dirty-route-draft-before-load-click-1256x756.png",
+  "after_screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/dirty-route-draft-load-confirmation-1256x756.png",
+  "window": {
+    "at": [
+      1292,
+      702
+    ],
+    "size": [
+      1256,
+      756
+    ]
+  }
+}

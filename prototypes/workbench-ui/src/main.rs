@@ -6986,6 +6986,22 @@ impl Workbench {
         confirmation_pending
     }
 
+    fn activate_hierarchy_role_accessibly(
+        &mut self,
+        role: DischargeRoleId,
+        focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let confirmation_pending = self.request_role_selection_from_control(role, window, cx);
+        if !confirmation_pending {
+            self.keyboard_focused_hierarchy_role = Some(role);
+            self.reveal_hierarchy_target(role, window, cx);
+            window.focus(focus, cx);
+        }
+        cx.notify();
+    }
+
     fn activate_library_role_link(
         &mut self,
         role: DischargeRoleId,
@@ -9611,6 +9627,8 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
         is_focused,
     } = row;
     let appearance = hierarchy_row_appearance(selected, is_focused);
+    let a11y_focus = focus.clone();
+    let workbench_for_a11y = cx.entity().downgrade();
     div()
         .w_full()
         .flex()
@@ -9625,6 +9643,7 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
         .border_1()
         .border_color(rgb(appearance.border))
         .id(part.title())
+        .debug_selector(move || format!("hierarchy-row-{}", part.stable_key()))
         .tab_index(part.order_index() as isize + 3)
         .track_focus(&focus)
         .focus_visible(|style| style.border_2().border_color(rgb(BLUE)))
@@ -9642,6 +9661,11 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
             this.reveal_hierarchy_target(part, window, cx);
             cx.notify();
         }))
+        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+            let _ = workbench_for_a11y.update(app, |this, cx| {
+                this.activate_hierarchy_role_accessibly(part, &a11y_focus, window, cx);
+            });
+        })
         .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
             let key = event.keystroke.key.as_str();
             match key {
@@ -23892,6 +23916,310 @@ mod library_catalog_tests {
         assert!(copied.contains("currently returns 404"));
         for source in profile.sources {
             assert!(copied.contains(source));
+        }
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod hierarchy_accessibility_action_tests {
+    use super::{
+        demonstration_model, step, DeliveredRun, DischargeRoleId, Point3, Polyline3,
+        ProjectGeometry, ResultSnapshot, RolePresentation, RouteDraftNavigationTarget,
+        RunSession, Workbench, WorkerFinish,
+    };
+    use electrocad_units::Seconds;
+    use gpui::{
+        point, px, size, AppContext, InputEvent, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
+        TestAppContext, VisualTestContext,
+    };
+    use std::sync::Arc;
+
+    fn completed_result() -> ResultSnapshot {
+        let model = demonstration_model().expect("built-in model is valid");
+        let mut state = model.initial_state();
+        let report = step(&model, &mut state, Seconds::new(1.0).unwrap())
+            .expect("one deterministic step succeeds");
+        let session = RunSession {
+            model,
+            state,
+            reports: vec![report],
+            target_time_s: 1.0,
+        };
+        ResultSnapshot::from_session(&session, WorkerFinish::ReachedTarget, false)
+            .expect("the fixture retains one report")
+    }
+
+    fn geometry_fixture() -> ProjectGeometry {
+        let point = |x: f64, y: f64| Point3::from_meters(x, y, 0.0).unwrap();
+        ProjectGeometry::new(
+            Polyline3::new(vec![point(0.0, 0.0), point(2.0, 0.0)]).unwrap(),
+            Polyline3::new(vec![point(0.0, 1.0), point(2.0, 1.0)]).unwrap(),
+        )
+    }
+
+    fn draw(visual: &mut VisualTestContext) {
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        visual.run_until_parked();
+    }
+
+    fn activate_key(visual: &mut VisualTestContext, key: &str) {
+        let keystroke = Keystroke::parse(key).expect("activation key parses");
+        visual.update(|window, cx| {
+            window.dispatch_event(
+                KeyDownEvent {
+                    keystroke: keystroke.clone(),
+                    is_held: false,
+                    prefer_character_input: false,
+                }
+                .to_platform_input(),
+                cx,
+            );
+            window.dispatch_event(KeyUpEvent { keystroke }.to_platform_input(), cx);
+        });
+        visual.run_until_parked();
+    }
+
+    fn install_completed_result(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) {
+        let result = completed_result();
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.run = DeliveredRun {
+                    result: Some(result),
+                    status: "Complete · reached t = 1.000 s".to_owned(),
+                    ..Default::default()
+                };
+                workbench.visible_run_id = Some(7);
+                workbench.show_results = true;
+                cx.notify();
+            })
+        });
+        draw(visual);
+    }
+
+    fn result_plot_data(
+        view: &gpui::Entity<Workbench>,
+        visual: &VisualTestContext,
+    ) -> Arc<super::OnceLock<Arc<super::ResultPlotData>>> {
+        visual.read_entity(view, |workbench, _| {
+            Arc::clone(
+                &workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("completed result fixture is installed")
+                    .plot_data,
+            )
+        })
+    }
+
+    #[gpui::test]
+    fn accessible_hierarchy_activation_selects_and_focuses_without_changing_results() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_256.0), px(756.0)));
+        draw(visual);
+        install_completed_result(&view, visual);
+        let expected_plot_data = result_plot_data(&view, visual);
+        let role = DischargeRoleId::ResistiveLoad;
+        let role_focus = visual.update(|_, cx| {
+            view.read(cx).hierarchy_focus[role.order_index()].clone()
+        });
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.activate_hierarchy_role_accessibly(role, &role_focus, window, cx);
+            })
+        });
+        draw(visual);
+
+        let (selected, keyboard_focus, row_focused, visible_run_id, status, result_data) =
+            visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("selection preserves the completed result");
+                (
+                    workbench.selected.get(),
+                    workbench.keyboard_focused_hierarchy_role,
+                    role_focus.is_focused(window),
+                    workbench.visible_run_id,
+                    workbench.run.status.clone(),
+                    Arc::clone(&result.plot_data),
+                )
+            });
+        assert_eq!(selected, role);
+        assert_eq!(keyboard_focus, Some(role));
+        assert!(row_focused, "the accessible action leaves focus on its TreeItem");
+        assert_eq!(visible_run_id, Some(7));
+        assert_eq!(status, "Complete · reached t = 1.000 s");
+        assert!(Arc::ptr_eq(&expected_plot_data, &result_data));
+
+        if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+            let load_label = tree
+                .find("\"label\": \"Load: ")
+                .expect("Load TreeItem remains in the accessibility tree");
+            let load_node = tree[load_label..].lines().take(12).collect::<Vec<_>>().join("\n");
+            assert!(
+                load_node.contains("\"role\": \"TreeItem\"")
+                    && load_node.contains("\"selected\": true"),
+                "Load's AccessKit node exposes selected=true: {load_node}"
+            );
+        }
+
+        // Activating the already selected row is idempotent and leaves the same
+        // completed result and run ID installed.
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.activate_hierarchy_role_accessibly(role, &role_focus, window, cx);
+            })
+        });
+        draw(visual);
+        let (selected_again, run_id_again, result_data_again) = visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            (
+                workbench.selected.get(),
+                workbench.visible_run_id,
+                Arc::clone(
+                    &workbench
+                        .run
+                        .result
+                        .as_ref()
+                        .expect("idempotent activation retains results")
+                        .plot_data,
+                ),
+            )
+        });
+        assert_eq!(selected_again, role);
+        assert_eq!(run_id_again, Some(7));
+        assert!(Arc::ptr_eq(&expected_plot_data, &result_data_again));
+    }
+
+    #[gpui::test]
+    fn dirty_route_draft_activation_keeps_selection_and_focuses_confirmation() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_256.0), px(756.0)));
+        draw(visual);
+        install_completed_result(&view, visual);
+        let expected_plot_data = result_plot_data(&view, visual);
+        let geometry = geometry_fixture();
+        let selected_role = DischargeRoleId::OutboundConductor;
+        let target_role = DischargeRoleId::ReturnConductor;
+        let role_focus = visual.update(|_, cx| {
+            view.read(cx).hierarchy_focus[target_role.order_index()].clone()
+        });
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.project_geometry = Some(geometry.clone());
+                workbench.selected.set(selected_role);
+                workbench.route_point_draft.load_point(
+                    geometry.outbound(),
+                    selected_role,
+                    0,
+                );
+                workbench.route_point_draft.coordinates_m[0] = "0.5".to_owned();
+                cx.notify();
+            })
+        });
+        draw(visual);
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.activate_hierarchy_role_accessibly(
+                    target_role,
+                    &role_focus,
+                    window,
+                    cx,
+                );
+            })
+        });
+        draw(visual);
+
+        let (selected, pending, role_focused, confirmation_focused, run_id, result_data) =
+            visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.selected.get(),
+                    workbench.route_draft_navigation.pending,
+                    role_focus.is_focused(window),
+                    workbench.route_draft_action_focus.is_focused(window),
+                    workbench.visible_run_id,
+                    Arc::clone(
+                        &workbench
+                            .run
+                            .result
+                            .as_ref()
+                            .expect("draft confirmation preserves completed results")
+                            .plot_data,
+                    ),
+                )
+            });
+        assert_eq!(selected, selected_role);
+        assert_eq!(pending, Some(RouteDraftNavigationTarget::Role(target_role)));
+        assert!(!role_focused, "pending navigation does not focus the target TreeItem");
+        assert!(confirmation_focused, "focus moves to the confirmation actions");
+        assert_eq!(run_id, Some(7));
+        assert!(Arc::ptr_eq(&expected_plot_data, &result_data));
+    }
+
+    #[gpui::test]
+    fn hierarchy_pointer_enter_and_space_keep_the_existing_single_click_path() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_256.0), px(756.0)));
+        draw(visual);
+        install_completed_result(&view, visual);
+        let expected_plot_data = result_plot_data(&view, visual);
+
+        let pointer_role = DischargeRoleId::OutboundConductor;
+        let pointer_bounds = visual
+            .debug_bounds("hierarchy-row-outbound_conductor")
+            .expect("Outbound TreeItem has painted bounds");
+        visual.simulate_click(
+            point(
+                px(pointer_bounds.origin.x.0 + pointer_bounds.size.width.0 / 2.0),
+                px(pointer_bounds.origin.y.0 + pointer_bounds.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw(visual);
+        assert_eq!(
+            visual.update(|_, cx| view.read(cx).selected.get()),
+            pointer_role,
+            "pointer click uses the existing selection handler"
+        );
+
+        for (role, key) in [
+            (DischargeRoleId::ReturnConductor, "enter"),
+            (DischargeRoleId::ResistiveLoad, "space"),
+        ] {
+            let focus = visual.update(|_, cx| {
+                view.read(cx).hierarchy_focus[role.order_index()].clone()
+            });
+            visual.update(|window, cx| window.focus(&focus, cx));
+            visual.run_until_parked();
+            activate_key(visual, key);
+            draw(visual);
+            let (selected, run_id, result_data) = visual.update(|_, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.selected.get(),
+                    workbench.visible_run_id,
+                    Arc::clone(
+                        &workbench
+                            .run
+                            .result
+                            .as_ref()
+                            .expect("keyboard activation preserves results")
+                            .plot_data,
+                    ),
+                )
+            });
+            assert_eq!(selected, role, "{key} selects the focused TreeItem once");
+            assert_eq!(run_id, Some(7));
+            assert!(Arc::ptr_eq(&expected_plot_data, &result_data));
         }
     }
 }

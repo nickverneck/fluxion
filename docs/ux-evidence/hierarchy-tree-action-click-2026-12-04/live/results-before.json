@@ -1,0 +1,105 @@
+[
+  {
+    "role": "panel",
+    "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+    "states": [
+      "enabled",
+      "focusable",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  },
+  {
+    "role": "button",
+    "name": "Show exact data details for Current chart",
+    "states": [
+      "collapsed",
+      "enabled",
+      "expandable",
+      "focusable",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  },
+  {
+    "role": "panel",
+    "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+    "states": [
+      "enabled",
+      "focusable",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  },
+  {
+    "role": "button",
+    "name": "Show exact data details for Terminal/load chart",
+    "states": [
+      "collapsed",
+      "enabled",
+      "expandable",
+      "focusable",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  },
+  {
+    "role": "panel",
+    "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+    "states": [
+      "enabled",
+      "focusable",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  },
+  {
+    "role": "button",
+    "name": "Show exact data details for Wire temp chart",
+    "states": [
+      "collapsed",
+      "enabled",
+      "expandable",
+      "focusable",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  },
+  {
+    "role": "panel",
+    "name": "Sample 3600 of 3600 · t = 3600 s",
+    "states": [
+      "enabled",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  },
+  {
+    "role": "button",
+    "name": "Apply energy residual tolerance and assess ledger",
+    "states": [
+      "enabled",
+      "focusable",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  },
+  {
+    "role": "panel",
+    "name": "Complete · reached t = 3600.000 s",
+    "states": [
+      "enabled",
+      "sensitive",
+      "showing",
+      "visible"
+    ]
+  }
+]

@@ -1,0 +1,61 @@
+{
+  "action": "atspi_synthetic_pointer_click_visible_load",
+  "input": "Atspi.generate_mouse_event b1c",
+  "returned": true,
+  "before": {
+    "load": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "battery": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "selected",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load_property": false,
+    "bounds_local": [
+      15,
+      412,
+      146,
+      60
+    ],
+    "window_origin": [
+      1420,
+      730
+    ],
+    "pointer_global": [
+      1508,
+      1172
+    ]
+  },
+  "after": {
+    "load": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "battery": [
+      "enabled",
+      "focusable",
+      "selectable",
+      "selected",
+      "sensitive",
+      "showing",
+      "visible"
+    ],
+    "load_property": false
+  },
+  "screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/after-atspi-pointer-visible-load-1000x700.png",
+  "elapsed_ms": 741.771871
+}

@@ -1,0 +1,99 @@
+{
+  "action": "run_v3_project_one_hour",
+  "run_action_return": true,
+  "start_ns": 108978222802436,
+  "elapsed_s": 0.643933003,
+  "done": true,
+  "labels": [
+    {
+      "role": "tree item",
+      "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "tree item",
+      "name": "Return wire: Cu · AWG 12 · 1.02 m",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "tree item",
+      "name": "Load: 10.00 Ω resistive",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "selected",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 4.48–4.95 A",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.12–47.65 V",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.92–26.94 °C",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Complete · reached t = 3600.000 s",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    }
+  ]
+}

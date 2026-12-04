@@ -1,0 +1,73 @@
+{
+  "scroll_steps": [
+    {
+      "before_name": "Scroll hierarchy downward",
+      "before_states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "return": true
+    },
+    {
+      "before_name": "Scroll hierarchy downward",
+      "before_states": [
+        "enabled",
+        "focusable",
+        "focused",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "return": true
+    },
+    {
+      "before_name": "Scroll hierarchy downward, unavailable",
+      "before_states": [
+        "enabled",
+        "focusable",
+        "focused",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "return": true
+    }
+  ],
+  "load_states": [
+    "enabled",
+    "focusable",
+    "selectable",
+    "sensitive",
+    "showing",
+    "visible"
+  ],
+  "load_bounds": {
+    "x": 15,
+    "y": 412,
+    "width": 146,
+    "height": 60
+  },
+  "window": {
+    "at": [
+      1420,
+      730
+    ],
+    "size": [
+      1000,
+      700
+    ]
+  },
+  "screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/load-visible-with-battery-selected-1000x700.png",
+  "battery_states": [
+    "enabled",
+    "focusable",
+    "selectable",
+    "selected",
+    "sensitive",
+    "showing",
+    "visible"
+  ]
+}

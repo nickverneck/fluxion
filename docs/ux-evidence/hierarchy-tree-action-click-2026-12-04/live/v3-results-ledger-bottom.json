@@ -1,0 +1,35 @@
+{
+  "scroll_positions": [
+    {
+      "before": "Results scroll position: middle",
+      "button": "Scroll Results downward"
+    },
+    {
+      "before": "Results scroll position: middle",
+      "button": "Scroll Results downward"
+    },
+    {
+      "before": "Results scroll position: middle",
+      "button": "Scroll Results downward"
+    },
+    {
+      "before": "Results scroll position: bottom",
+      "button": "Scroll Results downward, unavailable"
+    },
+    {
+      "after": "Results scroll position: bottom"
+    }
+  ],
+  "screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/v3-results-ledger-bottom-1256x756.png",
+  "window": {
+    "pid": 271987,
+    "at": [
+      1292,
+      702
+    ],
+    "size": [
+      1256,
+      756
+    ]
+  }
+}

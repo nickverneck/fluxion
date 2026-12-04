@@ -1,0 +1,94 @@
+{
+  "scroll_action_return": true,
+  "labels": [
+    {
+      "role": "button",
+      "name": "Show Results view",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "selected",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Results scroll position: middle",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "button",
+      "name": "Scroll Results upward",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "button",
+      "name": "Scroll Results downward",
+      "states": [
+        "enabled",
+        "focusable",
+        "focused",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "button",
+      "name": "Apply energy residual tolerance and assess ledger",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "status bar",
+      "name": "Unapplied route-coordinate draft. These values are not saved or simulated; the selected saved point, project geometry, and results stay unchanged until Apply.",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "status bar",
+      "name": "Simulation complete. Results are available.",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    }
+  ],
+  "screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/v3-results-ledger-1256x756.png",
+  "window": {
+    "pid": 271987,
+    "at": [
+      1292,
+      702
+    ],
+    "size": [
+      1256,
+      756
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "259162": [
+    {
+      "pid": 259162,
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1256,
+        756
+      ],
+      "workspace": {
+        "address": "3",
+        "id": 3,
+        "type": "normal",
+        "name": "3"
+      }
+    }
+  ],
+  "271987": [],
+  "pid259162_alive": true,
+  "pid259162_proc_state": "S",
+  "workspace": "workspace 2 (2) on monitor HDMI-A-1:\n\tmonitorID: 0\n\twindows: 2\n\thasfullscreen: 0\n\tlastwindow: 0x55a37f58cab0\n\tlastwindowtitle: (16) Capturing and Mineralizing Atmospheric CO2 In My Garage - YouTube - Google Chrome\n\tispersistent: 0\n\ttiledLayout: dwindle\n\n\n",
+  "atspi": "(<false>,)",
+  "toolkit_accessibility": "true",
+  "screen_reader": "false"
+}

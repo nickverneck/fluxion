@@ -1,0 +1,536 @@
+{
+  "action": "select_outbound_for_dirty_draft",
+  "row_action_return": true,
+  "before_results": [
+    {
+      "role": "tree item",
+      "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "tree item",
+      "name": "Return wire: Cu · AWG 12 · 1.02 m",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "tree item",
+      "name": "Load: 10.00 Ω resistive",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "selected",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 4.48–4.95 A",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.12–47.65 V",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.92–26.94 °C",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Complete · reached t = 3600.000 s",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "status bar",
+      "name": "Simulation complete. Results are available.",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    }
+  ],
+  "after_results": [
+    {
+      "role": "tree item",
+      "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+      "states": [
+        "enabled",
+        "focusable",
+        "focused",
+        "selectable",
+        "selected",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "tree item",
+      "name": "Return wire: Cu · AWG 12 · 1.02 m",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "tree item",
+      "name": "Load: 10.00 Ω resistive",
+      "states": [
+        "enabled",
+        "focusable",
+        "selectable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 4.48–4.95 A",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.12–47.65 V",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.92–26.94 °C",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "panel",
+      "name": "Complete · reached t = 3600.000 s",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    },
+    {
+      "role": "status bar",
+      "name": "Simulation complete. Results are available.",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ]
+    }
+  ],
+  "results_unchanged": false,
+  "controls": [
+    {
+      "role": "entry",
+      "name": "Project name",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "ElectroCAD project file path",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "status bar",
+      "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+      "states": [
+        "enabled",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "actions": 0
+    },
+    {
+      "role": "entry",
+      "name": "Absolute tolerance · J",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Relative tolerance · fraction",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "button",
+      "name": "Inspect local route around Outbound wire P1",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "button",
+      "name": "Edit Outbound wire route",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Target Outbound wire route point number",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "button",
+      "name": "Measure Outbound wire route distance",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Outbound wire conductor size in AWG",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Outbound wire conductor length in m, read-only because the conductor length is derived from its physical route",
+      "states": [
+        "editable",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 0
+    },
+    {
+      "role": "button",
+      "name": "Apply Outbound wire conductor length, read-only because the conductor length is derived from its physical route",
+      "states": [
+        "showing",
+        "visible"
+      ],
+      "actions": 0
+    },
+    {
+      "role": "entry",
+      "name": "Outbound wire initial temperature in °C",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Shared ambient temperature in °C",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Shared convection coefficient in W/(m²·K)",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Outbound wire route point number",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "button",
+      "name": "Go to Outbound wire route point",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "button",
+      "name": "Previous point before 1 of 70",
+      "states": [
+        "showing",
+        "visible"
+      ],
+      "actions": 0
+    },
+    {
+      "role": "button",
+      "name": "Next point after 1 of 70",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Outbound wire point 1 X coordinate in metres",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Outbound wire point 1 Y coordinate in metres",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Outbound wire point 1 Z coordinate in metres",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "button",
+      "name": "Apply Outbound wire point 1 coordinates",
+      "states": [
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "visible"
+      ],
+      "actions": 1
+    },
+    {
+      "role": "entry",
+      "name": "Absolute simulation target time in seconds",
+      "states": [
+        "editable",
+        "enabled",
+        "focusable",
+        "sensitive",
+        "showing",
+        "single-line",
+        "visible",
+        "selectable-text"
+      ],
+      "actions": 1
+    }
+  ],
+  "screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/hierarchy-tree-action-click-2026-12-04/live/v3-outbound-selected-1256x756.png"
+}

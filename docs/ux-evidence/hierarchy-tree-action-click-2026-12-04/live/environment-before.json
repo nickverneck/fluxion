@@ -1,0 +1,8 @@
+{
+  "workspace_before": "{\n    \"address\": \"2\",\n    \"id\": 2,\n    \"type\": \"normal\",\n    \"name\": \"2\",\n    \"monitor\": \"HDMI-A-1\",\n    \"monitorID\": 0,\n    \"windows\": 2,\n    \"hasfullscreen\": false,\n    \"lastwindow\": \"0x55a37f58cab0\",\n    \"lastwindowtitle\": \"(16) Capturing and Mineralizing Atmospheric CO2 In My Garage - YouTube - Google Chrome\",\n    \"ispersistent\": false,\n    \"tiledLayout\": \"dwindle\"\n}\n",
+  "target_pid_before": "    PID STAT \n 259162 Ssl  /home/nick/dev/fluxion/prototypes/workbench-ui/target/debug/electrocad-workbench-prototype\n",
+  "toolkit_accessibility_before": "true",
+  "screen_reader_before": "false",
+  "atspi_enabled_before": "(<false>,)",
+  "binary_mtime": "2026-12-04 03:42:10.195760619 -0500"
+}
