@@ -1,0 +1,1 @@
+{'key_start_ns': 101194597401047, 'key_return_ns': 101194606420072, 'key_result': 'ok', 'lines': [{'ns': 101194606468633, 'line': 'signal time=1796367391.334125 sender=org.freedesktop.DBus -> destination=:1.1399 serial=4294967295 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=NameAcquired'}]}

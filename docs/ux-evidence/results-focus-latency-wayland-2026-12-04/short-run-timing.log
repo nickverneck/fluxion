@@ -1,0 +1,86 @@
+{"action": "listener_ready", "registered": true, "at_ns": 101710136810949, "app_name": "electrocad-workbench-prototype"}
+{"at_ns": 101710226303255, "action": "grab_focus", "name": "Absolute simulation target time in seconds", "ok": true}
+{"at_ns": 101710823848343, "action": "set_entry", "name": "Absolute simulation target time in seconds", "value": "3"}
+{"at_ns": 101710903460441, "action": "click", "name": "Run Until", "ok": true}
+
+(process:254419): atspi-WARNING **: 02:05:08.181: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.337: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.337: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.337: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.337: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.337: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.338: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.338: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.338: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.339: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.339: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.339: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.339: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.340: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.340: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.340: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.340: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.341: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.341: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.341: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.341: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.342: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.342: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:254419): atspi-WARNING **: 02:05:08.351: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:254419): atspi-WARNING **: 02:05:08.351: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:254419): atspi-WARNING **: 02:05:08.351: AT-SPI: Unknown signature so for RemoveAccessible
+Traceback (most recent call last):
+  File "/tmp/ec_p2_22_short.py", line 89, in <module>
+    wait_complete('3.000')
+    ~~~~~~~~~~~~~^^^^^^^^^
+  File "/tmp/ec_p2_22_short.py", line 58, in wait_complete
+    raise TimeoutError('completion missing '+expected)
+TimeoutError: completion missing 3.000

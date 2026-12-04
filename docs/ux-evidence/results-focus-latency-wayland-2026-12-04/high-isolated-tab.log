@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/tmp/ec_p2_22_isolated_tab.py", line 39, in <module>
+    alln=nodes(); samples=[n.get_name() for n in alln if n.get_name().startswith(('Sample ','Complete ·'))]
+  File "/tmp/ec_p2_22_isolated_tab.py", line 18, in nodes
+    def nodes():return list(walk(app()))
+                                 ~~~^^
+  File "/tmp/ec_p2_22_isolated_tab.py", line 17, in app
+    raise RuntimeError('app absent')
+RuntimeError: app absent

@@ -1,0 +1,40 @@
+[{
+    "address": "1",
+    "id": 1,
+    "type": "normal",
+    "name": "1",
+    "monitor": "HDMI-A-1",
+    "monitorID": 0,
+    "windows": 2,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a37ef8fe10",
+    "lastwindowtitle": "~",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+},{
+    "address": "2",
+    "id": 2,
+    "type": "normal",
+    "name": "2",
+    "monitor": "HDMI-A-1",
+    "monitorID": 0,
+    "windows": 2,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a37f58cab0",
+    "lastwindowtitle": "(16) Capturing and Mineralizing Atmospheric CO2 In My Garage - YouTube - Google Chrome",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+},{
+    "address": "3",
+    "id": 3,
+    "type": "normal",
+    "name": "3",
+    "monitor": "HDMI-A-1",
+    "monitorID": 0,
+    "windows": 1,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a37f549440",
+    "lastwindowtitle": "",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+}]

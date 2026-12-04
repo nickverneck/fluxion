@@ -1,0 +1,3 @@
+register True
+focused [('Outbound wire: Cu · AWG 12 · 2.00 m', True)]
+{"key_start_ns": 101555530604925, "key_return_ns": 101555535963671, "result": "ok", "events": [{"ns": 101555601588703, "type": "object:state-changed:focused", "name": "Return wire: Cu · AWG 12 · 2.00 m", "detail1": 1, "detail2": 0}, {"ns": 101555602138266, "type": "object:state-changed:focused", "name": "Outbound wire: Cu · AWG 12 · 2.00 m", "detail1": 0, "detail2": 0}]}

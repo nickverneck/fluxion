@@ -1,0 +1,322 @@
+[
+  {
+    "depth": 0,
+    "name": "electrocad-workbench-prototype",
+    "role": "application",
+    "focused": false,
+    "enabled": false,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Open command palette",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Project name",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "text": "48 V discharge bench"
+  },
+  {
+    "depth": 2,
+    "name": "Save project",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Save project as",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Open project",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Show project path",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Workbench sidebar views",
+    "role": "page tab list",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 3,
+    "name": "Design",
+    "role": "page tab",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 3,
+    "name": "Library",
+    "role": "page tab",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Scroll hierarchy upward, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Scroll hierarchy downward",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Select Battery",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Design panel",
+    "role": "scroll pane",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 3,
+    "name": "Physical component hierarchy",
+    "role": "tree",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 4,
+    "name": "Battery: 48 V · 20 Ah",
+    "role": "tree item",
+    "focused": true,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 4,
+    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 4,
+    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 4,
+    "name": "Load: 24.00 Ω resistive",
+    "role": "tree item",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Fit scene to viewport",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Reset camera to default view",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Show camera view controls",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Scroll Properties upward, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Scroll Properties downward",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Battery capacity in amp-hours",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "text": "20"
+  },
+  {
+    "depth": 2,
+    "name": "Apply battery capacity",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Battery internal resistance in ohms",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "text": "0.08"
+  },
+  {
+    "depth": 2,
+    "name": "Apply battery internal resistance",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Battery nominal voltage in volts",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "text": "48"
+  },
+  {
+    "depth": 2,
+    "name": "Apply battery nominal voltage",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Battery terminal voltage cutoff in volts",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "text": "40"
+  },
+  {
+    "depth": 2,
+    "name": "Apply battery voltage cutoff",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Ready · 1 s fixed steps · 1 h run",
+    "role": "panel",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Run 1 hour",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Absolute simulation target time in seconds",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "text": "3600"
+  },
+  {
+    "depth": 2,
+    "name": "Run Until",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Pause, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Resume, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Single Step",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "text": null
+  },
+  {
+    "depth": 2,
+    "name": "Cancel, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "text": null
+  }
+]

@@ -1,0 +1,3 @@
+register True
+current [('Battery: 48 V · 20 Ah', True)]
+{"key_start_ns": 101464567019936, "key_return_ns": 101464576316742, "result": "ok", "events": []}

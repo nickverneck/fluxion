@@ -1,0 +1,7 @@
+Pre-run AT-SPI bus IsEnabled: false
+Final AT-SPI bus IsEnabled: false
+Final GSettings org.gnome.desktop.interface toolkit-accessibility: true
+Final GSettings org.gnome.desktop.a11y.applications screen-reader-enabled: false
+Final active Hyprland workspace: 2
+Final ElectroCAD process: PID 256870, Wayland window 0x55a37f549440, workspace 3, 1256x756 at (100,100)
+Project state: unsaved in-memory test project; no save was performed

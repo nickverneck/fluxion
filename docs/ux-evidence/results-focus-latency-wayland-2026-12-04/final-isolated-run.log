@@ -1,0 +1,98 @@
+{"action": "start", "listener": true, "app": "electrocad-workbench-prototype", "capacity_current": "20", "at_ns": 102660840781305}
+{"action": "focus_input", "name": "Battery capacity in amp-hours", "ok": true, "at_ns": 102660889154265}
+{"action": "input_value", "name": "Battery capacity in amp-hours", "value": "1000", "at_ns": 102662235890500}
+{"action": "click", "name": "Apply battery capacity", "ok": true, "at_ns": 102662312212113}
+
+(process:257023): atspi-WARNING **: 02:20:59.615: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"action": "focus_input", "name": "Absolute simulation target time in seconds", "ok": true, "at_ns": 102662895142758}
+{"action": "input_value", "name": "Absolute simulation target time in seconds", "value": "700000", "at_ns": 102664617930050}
+{"action": "click", "name": "Run Until", "ok": true, "at_ns": 102664700341764}
+
+(process:257023): atspi-WARNING **: 02:21:02.001: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"action": "run_progress", "elapsed_ms": 86.115824, "sample": null, "status": null, "proc": {"state": "S", "utime_ticks": 261, "stime_ticks": 26, "cpu_ticks": 287, "rss_pages": 96418}}
+{"action": "run_progress", "elapsed_ms": 5422.831883, "sample": null, "status": null, "proc": {"state": "S", "utime_ticks": 608, "stime_ticks": 49, "cpu_ticks": 657, "rss_pages": 102137}}
+{"action": "run_progress", "elapsed_ms": 10769.124276, "sample": null, "status": null, "proc": {"state": "S", "utime_ticks": 959, "stime_ticks": 68, "cpu_ticks": 1027, "rss_pages": 107286}}
+{"action": "run_progress", "elapsed_ms": 16112.051324, "sample": null, "status": null, "proc": {"state": "S", "utime_ticks": 1308, "stime_ticks": 88, "cpu_ticks": 1396, "rss_pages": 112860}}
+{"action": "run_progress", "elapsed_ms": 21433.030104, "sample": null, "status": null, "proc": {"state": "S", "utime_ticks": 1651, "stime_ticks": 112, "cpu_ticks": 1763, "rss_pages": 118072}}
+{"action": "run_progress", "elapsed_ms": 26776.380604, "sample": null, "status": null, "proc": {"state": "S", "utime_ticks": 1998, "stime_ticks": 132, "cpu_ticks": 2130, "rss_pages": 123240}}
+{"action": "run_progress", "elapsed_ms": 32114.125258, "sample": null, "status": null, "proc": {"state": "S", "utime_ticks": 2342, "stime_ticks": 155, "cpu_ticks": 2497, "rss_pages": 128300}}
+{"action": "run_progress", "elapsed_ms": 37458.368671, "sample": null, "status": null, "proc": {"state": "S", "utime_ticks": 2687, "stime_ticks": 178, "cpu_ticks": 2865, "rss_pages": 133454}}
+
+(process:257023): atspi-WARNING **: 02:21:40.318: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.319: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.319: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.320: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.320: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.321: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.321: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.321: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.322: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.322: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.322: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.323: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.323: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.324: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.324: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.325: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.325: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.325: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.326: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.326: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.327: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.327: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:257023): atspi-WARNING **: 02:21:40.343: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:257023): atspi-WARNING **: 02:21:40.343: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:257023): atspi-WARNING **: 02:21:40.343: AT-SPI: Unknown signature so for RemoveAccessible
+{"action": "simulation_complete", "sample": "Sample 700000 of 700000 · t = 700000 s", "status": "Complete · reached t = 700000.000 s", "elapsed_ms": 38564.997861}
+{"action": "high_state", "labels": ["Sample 700000 of 700000 · t = 700000 s", "Complete · reached t = 700000.000 s"], "proc": {"state": "S", "utime_ticks": 2826, "stime_ticks": 183, "cpu_ticks": 3009, "rss_pages": 182657}, "at_ns": 102705380561541, "run_number_visible_in_screenshot": "see high-isolated-before.png; header copy is not in this AccessKit tree"}
+{"action": "isolated_tab_setup", "focus_header_ok": true, "focus": [{"role": "button", "name": "Show Results view"}], "current_chart_name": "Current chart, Circuit current, 700000 reports, 1–7.0e5 s, displayed Y range: 1.89–2.09 A", "at_ns": 102705894342758, "proc": {"state": "S", "utime_ticks": 2847, "stime_ticks": 184, "cpu_ticks": 3031, "rss_pages": 182657}}
+{"action": "isolated_tab_result", "key_start_ns": 102705894545419, "key_return_ns": 102705902967602, "dispatch_ms": 8.422183, "expected_focus": "Current chart, Circuit current, 700000 reports, 1–7.0e5 s, displayed Y range: 1.89–2.09 A", "poll_interval_ms": 50, "poll_changes": [{"sample_ns": 102705903881237, "focus": [{"role": "button", "name": "Show Results view"}]}, {"sample_ns": 102706549810841, "focus": [{"role": "panel", "name": "Current chart, Circuit current, 700000 reports, 1–7.0e5 s, displayed Y range: 1.89–2.09 A"}]}], "snapshots": {"300ms": {"sample_ns": 102706223445867, "focus": [{"role": "button", "name": "Show Results view"}], "proc": {"state": "R", "utime_ticks": 2882, "stime_ticks": 184, "cpu_ticks": 3066, "rss_pages": 184021}}, "1s": {"sample_ns": 102706878439628, "focus": [{"role": "panel", "name": "Current chart, Circuit current, 700000 reports, 1–7.0e5 s, displayed Y range: 1.89–2.09 A"}], "proc": {"state": "S", "utime_ticks": 2951, "stime_ticks": 184, "cpu_ticks": 3135, "rss_pages": 184021}}}, "focus_events": [{"event_ns": 102706553302219, "name": "Current chart, Circuit current, 700000 reports, 1–7.0e5 s, displayed Y range: 1.89–2.09 A", "detail1": 1, "detail2": 0, "type": "object:state-changed:focused"}, {"event_ns": 102706554920298, "name": "Show Results view", "detail1": 0, "detail2": 0, "type": "object:state-changed:focused"}], "final_focus": [{"role": "panel", "name": "Current chart, Circuit current, 700000 reports, 1–7.0e5 s, displayed Y range: 1.89–2.09 A"}], "result_labels": ["Sample 700000 of 700000 · t = 700000 s", "Complete · reached t = 700000.000 s"], "app_cpu_ms_between_300ms_and_1s": 690.0, "cpu_window_ms": 654.993761, "at_ns": 102707006945037}
+{"action": "atspi_restored", "is_enabled": "(<false>,)", "toolkit_accessibility": "false", "screen_reader": "false"}

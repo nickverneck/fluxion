@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path as FsPath, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use electrocad_geometry::{GeometryError, Point3, Polyline3};
@@ -1020,6 +1020,9 @@ struct ResultSnapshot {
     residual_j: f64,
     scope: EnergyAccountingScope,
     reports: Vec<StepReport>,
+    /// Immutable chart inputs are built once per completed result; the report
+    /// vector above remains the authoritative history for inspection/export.
+    plot_data: Arc<OnceLock<Arc<ResultPlotData>>>,
     stop: Option<StopEvent>,
 }
 
@@ -7771,6 +7774,7 @@ impl ResultSnapshot {
             residual_j: report.energy_residual.get(),
             scope: report.energy_accounting_scope,
             reports: session.reports.clone(),
+            plot_data: Arc::new(OnceLock::new()),
             stop: session.state.stop_event().copied(),
         })
     }
@@ -17274,6 +17278,146 @@ struct PlotLine {
     values: Vec<f64>,
 }
 
+type CachedChartSampleIndices = Arc<[Option<usize>]>;
+type WidthCachedChartSamples = Option<(u32, CachedChartSampleIndices)>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PlotChartKind {
+    Current,
+    Voltage,
+    Temperature,
+}
+
+#[derive(Debug)]
+struct PlotLineSampleCache {
+    // Only the most recent width is retained. A resize invalidates this entry,
+    // while repeated focus redraws at the same size reuse the envelope indices.
+    last_width: Mutex<WidthCachedChartSamples>,
+}
+
+impl Default for PlotLineSampleCache {
+    fn default() -> Self {
+        Self {
+            last_width: Mutex::new(None),
+        }
+    }
+}
+
+impl PlotLineSampleCache {
+    fn indices_for(
+        &self,
+        times: &[f64],
+        values: &[f64],
+        range: PlotRange,
+        width: f32,
+    ) -> (CachedChartSampleIndices, bool) {
+        let width_key = width.to_bits();
+        let mut last_width = self
+            .last_width
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((cached_width, indices)) = &*last_width {
+            if *cached_width == width_key {
+                return (Arc::clone(indices), true);
+            }
+        }
+
+        let indices: CachedChartSampleIndices =
+            chart_sample_indices(times, values, range, width).into();
+        *last_width = Some((width_key, Arc::clone(&indices)));
+        (indices, false)
+    }
+}
+
+#[derive(Debug)]
+struct PlotChartData {
+    lines: Vec<PlotLine>,
+    range: Option<PlotRange>,
+    sample_caches: Vec<PlotLineSampleCache>,
+}
+
+impl PlotChartData {
+    fn new(reports: &[StepReport], lines: Vec<PlotLine>) -> Self {
+        let range = PlotRange::from_reports(reports, &lines);
+        let sample_caches = (0..lines.len())
+            .map(|_| PlotLineSampleCache::default())
+            .collect();
+        Self {
+            lines,
+            range,
+            sample_caches,
+        }
+    }
+}
+
+#[derive(Debug)]
+struct ResultPlotData {
+    times: Arc<[f64]>,
+    current: PlotChartData,
+    voltage: PlotChartData,
+    temperature: PlotChartData,
+}
+
+impl ResultPlotData {
+    fn from_reports(reports: &[StepReport], temperature_labels: [String; 2]) -> Self {
+        let times: Arc<[f64]> = reports
+            .iter()
+            .map(|report| report.time.get())
+            .collect::<Vec<_>>()
+            .into();
+        let current = PlotChartData::new(
+            reports,
+            vec![PlotLine {
+                label: "Circuit current".to_owned(),
+                color: ACCENT,
+                pattern: PlotLinePattern::Solid,
+                values: reports.iter().map(|report| report.current.get()).collect(),
+            }],
+        );
+        let voltage = PlotChartData::new(
+            reports,
+            vec![
+                PlotLine {
+                    label: "Battery terminal".to_owned(),
+                    color: BLUE,
+                    pattern: PlotLinePattern::Solid,
+                    values: reports
+                        .iter()
+                        .map(|report| report.battery_terminal_voltage.get())
+                        .collect(),
+                },
+                PlotLine {
+                    label: "Load".to_owned(),
+                    color: PURPLE,
+                    pattern: PlotLinePattern::Dashed,
+                    values: reports
+                        .iter()
+                        .map(|report| report.load_voltage.get())
+                        .collect(),
+                },
+            ],
+        );
+        let temperature = PlotChartData::new(
+            reports,
+            wire_temperature_plot_lines(reports, temperature_labels),
+        );
+        Self {
+            times,
+            current,
+            voltage,
+            temperature,
+        }
+    }
+
+    fn chart(&self, kind: PlotChartKind) -> &PlotChartData {
+        match kind {
+            PlotChartKind::Current => &self.current,
+            PlotChartKind::Voltage => &self.voltage,
+            PlotChartKind::Temperature => &self.temperature,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PlotLinePattern {
     Solid,
@@ -17382,9 +17526,25 @@ fn format_axis_tick(value: f64) -> String {
 }
 
 fn format_axis_ticks(values: &[f64]) -> Vec<String> {
+    let format = axis_tick_format(values);
+    values
+        .iter()
+        .copied()
+        .map(|value| format_axis_value(value, format))
+        .collect()
+}
+
+#[derive(Clone, Copy)]
+enum AxisTickFormat {
+    Compact,
+    Precision(usize),
+    RoundTripScientific,
+}
+
+fn axis_tick_format(values: &[f64]) -> AxisTickFormat {
     let labels: Vec<_> = values.iter().copied().map(format_axis_tick).collect();
     if axis_tick_labels_are_unique(&labels) {
-        return labels;
+        return AxisTickFormat::Compact;
     }
 
     // Keep the familiar compact labels when they are already distinguishable.
@@ -17397,25 +17557,40 @@ fn format_axis_ticks(values: &[f64]) -> Vec<String> {
             .map(|value| format_axis_tick_with_precision(value, precision))
             .collect();
         if axis_tick_labels_are_unique(&labels) {
-            return labels;
+            return AxisTickFormat::Precision(precision);
         }
     }
 
     // Seventeen significant decimal digits distinguish finite f64 values. Use
     // scientific notation for this rare fallback to keep large magnitudes
     // readable even when their absolute decimal precision is very small.
-    values
-        .iter()
-        .map(|value| {
+    AxisTickFormat::RoundTripScientific
+}
+
+fn format_axis_value(value: f64, format: AxisTickFormat) -> String {
+    match format {
+        AxisTickFormat::Compact => format_axis_tick(value),
+        AxisTickFormat::Precision(precision) => format_axis_tick_with_precision(value, precision),
+        AxisTickFormat::RoundTripScientific => {
             if !value.is_finite() {
                 "—".to_owned()
-            } else if *value == 0.0 {
+            } else if value == 0.0 {
                 "0".to_owned()
             } else {
                 format!("{value:.16e}")
             }
-        })
-        .collect()
+        }
+    }
+}
+
+fn format_axis_range(minimum: f64, maximum: f64) -> String {
+    let ticks = axis_ticks(minimum, maximum, 2);
+    let format = axis_tick_format(&ticks);
+    format!(
+        "{}–{}",
+        format_axis_value(minimum, format),
+        format_axis_value(maximum, format)
+    )
 }
 
 fn axis_tick_labels_are_unique(labels: &[String]) -> bool {
@@ -17840,46 +18015,23 @@ fn results_panel(
         || "Return wire · conductor 2".to_owned(),
         |model| wire_series_label(model, 1),
     );
-    let current = vec![PlotLine {
-        label: "Circuit current".to_owned(),
-        color: ACCENT,
-        pattern: PlotLinePattern::Solid,
-        values: result
-            .reports
-            .iter()
-            .map(|report| report.current.get())
-            .collect(),
-    }];
-    let voltage = vec![
-        PlotLine {
-            label: "Battery terminal".to_owned(),
-            color: BLUE,
-            pattern: PlotLinePattern::Solid,
-            values: result
-                .reports
-                .iter()
-                .map(|report| report.battery_terminal_voltage.get())
-                .collect(),
-        },
-        PlotLine {
-            label: "Load".to_owned(),
-            color: PURPLE,
-            pattern: PlotLinePattern::Dashed,
-            values: result
-                .reports
-                .iter()
-                .map(|report| report.load_voltage.get())
-                .collect(),
-        },
-    ];
-    let temperature = wire_temperature_plot_lines(&result.reports, [outbound_label, return_label]);
+    let plot_data = result
+        .plot_data
+        .get_or_init(|| {
+            Arc::new(ResultPlotData::from_reports(
+                &result.reports,
+                [outbound_label, return_label],
+            ))
+        })
+        .clone();
     let current_chart = plot_panel(
         window,
         cx,
         "Current",
         "A",
         &result.reports,
-        current,
+        Arc::clone(&plot_data),
+        PlotChartKind::Current,
         "",
         ChartFocusTarget {
             focus: chart_focus[0].clone(),
@@ -17897,7 +18049,8 @@ fn results_panel(
         "Terminal/load",
         "V",
         &result.reports,
-        voltage,
+        Arc::clone(&plot_data),
+        PlotChartKind::Voltage,
         "",
         ChartFocusTarget {
             focus: chart_focus[1].clone(),
@@ -17915,7 +18068,8 @@ fn results_panel(
         "Wire temp",
         "°C",
         &result.reports,
-        temperature,
+        Arc::clone(&plot_data),
+        PlotChartKind::Temperature,
         "Conductor temperatures are post-step values at each report time.",
         ChartFocusTarget {
             focus: chart_focus[2].clone(),
@@ -18669,6 +18823,12 @@ fn chart_detail_paragraph_id(index: usize) -> String {
     format!("results-chart-details-{index}")
 }
 
+fn results_chart_focus_style(style: gpui::StyleRefinement) -> gpui::StyleRefinement {
+    // Keep the base 1 px border width stable so focusing a chart cannot resize
+    // its canvas and invalidate the width-keyed history envelope cache.
+    style.border_color(rgb(ACCENT))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn plot_panel(
     window: &Window,
@@ -18676,26 +18836,23 @@ fn plot_panel(
     title: &'static str,
     unit: &'static str,
     reports: &[StepReport],
-    lines: Vec<PlotLine>,
+    plot_data: Arc<ResultPlotData>,
+    chart_kind: PlotChartKind,
     series_semantics: &str,
     focus: ChartFocusTarget,
 ) -> PlotPanel {
-    let range = PlotRange::from_reports(reports, &lines);
+    let chart_data = plot_data.chart(chart_kind);
+    let lines = &chart_data.lines;
+    let range = chart_data.range;
     let accessible_description =
-        plot_accessible_description(title, unit, reports, &lines, range, series_semantics);
-    let accessible_name = plot_accessible_name(title, unit, reports, &lines, range);
+        plot_accessible_description(title, unit, reports, lines, range, series_semantics);
+    let accessible_name = plot_accessible_name(title, unit, reports, lines, range);
     let details_open = focus.details_open;
     let details_index = focus.details_index;
     let workbench_for_a11y = cx.entity().downgrade();
     let range_label = range.map_or_else(
         || "No finite samples".to_owned(),
-        |range| {
-            format!(
-                "{}–{}",
-                format_axis_tick(range.min_value),
-                format_axis_tick(range.max_value)
-            )
-        },
+        |range| format_axis_range(range.min_value, range.max_value),
     );
     let time_label = reports.first().zip(reports.last()).map_or_else(
         || "Time: — s".to_owned(),
@@ -18757,7 +18914,7 @@ fn plot_panel(
                 .into_any_element()
         })
         .collect();
-    let times: Vec<f64> = reports.iter().map(|report| report.time.get()).collect();
+    let plot_data_for_draw = Arc::clone(&plot_data);
     let graph = canvas(
         |_, _, _| (),
         move |bounds, _, window, _| {
@@ -18792,13 +18949,17 @@ fn plot_panel(
                     1.0,
                 );
             }
-            for line in &lines {
-                let points: Vec<_> = chart_sample_indices(&times, &line.values, range, width)
-                    .into_iter()
+            let chart_data = plot_data_for_draw.chart(chart_kind);
+            for (line_index, line) in chart_data.lines.iter().enumerate() {
+                let (sample_indices, _cache_hit) = chart_data.sample_caches[line_index]
+                    .indices_for(&plot_data_for_draw.times, &line.values, range, width);
+                let points: Vec<_> = sample_indices
+                    .iter()
+                    .copied()
                     .map(|sample| {
                         sample.and_then(|i| {
                             range
-                                .map(times[i], line.values[i], width, height)
+                                .map(plot_data_for_draw.times[i], line.values[i], width, height)
                                 .map(|(x, y)| (origin_x + x, origin_y + y))
                         })
                     })
@@ -18966,7 +19127,7 @@ fn plot_panel(
         .tab_index(focus.tab_index)
         .tab_stop(true)
         .track_focus(&focus.focus)
-        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .focus_visible(results_chart_focus_style)
         .role(gpui::accesskit::Role::Group)
         .aria_label(accessible_name)
         .child(
@@ -19050,9 +19211,8 @@ fn plot_accessible_name(
         || format!("displayed Y range unavailable {unit}"),
         |range| {
             format!(
-                "displayed Y range: {}–{} {unit}",
-                format_axis_tick(range.min_value),
-                format_axis_tick(range.max_value)
+                "displayed Y range: {} {unit}",
+                format_axis_range(range.min_value, range.max_value)
             )
         },
     );
@@ -19137,21 +19297,24 @@ fn plot_accessible_description(
 #[cfg(test)]
 mod results_accessibility_tests {
     use super::{
-        chart_detail_paragraph_id, chart_details_accessible_text, chart_details_toggle_name,
-        close_chart_details, format_compact_sample_value, format_retained_sample_value,
+        axis_ticks, chart_detail_paragraph_id, chart_details_accessible_text,
+        chart_details_toggle_name, chart_sample_indices, close_chart_details, format_axis_range,
+        format_axis_ticks, format_compact_sample_value, format_retained_sample_value,
         plot_accessible_description, plot_accessible_name, result_sample_copy,
         result_sample_details_toggle_name, result_sample_exact_details_label,
         result_sample_focus_target_after_navigation, result_sample_index,
         result_sample_live_description, result_sample_navigation_accessible_name,
         result_sample_navigation_tab_stops, result_sample_navigation_transition,
-        set_simulation_action_accessibility_disabled, toggle_result_sample_details_state,
-        view_tab_index, PlotLine, PlotLinePattern, PlotRange, ResultSampleDirection,
+        results_chart_focus_style, set_simulation_action_accessibility_disabled,
+        toggle_result_sample_details_state, view_tab_index, PlotLine, PlotLinePattern,
+        PlotLineSampleCache, PlotRange, ResultPlotData, ResultSampleDirection, ACCENT,
         DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES,
         RESULTS_CHART_TAB_INDICES, RESULTS_NEXT_SAMPLE_TAB_INDEX,
         RESULTS_PREVIOUS_SAMPLE_TAB_INDEX, RESULTS_SAMPLE_DETAILS_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
     use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
+    use gpui::{rgb, StyleRefinement, Styled};
 
     fn report(time_s: f64, current_a: f64, terminal_v: f64, load_v: f64) -> StepReport {
         StepReport {
@@ -19197,6 +19360,154 @@ mod results_accessibility_tests {
         assert!(description.contains("Displayed Y axis range: 1.9–2.1 A."));
         assert!(description.contains("5% of max magnitude floored at 1 A"));
         assert!(description.contains("every retained report sample"));
+    }
+
+    #[test]
+    fn chart_range_summary_uses_the_precision_required_by_axis_ticks() {
+        let minimum = 25.006_628_987_945_888;
+        let maximum = 25.022_681_073_795_944;
+        let ticks = axis_ticks(minimum, maximum, 2);
+
+        assert_eq!(format_axis_ticks(&ticks), ["25.007", "25.015", "25.023"]);
+        assert_eq!(format_axis_range(minimum, maximum), "25.007–25.023");
+
+        let reports = vec![report(1.0, 2.0, 47.0, 46.0), report(2.0, 2.0, 47.0, 46.0)];
+        let lines = vec![PlotLine {
+            label: "Outbound wire".to_owned(),
+            color: 0,
+            pattern: PlotLinePattern::Solid,
+            values: vec![minimum, maximum],
+        }];
+        let range = Some(PlotRange {
+            min_time_s: 1.0,
+            max_time_s: 2.0,
+            min_value: minimum,
+            max_value: maximum,
+        });
+        let accessible_name =
+            plot_accessible_name("Wire temperature", "°C", &reports, &lines, range);
+
+        assert!(accessible_name.contains("displayed Y range: 25.007–25.023 °C"));
+        let exact_details =
+            plot_accessible_description("Wire temperature", "°C", &reports, &lines, range, "");
+        assert!(exact_details.contains(&format!(
+            "Displayed Y axis range: {}–{} °C.",
+            format_retained_sample_value(minimum),
+            format_retained_sample_value(maximum)
+        )));
+    }
+
+    #[test]
+    fn chart_focus_style_changes_color_without_overriding_border_width() {
+        let focused = results_chart_focus_style(StyleRefinement::default());
+        let expected = StyleRefinement::default().border_color(rgb(ACCENT));
+
+        assert_eq!(focused, expected);
+    }
+
+    #[test]
+    fn chart_range_summary_keeps_compact_labels_when_tick_labels_are_unique() {
+        assert_eq!(
+            format_axis_ticks(&axis_ticks(1.9, 2.1, 2)),
+            ["1.9", "2", "2.1"]
+        );
+        assert_eq!(format_axis_range(1.9, 2.1), "1.9–2.1");
+    }
+
+    #[test]
+    fn chart_range_summary_preserves_sign_and_scientific_axis_precision() {
+        assert_eq!(
+            format_axis_range(-25.022_681_073_795_944, -25.006_628_987_945_888),
+            "-25.023–-25.007"
+        );
+        assert_eq!(
+            format_axis_range(1.0001e-6, 1.0009e-6),
+            "1.0001e-6–1.0009e-6"
+        );
+    }
+
+    #[test]
+    fn result_plot_data_preserves_report_values_ranges_and_shared_times() {
+        let reports = vec![
+            report(1.0, 2.0, 47.0, 46.0),
+            report(2.0, 3.0, 45.0, 44.0),
+            report(3.0, 4.0, 43.0, 42.0),
+        ];
+        let plot = ResultPlotData::from_reports(
+            &reports,
+            ["Outbound wire".to_owned(), "Return wire".to_owned()],
+        );
+
+        assert_eq!(plot.times.as_ref(), [1.0, 2.0, 3.0]);
+        assert_eq!(plot.current.lines[0].values, [2.0, 3.0, 4.0]);
+        assert_eq!(
+            plot.voltage.lines[0].values,
+            reports
+                .iter()
+                .map(|sample| sample.battery_terminal_voltage.get())
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            plot.voltage.lines[1].values,
+            reports
+                .iter()
+                .map(|sample| sample.load_voltage.get())
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            plot.temperature.lines[0].values,
+            reports
+                .iter()
+                .map(|sample| sample.conductor_temperatures[0].get())
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            plot.temperature.lines[1].values,
+            reports
+                .iter()
+                .map(|sample| sample.conductor_temperatures[1].get())
+                .collect::<Vec<_>>()
+        );
+        for chart in [&plot.current, &plot.voltage, &plot.temperature] {
+            assert_eq!(chart.range, PlotRange::from_reports(&reports, &chart.lines));
+        }
+    }
+
+    #[test]
+    fn chart_sample_cache_reuses_exact_envelope_and_recomputes_after_resize() {
+        let reports: Vec<_> = (0..=DIRECT_SAMPLE_LIMIT)
+            .map(|index| report(index as f64, 2.0, 47.0, 46.0))
+            .collect();
+        let times: Vec<_> = reports.iter().map(|sample| sample.time.get()).collect();
+        let values: Vec<_> = (0..=DIRECT_SAMPLE_LIMIT)
+            .map(|index| ((index as f64) * 0.07).sin())
+            .collect();
+        let line = PlotLine {
+            label: "Cached signal".to_owned(),
+            color: 0,
+            pattern: PlotLinePattern::Solid,
+            values: values.clone(),
+        };
+        let range = PlotRange::from_reports(&reports, &[line]).unwrap();
+        let cache = PlotLineSampleCache::default();
+        let expected_at_initial_width = chart_sample_indices(&times, &values, range, 48.0);
+
+        let (first, first_was_hit) = cache.indices_for(&times, &values, range, 48.0);
+        assert!(!first_was_hit);
+        assert_eq!(first.as_ref(), expected_at_initial_width.as_slice());
+
+        let (second, second_was_hit) = cache.indices_for(&times, &values, range, 48.0);
+        assert!(second_was_hit);
+        assert!(std::sync::Arc::ptr_eq(&first, &second));
+
+        let expected_after_resize = chart_sample_indices(&times, &values, range, 49.0);
+        let (resized, resize_was_hit) = cache.indices_for(&times, &values, range, 49.0);
+        assert!(!resize_was_hit);
+        assert_eq!(resized.as_ref(), expected_after_resize.as_slice());
+
+        let (returned, returning_width_was_hit) = cache.indices_for(&times, &values, range, 48.0);
+        assert!(!returning_width_was_hit);
+        assert_eq!(returned.as_ref(), expected_at_initial_width.as_slice());
     }
 
     #[test]
@@ -21701,6 +22012,7 @@ mod results_disclosure_focus_layout_tests {
     };
     use electrocad_units::Seconds;
     use gpui::{point, px, size, FocusHandle, Modifiers, TestAppContext, VisualTestContext};
+    use std::sync::Arc;
 
     #[derive(Clone, Copy)]
     enum Disclosure {
@@ -21751,6 +22063,16 @@ mod results_disclosure_focus_layout_tests {
         };
         ResultSnapshot::from_session(&session, WorkerFinish::ReachedTarget, false)
             .expect("the fixture retains one report")
+    }
+
+    #[test]
+    fn replacing_result_snapshot_creates_a_fresh_plot_cache_scope() {
+        let first = completed_result();
+        let replacement = completed_result();
+
+        assert!(!Arc::ptr_eq(&first.plot_data, &replacement.plot_data));
+        assert_eq!(first.reports.len(), 1);
+        assert_eq!(replacement.reports.len(), 1);
     }
 
     fn expected_paragraph_text(result: &ResultSnapshot, disclosure: Disclosure) -> String {
