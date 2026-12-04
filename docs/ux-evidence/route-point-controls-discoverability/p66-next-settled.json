@@ -1,0 +1,89 @@
+{
+  "label": "p66-next-settled",
+  "rows": [
+    {
+      "name": "Sample 3 of 3 \u00b7 t = 3 s",
+      "role": "panel",
+      "bounds": [
+        176,
+        121,
+        602,
+        39
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Saved \u00b7 Outbound \u00b7 P66/70",
+      "role": "status bar",
+      "bounds": [
+        797,
+        97,
+        184,
+        107
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Go to Outbound wire route point",
+      "role": "button",
+      "bounds": [
+        946,
+        398,
+        35,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Previous point before 66 of 70",
+      "role": "button",
+      "bounds": [
+        797,
+        435,
+        68,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Next point after 66 of 70",
+      "role": "button",
+      "bounds": [
+        873,
+        435,
+        45,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": true
+    },
+    {
+      "name": "Complete \u00b7 reached t = 3.000 s",
+      "role": "panel",
+      "bounds": [
+        94,
+        546,
+        443,
+        19
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    }
+  ]
+}

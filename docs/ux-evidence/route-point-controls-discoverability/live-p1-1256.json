@@ -1,0 +1,117 @@
+{
+  "label": "live-p1-1256",
+  "rows": [
+    {
+      "name": "Sample 3 of 3 \u00b7 t = 3 s",
+      "role": "panel",
+      "bounds": [
+        244,
+        121,
+        712,
+        39
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Saved \u00b7 Outbound \u00b7 P1/70",
+      "role": "status bar",
+      "bounds": [
+        977,
+        97,
+        256,
+        88
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Show Outbound wire route point controls",
+      "role": "button",
+      "bounds": [
+        1107,
+        189,
+        126,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Outbound wire route point number",
+      "role": "entry",
+      "bounds": [
+        977,
+        63,
+        213,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Go to Outbound wire route point",
+      "role": "button",
+      "bounds": [
+        1198,
+        63,
+        35,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Previous point before 1 of 70",
+      "role": "button",
+      "bounds": [
+        977,
+        100,
+        68,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": false,
+      "focused": false
+    },
+    {
+      "name": "Next point after 1 of 70",
+      "role": "button",
+      "bounds": [
+        1053,
+        100,
+        45,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Complete \u00b7 reached t = 3.000 s",
+      "role": "panel",
+      "bounds": [
+        94,
+        600,
+        571,
+        19
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "label": "p36-previous-immediate",
+  "rows": [
+    {
+      "name": "Sample 3 of 3 \u00b7 t = 3 s",
+      "role": "panel",
+      "bounds": [
+        176,
+        121,
+        602,
+        39
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Wire temp chart, Outbound \u00b7 Cu AWG12, Return \u00b7 Cu AWG12, 3 reports, 1\u20133 s, displayed Y range: 25.01\u201325.03 \u00b0C",
+      "role": "panel",
+      "bounds": [
+        583,
+        195,
+        195,
+        289
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Saved \u00b7 Outbound \u00b7 P36/70",
+      "role": "status bar",
+      "bounds": [
+        797,
+        97,
+        184,
+        126
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Go to Outbound wire route point",
+      "role": "button",
+      "bounds": [
+        946,
+        355,
+        35,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Previous point before 36 of 70",
+      "role": "button",
+      "bounds": [
+        797,
+        392,
+        68,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": true
+    },
+    {
+      "name": "Next point after 36 of 70",
+      "role": "button",
+      "bounds": [
+        873,
+        392,
+        45,
+        29
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    },
+    {
+      "name": "Complete \u00b7 reached t = 3.000 s",
+      "role": "panel",
+      "bounds": [
+        94,
+        546,
+        443,
+        19
+      ],
+      "showing": true,
+      "visible": true,
+      "enabled": true,
+      "focused": false
+    }
+  ]
+}

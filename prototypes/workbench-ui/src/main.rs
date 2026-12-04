@@ -2251,6 +2251,7 @@ impl WireMaterialScrollTarget {
 struct WireInspectorScrollTarget {
     scroll: ScrollHandle,
     bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
+    reveal_after_prepaint: Rc<Cell<bool>>,
 }
 
 impl WireInspectorScrollTarget {
@@ -2258,11 +2259,33 @@ impl WireInspectorScrollTarget {
         Self {
             scroll,
             bounds: Rc::default(),
+            reveal_after_prepaint: Rc::new(Cell::new(false)),
         }
     }
 
     fn remember_editor_bounds(&self, bounds: Bounds<Pixels>) {
         *self.bounds.borrow_mut() = Some(bounds);
+    }
+
+    fn request_reveal_after_prepaint(&self) {
+        self.reveal_after_prepaint.set(true);
+    }
+
+    fn reveal_if_requested(&self, bounds: Bounds<Pixels>, window: &mut Window) -> bool {
+        self.remember_editor_bounds(bounds);
+        if self.reveal_after_prepaint.replace(false) {
+            let changed = self.scroll_editor_into_view();
+            if changed {
+                // The scroll container already applied its offset before this
+                // group's prepaint callback ran. Schedule another frame so
+                // the freshly selected offset is actually painted without
+                // requiring a subsequent user input event.
+                window.request_animation_frame();
+            }
+            changed
+        } else {
+            false
+        }
     }
 
     fn scroll_editor_into_view(&self) -> bool {
@@ -3297,6 +3320,18 @@ fn route_point_focus_after_navigation(
 // navigation so one activation cannot run twice.
 fn route_point_tab_navigation_direction(key: &str, shift: bool) -> Option<bool> {
     (key == "tab").then_some(shift)
+}
+
+const ROUTE_POINT_CONTROLS_BUTTON_LABEL: &str = "Point controls";
+
+fn route_point_controls_accessible_name(role_name: &str) -> String {
+    format!("Show {role_name} route point controls")
+}
+
+fn route_point_controls_accessible_description(role_name: &str) -> String {
+    format!(
+        "Scroll Properties to the {role_name} route point controls and focus the one-based Point number field. Use Previous and Next to navigate saved points. This changes only the Properties view; the saved route and simulation results remain unchanged."
+    )
 }
 
 fn route_segment_display_label(segment_index: usize, length_m: f64) -> String {
@@ -4668,12 +4703,10 @@ fn reveal_inspector_target_after_frame(
 ) {
     cx.on_next_frame(window, move |_, window, cx| {
         // The target may have appeared or moved when the pending decision was
-        // rendered. GPUI drains callbacks before drawing, so request a frame
-        // first and read the prepainted bounds on the following frame.
+        // rendered. Request a frame first, then read the prepainted bounds.
         cx.notify();
-        cx.on_next_frame(window, move |_, _, cx| {
-            let changed = target.scroll_editor_into_view();
-            if changed {
+        cx.on_next_frame(window, move |_, _window, cx| {
+            if target.scroll_editor_into_view() {
                 cx.notify();
             }
         });
@@ -7128,11 +7161,10 @@ impl Workbench {
             );
             return;
         }
-        window.focus(&self.route_point_coordinate_focus[0], cx);
-        let scroll_target = self.route_point_scroll_targets[RoutePointFocusStop::X.index()].clone();
-        if scroll_target.scroll_editor_into_view() {
-            cx.on_next_frame(window, |_, _, cx| cx.notify());
-        }
+        window.focus(&self.route_point_number_focus, cx);
+        let scroll_target =
+            self.route_point_scroll_targets[RoutePointFocusStop::Go.index()].clone();
+        scroll_target.request_reveal_after_prepaint();
         cx.notify();
     }
 
@@ -7320,9 +7352,11 @@ impl Workbench {
             };
             window.focus(focus, cx);
             let scroll_target = self.route_point_scroll_targets[target.index()].clone();
-            if scroll_target.scroll_editor_into_view() {
-                cx.on_next_frame(window, |_, _, cx| cx.notify());
-            }
+            // Navigation changes the selected-point context above this row.
+            // Its wrapped segment labels can change the editor's vertical
+            // layout, so reveal using bounds from the updated prepaint rather
+            // than the stale target captured before the click.
+            reveal_inspector_target_after_frame(scroll_target, window, cx);
         }
         true
     }
@@ -13869,8 +13903,8 @@ fn inspector_panel(
         project_geometry,
     );
     let route_point_number_focus_for_return = route_point_editor_options.point_number_focus.clone();
-    let route_point_number_scroll_target_for_return =
-        route_point_editor_options.scroll_targets[RoutePointFocusStop::PointNumber.index()].clone();
+    let route_point_navigation_scroll_target_for_return =
+        route_point_editor_options.scroll_targets[RoutePointFocusStop::Next.index()].clone();
     let mut route_measurement_result = None;
     let pinned_saved_context = saved_point_summary.as_ref().map(|summary| {
         let focus_for_click = route_point_inspect_local_focus.clone();
@@ -14031,11 +14065,11 @@ fn inspector_panel(
                     window.prevent_default();
                 }
             }))
-            .child("Inspect route");
+            .child("Inspect");
         let return_to_editor_focus = route_point_return_to_editor_focus.clone();
         let number_focus_for_return = route_point_number_focus_for_return.clone();
-        let number_scroll_target_for_return =
-            route_point_number_scroll_target_for_return.clone();
+        let navigation_scroll_target_for_return =
+            route_point_navigation_scroll_target_for_return.clone();
         let return_to_editor = div()
             .flex_1()
             .min_w(px(0.0))
@@ -14056,17 +14090,13 @@ fn inspector_panel(
             .track_focus(&return_to_editor_focus)
             .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
             .role(gpui::accesskit::Role::Button)
-            .aria_label(format!("Edit {role_name} route"))
-            .aria_description(format!(
-                "Return Properties to the {role_name} route point editor and focus its one-based point number field. The saved route, any unapplied coordinates, and simulation results remain unchanged."
-            ))
+            .aria_label(route_point_controls_accessible_name(role_name))
+            .aria_description(route_point_controls_accessible_description(role_name))
             .on_click(cx.listener(move |_, _, window, cx| {
                 window.focus(&number_focus_for_return, cx);
-                reveal_inspector_target_after_frame(
-                    number_scroll_target_for_return.clone(),
-                    window,
-                    cx,
-                );
+                if navigation_scroll_target_for_return.scroll_editor_into_view() {
+                    cx.notify();
+                }
             }))
             .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "tab" {
@@ -14078,7 +14108,7 @@ fn inspector_panel(
                     window.prevent_default();
                 }
             }))
-            .child("Edit route");
+            .child(ROUTE_POINT_CONTROLS_BUTTON_LABEL);
         let route_context_actions = div()
             .w_full()
             .flex()
@@ -15148,11 +15178,13 @@ fn route_point_editor(
         .min_w(px(0.0))
         .flex()
         .flex_col()
-        .gap_1()
+        .gap(px(1.0))
         .child(
             div()
                 .text_xs()
                 .text_color(rgb(MUTED))
+                .id("route-point-number-label")
+                .debug_selector(|| "route-point-number-label".to_owned())
                 .child(format!("Point number (1–{})", route.points().len())),
         )
         .child(point_number_input);
@@ -15160,7 +15192,7 @@ fn route_point_editor(
     let go_focus_for_click = go_focus.clone();
     let go_button = div()
         .px_2()
-        .py_1()
+        .py(px(if compact { 2.0 } else { 4.0 }))
         .rounded_md()
         .border_1()
         .border_color(rgb(if enabled { BORDER } else { DIM }))
@@ -15220,7 +15252,7 @@ fn route_point_editor(
     let point_jump_section = div()
         .flex()
         .flex_col()
-        .gap_1()
+        .gap(px(1.0))
         .w_full()
         .child(
             div()
@@ -15419,10 +15451,9 @@ fn route_point_editor(
         point_index + 1,
         route.points().len()
     );
-    let previous_scroll_target = scroll_targets[RoutePointFocusStop::Previous.index()].clone();
     let previous = div()
         .px_2()
-        .py_1()
+        .py(px(if compact { 2.0 } else { 4.0 }))
         .rounded_md()
         .border_1()
         .border_color(rgb(if can_previous { BORDER } else { DIM }))
@@ -15430,6 +15461,7 @@ fn route_point_editor(
         .text_xs()
         .text_color(rgb(if can_previous { BODY } else { DIM }))
         .id("route-point-previous")
+        .debug_selector(|| "route-point-previous".to_owned())
         .role(gpui::accesskit::Role::Button)
         .aria_label(previous_name)
         .a11y_synthetic_children(move |builder| {
@@ -15471,10 +15503,9 @@ fn route_point_editor(
                 }))
         })
         .child("Previous");
-    let next_scroll_target = scroll_targets[RoutePointFocusStop::Next.index()].clone();
     let next = div()
         .px_2()
-        .py_1()
+        .py(px(if compact { 2.0 } else { 4.0 }))
         .rounded_md()
         .border_1()
         .border_color(rgb(if can_next { BORDER } else { DIM }))
@@ -15482,6 +15513,7 @@ fn route_point_editor(
         .text_xs()
         .text_color(rgb(if can_next { BODY } else { DIM }))
         .id("route-point-next")
+        .debug_selector(|| "route-point-next".to_owned())
         .role(gpui::accesskit::Role::Button)
         .aria_label(next_name)
         .a11y_synthetic_children(move |builder| {
@@ -15579,6 +15611,7 @@ fn route_point_editor(
             .text_xs()
             .text_color(rgb(TEXT))
             .id("route-point-selected-context")
+            .debug_selector(|| "route-point-selected-context".to_owned())
             .role(gpui::accesskit::Role::Group)
             .aria_label(format!("Selected route point context, P{point_number}"))
             .aria_description(accessible_description)
@@ -15741,19 +15774,41 @@ fn route_point_editor(
                 }))
         })
         .child("Apply point");
-    let previous_next_row = div()
+    let point_number_scroll_target =
+        scroll_targets[RoutePointFocusStop::PointNumber.index()].clone();
+    let go_scroll_target = scroll_targets[RoutePointFocusStop::Go.index()].clone();
+    let previous_scroll_target = scroll_targets[RoutePointFocusStop::Previous.index()].clone();
+    let next_scroll_target = scroll_targets[RoutePointFocusStop::Next.index()].clone();
+    let previous_next_row = div().flex().gap_2().child(previous).child(next);
+    let point_controls_group = div()
         .flex()
-        .gap_2()
-        .child(previous)
-        .child(next)
-        .on_children_prepainted(move |children, _, _| {
-            if let Some(bounds) = children.first() {
-                previous_scroll_target.remember_editor_bounds(*bounds);
+        .flex_col()
+        .gap(px(1.0))
+        .w_full()
+        .child(point_jump_section)
+        .child(previous_next_row)
+        .on_children_prepainted(move |children, window, _| {
+            let Some(first) = children.first() else {
+                return;
+            };
+            let bounds = children.iter().skip(1).fold(*first, |bounds, child| {
+                union_editor_reveal_bounds(bounds, *child)
+            });
+            // A navigation or Go action can change the height of the saved
+            // point context above this group. Refresh every target from the
+            // same post-layout bounds so the label and all controls stay
+            // visible after the saved-point context reflows.
+            for target in [
+                &point_number_scroll_target,
+                &previous_scroll_target,
+                &next_scroll_target,
+            ] {
+                target.remember_editor_bounds(bounds);
             }
-            if let Some(bounds) = children.get(1) {
-                next_scroll_target.remember_editor_bounds(*bounds);
-            }
-        });
+            go_scroll_target.reveal_if_requested(bounds, window);
+        })
+        .id("route-point-controls-group")
+        .debug_selector(|| "route-point-controls-group".to_owned());
     let validation_error = draft.error.as_deref().map(|error| {
         div()
             .text_xs()
@@ -15808,8 +15863,7 @@ fn route_point_editor(
         )
         .children(context_row)
         .children(navigation_draft_status)
-        .child(point_jump_section)
-        .child(previous_next_row)
+        .child(point_controls_group)
         .children(coordinate_draft_status)
         .children(coordinate_inputs)
         .child(apply_row);
@@ -16068,11 +16122,17 @@ fn saved_route_point_summary_element(summary: &SavedRoutePointSummary) -> AnyEle
         .rounded_md()
         .text_xs()
         .id("inspector-saved-route-point")
+        .debug_selector(|| "inspector-saved-route-point".to_owned())
         .role(gpui::accesskit::Role::Status)
         .aria_label(location.clone())
         .aria_description(saved_route_point_summary_accessible_description(summary))
         .child(div().text_color(rgb(ACCENT)).child(location))
-        .child(div().text_color(rgb(TEXT)).child(coordinates))
+        .child(
+            div()
+                .text_color(rgb(TEXT))
+                .debug_selector(|| "inspector-saved-route-point-coordinates".to_owned())
+                .child(coordinates),
+        )
         .child(
             div()
                 .text_color(rgb(MUTED))
@@ -21653,10 +21713,13 @@ mod wire_summary_values_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod route_inspector_visibility_layout_tests {
     use super::{
-        demonstration_model, route_point_draft_status_message, step, viewport, DeliveredRun,
-        DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
-        RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop, RunSession,
-        Workbench, WorkerFinish,
+        demonstration_model, route_point_context_row, route_point_controls_accessible_description,
+        route_point_controls_accessible_name, route_point_draft_status_message,
+        route_segment_display_label, step, viewport, DeliveredRun, DischargeRoleId, Point3,
+        Polyline3, Project, ProjectGeometry, ResultSnapshot, RouteMeasurementNotice,
+        RouteMeasurementOutcome, RoutePointFocusStop, RunSession, Workbench, WorkerFinish,
+        ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_POINT_CONTROLS_BUTTON_LABEL,
+        ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, ROUTE_POINT_TABLE_PREVIEW_LIMIT,
     };
     use electrocad_units::Seconds;
     use gpui::{
@@ -21676,6 +21739,18 @@ mod route_inspector_visibility_layout_tests {
         let outbound = Polyline3::new(
             (0..70)
                 .map(|index| point(index as f64, 0.0))
+                .collect::<Vec<_>>(),
+        )
+        .unwrap();
+        let return_route = Polyline3::new(vec![point(0.0, 1.0), point(69.0, 1.0)]).unwrap();
+        ProjectGeometry::new(outbound, return_route)
+    }
+
+    fn route_geometry_with_long_segments() -> ProjectGeometry {
+        let point = |x: f64, y: f64| Point3::from_meters(x, y, 0.0).unwrap();
+        let outbound = Polyline3::new(
+            (0..70)
+                .map(|index| point(index as f64 * 123.456_789, 0.0))
                 .collect::<Vec<_>>(),
         )
         .unwrap();
@@ -21800,6 +21875,34 @@ mod route_inspector_visibility_layout_tests {
         draw_settled(visual);
     }
 
+    fn click_go_to_point(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        point_number: usize,
+    ) {
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.route_point_draft.point_number_input = point_number.to_string();
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        let go = visual
+            .debug_bounds("route-point-go")
+            .expect("Go is painted before selecting a route point");
+        visual.simulate_click(
+            point(
+                px(go.origin.x.0 + go.size.width.0 / 2.0),
+                px(go.origin.y.0 + go.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        // The Go reveal requests its own following animation frame. A single
+        // draw here catches implementations that only scroll after another
+        // explicit user event or a test-only settled-frame loop.
+        draw(visual);
+    }
+
     fn assert_visible_in_window(
         visual: &mut VisualTestContext,
         selector: &'static str,
@@ -21871,7 +21974,8 @@ mod route_inspector_visibility_layout_tests {
         );
 
         // Reproduce Go to P2 and back to P1 while the saved P1→P2 measurement
-        // remains intact. Go must hand focus to the editable X draft.
+        // remains intact. Go keeps focus on the point selector so the full
+        // navigation group remains visible after context reflow.
         go_to_point(visual, &view, 2);
         go_to_point(visual, &view, 1);
         let (properties_bounds, focused, project_point, report_count) =
@@ -21879,7 +21983,7 @@ mod route_inspector_visibility_layout_tests {
                 let workbench = view.read(cx);
                 (
                     workbench.inspector_scroll.bounds(),
-                    workbench.route_point_coordinate_focus[0].is_focused(window),
+                    workbench.route_point_number_focus.is_focused(window),
                     workbench
                         .project_geometry
                         .as_ref()
@@ -21896,7 +22000,11 @@ mod route_inspector_visibility_layout_tests {
                         .unwrap_or_default(),
                 )
             });
-        assert!(focused, "Go to P1 focuses the X coordinate field");
+        assert!(focused, "Go to P1 retains focus on Point number");
+        assert_visible_in_properties(visual, "route-point-number-label", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-go", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-previous", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-next", properties_bounds);
         let controls_after_navigation =
             assert_visible_in_window(visual, "route-measurement-controls", width, height);
         let return_after_navigation =
@@ -21913,9 +22021,20 @@ mod route_inspector_visibility_layout_tests {
         );
         assert_eq!(project_point, 0.0, "the saved route stays unchanged");
         assert_eq!(report_count, 1, "the completed result remains available");
+        // Continue the coordinate-editor portion by moving focus to X and
+        // revealing that separate group explicitly.
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                window.focus(&workbench.route_point_coordinate_focus[0], cx);
+                workbench.route_point_scroll_targets[RoutePointFocusStop::X.index()]
+                    .scroll_editor_into_view();
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
         let x_bounds = visual
             .debug_bounds("route-point-x-input")
-            .expect("the focused X input has painted bounds");
+            .expect("the X input has painted bounds");
         assert_visible_in_bounds(x_bounds, properties_bounds, "X after Go to P1");
 
         // The first changed value places unapplied-draft feedback immediately
@@ -22057,21 +22176,6 @@ mod route_inspector_visibility_layout_tests {
                 .update(|window, cx| { view.read(cx).route_point_number_focus.is_focused(window) }),
             "Edit route focuses the existing point-number field"
         );
-        let editor_reveal_changed = visual.update(|_, cx| {
-            view.update(cx, |workbench, cx| {
-                let changed = workbench.route_point_scroll_targets
-                    [RoutePointFocusStop::PointNumber.index()]
-                .scroll_editor_into_view();
-                if changed {
-                    cx.notify();
-                }
-                changed
-            })
-        });
-        assert!(
-            editor_reveal_changed,
-            "the existing point-number target can return Properties to route editing"
-        );
         draw_settled(visual);
         let (properties_bounds, route_number_focused, saved_point, draft_coordinate, report_count) =
             visual.update(|window, cx| {
@@ -22102,6 +22206,7 @@ mod route_inspector_visibility_layout_tests {
         );
         assert_visible_in_properties(visual, "route-point-number-input", properties_bounds);
         assert_visible_in_properties(visual, "route-point-go", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-next", properties_bounds);
         assert!(
             visual.debug_bounds("route-point-draft-status").is_some(),
             "the complete unapplied-draft status remains mounted after returning to the editor"
@@ -22137,6 +22242,447 @@ mod route_inspector_visibility_layout_tests {
     fn route_measurement_and_coordinate_editor_stay_reachable_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_route_editor_visibility(width, height);
+        }
+    }
+
+    fn check_route_point_controls_reveal(width: f32, height: f32) {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        draw(visual);
+        prepare_route_inspector(visual, &view);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.show_results = false;
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+
+        assert_eq!(ROUTE_POINT_CONTROLS_BUTTON_LABEL, "Point controls");
+        let action_name = route_point_controls_accessible_name("Outbound");
+        let action_description = route_point_controls_accessible_description("Outbound");
+        assert_eq!(action_name, "Show Outbound route point controls");
+        assert_eq!(
+            ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX,
+            ROUTE_MEASUREMENT_RUN_TAB_INDEX + 1,
+            "the existing pinned action keeps its single sequential Tab slot"
+        );
+        assert!(action_description.contains("focus the one-based Point number field"));
+        assert!(action_description.contains("Previous and Next"));
+        assert!(action_description.contains("saved route and simulation results remain unchanged"));
+        if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+            let named_action = format!("\"label\": \"{action_name}\"");
+            assert!(
+                tree.contains(&named_action),
+                "the pinned action exposes its route-point purpose: {tree}"
+            );
+            assert_eq!(
+                tree.matches(&named_action).count(),
+                1,
+                "the reveal action is one accessible control, not a duplicate: {tree}"
+            );
+            assert!(
+                tree.contains(&action_description),
+                "the action explains its focus and state-preservation behavior: {tree}"
+            );
+        }
+
+        let reveal_button =
+            assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+        let inspect_button =
+            assert_visible_in_window(visual, "route-point-inspect-local", width, height);
+        assert!(
+            reveal_button.right().0 <= inspect_button.left().0 + 1.0
+                || inspect_button.right().0 <= reveal_button.left().0 + 1.0
+                || reveal_button.bottom().0 <= inspect_button.top().0 + 1.0
+                || inspect_button.bottom().0 <= reveal_button.top().0 + 1.0,
+            "compact route action labels must have nonoverlapping button bounds at {width}×{height}: {inspect_button:?} vs {reveal_button:?}"
+        );
+        let before = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("the completed route-inspector fixture retains a result");
+            (
+                workbench.project_revision,
+                workbench.project_geometry.clone(),
+                workbench.camera.get(),
+                workbench.visible_run_id,
+                workbench.run_counter,
+                workbench.run.status.clone(),
+                result.ledger,
+                result.reports.len(),
+                std::sync::Arc::clone(&result.plot_data),
+            )
+        });
+        visual.simulate_click(
+            point(
+                px(reveal_button.origin.x.0 + reveal_button.size.width.0 / 2.0),
+                px(reveal_button.origin.y.0 + reveal_button.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+
+        assert!(
+            visual.update(|window, cx| view.read(cx).route_point_number_focus.is_focused(window)),
+            "Show point controls focuses the point-number field at {width}×{height}"
+        );
+        let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        assert_visible_in_properties(visual, "route-point-number-input", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-number-label", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-go", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-previous", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-next", properties_bounds);
+
+        let next_bounds = visual
+            .debug_bounds("route-point-next")
+            .expect("Next is rendered for P1 on a 70-point route");
+        visual.simulate_click(
+            point(
+                px(next_bounds.origin.x.0 + next_bounds.size.width.0 / 2.0),
+                px(next_bounds.origin.y.0 + next_bounds.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+        let (next_index, after_next) = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("Next retains the completed result");
+            (
+                workbench.route_point_draft.point_index,
+                (
+                    workbench.project_revision,
+                    workbench.project_geometry.clone(),
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                ),
+            )
+        });
+        assert_eq!(next_index, 1, "the painted Next button advances P1→P2");
+        let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        assert_visible_in_properties(visual, "route-point-number-label", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-number-input", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-go", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-previous", properties_bounds);
+        assert_visible_in_properties(visual, "route-point-next", properties_bounds);
+        assert_eq!(
+            after_next.0, before.0,
+            "point navigation preserves project revision"
+        );
+        assert_eq!(
+            after_next.1, before.1,
+            "point navigation preserves saved route geometry"
+        );
+        assert_eq!(
+            after_next.2, before.2,
+            "point navigation preserves the camera"
+        );
+        assert_eq!(
+            after_next.3, before.3,
+            "point navigation preserves visible run ID"
+        );
+        assert_eq!(
+            after_next.4, before.4,
+            "point navigation preserves run counter"
+        );
+        assert_eq!(
+            after_next.5, before.5,
+            "point navigation preserves run status"
+        );
+        assert_eq!(
+            after_next.6, before.6,
+            "point navigation preserves the energy ledger"
+        );
+        assert_eq!(
+            after_next.7, before.7,
+            "point navigation preserves report count"
+        );
+        assert!(
+            std::sync::Arc::ptr_eq(&after_next.8, &before.8),
+            "point navigation preserves the completed plot data"
+        );
+
+        go_to_point(visual, &view, 70);
+        let reveal_button = visual
+            .debug_bounds("route-point-return-to-editor")
+            .expect("the reveal button stays pinned at P70");
+        visual.simulate_click(
+            point(
+                px(reveal_button.origin.x.0 + reveal_button.size.width.0 / 2.0),
+                px(reveal_button.origin.y.0 + reveal_button.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+        let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        assert_visible_in_properties(visual, "route-point-next", properties_bounds);
+        let next_bounds = visual
+            .debug_bounds("route-point-next")
+            .expect("disabled Next remains represented at P70");
+        visual.simulate_click(
+            point(
+                px(next_bounds.origin.x.0 + next_bounds.size.width.0 / 2.0),
+                px(next_bounds.origin.y.0 + next_bounds.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+        let (last_index, final_state) = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("the disabled boundary action retains the completed result");
+            (
+                workbench.route_point_draft.point_index,
+                (
+                    workbench.project_revision,
+                    workbench.project_geometry.clone(),
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                ),
+            )
+        });
+        assert_eq!(last_index, 69, "Next at P70 is disabled");
+        assert_eq!(final_state.0, before.0);
+        assert_eq!(final_state.1, before.1);
+        assert_eq!(final_state.2, before.2);
+        assert_eq!(final_state.3, before.3);
+        assert_eq!(final_state.4, before.4);
+        assert_eq!(final_state.5, before.5);
+        assert_eq!(final_state.6, before.6);
+        assert_eq!(final_state.7, before.7);
+        assert!(std::sync::Arc::ptr_eq(&final_state.8, &before.8));
+    }
+
+    #[gpui::test]
+    fn show_point_controls_reveals_focus_and_preserves_route_state_at_compact_and_wide_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            check_route_point_controls_reveal(width, height);
+        }
+    }
+
+    fn check_wrapped_route_point_navigation_reveals_updated_group(width: f32, height: f32) {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        draw(visual);
+        let geometry = route_geometry_with_long_segments();
+        prepare_route_inspector(visual, &view);
+        for (initial_index, context_selector) in [
+            (35, "inspector-saved-route-point"),
+            (
+                ROUTE_POINT_TABLE_PREVIEW_LIMIT,
+                "route-point-selected-context",
+            ),
+        ] {
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.project_geometry = Some(geometry.clone());
+                    workbench.route_point_draft.load_point(
+                        geometry.outbound(),
+                        DischargeRoleId::OutboundConductor,
+                        initial_index,
+                    );
+                    workbench.show_results = false;
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let pinned_context_bounds = visual
+                .debug_bounds("inspector-saved-route-point")
+                .expect("the saved-point summary stays pinned in Properties");
+            let coordinate_context_bounds = visual
+                .debug_bounds("inspector-saved-route-point-coordinates")
+                .expect("the saved-point coordinates remain visible in the pinned summary");
+            assert!(
+                pinned_context_bounds.size.height.0 > 45.0,
+                "long saved coordinates wrap the pinned context at {width}×{height}: {pinned_context_bounds:?}"
+            );
+            assert!(
+                coordinate_context_bounds.size.height.0 > 18.0,
+                "saved coordinate text wraps at {width}×{height}: {coordinate_context_bounds:?}"
+            );
+            if initial_index == ROUTE_POINT_TABLE_PREVIEW_LIMIT {
+                let context = route_point_context_row(geometry.outbound(), initial_index)
+                    .expect("P65 has a saved-point context with adjacent segments");
+                assert_eq!(context.adjacent_segments.len(), 2);
+                assert!(context
+                    .adjacent_segments
+                    .iter()
+                    .all(|(segment_index, length)| route_segment_display_label(
+                        *segment_index,
+                        *length
+                    )
+                    .len()
+                        > 35));
+                assert!(
+                    visual.debug_bounds(context_selector).is_some(),
+                    "the expanded inspector also paints the route-point detail context"
+                );
+            }
+
+            let reveal_button =
+                assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+            visual.simulate_click(
+                point(
+                    px(reveal_button.origin.x.0 + reveal_button.size.width.0 / 2.0),
+                    px(reveal_button.origin.y.0 + reveal_button.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+            let capture_route_state = |visual: &mut VisualTestContext| {
+                visual.read_entity(&view, |workbench, _| {
+                    let result = workbench
+                        .run
+                        .result
+                        .as_ref()
+                        .expect("route-point navigation retains a completed result");
+                    (
+                        workbench.project_revision,
+                        workbench.project_geometry.clone(),
+                        workbench.camera.get(),
+                        workbench.visible_run_id,
+                        workbench.run_counter,
+                        workbench.run.status.clone(),
+                        result.ledger,
+                        result.reports.len(),
+                        std::sync::Arc::clone(&result.plot_data),
+                    )
+                })
+            };
+            let before = capture_route_state(visual);
+
+            let next_index = initial_index + 1;
+            let previous_index = initial_index;
+            for (selector, expected_index, expect_next_focus) in [
+                ("route-point-next", next_index, true),
+                ("route-point-previous", previous_index, false),
+            ] {
+                let button = visual
+                    .debug_bounds(selector)
+                    .unwrap_or_else(|| panic!("{selector} is rendered before navigation"));
+                visual.simulate_click(
+                    point(
+                        px(button.origin.x.0 + button.size.width.0 / 2.0),
+                        px(button.origin.y.0 + button.size.height.0 / 2.0),
+                    ),
+                    Modifiers::none(),
+                );
+                draw_settled(visual);
+
+                let (properties_bounds, point_index, next_focused, previous_focused) = visual
+                    .update(|window, cx| {
+                        let workbench = view.read(cx);
+                        (
+                            workbench.inspector_scroll.bounds(),
+                            workbench.route_point_draft.point_index,
+                            workbench.route_point_next_focus.is_focused(window),
+                            workbench.route_point_previous_focus.is_focused(window),
+                        )
+                    });
+                assert_eq!(
+                    point_index, expected_index,
+                    "activating {selector} navigates to the expected interior point"
+                );
+                assert_eq!(
+                    next_focused, expect_next_focus,
+                    "focus follows the activated navigation control after layout settles"
+                );
+                assert_eq!(
+                    previous_focused, !expect_next_focus,
+                    "focus remains on the activated navigation control after layout settles"
+                );
+                let after = capture_route_state(visual);
+                assert_eq!(after.0, before.0, "navigation preserves project revision");
+                assert_eq!(after.1, before.1, "navigation preserves route geometry");
+                assert_eq!(after.2, before.2, "navigation preserves camera");
+                assert_eq!(after.3, before.3, "navigation preserves visible run ID");
+                assert_eq!(after.4, before.4, "navigation preserves run counter");
+                assert_eq!(after.5, before.5, "navigation preserves run status");
+                assert_eq!(after.6, before.6, "navigation preserves energy ledger");
+                assert_eq!(after.7, before.7, "navigation preserves report count");
+                assert!(
+                    std::sync::Arc::ptr_eq(&after.8, &before.8),
+                    "navigation preserves completed plot data"
+                );
+                if initial_index == ROUTE_POINT_TABLE_PREVIEW_LIMIT {
+                    let context_bounds = visual
+                        .debug_bounds(context_selector)
+                        .expect("the selected-point detail context remains painted");
+                    assert!(
+                        context_bounds.size.height.0 > 40.0,
+                        "long adjacent segment labels wrap in the selected context: {context_bounds:?}"
+                    );
+                }
+                for control in [
+                    "route-point-number-label",
+                    "route-point-number-input",
+                    "route-point-go",
+                    "route-point-previous",
+                    "route-point-next",
+                ] {
+                    assert_visible_in_properties(visual, control, properties_bounds);
+                }
+            }
+            if initial_index == 35 {
+                click_go_to_point(visual, &view, 65);
+                let (properties_bounds, point_index, number_focused) =
+                    visual.update(|window, cx| {
+                        let workbench = view.read(cx);
+                        (
+                            workbench.inspector_scroll.bounds(),
+                            workbench.route_point_draft.point_index,
+                            workbench.route_point_number_focus.is_focused(window),
+                        )
+                    });
+                assert_eq!(point_index, 64, "Go selects P65 from P36");
+                assert!(number_focused, "Go keeps focus on Point number");
+                let after_go = capture_route_state(visual);
+                assert_eq!(after_go.0, before.0, "Go preserves project revision");
+                assert_eq!(after_go.1, before.1, "Go preserves saved route geometry");
+                assert_eq!(after_go.2, before.2, "Go preserves camera");
+                assert_eq!(after_go.3, before.3, "Go preserves visible run ID");
+                assert_eq!(after_go.4, before.4, "Go preserves run counter");
+                assert_eq!(after_go.5, before.5, "Go preserves run status");
+                assert_eq!(after_go.6, before.6, "Go preserves energy ledger");
+                assert_eq!(after_go.7, before.7, "Go preserves report count");
+                assert!(std::sync::Arc::ptr_eq(&after_go.8, &before.8));
+                for control in [
+                    "route-point-number-label",
+                    "route-point-number-input",
+                    "route-point-go",
+                    "route-point-previous",
+                    "route-point-next",
+                ] {
+                    assert_visible_in_properties(visual, control, properties_bounds);
+                }
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn wrapped_route_point_context_navigation_keeps_full_group_visible() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            check_wrapped_route_point_navigation_reveals_updated_group(width, height);
         }
     }
 

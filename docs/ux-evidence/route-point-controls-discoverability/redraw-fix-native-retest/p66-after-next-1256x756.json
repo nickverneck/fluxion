@@ -1,0 +1,162 @@
+{
+  "label": "p66-after-next",
+  "immediate": false,
+  "capture_started_ns": 7249789126653,
+  "capture_finished_ns": 7249911509301,
+  "window": {
+    "pid": 16313,
+    "address": "0x556bfae08480",
+    "workspace": {
+      "address": "4",
+      "id": 4,
+      "type": "normal",
+      "name": "4"
+    },
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "xwayland": false
+  },
+  "elements": [
+    {
+      "name": "Saved · Outbound · P66/70",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Read-only saved geometry for Outbound wire point 66 of 70. Saved coordinates in SI metres: x 16.25, y 0.1, z 0.65. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+      "extents": {
+        "x": 977,
+        "y": 97,
+        "width": 256,
+        "height": 88
+      }
+    },
+    {
+      "name": "Inspect local route around Outbound wire P66",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Center saved Outbound wire point P66 and zoom to show its adjacent saved route segment or segments with margin. This changes only the view; geometry, simulation state, and results remain unchanged. Fit scene restores the whole route.",
+      "extents": {
+        "x": 977,
+        "y": 189,
+        "width": 126,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show Outbound wire route point controls",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll Properties to the Outbound wire route point controls and focus the one-based Point number field. Use Previous and Next to navigate saved points. This changes only the Properties view; the saved route and simulation results remain unchanged.",
+      "extents": {
+        "x": 1107,
+        "y": 189,
+        "width": 126,
+        "height": 29
+      }
+    },
+    {
+      "name": "Outbound wire route point number",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "66",
+      "description": "Enter a one-based whole point number, then choose Go to select that saved vertex.",
+      "extents": {
+        "x": 977,
+        "y": 412,
+        "width": 213,
+        "height": 29
+      }
+    },
+    {
+      "name": "Go to Outbound wire route point",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Select the one-based route point from 1 to 70 and load its exact SI coordinates.",
+      "extents": {
+        "x": 1198,
+        "y": 412,
+        "width": 35,
+        "height": 29
+      }
+    },
+    {
+      "name": "Previous point before 66 of 70",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 977,
+        "y": 442,
+        "width": 68,
+        "height": 29
+      }
+    },
+    {
+      "name": "Next point after 66 of 70",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": true,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 1053,
+        "y": 442,
+        "width": 45,
+        "height": 29
+      }
+    },
+    {
+      "name": "Complete · reached t = 3.000 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 94,
+        "y": 600,
+        "width": 571,
+        "height": 19
+      }
+    }
+  ],
+  "screenshot": "/home/nick/dev/fluxion/docs/ux-evidence/route-point-controls-discoverability/redraw-fix-native-retest/p66-after-next-1256x756.png"
+}
