@@ -198,6 +198,31 @@ the same exponential junction current in its fuller diode model, which also
 includes additional effects and numerical limiting not adopted here: [ngspice
 user manual, diode equations](https://ngspice.sourceforge.io/docs/ngspice-45-manual.pdf).
 
+A second synthetic fixture places two parallel diodes after a `1 kΩ` resistor
+fed by a `5 V` ideal source. At fixed `300 K`, the branches use
+`(Is, n) = (1e-12 A, 1)` and `(2e-11 A, 1.5)`. Its independent scalar reference
+bisects
+`Is1*expm1(Vd/VT) + Is2*expm1(Vd/(1.5*VT)) = (5 V - Vd)/1 kΩ`, giving
+`Vd ≈ 0.57387905484251722 V`, `ID1 ≈ 4.37264082551410 mA`, and
+`ID2 ≈ 0.0534801196433806 mA`. The series current is their sum to the bisection
+rounding limit, and the ideal source branch reports the negative series
+current. Voltage tolerance is `2e-12 V`; branch-current tolerance is `2e-12 A`;
+the original-equation componentwise residual must be `<= 1e-12`. The 200-step
+bisection's final interval is at binary64 voltage resolution. The voltage bound
+is twice the configured `1e-12 V` update tolerance. The branch-current bound is
+an explicit acceptance limit checked together with branch-sum KCL and the
+original-equation residual; neither limit is a general solver-error bound or
+physical model uncertainty.
+
+This fixture uses `solve_dc_with_options` with a `1 V` maximum voltage step and
+the other default options. The default `0.1 V` cap and 50-iteration budget do
+not converge for this `5 V` source constraint; the regression asserts that
+default result and the observed componentwise residual is about `1.04e-4`.
+The `1 V` configured bound still uses the existing residual-decreasing
+backtracking. This validates one multi-branch topology under that explicit
+setting; it does not establish general convergence or justify a default-option
+change.
+
 Reference tests and tolerances for the current DC slice:
 
 | Test | Reference equations and assumptions | Tolerance |
@@ -211,6 +236,7 @@ Reference tests and tolerances for the current DC slice:
 | Full-pattern rank-one sparse system | `[[1,1],[2,2]] x = [1,2]` is numerically rank one despite every coordinate being present; the observed faer path returns non-finite solution values | Exact `NonFiniteSolution` variant; non-finite values are rejected, with no numerical-rank claim |
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
+| Two parallel fixed-temperature Shockley diodes | Synthetic `5 V`/`1 kΩ` source with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. Uses `maximum_voltage_step=1 V`; the default `0.1 V`/50-iteration options are explicitly checked to return nonconvergence on this fixture. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are

@@ -2224,6 +2224,40 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_parallel_diode_voltage(
+        supply_voltage: f64,
+        resistance: f64,
+        diode_parameters: [(f64, f64); 2],
+        temperature_k: f64,
+    ) -> f64 {
+        // Independent scalar KCL reference for the shared junction:
+        // sum(Is_i * expm1(Vd/(n_i*VT))) = (Vs - Vd)/R. This bisection does
+        // not use the circuit's Newton or MNA implementation.
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let residual = |voltage: f64| {
+            diode_parameters
+                .iter()
+                .map(|(saturation_current, emission_coefficient)| {
+                    saturation_current
+                        * (voltage / (emission_coefficient * thermal_voltage)).exp_m1()
+                })
+                .sum::<f64>()
+                - (supply_voltage - voltage) / resistance
+        };
+        let mut lower = 0.0;
+        let mut upper = supply_voltage;
+        assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
     #[test]
     fn solves_fixed_temperature_shockley_diode_against_independent_bisection() {
         // Synthetic moderate-forward-bias fixture, not a calibrated part:
@@ -2255,6 +2289,112 @@ mod tests {
             result.branch_current("V1").unwrap().get(),
             -expected_current,
             2.0e-15,
+        );
+        assert!(result.componentwise_backward_error() <= 1.0e-12);
+        assert_eq!(result.matrix_order(), 3);
+    }
+
+    #[test]
+    fn solves_parallel_shockley_diodes_against_independent_bisection() {
+        // Synthetic 5 V, 1 kΩ source feeding two ideal fixed-temperature
+        // Shockley branches in parallel. Distinct Is/n values ensure this
+        // checks current sharing, not just duplicate stamps. Both junctions
+        // are held at 300 K; breakdown, charge storage, series resistance and
+        // self-heating are excluded.
+        let supply_voltage = 5.0;
+        let resistance = 1_000.0;
+        let temperature_k = 300.0;
+        let diode_parameters = [(1.0e-12, 1.0), (2.0e-11, 1.5)];
+        let mut circuit = Circuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let junction = circuit.add_node("junction").unwrap();
+        circuit
+            .add_voltage_source(
+                "V1",
+                supply.clone(),
+                NodeId::ground(),
+                volts(supply_voltage),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply, junction.clone(), ohms(resistance))
+            .unwrap();
+        for (index, (saturation_current, emission_coefficient)) in
+            diode_parameters.into_iter().enumerate()
+        {
+            circuit
+                .add_shockley_diode(
+                    if index == 0 { "D1" } else { "D2" },
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(saturation_current),
+                    emission_coefficient,
+                    kelvins(temperature_k),
+                )
+                .unwrap();
+        }
+
+        let expected_voltage = bisect_parallel_diode_voltage(
+            supply_voltage,
+            resistance,
+            diode_parameters,
+            temperature_k,
+        );
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let expected_currents =
+            diode_parameters.map(|(saturation_current, emission_coefficient)| {
+                saturation_current
+                    * (expected_voltage / (emission_coefficient * thermal_voltage)).exp_m1()
+            });
+        let expected_resistor_current = (supply_voltage - expected_voltage) / resistance;
+
+        assert!(matches!(
+            circuit.solve_dc(),
+            Err(CircuitError::DcNewtonDidNotConverge {
+                iterations: 50,
+                backward_error,
+            }) if backward_error > 1.0e-12
+        ));
+
+        // The default 0.1 V cap allows only 50 source-node updates for this
+        // 5 V constraint and does not converge within the default iteration
+        // budget. A 1 V cap still uses residual-decreasing backtracking and
+        // lets this fixture reach its operating point within 50 iterations.
+        let result = circuit
+            .solve_dc_with_options(DcNewtonOptions {
+                maximum_voltage_step: volts(1.0),
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        close(
+            result.node_voltage(&junction).unwrap().get(),
+            expected_voltage,
+            2.0e-12,
+        );
+        close(
+            result.branch_current("D1").unwrap().get(),
+            expected_currents[0],
+            2.0e-12,
+        );
+        close(
+            result.branch_current("D2").unwrap().get(),
+            expected_currents[1],
+            2.0e-12,
+        );
+        close(
+            result.branch_current("R1").unwrap().get(),
+            expected_resistor_current,
+            2.0e-12,
+        );
+        close(
+            result.branch_current("V1").unwrap().get(),
+            -expected_resistor_current,
+            2.0e-12,
+        );
+        close(
+            expected_currents.iter().sum(),
+            expected_resistor_current,
+            2.0e-12,
         );
         assert!(result.componentwise_backward_error() <= 1.0e-12);
         assert_eq!(result.matrix_order(), 3);
