@@ -2623,6 +2623,24 @@ struct RouteDraftNavigationGuard {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PinnedRouteContextMode {
+    Inspection,
+    NavigationDecision,
+}
+
+impl PinnedRouteContextMode {
+    const fn for_pending_navigation(
+        pending_navigation: Option<RouteDraftNavigationTarget>,
+    ) -> Self {
+        if pending_navigation.is_some() {
+            Self::NavigationDecision
+        } else {
+            Self::Inspection
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RouteDraftNavigationRequest {
     Proceed,
     ConfirmationRequired,
@@ -9655,10 +9673,19 @@ fn project_panel_feedback(
             MUTED,
         ))
     } else if dirty {
-        Some(project_panel_feedback_text(
-            "Save to keep these design changes.",
-            MUTED,
-        ))
+        Some(ProjectPanelFeedback {
+            // Keep the compact notice to one line so a dirty project does not
+            // take vertical space from the physical hierarchy below it. The
+            // state label above still identifies the project as Unsaved.
+            visible: if compact {
+                "Save changes.".to_owned()
+            } else {
+                "Save to keep these design changes.".to_owned()
+            },
+            accessible: "Save to keep these design changes.".to_owned(),
+            color: MUTED,
+            single_line: compact,
+        })
     } else if saved && !target_matches_saved {
         Some(project_panel_feedback_text(
             "Save or open to use this path.",
@@ -10597,8 +10624,8 @@ fn project_text_display(
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod project_text_display_measurement_tests {
     use super::{
-        accessible_text_run, project_text_character_widths, project_text_input_content_width,
-        project_text_visible_range,
+        accessible_text_run, project_panel_feedback, project_text_character_widths,
+        project_text_input_content_width, project_text_visible_range,
     };
     use gpui::{
         div, px, size, AnyWindowHandle, AppContext, Context, IntoElement, Render, TestAppContext,
@@ -10720,6 +10747,36 @@ mod project_text_display_measurement_tests {
             assert!(rendered_excerpt_width(&widths, after, ellipsis_width, 5.0) <= narrow_width);
 
             assert_eq!(accessible_text_run(name).value(), Some(name));
+        })
+        .unwrap();
+    }
+
+    #[gpui::test]
+    fn compact_unsaved_project_notice_fits_one_line_without_losing_accessible_detail() {
+        let mut cx = TestAppContext::single();
+        let window = AnyWindowHandle::from(
+            cx.open_window(size(px(1_000.0), px(700.0)), |_, _| TextMeasurementProbe),
+        );
+        cx.update_window(window, |_, window, cx| window.draw(cx).clear(cx))
+            .unwrap();
+
+        cx.update_window(window, |_, window, _| {
+            let feedback = project_panel_feedback(
+                true, false, false, None, true, false, false, None,
+            )
+            .expect("dirty compact project has a save notice");
+            let measured_width = project_text_character_widths(&feedback.visible, window)
+                .iter()
+                .sum::<f32>();
+            let available_width = 164.0 - 16.0 - 2.0;
+
+            assert_eq!(feedback.visible, "Save changes.");
+            assert_eq!(feedback.accessible, "Save to keep these design changes.");
+            assert!(feedback.single_line);
+            assert!(
+                measured_width <= available_width,
+                "the compact save notice should fit without clipping: {measured_width} px > {available_width} px"
+            );
         })
         .unwrap();
     }
@@ -11167,6 +11224,26 @@ mod project_file_tests {
         assert_eq!(
             ROUTE_MEASUREMENT_TARGET_TAB_INDEX + 1,
             ROUTE_MEASUREMENT_RUN_TAB_INDEX
+        );
+    }
+
+    #[test]
+    fn pending_route_role_decision_keeps_the_saved_summary_but_frees_pinned_tools() {
+        assert_eq!(
+            PinnedRouteContextMode::for_pending_navigation(None),
+            PinnedRouteContextMode::Inspection
+        );
+        assert_eq!(
+            PinnedRouteContextMode::for_pending_navigation(Some(RouteDraftNavigationTarget::Role(
+                DischargeRoleId::ResistiveLoad
+            ))),
+            PinnedRouteContextMode::NavigationDecision
+        );
+        assert_eq!(
+            route_draft_destination_label(RouteDraftNavigationTarget::Role(
+                DischargeRoleId::ResistiveLoad,
+            )),
+            "Load"
         );
     }
 
@@ -13228,6 +13305,9 @@ fn inspector_panel(
         properties_scroll_focus,
         project_geometry,
     } = editors;
+    let pinned_route_context_mode = PinnedRouteContextMode::for_pending_navigation(
+        route_point_editor_options.pending_navigation,
+    );
     let scroll_controls = properties_scroll_controls(cx, scroll_handle, properties_scroll_focus);
     let Some(model) = model else {
         return side_panel(
@@ -13399,26 +13479,27 @@ fn inspector_panel(
             .flex()
             .flex_col()
             .gap_1()
-            .child(saved_route_point_summary_element(summary))
-            .child(inspect)
-            .child(measurement_controls);
-        if let Some(message) = route_inspection_notice {
-            let message = message.to_owned();
-            pinned_context = pinned_context.child(
-                div()
-                    .w_full()
-                    .text_xs()
-                    .text_color(rgb(ORANGE))
-                    .id("route-point-inspection-notice")
-                    .role(gpui::accesskit::Role::Status)
-                    .aria_label(format!(
-                        "Local route inspection status for {role_name} P{point_number}"
-                    ))
-                    .a11y_synthetic_children(|builder| {
-                        set_polite_live_region(builder.parent_node());
-                    })
-                    .child(message),
-            );
+            .child(saved_route_point_summary_element(summary));
+        if pinned_route_context_mode == PinnedRouteContextMode::Inspection {
+            pinned_context = pinned_context.child(inspect).child(measurement_controls);
+            if let Some(message) = route_inspection_notice {
+                let message = message.to_owned();
+                pinned_context = pinned_context.child(
+                    div()
+                        .w_full()
+                        .text_xs()
+                        .text_color(rgb(ORANGE))
+                        .id("route-point-inspection-notice")
+                        .role(gpui::accesskit::Role::Status)
+                        .aria_label(format!(
+                            "Local route inspection status for {role_name} P{point_number}"
+                        ))
+                        .a11y_synthetic_children(|builder| {
+                            set_polite_live_region(builder.parent_node());
+                        })
+                        .child(message),
+                );
+            }
         }
         pinned_context.into_any_element()
     });
