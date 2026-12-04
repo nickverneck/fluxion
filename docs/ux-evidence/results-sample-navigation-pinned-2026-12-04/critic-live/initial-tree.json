@@ -1,0 +1,660 @@
+{
+  "label": "initial-tree",
+  "pid": 295172,
+  "window": {
+    "pid": 295172,
+    "address": "0x55a37f5c2d00",
+    "workspace": {
+      "address": "5",
+      "id": 5,
+      "type": "normal",
+      "name": "5"
+    },
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "floating": true,
+    "xwayland": false
+  },
+  "rows": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": false,
+      "visible": false,
+      "selected": false,
+      "tree_path": "",
+      "action_count": 0
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/0",
+      "extents": {
+        "x": 901,
+        "y": 13,
+        "width": 83,
+        "height": 29
+      },
+      "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+      "action_count": 1
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/1",
+      "extents": {
+        "x": 59,
+        "y": 89,
+        "width": 102,
+        "height": 30
+      },
+      "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+      "action_count": 1,
+      "value": "48 V discharge bench"
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/2",
+      "extents": {
+        "x": 15,
+        "y": 124,
+        "width": 71,
+        "height": 29
+      },
+      "description": "Save the current design inputs as an ElectroCAD JSON project.",
+      "action_count": 1
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/3",
+      "extents": {
+        "x": 90,
+        "y": 124,
+        "width": 71,
+        "height": 29
+      },
+      "description": "Choose a location and save the current ElectroCAD design as a project.",
+      "action_count": 1
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/4",
+      "extents": {
+        "x": 15,
+        "y": 158,
+        "width": 146,
+        "height": 29
+      },
+      "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+      "action_count": 1
+    },
+    {
+      "name": "Show project path",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/5",
+      "extents": {
+        "x": 125,
+        "y": 192,
+        "width": 36,
+        "height": 29
+      },
+      "description": "Show the project path field to enter a file location.",
+      "action_count": 1
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/6",
+      "extents": {
+        "x": 15,
+        "y": 234,
+        "width": 146,
+        "height": 29
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": true,
+      "tree_path": "/0/6/0",
+      "extents": {
+        "x": 15,
+        "y": 234,
+        "width": 71,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/6/1",
+      "extents": {
+        "x": 90,
+        "y": 234,
+        "width": 71,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Scroll hierarchy upward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/7",
+      "extents": {
+        "x": 58,
+        "y": 322,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Scroll hierarchy downward, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/8",
+      "extents": {
+        "x": 84,
+        "y": 322,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Select Battery",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/9",
+      "extents": {
+        "x": 110,
+        "y": 323,
+        "width": 51,
+        "height": 21
+      },
+      "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+      "action_count": 1
+    },
+    {
+      "name": "Design panel",
+      "role": "scroll pane",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/10",
+      "extents": {
+        "x": 15,
+        "y": 375,
+        "width": 146,
+        "height": 97
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Physical component hierarchy",
+      "role": "tree",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/10/0",
+      "extents": {
+        "x": 15,
+        "y": 230,
+        "width": 146,
+        "height": 242
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/10/0/0",
+      "extents": {
+        "x": 15,
+        "y": 230,
+        "width": 146,
+        "height": 60
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "action_count": 1
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/10/0/1",
+      "extents": {
+        "x": 15,
+        "y": 290,
+        "width": 146,
+        "height": 60
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "action_count": 1
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/10/0/2",
+      "extents": {
+        "x": 15,
+        "y": 350,
+        "width": 146,
+        "height": 60
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "action_count": 1
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": true,
+      "showing": true,
+      "visible": true,
+      "selected": true,
+      "tree_path": "/0/10/0/3",
+      "extents": {
+        "x": 15,
+        "y": 410,
+        "width": 146,
+        "height": 62
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "action_count": 1
+    },
+    {
+      "name": "Fit scene to viewport",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/11",
+      "extents": {
+        "x": 607,
+        "y": 111,
+        "width": 70,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Reset camera to default view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/12",
+      "extents": {
+        "x": 685,
+        "y": 111,
+        "width": 80,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Show camera view controls",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/13",
+      "extents": {
+        "x": 653,
+        "y": 438,
+        "width": 112,
+        "height": 30
+      },
+      "description": "Shows the camera axes and six axis snap buttons.",
+      "action_count": 1
+    },
+    {
+      "name": "Scroll Properties upward, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/14",
+      "extents": {
+        "x": 929,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/15",
+      "extents": {
+        "x": 957,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Load resistance in ohms",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/16",
+      "extents": {
+        "x": 797,
+        "y": 333,
+        "width": 106,
+        "height": 37
+      },
+      "description": "Enter a finite positive resistance in ohms, then apply it to the design model.",
+      "action_count": 1,
+      "value": "24"
+    },
+    {
+      "name": "Apply load resistance",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/17",
+      "extents": {
+        "x": 930,
+        "y": 333,
+        "width": 51,
+        "height": 37
+      },
+      "description": "Validate and apply the load resistance in ohms.",
+      "action_count": 1
+    },
+    {
+      "name": "Ready · 1 s fixed steps · 1 h run",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/18",
+      "extents": {
+        "x": 94,
+        "y": 546,
+        "width": 443,
+        "height": 19
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/20",
+      "extents": {
+        "x": 12,
+        "y": 594,
+        "width": 78,
+        "height": 37
+      },
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+      "action_count": 1
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/21",
+      "extents": {
+        "x": 118,
+        "y": 594,
+        "width": 84,
+        "height": 37
+      },
+      "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+      "action_count": 1,
+      "value": "3600"
+    },
+    {
+      "name": "Run Until",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/22",
+      "extents": {
+        "x": 221,
+        "y": 594,
+        "width": 70,
+        "height": 37
+      },
+      "description": "Run toward the finite absolute simulation time entered in seconds.",
+      "action_count": 1
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/23",
+      "extents": {
+        "x": 299,
+        "y": 594,
+        "width": 53,
+        "height": 37
+      },
+      "description": "Pause after the current fixed simulation step completes.",
+      "action_count": 0
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/24",
+      "extents": {
+        "x": 360,
+        "y": 594,
+        "width": 64,
+        "height": 37
+      },
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+      "action_count": 0
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25",
+      "extents": {
+        "x": 432,
+        "y": 594,
+        "width": 83,
+        "height": 37
+      },
+      "description": "Advance exactly one fixed simulation step, then pause.",
+      "action_count": 1
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/26",
+      "extents": {
+        "x": 523,
+        "y": 594,
+        "width": 58,
+        "height": 37
+      },
+      "description": "No active or paused simulation to cancel",
+      "action_count": 0
+    }
+  ]
+}

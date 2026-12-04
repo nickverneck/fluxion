@@ -1,0 +1,15 @@
+{
+  "before": "ledger-before-navigation-1000x700.png",
+  "after": "ledger-after-navigation-1000x700.png",
+  "client_width": 1000,
+  "crop": [
+    175,
+    160,
+    780,
+    500
+  ],
+  "different_pixels": 0,
+  "crop_pixels": 205700,
+  "different_fraction": 0.0,
+  "same_dimensions": true
+}

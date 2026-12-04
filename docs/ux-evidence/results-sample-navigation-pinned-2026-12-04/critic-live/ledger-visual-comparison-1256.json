@@ -1,0 +1,13 @@
+{
+  "before": "results-bottom-1256x756.png",
+  "after": "ledger-final-after-navigation-1256x756.png",
+  "crop": [
+    244,
+    160,
+    956,
+    550
+  ],
+  "different_pixels": 0,
+  "crop_pixels": 277680,
+  "different_fraction": 0.0
+}

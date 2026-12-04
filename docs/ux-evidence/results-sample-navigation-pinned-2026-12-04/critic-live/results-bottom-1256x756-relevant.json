@@ -1,0 +1,261 @@
+{
+  "label": "results-bottom-1256x756",
+  "window": {
+    "pid": 295172,
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "workspace": {
+      "address": "5",
+      "id": 5,
+      "type": "normal",
+      "name": "5"
+    },
+    "xwayland": false
+  },
+  "navigation_button_count": {
+    "previous": 1,
+    "next": 1
+  },
+  "sample": {
+    "name": "Sample 3 of 3 · t = 3 s",
+    "role": "panel",
+    "enabled": true,
+    "sensitive": true,
+    "focused": false,
+    "showing": true,
+    "visible": true,
+    "selected": false,
+    "extents": {
+      "x": 244,
+      "y": 121,
+      "width": 712,
+      "height": 39
+    },
+    "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+    "action_count": 0
+  },
+  "previous": {
+    "name": "Previous retained simulation sample",
+    "role": "button",
+    "enabled": true,
+    "sensitive": true,
+    "focused": false,
+    "showing": true,
+    "visible": true,
+    "selected": false,
+    "extents": {
+      "x": 830,
+      "y": 126,
+      "width": 68,
+      "height": 29
+    },
+    "description": "Moves only the selected report sample.",
+    "action_count": 1
+  },
+  "next": {
+    "name": "Next retained simulation sample, unavailable",
+    "role": "button",
+    "enabled": false,
+    "sensitive": false,
+    "focused": false,
+    "showing": true,
+    "visible": true,
+    "selected": false,
+    "extents": {
+      "x": 902,
+      "y": 126,
+      "width": 45,
+      "height": 29
+    },
+    "description": "Moves only the selected report sample.",
+    "action_count": 1
+  },
+  "scroll_position": {
+    "name": "Results scroll position: bottom",
+    "role": "panel",
+    "enabled": true,
+    "sensitive": true,
+    "focused": false,
+    "showing": true,
+    "visible": true,
+    "selected": false,
+    "extents": {
+      "x": 860,
+      "y": 95,
+      "width": 40,
+      "height": 19
+    },
+    "action_count": 0
+  },
+  "scroll_up": {
+    "name": "Scroll Results upward",
+    "role": "button",
+    "enabled": true,
+    "sensitive": true,
+    "focused": false,
+    "showing": true,
+    "visible": true,
+    "selected": false,
+    "extents": {
+      "x": 904,
+      "y": 93,
+      "width": 24,
+      "height": 24
+    },
+    "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+    "action_count": 1
+  },
+  "scroll_down": {
+    "name": "Scroll Results downward, unavailable",
+    "role": "button",
+    "enabled": false,
+    "sensitive": false,
+    "focused": true,
+    "showing": true,
+    "visible": true,
+    "selected": false,
+    "extents": {
+      "x": 932,
+      "y": 93,
+      "width": 24,
+      "height": 24
+    },
+    "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+    "action_count": 1
+  },
+  "chart_and_disclosure_nodes": [
+    {
+      "name": "Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/18",
+      "extents": {
+        "x": 244,
+        "y": -773,
+        "width": 232,
+        "height": 289
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Show exact data details for Current chart",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/18/0",
+      "extents": {
+        "x": 253,
+        "y": -545,
+        "width": 214,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.59–47.69 V",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/19",
+      "extents": {
+        "x": 484,
+        "y": -773,
+        "width": 232,
+        "height": 289
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Show exact data details for Terminal/load chart",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/19/0",
+      "extents": {
+        "x": 493,
+        "y": -522,
+        "width": 214,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.007–25.023 °C",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/20",
+      "extents": {
+        "x": 724,
+        "y": -773,
+        "width": 232,
+        "height": 289
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Show exact data details for Wire temp chart",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/20/0",
+      "extents": {
+        "x": 733,
+        "y": -522,
+        "width": 214,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Show exact sample values",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/24/0",
+      "extents": {
+        "x": 253,
+        "y": -355,
+        "width": 694,
+        "height": 29
+      },
+      "description": "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temperatures from this retained sample.",
+      "action_count": 1
+    }
+  ]
+}

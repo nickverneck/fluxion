@@ -1,0 +1,368 @@
+[
+  {
+    "label": "results-top-1000x700",
+    "button_counts": {
+      "previous": 1,
+      "next": 1
+    },
+    "sample_bounds": {
+      "x": 176,
+      "y": 121,
+      "width": 602,
+      "height": 39
+    },
+    "previous_bounds": {
+      "x": 652,
+      "y": 126,
+      "width": 68,
+      "height": 29
+    },
+    "next_bounds": {
+      "x": 724,
+      "y": 126,
+      "width": 45,
+      "height": 29
+    },
+    "scroll_bounds": [
+      {
+        "x": 726,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      },
+      {
+        "x": 754,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      }
+    ],
+    "chart_detail_bounds": [
+      {
+        "x": 185,
+        "y": 423,
+        "width": 177,
+        "height": 29
+      },
+      {
+        "x": 388,
+        "y": 446,
+        "width": 178,
+        "height": 29
+      },
+      {
+        "x": 592,
+        "y": 446,
+        "width": 177,
+        "height": 29
+      }
+    ],
+    "overlap_pairs": [],
+    "camera_controls_in_results_tree": []
+  },
+  {
+    "label": "results-middle-1000x700",
+    "button_counts": {
+      "previous": 1,
+      "next": 1
+    },
+    "sample_bounds": {
+      "x": 176,
+      "y": 121,
+      "width": 602,
+      "height": 39
+    },
+    "previous_bounds": {
+      "x": 652,
+      "y": 126,
+      "width": 68,
+      "height": 29
+    },
+    "next_bounds": {
+      "x": 724,
+      "y": 126,
+      "width": 45,
+      "height": 29
+    },
+    "scroll_bounds": [
+      {
+        "x": 726,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      },
+      {
+        "x": 754,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      }
+    ],
+    "chart_detail_bounds": [
+      {
+        "x": 185,
+        "y": 263,
+        "width": 177,
+        "height": 29
+      },
+      {
+        "x": 388,
+        "y": 286,
+        "width": 178,
+        "height": 29
+      },
+      {
+        "x": 592,
+        "y": 286,
+        "width": 177,
+        "height": 29
+      }
+    ],
+    "overlap_pairs": [],
+    "camera_controls_in_results_tree": []
+  },
+  {
+    "label": "results-bottom-1000x700",
+    "button_counts": {
+      "previous": 1,
+      "next": 1
+    },
+    "sample_bounds": {
+      "x": 176,
+      "y": 121,
+      "width": 602,
+      "height": 39
+    },
+    "previous_bounds": {
+      "x": 652,
+      "y": 126,
+      "width": 68,
+      "height": 29
+    },
+    "next_bounds": {
+      "x": 724,
+      "y": 126,
+      "width": 45,
+      "height": 29
+    },
+    "scroll_bounds": [
+      {
+        "x": 726,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      },
+      {
+        "x": 754,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      }
+    ],
+    "chart_detail_bounds": [
+      {
+        "x": 185,
+        "y": -692,
+        "width": 177,
+        "height": 29
+      },
+      {
+        "x": 388,
+        "y": -669,
+        "width": 178,
+        "height": 29
+      },
+      {
+        "x": 592,
+        "y": -669,
+        "width": 177,
+        "height": 29
+      }
+    ],
+    "overlap_pairs": [],
+    "camera_controls_in_results_tree": []
+  },
+  {
+    "label": "results-top-1256x756",
+    "button_counts": {
+      "previous": 1,
+      "next": 1
+    },
+    "sample_bounds": {
+      "x": 244,
+      "y": 121,
+      "width": 712,
+      "height": 39
+    },
+    "previous_bounds": {
+      "x": 830,
+      "y": 126,
+      "width": 68,
+      "height": 29
+    },
+    "next_bounds": {
+      "x": 902,
+      "y": 126,
+      "width": 45,
+      "height": 29
+    },
+    "scroll_bounds": [
+      {
+        "x": 904,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      },
+      {
+        "x": 932,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      }
+    ],
+    "chart_detail_bounds": [
+      {
+        "x": 253,
+        "y": 423,
+        "width": 214,
+        "height": 29
+      },
+      {
+        "x": 493,
+        "y": 446,
+        "width": 214,
+        "height": 29
+      },
+      {
+        "x": 733,
+        "y": 446,
+        "width": 214,
+        "height": 29
+      }
+    ],
+    "overlap_pairs": [],
+    "camera_controls_in_results_tree": []
+  },
+  {
+    "label": "results-middle-1256x756",
+    "button_counts": {
+      "previous": 1,
+      "next": 1
+    },
+    "sample_bounds": {
+      "x": 244,
+      "y": 121,
+      "width": 712,
+      "height": 39
+    },
+    "previous_bounds": {
+      "x": 830,
+      "y": 126,
+      "width": 68,
+      "height": 29
+    },
+    "next_bounds": {
+      "x": 902,
+      "y": 126,
+      "width": 45,
+      "height": 29
+    },
+    "scroll_bounds": [
+      {
+        "x": 904,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      },
+      {
+        "x": 932,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      }
+    ],
+    "chart_detail_bounds": [
+      {
+        "x": 253,
+        "y": 263,
+        "width": 214,
+        "height": 29
+      },
+      {
+        "x": 493,
+        "y": 286,
+        "width": 214,
+        "height": 29
+      },
+      {
+        "x": 733,
+        "y": 286,
+        "width": 214,
+        "height": 29
+      }
+    ],
+    "overlap_pairs": [],
+    "camera_controls_in_results_tree": []
+  },
+  {
+    "label": "results-bottom-1256x756",
+    "button_counts": {
+      "previous": 1,
+      "next": 1
+    },
+    "sample_bounds": {
+      "x": 244,
+      "y": 121,
+      "width": 712,
+      "height": 39
+    },
+    "previous_bounds": {
+      "x": 830,
+      "y": 126,
+      "width": 68,
+      "height": 29
+    },
+    "next_bounds": {
+      "x": 902,
+      "y": 126,
+      "width": 45,
+      "height": 29
+    },
+    "scroll_bounds": [
+      {
+        "x": 904,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      },
+      {
+        "x": 932,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      }
+    ],
+    "chart_detail_bounds": [
+      {
+        "x": 253,
+        "y": -545,
+        "width": 214,
+        "height": 29
+      },
+      {
+        "x": 493,
+        "y": -522,
+        "width": 214,
+        "height": 29
+      },
+      {
+        "x": 733,
+        "y": -522,
+        "width": 214,
+        "height": 29
+      }
+    ],
+    "overlap_pairs": [],
+    "camera_controls_in_results_tree": []
+  }
+]

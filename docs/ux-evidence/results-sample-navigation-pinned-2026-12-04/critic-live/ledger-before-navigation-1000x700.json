@@ -1,0 +1,1184 @@
+{
+  "label": "ledger-before-navigation-1000x700",
+  "pid": 295172,
+  "window": {
+    "pid": 295172,
+    "address": "0x55a37f5c2d00",
+    "workspace": {
+      "address": "5",
+      "id": 5,
+      "type": "normal",
+      "name": "5"
+    },
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "floating": true,
+    "xwayland": false
+  },
+  "rows": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": false,
+      "visible": false,
+      "selected": false,
+      "tree_path": "",
+      "action_count": 0
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/0",
+      "extents": {
+        "x": 901,
+        "y": 13,
+        "width": 83,
+        "height": 29
+      },
+      "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+      "action_count": 1
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/1",
+      "extents": {
+        "x": 59,
+        "y": 89,
+        "width": 102,
+        "height": 30
+      },
+      "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+      "action_count": 1,
+      "value": "48 V discharge bench"
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/2",
+      "extents": {
+        "x": 15,
+        "y": 124,
+        "width": 71,
+        "height": 29
+      },
+      "description": "Save the current design inputs as an ElectroCAD JSON project.",
+      "action_count": 1
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/3",
+      "extents": {
+        "x": 90,
+        "y": 124,
+        "width": 71,
+        "height": 29
+      },
+      "description": "Choose a location and save the current ElectroCAD design as a project.",
+      "action_count": 1
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/4",
+      "extents": {
+        "x": 15,
+        "y": 158,
+        "width": 146,
+        "height": 29
+      },
+      "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+      "action_count": 1
+    },
+    {
+      "name": "Show project path",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/5",
+      "extents": {
+        "x": 125,
+        "y": 192,
+        "width": 36,
+        "height": 29
+      },
+      "description": "Show the project path field to enter a file location.",
+      "action_count": 1
+    },
+    {
+      "name": "Save to keep these design changes.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/6",
+      "extents": {
+        "x": 15,
+        "y": 226,
+        "width": 146,
+        "height": 19
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/7",
+      "extents": {
+        "x": 15,
+        "y": 258,
+        "width": 146,
+        "height": 29
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": true,
+      "tree_path": "/0/7/0",
+      "extents": {
+        "x": 15,
+        "y": 258,
+        "width": 71,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/7/1",
+      "extents": {
+        "x": 90,
+        "y": 258,
+        "width": 71,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Scroll hierarchy upward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/8",
+      "extents": {
+        "x": 58,
+        "y": 346,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Scroll hierarchy downward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/9",
+      "extents": {
+        "x": 84,
+        "y": 346,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Select Battery",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/10",
+      "extents": {
+        "x": 110,
+        "y": 347,
+        "width": 51,
+        "height": 21
+      },
+      "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+      "action_count": 1
+    },
+    {
+      "name": "Design panel",
+      "role": "scroll pane",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/11",
+      "extents": {
+        "x": 15,
+        "y": 399,
+        "width": 146,
+        "height": 73
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Physical component hierarchy",
+      "role": "tree",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/11/0",
+      "extents": {
+        "x": 15,
+        "y": 254,
+        "width": 146,
+        "height": 240
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/11/0/0",
+      "extents": {
+        "x": 15,
+        "y": 254,
+        "width": 146,
+        "height": 60
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "action_count": 1
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/11/0/1",
+      "extents": {
+        "x": 15,
+        "y": 314,
+        "width": 146,
+        "height": 60
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "action_count": 1
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/11/0/2",
+      "extents": {
+        "x": 15,
+        "y": 374,
+        "width": 146,
+        "height": 60
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "action_count": 1
+    },
+    {
+      "name": "Load: 12.00 Ω resistive",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": true,
+      "tree_path": "/0/11/0/3",
+      "extents": {
+        "x": 15,
+        "y": 434,
+        "width": 146,
+        "height": 60
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "action_count": 1
+    },
+    {
+      "name": "Show Viewport view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/12",
+      "extents": {
+        "x": 176,
+        "y": 56,
+        "width": 77,
+        "height": 29
+      },
+      "description": "Show the 3D viewport.",
+      "action_count": 1
+    },
+    {
+      "name": "Show Results view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": true,
+      "tree_path": "/0/13",
+      "extents": {
+        "x": 261,
+        "y": 56,
+        "width": 68,
+        "height": 29
+      },
+      "description": "In Results view, Home scrolls to the plot header and End scrolls to the final energy ledger and tolerance controls. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.",
+      "action_count": 1
+    },
+    {
+      "name": "Results scroll position: bottom",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/14",
+      "extents": {
+        "x": 682,
+        "y": 95,
+        "width": 40,
+        "height": 19
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Scroll Results upward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/15",
+      "extents": {
+        "x": 726,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Scroll Results downward, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": true,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/16",
+      "extents": {
+        "x": 754,
+        "y": 93,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Sample 3 of 3 · t = 3 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/17",
+      "extents": {
+        "x": 176,
+        "y": 121,
+        "width": 602,
+        "height": 39
+      },
+      "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+      "action_count": 0
+    },
+    {
+      "name": "Previous retained simulation sample",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/17/0",
+      "extents": {
+        "x": 652,
+        "y": 126,
+        "width": 68,
+        "height": 29
+      },
+      "description": "Moves only the selected report sample.",
+      "action_count": 1
+    },
+    {
+      "name": "Next retained simulation sample, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/17/1",
+      "extents": {
+        "x": 724,
+        "y": 126,
+        "width": 45,
+        "height": 29
+      },
+      "description": "Moves only the selected report sample.",
+      "action_count": 1
+    },
+    {
+      "name": "Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 3.77–4.16 A",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/18",
+      "extents": {
+        "x": 176,
+        "y": -920,
+        "width": 195,
+        "height": 289
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Show exact data details for Current chart",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/18/0",
+      "extents": {
+        "x": 185,
+        "y": -692,
+        "width": 177,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.59–47.69 V",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/19",
+      "extents": {
+        "x": 379,
+        "y": -920,
+        "width": 196,
+        "height": 289
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Show exact data details for Terminal/load chart",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/19/0",
+      "extents": {
+        "x": 388,
+        "y": -669,
+        "width": 178,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.007–25.023 °C",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/20",
+      "extents": {
+        "x": 583,
+        "y": -920,
+        "width": 195,
+        "height": 289
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Show exact data details for Wire temp chart",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/20/0",
+      "extents": {
+        "x": 592,
+        "y": -669,
+        "width": 177,
+        "height": 29
+      },
+      "action_count": 1
+    },
+    {
+      "name": "Selected sample values",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/24",
+      "extents": {
+        "x": 176,
+        "y": -557,
+        "width": 602,
+        "height": 97
+      },
+      "description": "Compact rounded electrical values and end-of-step conductor temperatures for the sample selected in the pinned Results navigation row.",
+      "action_count": 0
+    },
+    {
+      "name": "Show exact sample values",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/24/0",
+      "extents": {
+        "x": 185,
+        "y": -502,
+        "width": 584,
+        "height": 29
+      },
+      "description": "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temperatures from this retained sample.",
+      "action_count": 1
+    },
+    {
+      "name": "Run energy ledger",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25",
+      "extents": {
+        "x": 176,
+        "y": -448,
+        "width": 602,
+        "height": 692
+      },
+      "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.00000000000000000e0 seconds. Selecting a different retained report sample does not change this ledger.",
+      "action_count": 0
+    },
+    {
+      "name": "Energy ledger entries, values in joules",
+      "role": "list",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25/0",
+      "extents": {
+        "x": 189,
+        "y": -343,
+        "width": 576,
+        "height": 574
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Battery chemical decrease: 571.1805104869966 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25/0/0",
+      "extents": {
+        "x": 189,
+        "y": -343,
+        "width": 576,
+        "height": 89
+      },
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+      "action_count": 0
+    },
+    {
+      "name": "Battery internal-resistance heat: 3.776008976391048 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25/0/1",
+      "extents": {
+        "x": 189,
+        "y": -246,
+        "width": 576,
+        "height": 70
+      },
+      "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+      "action_count": 0
+    },
+    {
+      "name": "Load energy: 566.4013464586573 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25/0/2",
+      "extents": {
+        "x": 189,
+        "y": -168,
+        "width": 576,
+        "height": 70
+      },
+      "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+      "action_count": 0
+    },
+    {
+      "name": "Wire stored heat · aggregate: 0.9946381544191406 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25/0/3",
+      "extents": {
+        "x": 189,
+        "y": -90,
+        "width": 576,
+        "height": 89
+      },
+      "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed.",
+      "action_count": 0
+    },
+    {
+      "name": "Net wire-to-ambient convection · aggregate: 0.008516897529150792 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25/0/4",
+      "extents": {
+        "x": 189,
+        "y": 7,
+        "width": 576,
+        "height": 89
+      },
+      "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them.",
+      "action_count": 0
+    },
+    {
+      "name": "Numerical residual: -0.000000000000007927686285214008 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/25/0/5",
+      "extents": {
+        "x": 189,
+        "y": 104,
+        "width": 576,
+        "height": 127
+      },
+      "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+      "action_count": 0
+    },
+    {
+      "name": "Absolute tolerance · J",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/26",
+      "extents": {
+        "x": 189,
+        "y": 319,
+        "width": 168,
+        "height": 41
+      },
+      "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+      "action_count": 1,
+      "value": ""
+    },
+    {
+      "name": "Relative tolerance · fraction",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/27",
+      "extents": {
+        "x": 365,
+        "y": 319,
+        "width": 168,
+        "height": 41
+      },
+      "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+      "action_count": 1,
+      "value": ""
+    },
+    {
+      "name": "Apply energy residual tolerance and assess ledger",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/28",
+      "extents": {
+        "x": 541,
+        "y": 323,
+        "width": 113,
+        "height": 37
+      },
+      "action_count": 1
+    },
+    {
+      "name": "NO LIMIT · choose and apply both tolerances",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/29",
+      "extents": {
+        "x": 189,
+        "y": 368,
+        "width": 576,
+        "height": 19
+      },
+      "description": "Tolerance assessment applies only to this energy-ledger residual; it does not validate model fidelity.",
+      "action_count": 0
+    },
+    {
+      "name": "Scroll Properties upward, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/30",
+      "extents": {
+        "x": 929,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/31",
+      "extents": {
+        "x": 957,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      },
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "action_count": 1
+    },
+    {
+      "name": "Load resistance in ohms",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/32",
+      "extents": {
+        "x": 797,
+        "y": 333,
+        "width": 106,
+        "height": 37
+      },
+      "description": "Enter a finite positive resistance in ohms, then apply it to the design model.",
+      "action_count": 1,
+      "value": "12"
+    },
+    {
+      "name": "Apply load resistance",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/33",
+      "extents": {
+        "x": 930,
+        "y": 333,
+        "width": 51,
+        "height": 37
+      },
+      "description": "Validate and apply the load resistance in ohms.",
+      "action_count": 1
+    },
+    {
+      "name": "Complete · reached t = 3.000 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/34",
+      "extents": {
+        "x": 94,
+        "y": 546,
+        "width": 443,
+        "height": 19
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Simulation started.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/35",
+      "extents": {
+        "x": 11,
+        "y": 525,
+        "width": 1,
+        "height": 1
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/36",
+      "extents": {
+        "x": 11,
+        "y": 525,
+        "width": 1,
+        "height": 1
+      },
+      "action_count": 0
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/37",
+      "extents": {
+        "x": 12,
+        "y": 594,
+        "width": 78,
+        "height": 37
+      },
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+      "action_count": 1
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/38",
+      "extents": {
+        "x": 118,
+        "y": 594,
+        "width": 84,
+        "height": 37
+      },
+      "description": "target must be later than current simulation time",
+      "action_count": 1,
+      "value": "3"
+    },
+    {
+      "name": "Run Until, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/39",
+      "extents": {
+        "x": 221,
+        "y": 594,
+        "width": 70,
+        "height": 37
+      },
+      "description": "Run toward the finite absolute simulation time entered in seconds.",
+      "action_count": 0
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/40",
+      "extents": {
+        "x": 299,
+        "y": 594,
+        "width": 53,
+        "height": 37
+      },
+      "description": "Pause after the current fixed simulation step completes.",
+      "action_count": 0
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/41",
+      "extents": {
+        "x": 360,
+        "y": 594,
+        "width": 64,
+        "height": 37
+      },
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+      "action_count": 0
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/42",
+      "extents": {
+        "x": 432,
+        "y": 594,
+        "width": 83,
+        "height": 37
+      },
+      "description": "Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one second.",
+      "action_count": 1
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "showing": true,
+      "visible": true,
+      "selected": false,
+      "tree_path": "/0/43",
+      "extents": {
+        "x": 523,
+        "y": 594,
+        "width": 58,
+        "height": 37
+      },
+      "description": "No active or paused simulation to cancel",
+      "action_count": 0
+    }
+  ]
+}

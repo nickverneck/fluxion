@@ -86,10 +86,10 @@ const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
 const RESULTS_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger + tolerance";
 const ASSESS_ENERGY_TOLERANCE_TAB_INDEX: isize = 29;
-const RESULTS_CHART_TAB_INDICES: [isize; 3] = [32, 33, 34];
-const RESULTS_CHART_DETAILS_TAB_INDICES: [isize; 3] = [35, 36, 37];
-const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 38;
-const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 39;
+const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 32;
+const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 33;
+const RESULTS_CHART_TAB_INDICES: [isize; 3] = [34, 35, 36];
+const RESULTS_CHART_DETAILS_TAB_INDICES: [isize; 3] = [37, 38, 39];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum HierarchyScrollDirection {
@@ -5367,18 +5367,6 @@ impl Workbench {
             cx.on_focus(focus, window, move |this, _, cx| {
                 if let Some(edge) = results_focus_reveal_edge_on_focus(this.show_results, target) {
                     this.scroll_results_to_edge(edge, cx);
-                }
-            })
-            .detach();
-        }
-
-        for focus in [
-            &workbench.results_previous_sample_focus,
-            &workbench.results_next_sample_focus,
-        ] {
-            cx.on_focus(focus, window, move |this, window, cx| {
-                if this.show_results {
-                    scroll_results_content_anchor(&this.results_sample_scroll_anchor, window, cx);
                 }
             })
             .detach();
@@ -16812,6 +16800,7 @@ fn viewport_panel(
                         .text_xs()
                         .text_color(rgb(ACCENT))
                         .id("fit-camera")
+                        .debug_selector(|| "fit-camera".to_owned())
                         .tab_index(11)
                         .track_focus(&options.fit_focus)
                         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
@@ -16851,6 +16840,7 @@ fn viewport_panel(
                         .text_xs()
                         .text_color(rgb(ACCENT))
                         .id("reset-camera")
+                        .debug_selector(|| "reset-camera".to_owned())
                         .tab_index(12)
                         .track_focus(&options.reset_focus)
                         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
@@ -18130,14 +18120,19 @@ fn results_panel(
             |model| wire_series_label(model, 1),
         ),
     ];
-    let sample_inspector = result_sample_inspector(
+    let sample_navigation = result_sample_navigation_bar(
         cx,
         result,
         selected_sample_index,
         result_sample_navigation_tab_stops(true, selected_sample_index, result.reports.len()),
-        conductor_labels,
         previous_sample_focus,
         next_sample_focus,
+    );
+    let sample_inspector = result_sample_inspector(
+        cx,
+        result,
+        selected_sample_index,
+        conductor_labels,
         sample_details_focus,
         sample_details_open,
         sample_scroll_anchor,
@@ -18218,6 +18213,7 @@ fn results_panel(
                 )
                 .child(scroll_controls),
         )
+        .child(sample_navigation)
         .child(scroll_content)
         .into_any_element()
 }
@@ -18338,16 +18334,9 @@ fn result_sample_copy(
     reports: &[StepReport],
     conductor_labels: [&str; 2],
 ) -> Option<ResultSampleCopy> {
-    let report = reports.get(normalized_result_sample_index(
-        selected_index,
-        reports.len(),
-    )?)?;
-    let position = format!(
-        "Sample {} of {} · t = {} s",
-        selected_index.min(reports.len() - 1) + 1,
-        reports.len(),
-        format_retained_sample_value(report.time.get())
-    );
+    let selected_index = normalized_result_sample_index(selected_index, reports.len())?;
+    let report = reports.get(selected_index)?;
+    let position = result_sample_position(selected_index, reports)?;
     let exact_electrical_values = format!(
         "Circuit current: {} A · Battery terminal voltage: {} V · Load voltage: {} V",
         format_retained_sample_value(report.current.get()),
@@ -18428,6 +18417,17 @@ fn format_compact_sample_value(value: f64) -> String {
     }
 }
 
+fn result_sample_position(selected_index: usize, reports: &[StepReport]) -> Option<String> {
+    let selected_index = normalized_result_sample_index(selected_index, reports.len())?;
+    let report = reports.get(selected_index)?;
+    Some(format!(
+        "Sample {} of {} · t = {} s",
+        selected_index + 1,
+        reports.len(),
+        format_retained_sample_value(report.time.get())
+    ))
+}
+
 fn format_retained_sample_value(value: f64) -> String {
     if !value.is_finite() {
         return "Invalid".to_owned();
@@ -18438,15 +18438,81 @@ fn format_retained_sample_value(value: f64) -> String {
     value.to_string()
 }
 
-#[allow(clippy::too_many_arguments)]
-fn result_sample_inspector(
+fn result_sample_navigation_bar(
     cx: &mut Context<Workbench>,
     result: &ResultSnapshot,
     selected_index: usize,
     navigation_tab_stops: [bool; 2],
-    conductor_labels: [String; 2],
     previous_focus: FocusHandle,
     next_focus: FocusHandle,
+) -> AnyElement {
+    let position = result_sample_position(selected_index, &result.reports)
+        .unwrap_or_else(|| "No retained report samples".to_owned());
+    let [previous_enabled, next_enabled] = navigation_tab_stops;
+    let workbench = cx.entity().downgrade();
+    div()
+        .w_full()
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap_2()
+        .px_2()
+        .py_1()
+        .bg(rgb(PANEL))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .id("results-sample-navigation")
+        .debug_selector(|| "results-sample-navigation".to_owned())
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(position.clone())
+        .aria_description(result_sample_live_description())
+        .a11y_synthetic_children(|builder| {
+            builder
+                .parent_node()
+                .set_live(gpui::accesskit::Live::Polite);
+        })
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .text_ellipsis()
+                .text_xs()
+                .text_color(rgb(TEXT))
+                .child(position),
+        )
+        .child(
+            div()
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap_1()
+                .child(result_sample_navigation_button(
+                    cx,
+                    ResultSampleDirection::Previous,
+                    previous_enabled,
+                    previous_focus,
+                    workbench.clone(),
+                ))
+                .child(result_sample_navigation_button(
+                    cx,
+                    ResultSampleDirection::Next,
+                    next_enabled,
+                    next_focus,
+                    workbench,
+                )),
+        )
+        .into_any_element()
+}
+
+fn result_sample_inspector(
+    cx: &mut Context<Workbench>,
+    result: &ResultSnapshot,
+    selected_index: usize,
+    conductor_labels: [String; 2],
     details_focus: FocusHandle,
     details_open: bool,
     scroll_anchor: ScrollAnchor,
@@ -18457,11 +18523,6 @@ fn result_sample_inspector(
         selected_index,
         &result.reports,
         [&conductor_labels[0], &conductor_labels[1]],
-    );
-    let [previous_enabled, next_enabled] = navigation_tab_stops;
-    let position = copy.as_ref().map_or_else(
-        || "No retained report samples".to_owned(),
-        |copy| copy.position.clone(),
     );
     let exact_details = copy.as_ref().map_or_else(
         || "No retained report samples are available to inspect.".to_owned(),
@@ -18591,52 +18652,8 @@ fn result_sample_inspector(
         .id("results-sample-inspector")
         .anchor_scroll(Some(scroll_anchor.clone()))
         .role(gpui::accesskit::Role::Group)
-        .aria_label(position.clone())
-        .aria_description(result_sample_live_description())
-        .a11y_synthetic_children(|builder| {
-            builder
-                .parent_node()
-                .set_live(gpui::accesskit::Live::Polite);
-        })
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap_2()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(px(0.0))
-                        .text_xs()
-                        .text_color(rgb(TEXT))
-                        .child(position),
-                )
-                .child(
-                    div()
-                        .flex_none()
-                        .flex()
-                        .items_center()
-                        .gap_1()
-                        .child(result_sample_navigation_button(
-                            cx,
-                            ResultSampleDirection::Previous,
-                            previous_enabled,
-                            previous_focus,
-                            workbench.clone(),
-                            scroll_anchor.clone(),
-                        ))
-                        .child(result_sample_navigation_button(
-                            cx,
-                            ResultSampleDirection::Next,
-                            next_enabled,
-                            next_focus,
-                            workbench,
-                            scroll_anchor,
-                        )),
-                ),
-        )
+        .aria_label("Selected sample values")
+        .aria_description("Compact rounded electrical values and end-of-step conductor temperatures for the sample selected in the pinned Results navigation row.")
         .child(div().w_full().text_xs().text_color(rgb(BODY)).child(values))
         .child(
             div()
@@ -18666,7 +18683,6 @@ fn result_sample_navigation_button(
     enabled: bool,
     focus: FocusHandle,
     workbench: WeakEntity<Workbench>,
-    scroll_anchor: ScrollAnchor,
 ) -> AnyElement {
     // `track_focus` registers this handle, not the Div's separate tab_stop
     // setting. Update the tracked handle every render so disabled bounds are
@@ -18685,7 +18701,6 @@ fn result_sample_navigation_button(
     let focus_for_click = focus.clone();
     let focus_for_a11y = focus.clone();
     let workbench_for_a11y = workbench.clone();
-    let scroll_anchor_for_a11y = scroll_anchor.clone();
     div()
         .px_2()
         .py_1()
@@ -18696,6 +18711,7 @@ fn result_sample_navigation_button(
         .text_xs()
         .text_color(rgb(if enabled { ACCENT } else { DIM }))
         .id(id)
+        .debug_selector(|| id.to_owned())
         .tab_index(tab_index)
         .tab_stop(enabled)
         .track_focus(&focus)
@@ -18713,14 +18729,13 @@ fn result_sample_navigation_button(
             this.move_result_sample_with_focus_recovery(direction, &focus_for_click, window, cx);
         }))
         // A matching AccessKit Click listener replaces GPUI's fallback mouse
-        // dispatch, so this path can reveal offscreen content and move once.
+        // dispatch, so this path applies one sample step without moving Results.
         .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
             if !enabled {
                 return;
             }
             let _ = workbench_for_a11y.update(app, |this, cx| {
                 window.focus(&focus_for_a11y, cx);
-                scroll_results_content_anchor(&scroll_anchor_for_a11y, window, cx);
                 this.move_result_sample_with_focus_recovery(direction, &focus_for_a11y, window, cx);
             });
         })
@@ -18744,6 +18759,7 @@ fn results_scroll_controls(
                 .text_xs()
                 .text_color(rgb(MUTED))
                 .id("results-scroll-position")
+                .debug_selector(|| "results-scroll-position".to_owned())
                 .role(gpui::accesskit::Role::Group)
                 .aria_label(results_scroll_position_accessible_name(position))
                 .child(position.label()),
@@ -18782,6 +18798,10 @@ fn results_scroll_button(
         .id(match direction {
             ResultsScrollDirection::Up => "results-scroll-up",
             ResultsScrollDirection::Down => "results-scroll-down",
+        })
+        .debug_selector(|| match direction {
+            ResultsScrollDirection::Up => "results-scroll-up".to_owned(),
+            ResultsScrollDirection::Down => "results-scroll-down".to_owned(),
         })
         .tab_index(-1)
         .tab_stop(false)
@@ -19749,11 +19769,21 @@ mod results_accessibility_tests {
     }
 
     #[test]
-    fn result_sample_controls_follow_results_and_precede_design_controls() {
+    fn pinned_sample_navigation_precedes_charts_and_details_stay_after_them() {
         assert_eq!(
             view_tab_index(true) + 1,
+            RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
+            "pinned sample navigation follows the Results tab"
+        );
+        assert_eq!(
+            RESULTS_PREVIOUS_SAMPLE_TAB_INDEX + 1,
+            RESULTS_NEXT_SAMPLE_TAB_INDEX,
+            "Previous and Next are adjacent Tab stops"
+        );
+        assert_eq!(
+            RESULTS_NEXT_SAMPLE_TAB_INDEX + 1,
             RESULTS_CHART_TAB_INDICES[0],
-            "the first chart follows the Results tab"
+            "the chart row follows pinned sample navigation"
         );
         assert_eq!(
             RESULTS_CHART_TAB_INDICES,
@@ -19780,17 +19810,8 @@ mod results_accessibility_tests {
         );
         assert_eq!(
             RESULTS_CHART_DETAILS_TAB_INDICES[2] + 1,
-            RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
-            "sample navigation follows all exact-details disclosures"
-        );
-        assert_eq!(
-            RESULTS_PREVIOUS_SAMPLE_TAB_INDEX + 1,
-            RESULTS_NEXT_SAMPLE_TAB_INDEX
-        );
-        assert_eq!(
-            RESULTS_NEXT_SAMPLE_TAB_INDEX + 1,
             RESULTS_SAMPLE_DETAILS_TAB_INDEX,
-            "exact sample disclosure follows both navigation controls"
+            "exact sample disclosure follows all chart disclosures"
         );
         assert_eq!(
             RESULTS_SAMPLE_DETAILS_TAB_INDEX + 1,
@@ -22382,6 +22403,426 @@ mod results_disclosure_focus_layout_tests {
             for disclosure in [Disclosure::Sample, Disclosure::WireTemperatureChart] {
                 check_disclosure_at_size(width, height, disclosure);
             }
+        }
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod results_sample_navigation_pinned_tests {
+    use super::{
+        result_sample_navigation_accessible_name, result_sample_navigation_tab_stops, DeliveredRun,
+        ResultSampleDirection, ResultsScrollEdge, Workbench,
+    };
+    use gpui::{
+        point, px, size, AppContext, Bounds, FocusHandle, Modifiers, Pixels, TestAppContext,
+        VisualTestContext,
+    };
+
+    fn draw(visual: &mut VisualTestContext) {
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        visual.run_until_parked();
+    }
+
+    fn draw_settled(visual: &mut VisualTestContext) {
+        for _ in 0..3 {
+            draw(visual);
+        }
+    }
+
+    fn install_three_sample_result(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) {
+        let result =
+            super::route_inspector_visibility_layout_tests::completed_result_with_three_samples();
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.run = DeliveredRun {
+                    result: Some(result),
+                    status: "Complete · reached t = 3.000 s".to_owned(),
+                    ..Default::default()
+                };
+                workbench.visible_run_id = Some(25);
+                workbench.show_results = true;
+                workbench.selected_result_sample = 0;
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+    }
+
+    fn click_control(visual: &mut VisualTestContext, selector: &'static str) {
+        let bounds = visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} has painted bounds"));
+        visual.simulate_click(
+            point(
+                px(bounds.origin.x.0 + bounds.size.width.0 / 2.0),
+                px(bounds.origin.y.0 + bounds.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+    }
+
+    fn focus_control(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        focus: &FocusHandle,
+    ) {
+        visual.update(|window, cx| {
+            view.update(cx, |_, cx| window.focus(focus, cx));
+        });
+        visual.run_until_parked();
+        draw(visual);
+        assert!(visual.update(|window, _| focus.is_focused(window)));
+    }
+
+    fn assert_no_overlap(first: Bounds<Pixels>, second: Bounds<Pixels>, label: &str) {
+        let overlaps = first.left() < second.right()
+            && first.right() > second.left()
+            && first.top() < second.bottom()
+            && first.bottom() > second.top();
+        assert!(!overlaps, "{label} overlap: {first:?} vs {second:?}");
+    }
+
+    fn assert_single_a11y_entry(tree: &str, accessible_name: &str) {
+        let needle = format!("\"label\": \"{accessible_name}\"");
+        assert_eq!(
+            tree.matches(&needle).count(),
+            1,
+            "expected exactly one AccessKit entry named {accessible_name:?}: {tree}"
+        );
+    }
+
+    fn assert_navigation_a11y(visual: &mut VisualTestContext, sample_index: usize) {
+        let [previous_enabled, next_enabled] =
+            result_sample_navigation_tab_stops(true, sample_index, 3);
+        if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+            assert_single_a11y_entry(
+                &tree,
+                if previous_enabled {
+                    "Previous retained simulation sample"
+                } else {
+                    "Previous retained simulation sample, unavailable"
+                },
+            );
+            assert_single_a11y_entry(
+                &tree,
+                if next_enabled {
+                    "Next retained simulation sample"
+                } else {
+                    "Next retained simulation sample, unavailable"
+                },
+            );
+        } else {
+            // TestPlatform does not activate its AccessKit adapter. The live
+            // tree is checked when available; otherwise verify the unique
+            // rendered controls and the exact names passed to their Button nodes.
+            for (selector, direction, enabled) in [
+                (
+                    "results-sample-previous",
+                    ResultSampleDirection::Previous,
+                    previous_enabled,
+                ),
+                (
+                    "results-sample-next",
+                    ResultSampleDirection::Next,
+                    next_enabled,
+                ),
+            ] {
+                assert!(
+                    visual.debug_bounds(selector).is_some(),
+                    "exactly one {selector} control is rendered"
+                );
+                let expected = result_sample_navigation_accessible_name(direction, enabled);
+                assert_eq!(
+                    expected,
+                    match (direction, enabled) {
+                        (ResultSampleDirection::Previous, true) => {
+                            "Previous retained simulation sample"
+                        }
+                        (ResultSampleDirection::Previous, false) => {
+                            "Previous retained simulation sample, unavailable"
+                        }
+                        (ResultSampleDirection::Next, true) => "Next retained simulation sample",
+                        (ResultSampleDirection::Next, false) => {
+                            "Next retained simulation sample, unavailable"
+                        }
+                    },
+                    "{selector} Button exposes one explicit accessible name"
+                );
+            }
+        }
+        assert_eq!(
+            result_sample_navigation_tab_stops(true, sample_index, 3),
+            [previous_enabled, next_enabled],
+            "boundary availability follows the selected retained sample"
+        );
+    }
+
+    fn assert_navigation_visible_and_fixed(
+        visual: &mut VisualTestContext,
+        reference: Option<Bounds<Pixels>>,
+        width: f32,
+        height: f32,
+    ) -> Bounds<Pixels> {
+        let navigation = visual
+            .debug_bounds("results-sample-navigation")
+            .expect("pinned sample navigation remains painted");
+        let previous = visual
+            .debug_bounds("results-sample-previous")
+            .expect("Previous remains painted in the pinned row");
+        let next = visual
+            .debug_bounds("results-sample-next")
+            .expect("Next remains painted in the pinned row");
+        assert!(
+            navigation.top().0 >= 0.0
+                && navigation.bottom().0 <= height
+                && navigation.left().0 >= 0.0
+                && navigation.right().0 <= width,
+            "pinned row stays inside the window at {width}×{height}: {navigation:?}"
+        );
+        assert!(
+            previous.left() >= navigation.left()
+                && previous.right() <= navigation.right()
+                && next.left() >= navigation.left()
+                && next.right() <= navigation.right()
+                && previous.right() <= next.left(),
+            "sample controls fit in one non-overlapping row: {navigation:?}, {previous:?}, {next:?}"
+        );
+        if let Some(reference) = reference {
+            for (name, actual, expected) in [
+                ("x", navigation.origin.x.0, reference.origin.x.0),
+                ("y", navigation.origin.y.0, reference.origin.y.0),
+                ("width", navigation.size.width.0, reference.size.width.0),
+                ("height", navigation.size.height.0, reference.size.height.0),
+            ] {
+                assert!(
+                    (actual - expected).abs() <= 1.0,
+                    "pinned row {name} changed after Results scrolling: {navigation:?} vs {reference:?}"
+                );
+            }
+        }
+
+        let scroll_position = visual
+            .debug_bounds("results-scroll-position")
+            .expect("Results scroll controls remain painted");
+        assert_no_overlap(
+            navigation,
+            scroll_position,
+            "sample and scroll-control rows",
+        );
+        for selector in ["results-scroll-up", "results-scroll-down"] {
+            if let Some(scroll_button) = visual.debug_bounds(selector) {
+                assert_no_overlap(navigation, scroll_button, "sample and scroll buttons");
+            }
+        }
+        for selector in ["fit-camera", "reset-camera"] {
+            if let Some(camera_control) = visual.debug_bounds(selector) {
+                assert_no_overlap(navigation, camera_control, "sample and camera controls");
+            }
+        }
+        navigation
+    }
+
+    fn check_pinned_sample_navigation(width: f32, height: f32) {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        draw_settled(visual);
+        install_three_sample_result(&view, visual);
+
+        let (previous_focus, next_focus) = visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            (
+                workbench.results_previous_sample_focus.clone(),
+                workbench.results_next_sample_focus.clone(),
+            )
+        });
+        let (initial_ledger, initial_time) = visual.read_entity(&view, |workbench, _| {
+            let result = workbench.run.result.as_ref().expect("fixture installed");
+            (result.ledger, result.time_s)
+        });
+        assert_eq!(initial_time, 3.0, "fixture's cumulative endpoint is 3 s");
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench.selected_result_sample),
+            0
+        );
+
+        let mut pinned_bounds = None;
+        let max_offset = visual.read_entity(&view, |workbench, _| {
+            workbench.results_scroll.max_offset().y
+        });
+        for (position, offset) in [
+            ("top", px(0.0)),
+            ("middle", px(-max_offset.0 / 2.0)),
+            ("bottom", -max_offset),
+        ] {
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    if position == "top" {
+                        workbench.scroll_results_to_edge(ResultsScrollEdge::Top, cx);
+                    } else if position == "bottom" {
+                        workbench.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                    } else {
+                        let current = workbench.results_scroll.offset();
+                        workbench
+                            .results_scroll
+                            .set_offset(point(current.x, offset));
+                        cx.notify();
+                    }
+                })
+            });
+            draw_settled(visual);
+            pinned_bounds = Some(assert_navigation_visible_and_fixed(
+                visual,
+                pinned_bounds,
+                width,
+                height,
+            ));
+            assert_navigation_a11y(visual, 0);
+        }
+
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.scroll_results_to_edge(ResultsScrollEdge::Top, cx);
+            })
+        });
+        draw_settled(visual);
+        let charts = visual
+            .debug_bounds("results-chart-details-region")
+            .expect("chart disclosures remain below the chart row");
+        let sample_details = visual
+            .debug_bounds("results-sample-details-toggle")
+            .expect("sample exact-value disclosure remains available");
+        assert!(
+            sample_details.top() >= charts.bottom(),
+            "sample detail disclosure stays after chart disclosures: {sample_details:?} vs {charts:?}"
+        );
+        for selector in [
+            "results-chart-details-toggle-0",
+            "results-chart-details-toggle-1",
+            "results-chart-details-toggle-2",
+        ] {
+            if let Some(chart_control) = visual.debug_bounds(selector) {
+                let navigation = visual
+                    .debug_bounds("results-sample-navigation")
+                    .expect("pinned navigation remains painted");
+                assert_no_overlap(navigation, chart_control, "sample and chart controls");
+            }
+        }
+
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                let middle_offset = px(-workbench.results_scroll.max_offset().y.0 / 2.0);
+                let current = workbench.results_scroll.offset();
+                workbench
+                    .results_scroll
+                    .set_offset(point(current.x, middle_offset));
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        let scroll_offset_before_navigation =
+            visual.read_entity(&view, |workbench, _| workbench.results_scroll.offset().y);
+
+        // Programmatic focus sets the active control; TestPlatform click then
+        // verifies one activation without moving Results away from its scroll offset.
+        focus_control(visual, &view, &next_focus);
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench.results_scroll.offset().y),
+            scroll_offset_before_navigation,
+            "focusing pinned navigation leaves the plots at the current scroll offset"
+        );
+        click_control(visual, "results-sample-next");
+        let (selected_index, selected_time, ledger_after_one, scroll_offset_after_navigation) =
+            visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("completed result retained");
+                (
+                    workbench.selected_result_sample,
+                    result.reports[workbench.selected_result_sample].time.get(),
+                    (result.time_s, result.ledger),
+                    workbench.results_scroll.offset().y,
+                )
+            });
+        assert_eq!(
+            selected_index, 1,
+            "one Next activation moves exactly one report"
+        );
+        assert_eq!(selected_time, 2.0, "the selected report time is 2 s");
+        assert_eq!(ledger_after_one, (initial_time, initial_ledger));
+        assert_eq!(
+            scroll_offset_after_navigation, scroll_offset_before_navigation,
+            "activating pinned navigation leaves the plots at the current scroll offset"
+        );
+        assert!(visual.update(|window, _| next_focus.is_focused(window)));
+        assert_navigation_a11y(visual, 1);
+
+        // Reaching each boundary removes the unavailable control from Tab order
+        // and moves focus to the control that remains available.
+        focus_control(visual, &view, &previous_focus);
+        click_control(visual, "results-sample-previous");
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench.selected_result_sample),
+            0
+        );
+        assert!(visual.update(|window, _| next_focus.is_focused(window)));
+        assert_navigation_a11y(visual, 0);
+
+        focus_control(visual, &view, &next_focus);
+        click_control(visual, "results-sample-next");
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench.selected_result_sample),
+            1
+        );
+        focus_control(visual, &view, &next_focus);
+        click_control(visual, "results-sample-next");
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench.selected_result_sample),
+            2
+        );
+        assert!(visual.update(|window, _| previous_focus.is_focused(window)));
+        assert_navigation_a11y(visual, 2);
+
+        let (final_time, final_ledger, final_selected_time) =
+            visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("completed result retained");
+                (
+                    result.time_s,
+                    result.ledger,
+                    result.reports[workbench.selected_result_sample].time.get(),
+                )
+            });
+        assert_eq!(final_selected_time, 3.0);
+        assert_eq!(final_time, initial_time);
+        assert_eq!(final_ledger, initial_ledger);
+        if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+            assert!(tree.contains("Sample 3 of 3 · t = 3 s"));
+            assert!(tree.contains(
+                "cumulative run totals at simulation time 3.00000000000000000e0 seconds"
+            ));
+            assert!(tree.contains(
+                "Selecting a different retained report sample does not change this ledger."
+            ));
+        } else {
+            assert_eq!(final_selected_time, 3.0);
+            assert_eq!(
+                final_time, 3.0,
+                "ledger endpoint is independently fixed at 3 s"
+            );
+        }
+    }
+
+    #[gpui::test]
+    fn retained_sample_navigation_stays_pinned_at_compact_and_wide_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            check_pinned_sample_navigation(width, height);
         }
     }
 }
