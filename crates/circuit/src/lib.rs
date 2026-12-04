@@ -30,6 +30,308 @@ pub const MAX_COMPONENTWISE_BACKWARD_ERROR: f64 = 1.0e-12;
 type MnaEntries = Vec<(usize, usize, f64)>;
 type MnaSystem = (MnaEntries, Vec<f64>);
 
+/// Physical equation unit for a row of an original MNA system.
+///
+/// Row kinds must be supplied in the original, unpermuted matrix order. KCL
+/// equations are measured in amperes; ideal voltage constraints are measured
+/// in volts.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MnaResidualRowKind {
+    /// Kirchhoff current law at a node.
+    Kcl,
+    /// An ideal voltage-source or other ideal voltage equation.
+    VoltageConstraint,
+}
+
+/// Explicit absolute and relative tolerances for an opt-in MNA residual
+/// diagnostic.
+///
+/// This type has no default values. The absolute limits are in the equation
+/// units, and `relative` is dimensionless and constrained to `[0, 1]`. These
+/// tolerances do not alter the circuit solver's componentwise backward-error
+/// acceptance policy.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MnaResidualTolerances {
+    kcl_absolute: Amps,
+    voltage_constraint_absolute: Volts,
+    relative: f64,
+}
+
+impl MnaResidualTolerances {
+    /// Creates an explicit opt-in residual policy.
+    pub fn new(
+        kcl_absolute: Amps,
+        voltage_constraint_absolute: Volts,
+        relative: f64,
+    ) -> Result<Self, MnaResidualDiagnosticError> {
+        for (name, value) in [
+            ("kcl_absolute", kcl_absolute.get()),
+            (
+                "voltage_constraint_absolute",
+                voltage_constraint_absolute.get(),
+            ),
+            ("relative", relative),
+        ] {
+            if !value.is_finite() || value < 0.0 {
+                return Err(MnaResidualDiagnosticError::InvalidTolerance { name, value });
+            }
+        }
+        if relative > 1.0 {
+            return Err(MnaResidualDiagnosticError::InvalidTolerance {
+                name: "relative",
+                value: relative,
+            });
+        }
+        Ok(Self {
+            kcl_absolute,
+            voltage_constraint_absolute,
+            relative,
+        })
+    }
+
+    /// Absolute tolerance applied to KCL residuals, in amperes.
+    pub const fn kcl_absolute(self) -> Amps {
+        self.kcl_absolute
+    }
+
+    /// Absolute tolerance applied to voltage-constraint residuals, in volts.
+    pub const fn voltage_constraint_absolute(self) -> Volts {
+        self.voltage_constraint_absolute
+    }
+
+    /// Dimensionless relative tolerance.
+    pub const fn relative(self) -> f64 {
+        self.relative
+    }
+
+    const fn absolute_for(self, kind: MnaResidualRowKind) -> f64 {
+        match kind {
+            MnaResidualRowKind::Kcl => self.kcl_absolute.get(),
+            MnaResidualRowKind::VoltageConstraint => self.voltage_constraint_absolute.get(),
+        }
+    }
+}
+
+/// A signed or nonnegative MNA residual quantity with its physical unit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MnaResidualValue {
+    /// A current residual, scale, or tolerance in amperes.
+    Amps(Amps),
+    /// A voltage residual, scale, or tolerance in volts.
+    Volts(Volts),
+}
+
+impl MnaResidualValue {
+    fn from_si(
+        kind: MnaResidualRowKind,
+        value: f64,
+        row: usize,
+        operation: &'static str,
+    ) -> Result<Self, MnaResidualDiagnosticError> {
+        match kind {
+            MnaResidualRowKind::Kcl => Amps::new(value)
+                .map(Self::Amps)
+                .map_err(|_| MnaResidualDiagnosticError::NonFiniteArithmetic { row, operation }),
+            MnaResidualRowKind::VoltageConstraint => Volts::new(value)
+                .map(Self::Volts)
+                .map_err(|_| MnaResidualDiagnosticError::NonFiniteArithmetic { row, operation }),
+        }
+    }
+
+    /// Returns the numeric value in SI units.
+    pub const fn get(self) -> f64 {
+        match self {
+            Self::Amps(value) => value.get(),
+            Self::Volts(value) => value.get(),
+        }
+    }
+}
+
+/// Residual metrics for one original MNA row.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MnaResidualRowAssessment {
+    /// Zero-based row index in the original, unpermuted MNA matrix.
+    pub row: usize,
+    /// Unit family for this equation.
+    pub kind: MnaResidualRowKind,
+    /// Signed residual using the convention `b - A*x`.
+    pub residual: MnaResidualValue,
+    /// Componentwise scale `|b| + Σ|A_ij*x_j|` for this row.
+    pub scale: MnaResidualValue,
+    /// Configured bound `absolute(kind) + relative*scale` for this row.
+    pub allowed_residual: MnaResidualValue,
+    /// Standard dimensionless componentwise backward error for this row.
+    pub componentwise_backward_error: f64,
+    /// Whether this row meets the explicitly configured mixed tolerance.
+    pub mixed_tolerance_passed: bool,
+}
+
+/// Per-row residual diagnostic for an original MNA system.
+///
+/// The componentwise backward error and the mixed absolute/relative result are
+/// separate. A mixed-tolerance pass does not change or override eta, nor does
+/// it affect solver status.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MnaResidualAssessment {
+    /// Assessments in the original matrix row order.
+    pub rows: Vec<MnaResidualRowAssessment>,
+    /// Maximum dimensionless componentwise backward error across all rows.
+    pub maximum_componentwise_backward_error: f64,
+    /// Whether every row met the explicitly configured mixed tolerance.
+    pub mixed_tolerances_passed: bool,
+}
+
+/// Invalid inputs or non-finite arithmetic in an opt-in MNA residual
+/// diagnostic.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MnaResidualDiagnosticError {
+    /// Input vectors do not have the same matrix order.
+    DimensionMismatch {
+        input: &'static str,
+        expected: usize,
+        actual: usize,
+    },
+    /// An absolute or relative tolerance is outside its accepted domain.
+    InvalidTolerance { name: &'static str, value: f64 },
+    /// A sparse entry refers to a row or column outside the matrix order.
+    EntryOutOfBounds {
+        entry: usize,
+        row: usize,
+        column: usize,
+        dimension: usize,
+    },
+    /// A matrix, right-hand side, or solution value is not finite.
+    NonFiniteInput { input: &'static str, index: usize },
+    /// Intermediate residual arithmetic overflowed or became non-finite.
+    NonFiniteArithmetic { row: usize, operation: &'static str },
+}
+
+impl fmt::Display for MnaResidualDiagnosticError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DimensionMismatch {
+                input,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "MNA residual {input} length {actual} does not match matrix order {expected}"
+            ),
+            Self::InvalidTolerance { name, value } => {
+                write!(f, "MNA residual tolerance {name} is invalid: {value}")
+            }
+            Self::EntryOutOfBounds {
+                entry,
+                row,
+                column,
+                dimension,
+            } => write!(
+                f,
+                "MNA residual matrix entry {entry} at ({row}, {column}) is outside order {dimension}"
+            ),
+            Self::NonFiniteInput { input, index } => {
+                write!(f, "MNA residual {input} at index {index} is not finite")
+            }
+            Self::NonFiniteArithmetic { row, operation } => write!(
+                f,
+                "MNA residual arithmetic was non-finite during {operation} in row {row}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for MnaResidualDiagnosticError {}
+
+/// Evaluates caller-supplied rowwise residual tolerances on an original MNA
+/// system.
+///
+/// Matrix entries and row kinds must be in the original equation order before
+/// any backend pivoting or permutation. The right-hand side and matrix values
+/// are SI: KCL rows are in amperes and voltage-constraint rows are in volts.
+/// The policy is an opt-in diagnostic only; it does not alter solver
+/// acceptance or the reported componentwise backward error.
+pub fn evaluate_mna_residuals(
+    entries: &[(usize, usize, f64)],
+    rhs: &[f64],
+    solution: &[f64],
+    row_kinds: &[MnaResidualRowKind],
+    tolerances: MnaResidualTolerances,
+) -> Result<MnaResidualAssessment, MnaResidualDiagnosticError> {
+    let dimension = rhs.len();
+    if solution.len() != dimension {
+        return Err(MnaResidualDiagnosticError::DimensionMismatch {
+            input: "solution",
+            expected: dimension,
+            actual: solution.len(),
+        });
+    }
+    if row_kinds.len() != dimension {
+        return Err(MnaResidualDiagnosticError::DimensionMismatch {
+            input: "row-kind",
+            expected: dimension,
+            actual: row_kinds.len(),
+        });
+    }
+
+    let mut rows = Vec::with_capacity(dimension);
+    let mut maximum_componentwise_backward_error = 0.0_f64;
+    let mut mixed_tolerances_passed = true;
+    visit_mna_residual_rows::<true>(dimension, entries, rhs, solution, |row, residual, scale| {
+        let kind = row_kinds[row];
+        let denominator = scale;
+        let componentwise_backward_error = if denominator == 0.0 {
+            if residual == 0.0 {
+                0.0
+            } else {
+                f64::INFINITY
+            }
+        } else {
+            residual.abs() / denominator
+        };
+        let relative_bound = tolerances.relative * scale;
+        if !componentwise_backward_error.is_finite() || !relative_bound.is_finite() {
+            return Err(MnaResidualDiagnosticError::NonFiniteArithmetic {
+                row,
+                operation: "residual bound",
+            });
+        }
+        let absolute_bound = tolerances.absolute_for(kind);
+        let allowed_residual = absolute_bound + relative_bound;
+        if !allowed_residual.is_finite() {
+            return Err(MnaResidualDiagnosticError::NonFiniteArithmetic {
+                row,
+                operation: "absolute-plus-relative bound",
+            });
+        }
+        let mixed_tolerance_passed = residual.abs() <= allowed_residual;
+        let assessment = MnaResidualRowAssessment {
+            row,
+            kind,
+            residual: MnaResidualValue::from_si(kind, residual, row, "typed residual")?,
+            scale: MnaResidualValue::from_si(kind, scale, row, "typed row scale")?,
+            allowed_residual: MnaResidualValue::from_si(
+                kind,
+                allowed_residual,
+                row,
+                "typed allowed residual",
+            )?,
+            componentwise_backward_error,
+            mixed_tolerance_passed,
+        };
+        maximum_componentwise_backward_error =
+            maximum_componentwise_backward_error.max(componentwise_backward_error);
+        mixed_tolerances_passed &= mixed_tolerance_passed;
+        rows.push(assessment);
+        Ok(())
+    })?;
+
+    Ok(MnaResidualAssessment {
+        rows,
+        maximum_componentwise_backward_error,
+        mixed_tolerances_passed,
+    })
+}
+
 /// Boltzmann constant divided by elementary charge in V/K.
 ///
 /// Both SI defining constants are exact after the 2019 SI revision. The
@@ -1244,7 +1546,10 @@ impl fmt::Display for CircuitError {
                 f,
                 "ideal voltage source {id:?} closes a consistent but redundant voltage-constraint loop"
             ),
-            Self::InconsistentVoltageConstraints { element, residual_volts } => write!(
+            Self::InconsistentVoltageConstraints {
+                element,
+                residual_volts,
+            } => write!(
                 f,
                 "ideal voltage source {element:?} closes an inconsistent voltage-constraint loop (residual {residual_volts:e} V)"
             ),
@@ -1570,42 +1875,116 @@ fn componentwise_backward_error(
     rhs: &[f64],
     solution: &[f64],
 ) -> f64 {
-    if dimension == 0 {
-        return 0.0;
+    let mut maximum = 0.0_f64;
+    let result = visit_mna_residual_rows::<false>(
+        dimension,
+        entries,
+        rhs,
+        solution,
+        |_, residual, scale| {
+            let error = if scale == 0.0 {
+                if residual == 0.0 {
+                    0.0
+                } else {
+                    f64::INFINITY
+                }
+            } else {
+                residual.abs() / scale
+            };
+            maximum = maximum.max(error);
+            Ok(())
+        },
+    );
+    if result.is_err() {
+        f64::INFINITY
+    } else {
+        maximum
     }
+}
+
+fn visit_mna_residual_rows<const VALIDATE_INPUTS: bool>(
+    dimension: usize,
+    entries: &[(usize, usize, f64)],
+    rhs: &[f64],
+    solution: &[f64],
+    mut visit: impl FnMut(usize, f64, f64) -> Result<(), MnaResidualDiagnosticError>,
+) -> Result<(), MnaResidualDiagnosticError> {
+    if rhs.len() != dimension {
+        return Err(MnaResidualDiagnosticError::DimensionMismatch {
+            input: "right-hand side",
+            expected: dimension,
+            actual: rhs.len(),
+        });
+    }
+    if solution.len() != dimension {
+        return Err(MnaResidualDiagnosticError::DimensionMismatch {
+            input: "solution",
+            expected: dimension,
+            actual: solution.len(),
+        });
+    }
+    if VALIDATE_INPUTS {
+        if let Some(index) = rhs.iter().position(|value| !value.is_finite()) {
+            return Err(MnaResidualDiagnosticError::NonFiniteInput {
+                input: "right-hand side",
+                index,
+            });
+        }
+        if let Some(index) = solution.iter().position(|value| !value.is_finite()) {
+            return Err(MnaResidualDiagnosticError::NonFiniteInput {
+                input: "solution",
+                index,
+            });
+        }
+    }
+
     let mut product = vec![0.0; dimension];
     let mut row_product_magnitudes = vec![0.0; dimension];
-    for &(row, col, value) in entries {
-        let term = value * solution[col];
+    for (entry, &(row, column, value)) in entries.iter().enumerate() {
+        if VALIDATE_INPUTS {
+            if row >= dimension || column >= dimension {
+                return Err(MnaResidualDiagnosticError::EntryOutOfBounds {
+                    entry,
+                    row,
+                    column,
+                    dimension,
+                });
+            }
+            if !value.is_finite() {
+                return Err(MnaResidualDiagnosticError::NonFiniteInput {
+                    input: "matrix entry",
+                    index: entry,
+                });
+            }
+        }
+        let term = value * solution[column];
         if !term.is_finite() {
-            return f64::INFINITY;
+            return Err(MnaResidualDiagnosticError::NonFiniteArithmetic {
+                row,
+                operation: "matrix product",
+            });
         }
         product[row] += term;
         row_product_magnitudes[row] += term.abs();
         if !product[row].is_finite() || !row_product_magnitudes[row].is_finite() {
-            return f64::INFINITY;
+            return Err(MnaResidualDiagnosticError::NonFiniteArithmetic {
+                row,
+                operation: "row product accumulation",
+            });
         }
     }
-    let mut maximum = 0.0_f64;
     for row in 0..dimension {
-        let row_rhs = rhs[row].abs();
-        let residual = (rhs[row] - product[row]).abs();
-        let denominator = row_rhs + row_product_magnitudes[row];
-        if !residual.is_finite() || !denominator.is_finite() {
-            return f64::INFINITY;
+        let residual = rhs[row] - product[row];
+        let scale = rhs[row].abs() + row_product_magnitudes[row];
+        if !residual.is_finite() || !scale.is_finite() {
+            return Err(MnaResidualDiagnosticError::NonFiniteArithmetic {
+                row,
+                operation: "residual and scale",
+            });
         }
-        let error = if denominator == 0.0 {
-            if residual == 0.0 {
-                0.0
-            } else {
-                f64::INFINITY
-            }
-        } else {
-            residual / denominator
-        };
-        maximum = maximum.max(error);
+        visit(row, residual, scale)?;
     }
-    maximum
+    Ok(())
 }
 
 fn terminal_index(node: &NodeId, indices: &BTreeMap<&NodeId, usize>, ground_index: usize) -> usize {
@@ -2281,6 +2660,321 @@ mod tests {
     #[test]
     fn componentwise_error_handles_zero_denominator_rows() {
         assert_eq!(componentwise_backward_error(1, &[], &[0.0], &[0.0]), 0.0);
+    }
+
+    fn residual_tolerances(
+        kcl_absolute: f64,
+        voltage_absolute: f64,
+        relative: f64,
+    ) -> MnaResidualTolerances {
+        MnaResidualTolerances::new(amps(kcl_absolute), volts(voltage_absolute), relative).unwrap()
+    }
+
+    #[test]
+    fn residual_diagnostic_reports_exact_zero_rows_and_units() {
+        let tolerances = residual_tolerances(0.0, 0.0, 0.0);
+        for kind in [
+            MnaResidualRowKind::Kcl,
+            MnaResidualRowKind::VoltageConstraint,
+        ] {
+            let assessment =
+                evaluate_mna_residuals(&[], &[0.0], &[0.0], &[kind], tolerances).unwrap();
+            assert!(assessment.mixed_tolerances_passed);
+            assert_eq!(assessment.maximum_componentwise_backward_error, 0.0);
+            assert_eq!(assessment.rows.len(), 1);
+            assert_eq!(assessment.rows[0].row, 0);
+            assert_eq!(assessment.rows[0].kind, kind);
+            assert_eq!(assessment.rows[0].residual.get(), 0.0);
+            assert_eq!(assessment.rows[0].scale.get(), 0.0);
+            assert_eq!(assessment.rows[0].allowed_residual.get(), 0.0);
+            assert_eq!(assessment.rows[0].componentwise_backward_error, 0.0);
+            assert!(assessment.rows[0].mixed_tolerance_passed);
+            match (kind, assessment.rows[0].residual) {
+                (MnaResidualRowKind::Kcl, MnaResidualValue::Amps(_))
+                | (MnaResidualRowKind::VoltageConstraint, MnaResidualValue::Volts(_)) => {}
+                _ => panic!("row residual did not retain its equation unit"),
+            }
+        }
+    }
+
+    #[test]
+    fn mixed_voltage_tolerance_does_not_hide_zero_source_eta_failure() {
+        // The row is the zero-volt ideal-source constraint `Vsource = 0`. A
+        // small nonzero source-node value yields eta=1 because it is both the
+        // residual and the entire row scale. The configured 1e-12 V absolute
+        // limit is a fixture regression threshold, not a production default.
+        let source_node_residual_v = 1.734_723_476e-15;
+        let entries = [(0, 0, 1.0)];
+        let rhs = [0.0];
+        let solution = [source_node_residual_v];
+        let kinds = [MnaResidualRowKind::VoltageConstraint];
+        let tolerances = residual_tolerances(1.0e-12, 1.0e-12, 1.0e-12);
+        let assessment =
+            evaluate_mna_residuals(&entries, &rhs, &solution, &kinds, tolerances).unwrap();
+
+        assert_eq!(assessment.maximum_componentwise_backward_error, 1.0);
+        assert_eq!(assessment.rows[0].componentwise_backward_error, 1.0);
+        assert!(assessment.rows[0].mixed_tolerance_passed);
+        assert!(assessment.mixed_tolerances_passed);
+        assert_eq!(
+            assessment.rows[0].kind,
+            MnaResidualRowKind::VoltageConstraint
+        );
+        assert_eq!(
+            assessment.rows[0].residual,
+            MnaResidualValue::Volts(volts(-source_node_residual_v))
+        );
+        close(assessment.rows[0].scale.get(), source_node_residual_v, 0.0);
+        assert!(assessment.rows[0].allowed_residual.get() >= 1.0e-12);
+
+        // Tightening only the configured absolute diagnostic makes the mixed
+        // result fail, while the original componentwise eta stays exactly 1.
+        let strict_tolerances = residual_tolerances(0.0, 0.0, 0.0);
+        let strict =
+            evaluate_mna_residuals(&entries, &rhs, &solution, &kinds, strict_tolerances).unwrap();
+        assert!(!strict.mixed_tolerances_passed);
+        assert_eq!(strict.maximum_componentwise_backward_error, 1.0);
+        assert_eq!(
+            componentwise_backward_error(1, &entries, &rhs, &solution),
+            1.0
+        );
+    }
+
+    #[test]
+    fn mixed_tolerance_is_typed_per_row_and_scale_relative() {
+        let relative = 1.0e-6;
+        let fraction = 4.0e-6;
+        let tolerances = residual_tolerances(0.0, 0.0, relative);
+
+        for (kind, scale, expected_kind) in [
+            (
+                MnaResidualRowKind::VoltageConstraint,
+                1.0,
+                MnaResidualRowKind::VoltageConstraint,
+            ),
+            (
+                MnaResidualRowKind::VoltageConstraint,
+                1_000.0,
+                MnaResidualRowKind::VoltageConstraint,
+            ),
+            (MnaResidualRowKind::Kcl, 1.0e-3, MnaResidualRowKind::Kcl),
+            (MnaResidualRowKind::Kcl, 1.0, MnaResidualRowKind::Kcl),
+        ] {
+            let entries = [(0, 0, 1.0)];
+            let rhs = [scale];
+            let solution = [scale * (1.0 + fraction)];
+            let assessment =
+                evaluate_mna_residuals(&entries, &rhs, &solution, &[kind], tolerances).unwrap();
+            let row = assessment.rows[0];
+
+            assert_eq!(row.kind, expected_kind);
+            assert!(!row.mixed_tolerance_passed);
+            assert!(
+                (row.componentwise_backward_error - fraction / (2.0 + fraction)).abs() < 1.0e-15
+            );
+            close(
+                row.scale.get(),
+                scale * (2.0 + fraction),
+                scale.abs() * 1.0e-14,
+            );
+            close(
+                row.allowed_residual.get(),
+                scale * (2.0 + fraction) * relative,
+                scale.abs() * relative * 1.0e-14,
+            );
+            assert!(
+                row.residual.get().is_sign_negative(),
+                "residual convention is b - A*x"
+            );
+            match (kind, row.residual) {
+                (MnaResidualRowKind::Kcl, MnaResidualValue::Amps(_))
+                | (MnaResidualRowKind::VoltageConstraint, MnaResidualValue::Volts(_)) => {}
+                _ => panic!("residual metric has the wrong physical unit"),
+            }
+        }
+    }
+
+    #[test]
+    fn mixed_absolute_term_changes_only_its_typed_row_result() {
+        let entries = [(0, 0, 1.0), (1, 1, 1.0)];
+        let rhs = [1.0e-3, 1.0];
+        let solution = [1.0e-3 + 1.0e-9, 1.0 + 1.0e-9];
+        let kinds = [
+            MnaResidualRowKind::Kcl,
+            MnaResidualRowKind::VoltageConstraint,
+        ];
+        let strict = residual_tolerances(0.0, 0.0, 0.0);
+        let relaxed_kcl = residual_tolerances(2.0e-9, 0.0, 0.0);
+        let strict_assessment =
+            evaluate_mna_residuals(&entries, &rhs, &solution, &kinds, strict).unwrap();
+        let relaxed_assessment =
+            evaluate_mna_residuals(&entries, &rhs, &solution, &kinds, relaxed_kcl).unwrap();
+
+        assert!(!strict_assessment.mixed_tolerances_passed);
+        assert!(relaxed_assessment.rows[0].mixed_tolerance_passed);
+        assert!(!relaxed_assessment.rows[1].mixed_tolerance_passed);
+        assert_eq!(
+            strict_assessment.maximum_componentwise_backward_error,
+            relaxed_assessment.maximum_componentwise_backward_error
+        );
+        assert_eq!(
+            strict_assessment.rows[0].componentwise_backward_error,
+            relaxed_assessment.rows[0].componentwise_backward_error
+        );
+        assert_eq!(
+            strict_assessment.rows[1].componentwise_backward_error,
+            relaxed_assessment.rows[1].componentwise_backward_error
+        );
+        assert_eq!(relaxed_assessment.rows[0].kind, MnaResidualRowKind::Kcl);
+        assert!(matches!(
+            relaxed_assessment.rows[0].residual,
+            MnaResidualValue::Amps(_)
+        ));
+        assert_eq!(
+            relaxed_assessment.rows[1].kind,
+            MnaResidualRowKind::VoltageConstraint
+        );
+        assert!(matches!(
+            relaxed_assessment.rows[1].residual,
+            MnaResidualValue::Volts(_)
+        ));
+    }
+
+    #[test]
+    fn residual_diagnostic_rejects_invalid_dimensions_tolerances_and_inputs() {
+        let valid = residual_tolerances(0.0, 0.0, 0.0);
+        assert!(matches!(
+            evaluate_mna_residuals(&[], &[0.0], &[], &[MnaResidualRowKind::Kcl], valid),
+            Err(MnaResidualDiagnosticError::DimensionMismatch {
+                input: "solution",
+                ..
+            })
+        ));
+        assert!(matches!(
+            evaluate_mna_residuals(&[], &[0.0], &[0.0], &[], valid),
+            Err(MnaResidualDiagnosticError::DimensionMismatch {
+                input: "row-kind",
+                ..
+            })
+        ));
+        assert!(matches!(
+            evaluate_mna_residuals(
+                &[(1, 0, 1.0)],
+                &[0.0],
+                &[0.0],
+                &[MnaResidualRowKind::Kcl],
+                valid
+            ),
+            Err(MnaResidualDiagnosticError::EntryOutOfBounds { .. })
+        ));
+        assert!(matches!(
+            evaluate_mna_residuals(
+                &[(0, 0, f64::NAN)],
+                &[0.0],
+                &[0.0],
+                &[MnaResidualRowKind::Kcl],
+                valid
+            ),
+            Err(MnaResidualDiagnosticError::NonFiniteInput {
+                input: "matrix entry",
+                ..
+            })
+        ));
+        assert!(matches!(
+            evaluate_mna_residuals(
+                &[],
+                &[f64::INFINITY],
+                &[0.0],
+                &[MnaResidualRowKind::Kcl],
+                valid
+            ),
+            Err(MnaResidualDiagnosticError::NonFiniteInput {
+                input: "right-hand side",
+                ..
+            })
+        ));
+        assert!(matches!(
+            evaluate_mna_residuals(&[], &[0.0], &[f64::NAN], &[MnaResidualRowKind::Kcl], valid),
+            Err(MnaResidualDiagnosticError::NonFiniteInput {
+                input: "solution",
+                ..
+            })
+        ));
+        for (amps_abs, volts_abs, relative) in [
+            (-1.0, 0.0, 0.0),
+            (0.0, -1.0, 0.0),
+            (0.0, 0.0, -1.0),
+            (0.0, 0.0, f64::NAN),
+            (0.0, 0.0, f64::INFINITY),
+            (0.0, 0.0, 1.0 + f64::EPSILON),
+        ] {
+            assert!(matches!(
+                MnaResidualTolerances::new(amps(amps_abs), volts(volts_abs), relative),
+                Err(MnaResidualDiagnosticError::InvalidTolerance { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn residual_diagnostic_rejects_overflowed_intermediate_and_bound_arithmetic() {
+        let unit_tolerances = residual_tolerances(0.0, 0.0, 0.0);
+        for (entries, rhs, solution, operation) in [
+            (
+                vec![(0, 0, f64::MAX)],
+                vec![0.0],
+                vec![2.0],
+                "matrix product",
+            ),
+            (
+                vec![(0, 0, f64::MAX), (0, 0, f64::MAX)],
+                vec![0.0],
+                vec![1.0],
+                "row product accumulation",
+            ),
+            (
+                vec![(0, 0, -f64::MAX)],
+                vec![f64::MAX],
+                vec![1.0],
+                "residual and scale",
+            ),
+            (
+                vec![(0, 0, f64::MAX)],
+                vec![f64::MAX],
+                vec![1.0],
+                "residual and scale",
+            ),
+        ] {
+            let error = evaluate_mna_residuals(
+                &entries,
+                &rhs,
+                &solution,
+                &[MnaResidualRowKind::VoltageConstraint],
+                unit_tolerances,
+            )
+            .unwrap_err();
+            assert!(matches!(
+                error,
+                MnaResidualDiagnosticError::NonFiniteArithmetic {
+                    operation: found,
+                    ..
+                } if found == operation
+            ));
+        }
+
+        let bound_overflow = evaluate_mna_residuals(
+            &[],
+            &[f64::MAX],
+            &[0.0],
+            &[MnaResidualRowKind::VoltageConstraint],
+            residual_tolerances(0.0, f64::MAX, 1.0),
+        );
+        assert!(matches!(
+            bound_overflow,
+            Err(MnaResidualDiagnosticError::NonFiniteArithmetic {
+                operation: "absolute-plus-relative bound",
+                ..
+            })
+        ));
     }
 
     #[test]
