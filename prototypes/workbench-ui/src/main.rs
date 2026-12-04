@@ -18626,6 +18626,79 @@ fn result_sample_position(selected_index: usize, reports: &[StepReport]) -> Opti
     ))
 }
 
+fn simulation_snapshot_sample_scope(finish: &WorkerFinish, canceled: bool) -> &'static str {
+    if !canceled
+        && matches!(
+            finish,
+            WorkerFinish::ReachedTarget
+                | WorkerFinish::ReachedTargetWithinResolution
+                | WorkerFinish::Cutoff
+        )
+    {
+        "FINAL"
+    } else {
+        "LATEST"
+    }
+}
+
+fn sample_scope_metrics_accessible_description(time_s: f64, scope: &str) -> String {
+    let scope = match scope {
+        "FINAL" => "final",
+        _ => "latest",
+    };
+    format!(
+        "The Current, Terminal, SOC, and Wire Temp tiles show values from the {scope} retained report at simulation time {} seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples.",
+        format_retained_sample_value(time_s)
+    )
+}
+
+fn simulation_metrics_accessible_description(result: Option<&ResultSnapshot>) -> String {
+    result.map_or_else(
+        || "Simulation result metrics are unavailable until a report sample exists.".to_owned(),
+        |result| {
+            sample_scope_metrics_accessible_description(
+                result.time_s,
+                simulation_snapshot_sample_scope(&result.finish, result.canceled),
+            )
+        },
+    )
+}
+
+fn simulation_metric_display_label(
+    label: &str,
+    dense: bool,
+    sample_scope: Option<&str>,
+) -> &'static str {
+    let compact_label = match (label, dense) {
+        ("CURRENT", _) => "CURRENT",
+        ("TERMINAL", true) => "TERM V",
+        ("TERMINAL", false) => "TERMINAL",
+        ("STATE OF CHARGE", true) => "SOC",
+        ("STATE OF CHARGE", false) => "STATE OF CHARGE",
+        ("WIRE TEMP", _) => "WIRE TEMP",
+        _ => "METRIC",
+    };
+    if let Some(scope) = sample_scope {
+        match (scope, compact_label) {
+            ("FINAL", "CURRENT") => "FINAL CURRENT",
+            ("FINAL", "TERM V") => "FINAL TERM V",
+            ("FINAL", "TERMINAL") => "FINAL TERMINAL",
+            ("FINAL", "SOC") => "FINAL SOC",
+            ("FINAL", "STATE OF CHARGE") => "FINAL STATE OF CHARGE",
+            ("FINAL", "WIRE TEMP") => "FINAL WIRE TEMP",
+            ("LATEST", "CURRENT") => "LATEST CURRENT",
+            ("LATEST", "TERM V") => "LATEST TERM V",
+            ("LATEST", "TERMINAL") => "LATEST TERMINAL",
+            ("LATEST", "SOC") => "LATEST SOC",
+            ("LATEST", "STATE OF CHARGE") => "LATEST STATE OF CHARGE",
+            ("LATEST", "WIRE TEMP") => "LATEST WIRE TEMP",
+            _ => "RESULT METRIC",
+        }
+    } else {
+        compact_label
+    }
+}
+
 fn format_retained_sample_value(value: f64) -> String {
     if !value.is_finite() {
         return "Invalid".to_owned();
@@ -19573,12 +19646,14 @@ mod results_accessibility_tests {
         result_sample_focus_target_after_navigation, result_sample_index,
         result_sample_live_description, result_sample_navigation_accessible_name,
         result_sample_navigation_tab_stops, result_sample_navigation_transition,
-        results_chart_focus_style, set_simulation_action_accessibility_disabled,
-        toggle_result_sample_details_state, view_tab_index, PlotLine, PlotLinePattern,
-        PlotLineSampleCache, PlotRange, ResultPlotData, ResultSampleDirection, ACCENT,
-        DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES,
-        RESULTS_CHART_TAB_INDICES, RESULTS_NEXT_SAMPLE_TAB_INDEX,
-        RESULTS_PREVIOUS_SAMPLE_TAB_INDEX, RESULTS_SAMPLE_DETAILS_TAB_INDEX,
+        results_chart_focus_style, sample_scope_metrics_accessible_description,
+        set_simulation_action_accessibility_disabled, simulation_metric_display_label,
+        simulation_snapshot_sample_scope, toggle_result_sample_details_state, view_tab_index,
+        PlotLine, PlotLinePattern, PlotLineSampleCache, PlotRange, ResultPlotData,
+        ResultSampleDirection, ACCENT, DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX,
+        RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
+        RESULTS_NEXT_SAMPLE_TAB_INDEX, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
+        RESULTS_SAMPLE_DETAILS_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
     use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
@@ -20215,6 +20290,83 @@ mod results_accessibility_tests {
         assert!(copy.accessible_summary.contains("Outbound: 25 °C"));
         assert_eq!(format_retained_sample_value(-0.0), "0");
         assert_eq!(format_retained_sample_value(f64::NAN), "Invalid");
+    }
+
+    #[test]
+    fn final_dashboard_labels_identify_snapshot_scope_without_renaming_residual() {
+        for (source, compact, wide) in [
+            ("CURRENT", "FINAL CURRENT", "FINAL CURRENT"),
+            ("TERMINAL", "FINAL TERM V", "FINAL TERMINAL"),
+            ("STATE OF CHARGE", "FINAL SOC", "FINAL STATE OF CHARGE"),
+            ("WIRE TEMP", "FINAL WIRE TEMP", "FINAL WIRE TEMP"),
+        ] {
+            assert_eq!(
+                simulation_metric_display_label(source, true, Some("FINAL")),
+                compact
+            );
+            assert_eq!(
+                simulation_metric_display_label(source, false, Some("FINAL")),
+                wide
+            );
+        }
+        assert_eq!(
+            simulation_metric_display_label("CURRENT", true, None),
+            "CURRENT"
+        );
+        assert_eq!(
+            simulation_metric_display_label("TERMINAL", true, None),
+            "TERM V"
+        );
+        assert_eq!(
+            simulation_metric_display_label("CURRENT", true, Some("LATEST")),
+            "LATEST CURRENT"
+        );
+        assert_eq!(
+            simulation_metric_display_label("STATE OF CHARGE", true, Some("LATEST")),
+            "LATEST SOC"
+        );
+        assert_eq!(
+            simulation_snapshot_sample_scope(&super::WorkerFinish::ReachedTarget, false),
+            "FINAL"
+        );
+        assert_eq!(
+            simulation_snapshot_sample_scope(
+                &super::WorkerFinish::ReachedTargetWithinResolution,
+                false
+            ),
+            "FINAL"
+        );
+        assert_eq!(
+            simulation_snapshot_sample_scope(&super::WorkerFinish::Cutoff, false),
+            "FINAL"
+        );
+        assert_eq!(
+            simulation_snapshot_sample_scope(&super::WorkerFinish::Paused, false),
+            "LATEST"
+        );
+        assert_eq!(
+            simulation_snapshot_sample_scope(&super::WorkerFinish::SingleStep, false),
+            "LATEST"
+        );
+        assert_eq!(
+            simulation_snapshot_sample_scope(
+                &super::WorkerFinish::SolverError("test".to_owned()),
+                false
+            ),
+            "LATEST"
+        );
+        assert_eq!(
+            simulation_snapshot_sample_scope(&super::WorkerFinish::ReachedTarget, true),
+            "LATEST"
+        );
+        assert_eq!(
+            sample_scope_metrics_accessible_description(3.0, "FINAL"),
+            "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples."
+        );
+        assert!(sample_scope_metrics_accessible_description(2.0, "LATEST")
+            .contains("latest retained report at simulation time 2 seconds"));
+        assert!(sample_scope_metrics_accessible_description(2.0, "LATEST")
+            .contains("cumulative run energy residual"));
     }
 
     #[test]
@@ -20922,6 +21074,8 @@ fn simulation_bar(
         }
         ToleranceDisplay::Assessed(_) => "RESIDUAL · EXCEEDED LIMIT",
     };
+    let sample_scope =
+        result.map(|result| simulation_snapshot_sample_scope(&result.finish, result.canceled));
     let metrics = result.map_or_else(
         || {
             vec![
@@ -20950,15 +21104,10 @@ fn simulation_bar(
     );
 
     let metric_tiles = metrics.into_iter().map(|(label, value)| {
-        let label = if dense {
-            match label {
-                "TERMINAL" => "TERM V",
-                "STATE OF CHARGE" => "SOC",
-                "WIRE TEMP" => "WIRE TEMP",
-                other => other,
-            }
-        } else {
+        let display_label = if label.starts_with("RESIDUAL") {
             label
+        } else {
+            simulation_metric_display_label(label, dense, sample_scope)
         };
         div()
             .flex_1()
@@ -20970,7 +21119,7 @@ fn simulation_bar(
             .py_1()
             .bg(rgb(PANEL_ALT))
             .rounded_md()
-            .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+            .child(div().text_xs().text_color(rgb(MUTED)).child(display_label))
             .child(div().text_sm().text_color(rgb(TEXT)).child(value))
             .into_any_element()
     });
@@ -21068,7 +21217,21 @@ fn simulation_bar(
                 .child(summary),
         )
         .child(controls)
-        .child(div().flex().flex_row().gap_2().children(metric_tiles))
+        .child(
+            div()
+                .id("simulation-result-metrics")
+                .role(gpui::accesskit::Role::Group)
+                .aria_label(match sample_scope {
+                    Some("FINAL") => "Final sample values",
+                    Some("LATEST") => "Latest sample values",
+                    _ => "Simulation result metrics",
+                })
+                .aria_description(simulation_metrics_accessible_description(result))
+                .flex()
+                .flex_row()
+                .gap_2()
+                .children(metric_tiles),
+        )
         .into_any_element()
 }
 
@@ -26274,6 +26437,34 @@ mod hierarchy_accessibility_action_tests {
             assert_eq!(selected_time, 2.0, "navigation selects the 2 s report");
             assert_ne!(selected_time, 3.0, "ledger endpoint remains at 3 s");
             assert_eq!(ledger_after_navigation, expected_ledger);
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains("Sample 2 of 3 · t = 2 s"),
+                    "the selected report remains the 2 s sample: {tree}"
+                );
+                for final_label in [
+                    "FINAL CURRENT",
+                    "FINAL TERM V",
+                    "FINAL SOC",
+                    "FINAL WIRE TEMP",
+                ] {
+                    assert!(
+                        tree.contains(final_label),
+                        "final-sample dashboard scope is explicit for {final_label}: {tree}"
+                    );
+                }
+                assert!(
+                    tree.contains("Final sample values")
+                        && tree.contains("final retained report at simulation time 3 seconds")
+                        && tree.contains("cumulative run energy residual"),
+                    "accessible group distinguishes final report values from sample selection and run residual: {tree}"
+                );
+                assert!(
+                    tree.contains("RESIDUAL · NO LIMIT") && !tree.contains("FINAL RESIDUAL"),
+                    "the residual remains separately identified rather than a final sample field: {tree}"
+                );
+            }
         }
     }
 
