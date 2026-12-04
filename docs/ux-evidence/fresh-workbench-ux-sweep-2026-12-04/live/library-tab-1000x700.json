@@ -1,0 +1,1052 @@
+{
+  "label": "library-tab-1000x700",
+  "pid": 19156,
+  "window": {
+    "pid": 19156,
+    "address": "0x556bfae08480",
+    "workspace": {
+      "address": "2",
+      "id": 2,
+      "type": "normal",
+      "name": "2"
+    },
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "floating": true,
+    "xwayland": false
+  },
+  "rows": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": false,
+      "visible": false
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+      "extents": {
+        "x": 901,
+        "y": 13,
+        "width": 83,
+        "height": 29
+      }
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "70 point outbound context UX fixture",
+      "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+      "extents": {
+        "x": 59,
+        "y": 89,
+        "width": 102,
+        "height": 30
+      }
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Save the current design inputs as an ElectroCAD JSON project.",
+      "extents": {
+        "x": 15,
+        "y": 124,
+        "width": 71,
+        "height": 29
+      }
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Choose a location and save the current ElectroCAD design as a project.",
+      "extents": {
+        "x": 90,
+        "y": 124,
+        "width": 71,
+        "height": 29
+      }
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+      "extents": {
+        "x": 15,
+        "y": 158,
+        "width": 146,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show project path",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Show the project path field to enter a file location.",
+      "extents": {
+        "x": 125,
+        "y": 192,
+        "width": 36,
+        "height": 29
+      }
+    },
+    {
+      "name": "Opened uxsweepjson",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 226,
+        "width": 146,
+        "height": 19
+      }
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 258,
+        "width": 146,
+        "height": 29
+      }
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 258,
+        "width": 71,
+        "height": 29
+      }
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": true,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 90,
+        "y": 258,
+        "width": 71,
+        "height": 29
+      }
+    },
+    {
+      "name": "Component and material library panel",
+      "role": "scroll pane",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 323,
+        "width": 146,
+        "height": 149
+      }
+    },
+    {
+      "name": "Show Battery in design view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Battery · 48 V · 20 Ah",
+      "extents": {
+        "x": 24,
+        "y": 474,
+        "width": 128,
+        "height": 48
+      }
+    },
+    {
+      "name": "Show Outbound wire in design view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "Outbound wire · Cu · AWG 12 · 17.93 m",
+      "extents": {
+        "x": 24,
+        "y": 617,
+        "width": 128,
+        "height": 67
+      }
+    },
+    {
+      "name": "Show Return wire in design view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Return wire · Cu · AWG 12 · 1.02 m",
+      "extents": {
+        "x": 24,
+        "y": 688,
+        "width": 128,
+        "height": 67
+      }
+    },
+    {
+      "name": "Show Load in design view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Load · 10.00 Ω resistive",
+      "extents": {
+        "x": 24,
+        "y": 831,
+        "width": 128,
+        "height": 48
+      }
+    },
+    {
+      "name": "Show full details for Copper IACS / standard annealed conductor",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 24,
+        "y": 1389,
+        "width": 62,
+        "height": 48
+      }
+    },
+    {
+      "name": "Copy full ID and source references for Copper IACS / standard annealed conductor",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 90,
+        "y": 1389,
+        "width": 62,
+        "height": 48
+      }
+    },
+    {
+      "name": "Show full details for Aluminum 1350 EC H1x maximum",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 24,
+        "y": 1823,
+        "width": 62,
+        "height": 48
+      }
+    },
+    {
+      "name": "Copy full ID and source references for Aluminum 1350 EC H1x maximum",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 90,
+        "y": 1823,
+        "width": 62,
+        "height": 48
+      }
+    },
+    {
+      "name": "Reference scale: 5 m at the camera target plane. Perspective scale changes with depth.",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 193,
+        "y": 401,
+        "width": 229,
+        "height": 63
+      }
+    },
+    {
+      "name": "Fit scene to viewport",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 515,
+        "y": 111,
+        "width": 70,
+        "height": 29
+      }
+    },
+    {
+      "name": "Reset camera to default view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 593,
+        "y": 111,
+        "width": 80,
+        "height": 29
+      }
+    },
+    {
+      "name": "Focus selected route point P1",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Center the 3D viewport on saved route point P1. Camera orientation and zoom stay unchanged; design geometry and simulation results are not modified.",
+      "extents": {
+        "x": 681,
+        "y": 111,
+        "width": 84,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show camera view controls",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Shows the camera axes and six axis snap buttons.",
+      "extents": {
+        "x": 653,
+        "y": 438,
+        "width": 112,
+        "height": 30
+      }
+    },
+    {
+      "name": "Scroll Properties upward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "extents": {
+        "x": 929,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "extents": {
+        "x": 957,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Saved · Outbound · P1/70",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Read-only saved geometry for Outbound wire point 1 of 70. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+      "extents": {
+        "x": 797,
+        "y": 97,
+        "width": 184,
+        "height": 107
+      }
+    },
+    {
+      "name": "Inspect local route around Outbound wire P1",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Center saved Outbound wire point P1 and zoom to show its adjacent saved route segment or segments with margin. This changes only the view; geometry, simulation state, and results remain unchanged. Fit scene restores the whole route.",
+      "extents": {
+        "x": 797,
+        "y": 208,
+        "width": 90,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show Outbound wire route point controls",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll Properties to the Outbound wire route point controls and focus the one-based Point number field. Use Previous and Next to navigate saved points. This changes only the Properties view; the saved route and simulation results remain unchanged.",
+      "extents": {
+        "x": 891,
+        "y": 208,
+        "width": 90,
+        "height": 29
+      }
+    },
+    {
+      "name": "Target Outbound wire route point number",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "1",
+      "description": "Enter a one-based point from 1 to 70 on this same saved Outbound wire route. Measure reports straight-line chord and centerline path distances with metric labels and full-precision SI meter values in the result description; it does not change the design or simulation.",
+      "extents": {
+        "x": 797,
+        "y": 283,
+        "width": 108,
+        "height": 29
+      }
+    },
+    {
+      "name": "Measure Outbound wire route distance",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Measure from saved point P1 to the entered one-based point on the same saved Outbound wire conductor route. Reports metric display labels and full-precision SI meter values for the 3D chord and centerline path. This is read-only.",
+      "extents": {
+        "x": 913,
+        "y": 283,
+        "width": 68,
+        "height": 29
+      }
+    },
+    {
+      "name": "Material for Outbound wire",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 797,
+        "y": -285,
+        "width": 184,
+        "height": 37
+      }
+    },
+    {
+      "name": "Copper selected for Outbound wire",
+      "role": "radio button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "Copper IACS / standard annealed conductor material profile for the lumped wire model.",
+      "extents": {
+        "x": 797,
+        "y": -285,
+        "width": 88,
+        "height": 37
+      }
+    },
+    {
+      "name": "Select Aluminum for Outbound wire",
+      "role": "radio button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Aluminum 1350 EC H1x maximum material profile for the lumped wire model.",
+      "extents": {
+        "x": 893,
+        "y": -285,
+        "width": 88,
+        "height": 37
+      }
+    },
+    {
+      "name": "Outbound wire conductor size in AWG",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "12",
+      "description": "Enter a whole AWG size from 0 through 40.",
+      "extents": {
+        "x": 797,
+        "y": -213,
+        "width": 83,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply Outbound wire conductor size",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the conductor size for Outbound wire to the design model.",
+      "extents": {
+        "x": 930,
+        "y": -213,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Outbound wire conductor length in m, read-only because the conductor length is derived from its physical route",
+      "role": "entry",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "17.933971805640663",
+      "description": "Route centerline: 69 segments, ≈17.934 m. Edit SI points in Geometry; component placement, terminal locations, and conductor diameter are not modeled.",
+      "extents": {
+        "x": 797,
+        "y": -141,
+        "width": 125,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply Outbound wire conductor length, read-only because the conductor length is derived from its physical route",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Route centerline: 69 segments, ≈17.934 m. Edit SI points in Geometry; component placement, terminal locations, and conductor diameter are not modeled.",
+      "extents": {
+        "x": 930,
+        "y": -141,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Outbound wire initial temperature in °C",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "25",
+      "description": "Enter the selected conductor's initial temperature within its material profile range.",
+      "extents": {
+        "x": 797,
+        "y": 49,
+        "width": 100,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply Outbound wire initial temperature",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the initial temperature for Outbound wire to the design model.",
+      "extents": {
+        "x": 930,
+        "y": 49,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Shared ambient temperature in °C",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "25",
+      "description": "One ambient temperature is shared by both conductors and must be within both material profile ranges.",
+      "extents": {
+        "x": 797,
+        "y": 121,
+        "width": 100,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply shared ambient temperature",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the shared ambient temperature to both conductors.",
+      "extents": {
+        "x": 930,
+        "y": 121,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Shared convection coefficient in W/(m²·K)",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "10",
+      "description": "One finite, non-negative coefficient is applied from the fixed shared ambient temperature to both lumped wire thermal nodes; zero means no convective exchange.",
+      "extents": {
+        "x": 797,
+        "y": 193,
+        "width": 56,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply shared convection coefficient",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply one convection coefficient to both lumped wire thermal nodes.",
+      "extents": {
+        "x": 930,
+        "y": 193,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Outbound wire route point number",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "1",
+      "description": "Enter a one-based whole point number, then choose Go to select that saved vertex.",
+      "extents": {
+        "x": 797,
+        "y": 409,
+        "width": 141,
+        "height": 29
+      }
+    },
+    {
+      "name": "Go to Outbound wire route point",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Select the one-based route point from 1 to 70 and load its exact SI coordinates.",
+      "extents": {
+        "x": 946,
+        "y": 413,
+        "width": 35,
+        "height": 25
+      }
+    },
+    {
+      "name": "Previous point before 1 of 70",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 797,
+        "y": 439,
+        "width": 68,
+        "height": 25
+      }
+    },
+    {
+      "name": "Next point after 1 of 70",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 873,
+        "y": 439,
+        "width": 45,
+        "height": 25
+      }
+    },
+    {
+      "name": "Outbound wire point 1 X coordinate in metres",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "0",
+      "description": "Coordinates are SI metres. Apply validates and measures the full edited route.",
+      "extents": {
+        "x": 797,
+        "y": 495,
+        "width": 184,
+        "height": 29
+      }
+    },
+    {
+      "name": "Outbound wire point 1 Y coordinate in metres",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "0",
+      "description": "Coordinates are SI metres. Apply validates and measures the full edited route.",
+      "extents": {
+        "x": 797,
+        "y": 555,
+        "width": 184,
+        "height": 29
+      }
+    },
+    {
+      "name": "Outbound wire point 1 Z coordinate in metres",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "0",
+      "description": "Coordinates are SI metres. Apply validates and measures the full edited route.",
+      "extents": {
+        "x": 797,
+        "y": 615,
+        "width": 184,
+        "height": 29
+      }
+    },
+    {
+      "name": "Apply Outbound wire point 1 coordinates",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate all SI coordinates, rebuild route measurements, update the authoritative project geometry, and clear results only if the design changes.",
+      "extents": {
+        "x": 797,
+        "y": 652,
+        "width": 184,
+        "height": 37
+      }
+    },
+    {
+      "name": "Project opened · next run starts at t = 0 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 94,
+        "y": 546,
+        "width": 443,
+        "height": 19
+      }
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+      "extents": {
+        "x": 12,
+        "y": 594,
+        "width": 78,
+        "height": 37
+      }
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "3600",
+      "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+      "extents": {
+        "x": 118,
+        "y": 594,
+        "width": 84,
+        "height": 37
+      }
+    },
+    {
+      "name": "Run Until",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run toward the finite absolute simulation time entered in seconds.",
+      "extents": {
+        "x": 221,
+        "y": 594,
+        "width": 70,
+        "height": 37
+      }
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Pause after the current fixed simulation step completes.",
+      "extents": {
+        "x": 299,
+        "y": 594,
+        "width": 53,
+        "height": 37
+      }
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+      "extents": {
+        "x": 360,
+        "y": 594,
+        "width": 64,
+        "height": 37
+      }
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Advance exactly one fixed simulation step, then pause.",
+      "extents": {
+        "x": 432,
+        "y": 594,
+        "width": 83,
+        "height": 37
+      }
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "No active or paused simulation to cancel",
+      "extents": {
+        "x": 523,
+        "y": 594,
+        "width": 58,
+        "height": 37
+      }
+    }
+  ]
+}

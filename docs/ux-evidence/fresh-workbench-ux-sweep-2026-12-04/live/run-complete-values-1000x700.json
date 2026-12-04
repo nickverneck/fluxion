@@ -1,0 +1,256 @@
+{
+  "label": "run-complete-values-1000x700",
+  "rows": [
+    {
+      "name": "Show Results view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": true,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "In Results view, Home scrolls to the plot header and End scrolls to the final energy ledger and tolerance controls. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.",
+      "extents": {
+        "x": 261,
+        "y": 56,
+        "width": 68,
+        "height": 29
+      }
+    },
+    {
+      "name": "Sample 3 of 3 · t = 3 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+      "extents": {
+        "x": 176,
+        "y": 121,
+        "width": 602,
+        "height": 39
+      }
+    },
+    {
+      "name": "Previous retained simulation sample",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Moves only the selected report sample.",
+      "extents": {
+        "x": 652,
+        "y": 126,
+        "width": 68,
+        "height": 29
+      }
+    },
+    {
+      "name": "Next retained simulation sample, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Moves only the selected report sample.",
+      "extents": {
+        "x": 724,
+        "y": 126,
+        "width": 45,
+        "height": 29
+      }
+    },
+    {
+      "name": "Current chart, Circuit current, 3 reports, 1–3 s, displayed Y range: 4.48–4.95 A",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 176,
+        "y": 195,
+        "width": 195,
+        "height": 289
+      }
+    },
+    {
+      "name": "Terminal/load chart, Battery terminal, Load, 3 reports, 1–3 s, displayed Y range: 47.12–47.65 V",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 379,
+        "y": 195,
+        "width": 196,
+        "height": 289
+      }
+    },
+    {
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3 reports, 1–3 s, displayed Y range: 25.01–25.03 °C",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 583,
+        "y": 195,
+        "width": 195,
+        "height": 289
+      }
+    },
+    {
+      "name": "Show exact sample values",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temperatures from this retained sample.",
+      "extents": {
+        "x": 185,
+        "y": 613,
+        "width": 584,
+        "height": 29
+      }
+    },
+    {
+      "name": "Battery chemical decrease: 678.931102328535 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+      "extents": {
+        "x": 189,
+        "y": 772,
+        "width": 576,
+        "height": 89
+      }
+    },
+    {
+      "name": "Battery internal-resistance heat: 5.335039834595918 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+      "extents": {
+        "x": 189,
+        "y": 869,
+        "width": 576,
+        "height": 70
+      }
+    },
+    {
+      "name": "Load energy: 666.8799793244897 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+      "extents": {
+        "x": 189,
+        "y": 947,
+        "width": 576,
+        "height": 70
+      }
+    },
+    {
+      "name": "Complete · reached t = 3.000 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 94,
+        "y": 546,
+        "width": 443,
+        "height": 19
+      }
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 11,
+        "y": 525,
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "3",
+      "description": "target must be later than current simulation time",
+      "extents": {
+        "x": 118,
+        "y": 594,
+        "width": 84,
+        "height": 37
+      }
+    },
+    {
+      "name": "Run Until, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run toward the finite absolute simulation time entered in seconds.",
+      "extents": {
+        "x": 221,
+        "y": 594,
+        "width": 70,
+        "height": 37
+      }
+    }
+  ]
+}
