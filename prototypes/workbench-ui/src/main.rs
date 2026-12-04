@@ -2653,6 +2653,29 @@ enum RouteDraftNavigationResolution {
     NothingPending,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RouteDraftNavigationRevealTarget {
+    HierarchyRole(DischargeRoleId),
+    RoutePointX,
+}
+
+fn route_draft_navigation_reveal_target(
+    resolution: RouteDraftNavigationResolution,
+) -> Option<RouteDraftNavigationRevealTarget> {
+    match resolution {
+        RouteDraftNavigationResolution::DiscardAndContinue(RouteDraftNavigationTarget::Role(
+            role,
+        )) => Some(RouteDraftNavigationRevealTarget::HierarchyRole(role)),
+        RouteDraftNavigationResolution::DiscardAndContinue(RouteDraftNavigationTarget::Point {
+            ..
+        })
+        | RouteDraftNavigationResolution::KeepEditing => {
+            Some(RouteDraftNavigationRevealTarget::RoutePointX)
+        }
+        RouteDraftNavigationResolution::NothingPending => None,
+    }
+}
+
 impl RoutePointDraft {
     fn reset(&mut self) {
         *self = Self::default();
@@ -6560,38 +6583,40 @@ impl Workbench {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let reveal_target =
-            match resolve_route_draft_navigation(&mut self.route_draft_navigation, discard) {
-                RouteDraftNavigationResolution::DiscardAndContinue(target) => {
-                    apply_route_draft_navigation_target(
-                        &mut self.route_point_draft,
-                        self.project_geometry.as_ref(),
-                        &self.selected,
-                        target,
-                    );
-                    match target {
-                        RouteDraftNavigationTarget::Point { .. } => {
-                            window.focus(&self.route_point_coordinate_focus[0], cx);
-                            Some(
-                                self.route_point_scroll_targets[RoutePointFocusStop::X.index()]
-                                    .clone(),
-                            )
-                        }
-                        RouteDraftNavigationTarget::Role(role) => {
-                            window.focus(&self.hierarchy_focus[role.order_index()], cx);
-                            None
-                        }
-                    }
-                }
-                RouteDraftNavigationResolution::KeepEditing => {
-                    window.focus(&self.route_point_coordinate_focus[0], cx);
-                    Some(self.route_point_scroll_targets[RoutePointFocusStop::X.index()].clone())
-                }
-                RouteDraftNavigationResolution::NothingPending => return,
-            };
+        let resolution = resolve_route_draft_navigation(&mut self.route_draft_navigation, discard);
+        let Some(reveal_target) = route_draft_navigation_reveal_target(resolution) else {
+            return;
+        };
+        if let RouteDraftNavigationResolution::DiscardAndContinue(target) = resolution {
+            apply_route_draft_navigation_target(
+                &mut self.route_point_draft,
+                self.project_geometry.as_ref(),
+                &self.selected,
+                target,
+            );
+        }
+
+        match reveal_target {
+            RouteDraftNavigationRevealTarget::HierarchyRole(role) => {
+                window.focus(&self.hierarchy_focus[role.order_index()], cx);
+            }
+            RouteDraftNavigationRevealTarget::RoutePointX => {
+                window.focus(&self.route_point_coordinate_focus[0], cx);
+            }
+        }
         cx.notify();
-        if let Some(target) = reveal_target {
-            reveal_inspector_target_after_frame(target, window, cx);
+        match reveal_target {
+            RouteDraftNavigationRevealTarget::HierarchyRole(_) => {
+                // The role switch rebuilds both the hierarchy item and its
+                // compact layout. Reveal the new selected row after that
+                // frame has updated the hierarchy scroll anchors.
+                self.reveal_selected_hierarchy_role_after_frame(window, cx);
+            }
+            RouteDraftNavigationRevealTarget::RoutePointX => {
+                let target =
+                    self.route_point_scroll_targets[RoutePointFocusStop::X.index()].clone();
+                reveal_inspector_target_after_frame(target, window, cx);
+            }
         }
     }
 
@@ -12565,6 +12590,38 @@ mod project_file_tests {
         assert_eq!(draft.point_index, 1);
         assert_eq!(draft.coordinates_m, ["3", "0", "0"]);
         assert!(!draft.differs_from_saved_point(Some(&geometry)));
+    }
+
+    #[test]
+    fn route_navigation_resolution_reveals_the_target_role_or_retained_coordinate() {
+        let target_role = DischargeRoleId::ReturnConductor;
+        assert_eq!(
+            route_draft_navigation_reveal_target(
+                RouteDraftNavigationResolution::DiscardAndContinue(
+                    RouteDraftNavigationTarget::Role(target_role),
+                )
+            ),
+            Some(RouteDraftNavigationRevealTarget::HierarchyRole(target_role))
+        );
+        assert_eq!(
+            route_draft_navigation_reveal_target(
+                RouteDraftNavigationResolution::DiscardAndContinue(
+                    RouteDraftNavigationTarget::Point {
+                        role: target_role,
+                        point_index: 1,
+                    },
+                )
+            ),
+            Some(RouteDraftNavigationRevealTarget::RoutePointX)
+        );
+        assert_eq!(
+            route_draft_navigation_reveal_target(RouteDraftNavigationResolution::KeepEditing),
+            Some(RouteDraftNavigationRevealTarget::RoutePointX)
+        );
+        assert_eq!(
+            route_draft_navigation_reveal_target(RouteDraftNavigationResolution::NothingPending),
+            None
+        );
     }
 
     #[test]
