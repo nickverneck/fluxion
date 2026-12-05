@@ -2843,6 +2843,99 @@ mod tests {
     }
 
     #[test]
+    fn solves_two_leg_resistor_bridge_against_rational_reference_and_permutation() {
+        fn bridge_circuit(reverse_element_order: bool) -> (Circuit, NodeId, NodeId) {
+            let mut circuit = Circuit::new();
+            let supply = circuit.add_node("supply").unwrap();
+            let node_a = circuit.add_node("A").unwrap();
+            let node_b = circuit.add_node("B").unwrap();
+            let order = if reverse_element_order {
+                [5, 4, 3, 2, 1, 0]
+            } else {
+                [0, 1, 2, 3, 4, 5]
+            };
+            for element in order {
+                match element {
+                    0 => circuit
+                        .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(12.0))
+                        .unwrap(),
+                    1 => circuit
+                        .add_resistor("Rsa", supply.clone(), node_a.clone(), ohms(1_000.0))
+                        .unwrap(),
+                    2 => circuit
+                        .add_resistor("Rag", node_a.clone(), NodeId::ground(), ohms(2_000.0))
+                        .unwrap(),
+                    3 => circuit
+                        .add_resistor("Rsb", supply.clone(), node_b.clone(), ohms(1_500.0))
+                        .unwrap(),
+                    4 => circuit
+                        .add_resistor("Rbg", node_b.clone(), NodeId::ground(), ohms(1_000.0))
+                        .unwrap(),
+                    5 => circuit
+                        .add_resistor("Rab", node_a.clone(), node_b.clone(), ohms(1_000.0))
+                        .unwrap(),
+                    _ => unreachable!("bridge fixture has six elements"),
+                }
+            }
+            (circuit, node_a, node_b)
+        }
+
+        // Independent nodal analysis gives VA=120/17 V and VB=96/17 V.
+        // The exact branch currents follow from those voltages and declared
+        // positive-terminal-to-negative-terminal branch directions.
+        let reference = [
+            ("V1", -39.0 / 4_250.0),
+            ("Rsa", 21.0 / 4_250.0),
+            ("Rag", 3.0 / 850.0),
+            ("Rsb", 18.0 / 4_250.0),
+            ("Rbg", 24.0 / 4_250.0),
+            ("Rab", 6.0 / 4_250.0),
+        ];
+        for reverse_order in [false, true] {
+            let (circuit, node_a, node_b) = bridge_circuit(reverse_order);
+            let result = circuit.solve_dc().unwrap();
+            let current_tolerance_a = 5.0e-15;
+
+            close(
+                result.node_voltage(&node_a).unwrap().get(),
+                120.0 / 17.0,
+                1.0e-12,
+            );
+            close(
+                result.node_voltage(&node_b).unwrap().get(),
+                96.0 / 17.0,
+                1.0e-12,
+            );
+            for (element, expected_current_a) in reference {
+                close(
+                    result.branch_current(element).unwrap().get(),
+                    expected_current_a,
+                    current_tolerance_a,
+                );
+            }
+
+            let current = |element: &str| result.branch_current(element).unwrap().get();
+            close(
+                current("Rsa") - current("Rag") - current("Rab"),
+                0.0,
+                current_tolerance_a,
+            );
+            close(
+                current("Rsb") + current("Rab") - current("Rbg"),
+                0.0,
+                current_tolerance_a,
+            );
+            close(
+                current("V1") + current("Rsa") + current("Rsb"),
+                0.0,
+                current_tolerance_a,
+            );
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 4);
+        }
+    }
+
+    #[test]
     fn solves_series_voltage_sources_with_declared_polarity() {
         // Series source constraints give Vmid = 5 V and Vout = 12 V.
         // A 1 kΩ load draws 12 mA, supplied by the second source; the source

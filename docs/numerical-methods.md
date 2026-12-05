@@ -328,6 +328,7 @@ Reference tests and tolerances for the current DC slice:
 | Test | Reference equations and assumptions | Tolerance |
 |---|---|---|
 | 12 V resistor divider | `Vout=12×2kΩ/(1kΩ+2kΩ)=8 V`; series current `12 V/3 kΩ=4 mA`; source current is `−4 mA` in the documented positive-to-negative reference | `1e-12 V`; `1e-15 A` |
+| Two-leg 12 V resistor bridge (production MNA) | Independent nodal solution `VA=120/17 V`, `VB=96/17 V`; branch currents `IV1=−39/4250 A`, `IRsa=21/4250 A`, `IRag=3/850 A`, `IRsb=18/4250 A`, `IRbg=24/4250 A`, `IRab=6/4250 A` for the stated branch directions. Checks supply/A/B KCL, componentwise residual, and reversed element insertion order using production `Circuit::solve_dc`. | `1e-12 V`; `5e-15 A` branch/KCL; componentwise backward error `<=1e-12` |
 | Series voltage sources | The source constraints set intermediate/output nodes to `5 V`/`12 V`; a `1 kΩ` grounded load draws `12 mA`, and both source branch references report `−12 mA` | `1e-12 V`; `1e-15 A` |
 | Current source and resistor | A `2 A` source directed node-to-ground in parallel with `4 Ω` gives `V=−IR=−8 V`; the resistor reference current is `−2 A` | `1e-12 V`; `1e-15 A` |
 | Missing ground/floating nodes | A resistor-only network with no ground terminal reports missing reference; a grounded resistor plus a disconnected resistor pair reports the pair as floating | Exact diagnostic variants and node IDs |
