@@ -5,6 +5,10 @@
 //! solvers. See [`docs/analytical-magnetics.md`](../../../docs/analytical-magnetics.md)
 //! for assumptions, references, numerical tolerances, and limits.
 
+mod discharge;
+
+pub use discharge::{sample_discharge_magnetic_field_frames, StoredRouteCurrentDirection};
+
 use core::f64::consts::TAU;
 use core::fmt;
 

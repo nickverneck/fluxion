@@ -3,8 +3,9 @@
 The new `electrocad-electromagnetics` crate provides five headless, SI-unit
 models returning magnetic flux density **B** in teslas using `f64` arithmetic.
 They are analytical preview/reference models; they are not general field
-solvers. A separate API can evaluate caller-supplied current samples as
-quasistatic field frames, but it does not solve transient electromagnetics.
+solvers. Separate APIs can evaluate caller-supplied current samples as
+quasistatic field frames and map the two-conductor lumped discharge reports
+onto caller-supplied routes. Neither solves transient electromagnetics.
 
 ## Models and sign conventions
 
@@ -142,12 +143,14 @@ time-varying retardation are not modeled. This API is a field superposition
 operation; it does not establish that the supplied open paths form a physical
 closed circuit.
 
-Project-route integration remains undefined until the project model has an
-explicit electrical direction contract. Current project geometry stores
-routes and semantic outbound/return roles, but does not specify terminal
-attachments or the signed current orientation of each route; the discharge
-solver currently reports a positive current magnitude. The field sampler must
-not infer these missing signs from route roles.
+Project geometry does not specify terminal attachments or signed route current
+directions. `sample_discharge_magnetic_field_frames` bridges a discharge
+`RunSummary` to two caller-supplied routes, but requires each route direction
+to be selected explicitly with `StoredRouteCurrentDirection`; it never
+infers signs from the semantic outbound/return role names. The adapter applies
+the same reported series-current value to each route and does not validate
+that route endpoints form a closed circuit. The caller remains responsible
+for supplying physically connected paths with the correct directions.
 
 Tests split a counterclockwise square into two open paths and compare their
 superposition to both a single closed polyline and the independent center
@@ -180,6 +183,38 @@ Tests preserve time and observation order, verify zero/positive/negative
 current behavior, linear field scaling, reversed-path equivalence, and keep
 singular/out-of-range errors local across frames. Invalid chronology and
 current-sample dimensions are rejected before sampling.
+
+### Lumped-discharge route field frames
+
+`sample_discharge_magnetic_field_frames` accepts a two-conductor discharge
+`RunSummary`, the caller's outbound and return `Polyline3` routes, an explicit
+stored-vertex current direction for each route, and observation points. It
+returns one field frame per completed report, including a localized final
+cutoff report. Frame timestamps are the report endpoint times. The current
+associated with each endpoint is the report's step operating value, computed
+using its time-average conductor temperatures; this adapter treats that value
+as steady for the field snapshot. It does not interpolate between reports or
+invent a zero-time current sample.
+
+The two routes receive the same series-current value with the caller-selected
+orientation. `AlongVertices` means positive conventional current follows the
+stored point order; `AgainstVertices` reverses it. No terminal connectivity,
+route closure, or sign is inferred or validated. The existing
+`sample_quasistatic_magnetic_field_frames` function performs the actual field
+calculation, preserving its ordered per-observation errors and ideal
+zero-radius filament/vacuum assumptions. This is postprocessing, not a
+transient Maxwell solve. It does not calculate magnetic energy, Faraday
+induction, retardation, radiation, or energy transfer and must not be treated
+as a system energy ledger.
+
+Tests connect a real two-step discharge trajectory to route frames and compare
+the center field of two separated length-2 m segments with the independent
+finite-segment Biot–Savart midpoint equation. The synthetic geometry uses
+`x=±0.05 m`, equal series current, and explicitly opposed vertex directions,
+so their center contributions add along +Y. The test's `256 ε` relative
+tolerance covers formula and implementation rounding only. Separate cases
+check zero current, empty report history, and preservation of a localized
+state-of-charge cutoff time.
 
 ### Circular loop on its axis
 

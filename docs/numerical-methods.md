@@ -120,6 +120,35 @@ ledger interval/accounting consistency for the declared lumped model; they do
 not validate battery electrochemistry, material data accuracy, or spatial
 thermal physics.
 
+## Quasistatic magnetic-field postprocessing
+
+`electrocad-electromagnetics::sample_discharge_magnetic_field_frames` maps a
+two-conductor lumped-discharge `RunSummary` to the existing quasistatic
+polyline-field sampler. This is a one-way postprocessing dependency: the
+headless electrical/thermal simulation crate does not depend on the
+electromagnetics crate. The adapter applies each report's one series-current
+sample to both caller-provided conductor routes, with the direction for each
+route supplied explicitly as `AlongVertices` or `AgainstVertices`. Route-role
+names do not encode electrical terminal orientation, and the adapter does not
+validate that routes make a closed path.
+
+The frame timestamp is the report's endpoint time while its current is the
+report's step operating value, evaluated using time-average conductor
+temperatures. The adapter treats this pair as a steady quasistatic snapshot;
+there is no zero-time sample or interpolation between reports. The underlying
+field model remains an ideal zero-radius filament in vacuum. No transient
+Maxwell solve, induction, retardation, radiation, finite conductor effect, or
+magnetic/electrical energy transfer is computed. These postprocessed fields
+must not be added to the simulation energy ledger as if field energy had been
+solved.
+
+The adapter test runs the real discharge model for two steps and checks each
+frame against an independently evaluated center field for two finite straight
+segments with explicit, field-adding orientations. Its `256 ε` relative
+tolerance covers arithmetic rounding only. Additional cases verify zero
+current, no reports, and retention of the discharge solver's localized SOC
+cutoff timestamp.
+
 ## DC linear MNA baseline
 
 `electrocad-circuit` implements headless linear DC MNA and a limited fixed-step

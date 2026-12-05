@@ -166,6 +166,7 @@ name = "electrocad-electromagnetics"
 version = "0.1.0"
 dependencies = [
  "electrocad-geometry",
+ "electrocad-simulation",
  "electrocad-units",
 ]
 

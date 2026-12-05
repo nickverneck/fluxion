@@ -8,6 +8,7 @@ description = "Headless analytical magnetic-field reference models"
 
 [dependencies]
 electrocad-geometry = { path = "../geometry" }
+electrocad-simulation = { path = "../simulation" }
 electrocad-units = { path = "../units" }
 
 [lib]
