@@ -18699,6 +18699,51 @@ fn simulation_metric_display_label(
     }
 }
 
+fn dashboard_wire_temperature_accessible_label(
+    sample_scope: Option<&str>,
+    temperatures_c: Option<[f64; 2]>,
+) -> String {
+    let scope = simulation_metric_display_label("WIRE TEMP", true, sample_scope);
+    let (outbound, return_temperature) = temperatures_c.map_or_else(
+        || ("— °C".to_owned(), "— °C".to_owned()),
+        |[outbound, return_temperature]| {
+            (
+                format!("{outbound:.2} °C"),
+                format!("{return_temperature:.2} °C"),
+            )
+        },
+    );
+    format!(
+        "{scope} · Outbound wire temperature {outbound} · Return wire temperature {return_temperature}"
+    )
+}
+
+fn dashboard_wire_temperature_row(
+    role: &'static str,
+    temperature_c: Option<f64>,
+    selector: &'static str,
+) -> AnyElement {
+    let value = temperature_c.map_or_else(
+        || "— °C".to_owned(),
+        |temperature| format!("{temperature:.2} °C"),
+    );
+    div()
+        .id(selector)
+        .debug_selector(move || selector.to_owned())
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(1.0))
+        .child(div().text_xs().text_color(rgb(MUTED)).child(role))
+        .child(div().text_xs().text_color(rgb(TEXT)).child(value))
+        .into_any_element()
+}
+
+enum DashboardMetricValue {
+    Text(String),
+    WireTemperatures(Option<[f64; 2]>),
+}
+
 fn format_retained_sample_value(value: f64) -> String {
     if !value.is_finite() {
         return "Invalid".to_owned();
@@ -19646,7 +19691,8 @@ mod results_accessibility_tests {
         result_sample_focus_target_after_navigation, result_sample_index,
         result_sample_live_description, result_sample_navigation_accessible_name,
         result_sample_navigation_tab_stops, result_sample_navigation_transition,
-        results_chart_focus_style, sample_scope_metrics_accessible_description,
+        dashboard_wire_temperature_accessible_label, results_chart_focus_style,
+        sample_scope_metrics_accessible_description,
         set_simulation_action_accessibility_disabled, simulation_metric_display_label,
         simulation_snapshot_sample_scope, toggle_result_sample_details_state, view_tab_index,
         PlotLine, PlotLinePattern, PlotLineSampleCache, PlotRange, ResultPlotData,
@@ -20367,6 +20413,28 @@ mod results_accessibility_tests {
             .contains("latest retained report at simulation time 2 seconds"));
         assert!(sample_scope_metrics_accessible_description(2.0, "LATEST")
             .contains("cumulative run energy residual"));
+
+        assert_eq!(
+            dashboard_wire_temperature_accessible_label(Some("FINAL"), Some([25.0, 34.95])),
+            "FINAL WIRE TEMP · Outbound wire temperature 25.00 °C · Return wire temperature 34.95 °C"
+        );
+        assert_eq!(
+            dashboard_wire_temperature_accessible_label(Some("LATEST"), Some([35.0, 25.0])),
+            "LATEST WIRE TEMP · Outbound wire temperature 35.00 °C · Return wire temperature 25.00 °C"
+        );
+        let paused_scope = simulation_snapshot_sample_scope(&super::WorkerFinish::Paused, false);
+        let canceled_scope =
+            simulation_snapshot_sample_scope(&super::WorkerFinish::ReachedTarget, true);
+        for scope in [paused_scope, canceled_scope] {
+            assert_eq!(
+                dashboard_wire_temperature_accessible_label(Some(scope), Some([25.0, 34.95])),
+                "LATEST WIRE TEMP · Outbound wire temperature 25.00 °C · Return wire temperature 34.95 °C"
+            );
+        }
+        assert_eq!(
+            dashboard_wire_temperature_accessible_label(None, None),
+            "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C"
+        );
     }
 
     #[test]
@@ -21079,49 +21147,85 @@ fn simulation_bar(
     let metrics = result.map_or_else(
         || {
             vec![
-                ("CURRENT", "— A".to_owned()),
-                ("TERMINAL", "— V".to_owned()),
-                ("STATE OF CHARGE", "— %".to_owned()),
-                ("WIRE TEMP", "— °C".to_owned()),
-                (residual_label, "— J".to_owned()),
+                ("CURRENT", DashboardMetricValue::Text("— A".to_owned())),
+                ("TERMINAL", DashboardMetricValue::Text("— V".to_owned())),
+                (
+                    "STATE OF CHARGE",
+                    DashboardMetricValue::Text("— %".to_owned()),
+                ),
+                ("WIRE TEMP", DashboardMetricValue::WireTemperatures(None)),
+                (residual_label, DashboardMetricValue::Text("— J".to_owned())),
             ]
         },
         |result| {
             vec![
-                ("CURRENT", format!("{:.3} A", result.current_a)),
-                ("TERMINAL", format!("{:.3} V", result.terminal_v)),
-                ("STATE OF CHARGE", format!("{:.2}%", result.soc * 100.0)),
+                (
+                    "CURRENT",
+                    DashboardMetricValue::Text(format!("{:.3} A", result.current_a)),
+                ),
+                (
+                    "TERMINAL",
+                    DashboardMetricValue::Text(format!("{:.3} V", result.terminal_v)),
+                ),
+                (
+                    "STATE OF CHARGE",
+                    DashboardMetricValue::Text(format!("{:.2}%", result.soc * 100.0)),
+                ),
                 (
                     "WIRE TEMP",
-                    format!(
-                        "{:.2} / {:.2} °C",
-                        result.wire_temperatures_c[0], result.wire_temperatures_c[1]
-                    ),
+                    DashboardMetricValue::WireTemperatures(Some(result.wire_temperatures_c)),
                 ),
-                (residual_label, format!("{:.3e} J", result.residual_j)),
+                (
+                    residual_label,
+                    DashboardMetricValue::Text(format!("{:.3e} J", result.residual_j)),
+                ),
             ]
         },
     );
 
-    let metric_tiles = metrics.into_iter().map(|(label, value)| {
+    let metric_tiles = metrics.into_iter().map(|(label, metric_value)| {
         let display_label = if label.starts_with("RESIDUAL") {
             label
         } else {
             simulation_metric_display_label(label, dense, sample_scope)
         };
-        div()
-            .flex_1()
-            .min_w(px(if dense { 72.0 } else { 94.0 }))
-            .flex()
-            .flex_col()
-            .gap_1()
-            .px_2()
-            .py_1()
-            .bg(rgb(PANEL_ALT))
-            .rounded_md()
-            .child(div().text_xs().text_color(rgb(MUTED)).child(display_label))
-            .child(div().text_sm().text_color(rgb(TEXT)).child(value))
-            .into_any_element()
+        let base_tile = |compact_wire_temperature: bool| {
+            div()
+                .flex_1()
+                .min_w(px(if dense { 72.0 } else { 94.0 }))
+                .flex()
+                .flex_col()
+                .gap(px(if compact_wire_temperature { 0.0 } else { 4.0 }))
+                .px_2()
+                .py(px(if compact_wire_temperature { 0.0 } else { 4.0 }))
+                .bg(rgb(PANEL_ALT))
+                .rounded_md()
+                .child(div().text_xs().text_color(rgb(MUTED)).child(display_label))
+        };
+        match metric_value {
+            DashboardMetricValue::Text(value) => base_tile(false)
+                .child(div().text_sm().text_color(rgb(TEXT)).child(value))
+                .into_any_element(),
+            DashboardMetricValue::WireTemperatures(temperatures) => base_tile(true)
+                    .id("dashboard-wire-temperature-tile")
+                    .debug_selector(|| "dashboard-wire-temperature-tile".to_owned())
+                    .role(gpui::accesskit::Role::Group)
+                    .aria_label(dashboard_wire_temperature_accessible_label(
+                        sample_scope,
+                        temperatures,
+                    ))
+                    .child(dashboard_wire_temperature_row(
+                        "Outbound",
+                        temperatures.map(|values| values[0]),
+                        "dashboard-wire-temperature-outbound",
+                    ))
+                    .child(dashboard_wire_temperature_row(
+                        "Return",
+                        temperatures.map(|values| values[1]),
+                        "dashboard-wire-temperature-return",
+                    ))
+                    .into_any_element(),
+        }
     });
 
     let tolerance_info = match tolerance_display {
@@ -21156,9 +21260,9 @@ fn simulation_bar(
         .flex_none()
         .flex()
         .flex_col()
-        .gap_2()
+        .gap(px(3.0))
         .px(px(12.0))
-        .pt(px(8.0))
+        .pt(px(2.0))
         .pb(px(12.0))
         .bg(rgb(0x10151d))
         .border_t_1()
@@ -21220,6 +21324,7 @@ fn simulation_bar(
         .child(
             div()
                 .id("simulation-result-metrics")
+                .debug_selector(|| "simulation-result-metrics".to_owned())
                 .role(gpui::accesskit::Role::Group)
                 .aria_label(match sample_scope {
                     Some("FINAL") => "Final sample values",
@@ -26326,6 +26431,57 @@ mod hierarchy_accessibility_action_tests {
             draw(visual);
             install_three_sample_result(&view, visual);
 
+            // The dashboard must preserve the outbound/return values from the
+            // retained run endpoint even while Results navigation selects an
+            // earlier report sample.
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench
+                        .run
+                        .result
+                        .as_mut()
+                        .expect("fixture result remains installed")
+                        .wire_temperatures_c = [25.0, 34.95];
+                    cx.notify();
+                })
+            });
+            draw(visual);
+
+            let tile_bounds = visual
+                .debug_bounds("dashboard-wire-temperature-tile")
+                .expect("wire-temperature tile is painted at {width}×{height}");
+            let metrics_bounds = visual
+                .debug_bounds("simulation-result-metrics")
+                .expect("simulation metrics strip is painted at {width}×{height}");
+            let outbound_bounds = visual
+                .debug_bounds("dashboard-wire-temperature-outbound")
+                .expect("Outbound value is painted at {width}×{height}");
+            let return_bounds = visual
+                .debug_bounds("dashboard-wire-temperature-return")
+                .expect("Return value is painted at {width}×{height}");
+            let within_tile = |bounds: gpui::Bounds<gpui::Pixels>| {
+                bounds.origin.x.0 >= tile_bounds.origin.x.0
+                    && bounds.origin.y.0 >= tile_bounds.origin.y.0
+                    && bounds.origin.x.0 + bounds.size.width.0
+                        <= tile_bounds.origin.x.0 + tile_bounds.size.width.0
+                    && bounds.origin.y.0 + bounds.size.height.0
+                        <= tile_bounds.origin.y.0 + tile_bounds.size.height.0
+            };
+            assert!(within_tile(outbound_bounds), "Outbound row fits its tile");
+            assert!(within_tile(return_bounds), "Return row fits its tile");
+            assert!(
+                tile_bounds.origin.y.0 >= metrics_bounds.origin.y.0
+                    && tile_bounds.origin.y.0 + tile_bounds.size.height.0
+                        <= metrics_bounds.origin.y.0 + metrics_bounds.size.height.0
+                    && tile_bounds.origin.y.0 + tile_bounds.size.height.0 <= height,
+                "temperature tile stays in the metrics strip and window at {width}×{height}: tile={tile_bounds:?}, metrics={metrics_bounds:?}"
+            );
+            assert!(
+                outbound_bounds.origin.y.0 + outbound_bounds.size.height.0
+                    <= return_bounds.origin.y.0,
+                "labeled temperature rows do not overlap at {width}×{height}"
+            );
+
             let (expected_values, expected_ledger) = visual.read_entity(&view, |workbench, _| {
                 let result = workbench
                     .run
@@ -26443,6 +26599,10 @@ mod hierarchy_accessibility_action_tests {
                     tree.contains("Sample 2 of 3 · t = 2 s"),
                     "the selected report remains the 2 s sample: {tree}"
                 );
+                assert!(
+                    tree.contains("FINAL WIRE TEMP · Outbound wire temperature 25.00 °C · Return wire temperature 34.95 °C"),
+                    "Results navigation leaves the labeled dashboard endpoint values unchanged: {tree}"
+                );
                 for final_label in [
                     "FINAL CURRENT",
                     "FINAL TERM V",
@@ -26459,6 +26619,10 @@ mod hierarchy_accessibility_action_tests {
                         && tree.contains("final retained report at simulation time 3 seconds")
                         && tree.contains("cumulative run energy residual"),
                     "accessible group distinguishes final report values from sample selection and run residual: {tree}"
+                );
+                assert!(
+                    tree.contains("FINAL WIRE TEMP · Outbound wire temperature 25.00 °C · Return wire temperature 34.95 °C"),
+                    "the wire-temperature tile's accessible name identifies both role/value/unit pairs at {width}×{height}: {tree}"
                 );
                 assert!(
                     tree.contains("RESIDUAL · NO LIMIT") && !tree.contains("FINAL RESIDUAL"),
