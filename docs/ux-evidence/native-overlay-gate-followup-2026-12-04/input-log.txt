@@ -1,0 +1,34 @@
+Native Wayland overlay-input follow-up, 2026-12-04
+
+Baseline
+- Hyprland 0.57.2, HDMI-A-1 3840x2160@30, scale1; workspace1; cursor (1561,782).
+- One existing Ghostty client on workspace1. Workbench was floated and moved to workspace3, then returned/closed during cleanup.
+- Synthetic pointer transport: `hyprctl eval` with `hl.dispatch(hl.dsp.cursor.move(...))`, `hl.dispatch(hl.dsp.send_shortcut({key="mouse:272",mods=""}))`, and `hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down"|"up",mods=""}))`.
+- App origin was global logical (100,100). Client observations report native Wayland (`xwayland=false`).
+
+1000x700 control and outside-release cases (PID 126990)
+- Initial frame: `01-initial-1000x700.png`; client snapshot `client-1000-start.json`.
+- Open View controls at global (809,553); capture `02-camera-controls-open-1000x700.png`.
+- Move cursor off-client to (3500,2000), capture `03-before-3px-plus-y-1000x700.png`.
+- 3 px moved click on +Y: move to (756,517), button down, move to (759,517), button up, cursor to (3500,2000); capture `04-after-3px-plus-y-1000x700.png`. View changed to +Y; Battery remained selected.
+- Hide View controls; capture `11-before-3px-release-outside-1000x700.png` with cursor off-client.
+- Canvas-started small release at right edge: down at (879,450), move 3 px to (882,450), up, cursor to (3500,2000); capture `12-after-3px-release-outside-1000x700.png`. Pair SHA-256 matched exactly.
+
+Routed project and resize (PID 127463)
+- Copied committed fixture to `/tmp/electrocad.json`; pre-open hash is in `fixture-before.sha256`.
+- Launched Workbench with current directory `/tmp`; default project path was `electrocad.json`.
+- At (100,100), 1000x700, expanded Path and pressed Return in the unchanged path field. The V3 route fixture opened; no Save action occurred. Captures: `13-path-expanded-before-route-open-1000x700.png`, `14-after-route-open-attempt-1000x700.png`.
+- Open View controls at (809,553); captured `15-route-metric-camera-controls-1000x700.png`.
+- Clicked route centerline at (550,398), moved cursor off-client, captured `16-route-point-picked-1000x700.png`. Inspector showed Saved Outbound P1/70.
+- Resized same client to 1256x756, then moved it to (100,100), cursor off-client. Captured `17-route-metric-overlays-resized-1256x756.png`; client state is `client-1256-routed.json`. The route, 5 m ruler, View controls, and P1/70 inspector remained visible.
+- Closed app without saving. Fixture hash unchanged.
+
+Held-banner attempts at 1256x756 (unverified; do not use as banner click evidence)
+- PID 126990 was launched with `ELECTROCAD_VIEWPORT_FAULT=init-once ELECTROCAD_VIEWPORT_FAULT_HOLD_MS=10000`; no pointer event was intentionally sent while a visible banner was established. Startup fault/recovery log appeared after interaction work; available images show the recovered scene.
+- PID 127606 was launched with the same environment. Initial resize screenshot `18-error-banner-before-click-1256x756.png` was a transient clipped frame. `19-error-banner-after-settle-1256x756.png` shows the recovered scene, not the banner.
+- PID 127734 was launched with the same environment. After resize to 1256x756, captures `20-error-banner-before-click-1256x756.png` and `21-error-banner-after-click-1256x756.png` both show the recovered scene, not the banner. A click was sent at (600,280), but the capture does not establish that the banner was still visible; this is unverified.
+- PTY output recorded `[viewport] Injected one-shot initialization failure at 894×577 px` and `[viewport] recovered after a successful draw`.
+- Closed app without saving; desktop restored.
+
+Cleanup
+- HDMI-A-1 3840x2160@30 scale1; workspace1; cursor (1561,782); only Ghostty client. Snapshots are `monitor-after.json`, `workspace-after.json`, `cursor-after.txt`, and `clients-after.json`.

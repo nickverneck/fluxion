@@ -1,0 +1,9 @@
+Held error banner at 1256x756: not verified.
+
+Both launches used ELECTROCAD_VIEWPORT_FAULT=init-once and ELECTROCAD_VIEWPORT_FAULT_HOLD_MS=10000. The first attempt's interactions/captures completed after recovery. The second attempt sent one click at global (600,280), but the before and after screenshots show the recovered 3D viewport, not a visible diagnostic banner. The terminal log confirmed failure followed by successful draw recovery. Neither click is counted as input while a visible banner is held.
+
+Captured attempts:
+- `18-error-banner-before-click-1256x756.png`: transient frame after resize; not used.
+- `19-error-banner-after-settle-1256x756.png`: recovered scene; no banner.
+- `20-error-banner-before-click-1256x756.png`: recovered scene; no banner.
+- `21-error-banner-after-click-1256x756.png`: recovered scene; no banner.

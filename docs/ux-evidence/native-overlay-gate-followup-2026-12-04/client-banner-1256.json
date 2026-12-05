@@ -1,0 +1,19 @@
+{
+  "pid": 127734,
+  "address": "0x556bfafb14f0",
+  "at": [
+    100,
+    100
+  ],
+  "size": [
+    1256,
+    756
+  ],
+  "workspace": {
+    "address": "3",
+    "id": 3,
+    "type": "normal",
+    "name": "3"
+  },
+  "xwayland": false
+}
