@@ -466,8 +466,83 @@ cargo test -p electrocad-circuit --example sparse_rc_two_pole_bakeoff
 cargo run -p electrocad-circuit --example sparse_rc_two_pole_bakeoff
 ```
 
+### Repeated-RHS series RLC trajectory
+
+The dev-only `sparse_series_rlc_bakeoff` example adds an inductor branch
+current to the repeated-RHS comparisons. It models a synthetic 1 V ideal
+source, 1 Ω resistor, 1 H inductor, and 1 F capacitor with a 1 s
+backward-Euler step. Initial inductor current and capacitor voltage are zero.
+The source branch current is positive from the source's positive terminal to
+ground, so it is negative while supplying the circuit. Inductor current is
+positive from the resistor/inductor junction toward the inductor/capacitor
+junction; capacitor current is positive from that junction to ground. This is
+a lumped linear benchmark fixture, not a production transient model.
+
+The unknown order is `[Vs, V1, V2, iL, Is]`: source-node voltage, the
+resistor/inductor junction voltage, the inductor/capacitor junction voltage,
+inductor current, and source current. The original SI MNA equations are:
+
+```text
+KCL at source node (A):  (Vs - V1)/R + Is = 0
+KCL at resistor/L node (A): (V1 - Vs)/R + iL = 0
+KCL at L/C node (A):    (C/dt) V2 - iL = (C/dt) v_(n-1)
+Inductor row (V):       V1 - V2 - (L/dt) iL = -(L/dt) i_(n-1)
+Ideal source row (V):   Vs = 1 V
+```
+
+For `R=L=C=dt=1` in SI, eliminating the source and junction voltages gives
+`i_n = (1 + i_(n-1) - v_(n-1))/3` and `v_n = v_(n-1) + i_n`. Starting from
+`i_0=v_0=0`, the independent discrete reference stores both states over
+`D_n=3^n`:
+
+```text
+I_n = D_(n-1) + I_(n-1) - V_(n-1)
+V_n = D_(n-1) + I_(n-1) + 2 V_(n-1)
+D_n = 3 D_(n-1)
+i_n = I_n / D_n,   v_n = V_n / D_n
+```
+
+The numerator/denominator recurrence uses checked `i128` operations for all 40
+steps before converting each exact rational state to `f64`. Its first five
+`(i_n, v_n)` states are `(1/3,1/3)`, `(1/3,2/3)`, `(2/9,8/9)`, `(1/9,1)`,
+and `(1/27,28/27)` in SI units.
+
+The continuous step response is evaluated separately. With damping rate
+`α=R/(2L)=0.5 s^-1` and damped angular frequency
+`ω=sqrt(1/(LC)-α²)=sqrt(3)/2 rad/s`,
+
+```text
+i(t) = 2/sqrt(3) * exp(-t/2) * sin(sqrt(3)*t/2) A
+vC(t) = 1 - exp(-t/2) * [cos(sqrt(3)*t/2)
+                         + sin(sqrt(3)*t/2)/sqrt(3)] V
+```
+
+Faer factors the unchanged 5×5 CSC matrix once and solves 40 history-dependent
+right-hand sides. Rsparse's `lusol` bundles factorization and solve per RHS;
+this exercise evaluates repeated-solve correctness, not factor reuse or timing.
+Every backend step checks componentwise backward error on all five original
+SI equations, all node voltages, and resistor/inductor/source branch currents
+against the exact discrete reference. The gates are `eta <= 1e-12`, node error
+`<= 1e-12 V`, and branch-current error `<= 1e-12 A`; the forward checks remain
+separate from the mixed-unit row residual. Across 40 steps, faer reached
+maximum eta `1.67e-16`, voltage error `4.44e-16 V`, and current error
+`3.40e-16 A`; rsparse reached `1.11e-16`, `4.44e-16 V`, and `1.18e-16 A`.
+The largest backward-Euler-to-continuous differences were `0.2355 V` and
+`0.2002 A`. These are time-discretization differences, not sparse-solver
+errors. Five example tests cover the exact early states, both backend
+trajectories, continuous response limits, non-finite inputs, and CSV separation
+of solver and truncation errors. This coarse-step single topology neither
+validates transient accuracy nor ranks backends.
+
+Reproduce with:
+
+```sh
+cargo test -p electrocad-circuit --example sparse_series_rlc_bakeoff
+cargo run -p electrocad-circuit --example sparse_series_rlc_bakeoff
+```
+
 ## Current conclusion and uncertainty
 
 No production solver selection is made. Keep **faer as the provisional production LU backend**: the new one-host grid results favor KLU performance at larger sizes, but the evidence is limited to one generated resistor-grid family and one Linux machine. **KLU is now a measured benchmark candidate** with explicit analyze/factor/refactor and useful diagnostics; it still brings LGPL/build/distribution costs, and fast refactor retains pivot order. **SuperLU is a credible BSD-licensed general sparse LU comparison**, with strong scaling and error-estimation tools, but its BLAS/CMake integration may be disproportionate for the first circuit sizes.
 
-The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures on the tested Linux host: a two-node resistor, loaded divider, two-leg multi-loop resistive bridge, one hand-stamped nonsymmetric VCVS matrix, a three-stage one-step RC ladder, a single-pole repeated-RHS RC circuit, and a two-node/two-capacitor repeated-RHS RC network. The bridge adds a useful passive multi-loop reference but is one moderate-scale fixture, not broad circuit-family coverage or a timed benchmark. The opt-in typed rowwise mixed residual diagnostic keeps the observed rsparse AMD zero-source `eta = 1` failure visible and does not alter solver acceptance. Keep the solver boundary replaceable. Remaining work includes numerical (not only structural) rank/conditioning diagnostics, topology-change recovery, additional same-pattern refactor stability cases, broader representative circuits, and clean Windows/macOS packaging before any production backend decision.
+The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures on the tested Linux host: a two-node resistor, loaded divider, two-leg multi-loop resistive bridge, one hand-stamped nonsymmetric VCVS matrix, a three-stage one-step RC ladder, single-pole and two-mode repeated-RHS RC networks, and one repeated-RHS series RLC network. The bridge adds a useful passive multi-loop reference but is one moderate-scale fixture, not broad circuit-family coverage or a timed benchmark. The series RLC case checks a single coarse backward-Euler trajectory and does not establish transient accuracy. The opt-in typed rowwise mixed residual diagnostic keeps the observed rsparse AMD zero-source `eta = 1` failure visible and does not alter solver acceptance. Keep the solver boundary replaceable. Remaining work includes numerical (not only structural) rank/conditioning diagnostics, topology-change recovery, additional same-pattern refactor stability cases, broader representative circuits, and clean Windows/macOS packaging before any production backend decision.
