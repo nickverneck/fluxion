@@ -323,7 +323,7 @@ and residual must be `<=1e-12`. The bisection's 200 iterations reach binary64
 voltage resolution. These checks cover only this synthetic fixed-temperature
 ideal-diode topology; they do not establish general convergence.
 
-A two-source stress reference exposes a topology limit. Two independently
+A two-source reference covers a lower-voltage nonlinear topology. Two independently
 grounded ideal sources (`0.7 V` through `1 kΩ`, `0.35 V` through `2 kΩ`) feed a
 shared junction with the same unequal fixed-300 K parallel diodes. Independent
 scalar KCL bisection over `[0 V, 0.9 V]` gives `Vj ≈ 0.4852263145240733 V`,
@@ -338,14 +338,33 @@ reference's independently evaluated original-row
 componentwise backward error is `<=5e-15`, a fixture-specific allowance for
 binary64 roundoff after 200 bisection iterations, not a solver tolerance.
 
-Despite this valid scalar reference, both `solve_dc()` and an explicit
-50-update solve fail at Newton iteration 1 with `DcNewtonLineSearchFailed` and
-backward error exactly `1.0`; reversing element insertion order gives the same
-failure. The test records this as a reproducible convergence counterexample,
-not a successful solve or a numerical reference tolerance. The reason the
-line search cannot accept its first trial has not yet been diagnosed, and no
-solver policy change is made here. Multi-source topologies and the step/error
-policy remain open for investigation.
+The original maximum-eta line-search merit stalled on this reference: below
+`0.35 V`, the lower source-node KCL row had eta exactly one because its resistor
+and source-current terms had the same sign. Backtracking could not reduce the
+maximum eta while another row made progress. The line search now uses the RMS
+of the original per-row componentwise backward errors as its dimensionless
+step merit:
+
+```text
+merit = sqrt((Σ_i η_i²) / N)
+η_i = |b_i - (A x)_i| / (|b_i| + Σ_j |A_ij x_j|)
+```
+
+For a zero denominator, an exactly zero residual contributes zero and a
+nonzero residual contributes infinity. The line search accepts a step only
+when this RMS strictly decreases, or when the existing componentwise and state
+update convergence conditions are met. RMS is used only to compare candidate
+steps; solution acceptance and `DcSolution` reporting still use the maximum
+per-row eta with the unchanged `1e-12` default tolerance. Thus one row may
+worsen when other rows improve, but the final maximum-row gate remains
+mandatory. A one-update regression confirms that RMS progress while maximum
+eta remains above tolerance returns `DcNewtonDidNotConverge`, not a solution.
+
+Default and explicit 50-update solves now match the independent scalar
+reference and retain current signs under reversed element insertion order.
+This bounded fix and fixture do not establish general nonlinear convergence,
+SPICE behavior, reverse breakdown, or transient diode physics. Broader
+multi-source topologies and device stiffness remain open.
 
 Reference tests and tolerances for the current DC slice:
 
@@ -363,7 +382,7 @@ Reference tests and tolerances for the current DC slice:
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 | 48 V fixed-temperature Shockley diode | Synthetic `48 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage and currents with independent scalar bisection over the finite `[0 V, 1 V]` KCL bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 | Two parallel fixed-temperature Shockley diodes | Synthetic `5 V` and `48 V` supplies through `1 kΩ`, with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. The 48 V reference uses a finite `[0 V, 1 V]` bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
-| Two-source parallel-diode convergence counterexample | Synthetic `0.7 V/1 kΩ` and `0.35 V/2 kΩ` ideal-source branches feed the same unequal `(Is,n)` diode pair. Independent finite-bracket `[0 V,0.9 V]` bisection gives `Vj≈0.4852263145240733 V`; `V1` sources current, `V2` absorbs current, and source currents are negative of their resistor branch currents. Default, explicit 50-update, and reversed element-order Newton solves reproducibly report first-iteration line-search failure with `eta=1`; no Newton solution is available. The scalar reference itself has independently calculated original-row eta `<=5e-15`. | Reference voltage/branch values `2e-15`; branch-sum KCL `2e-18 A`; reference eta `<=5e-15`; exact failure variant, iteration, and eta |
+| Two-source parallel-diode line-search merit | Synthetic `0.7 V/1 kΩ` and `0.35 V/2 kΩ` ideal-source branches feed the unequal `(Is,n)` diode pair. Independent finite-bracket `[0 V,0.9 V]` bisection gives `Vj≈0.4852263145240733 V`; `V1` sources current and `V2` absorbs current. Default, explicit 50-update, and reversed element-order solves match the reference. A one-update limit reports `DcNewtonDidNotConverge` with max eta above tolerance, even though RMS line-search merit permits a row-wise tradeoff. The scalar reference has original-row eta `<=5e-15`. | Reference voltage/branch values `2e-15 V/A`; branch-sum KCL `2e-18 A`; reference eta `<=5e-15`; max eta `<=1e-12` on solved results |
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are

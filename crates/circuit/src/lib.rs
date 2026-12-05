@@ -338,6 +338,42 @@ pub fn evaluate_mna_residuals(
 /// rounded ratio is sufficient for this explicitly idealized junction model.
 const BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K: f64 = 8.617_333_262_145_179e-5;
 
+#[derive(Clone, Copy, Debug)]
+struct NonlinearResidualMetrics {
+    maximum_componentwise: f64,
+    rms_componentwise: f64,
+}
+
+impl NonlinearResidualMetrics {
+    fn from_row_errors(row_errors: impl IntoIterator<Item = f64>) -> Self {
+        let mut count = 0usize;
+        let mut maximum_componentwise = 0.0_f64;
+        let mut sum_squares = 0.0_f64;
+        for error in row_errors {
+            maximum_componentwise = maximum_componentwise.max(error);
+            sum_squares += error * error;
+            count += 1;
+        }
+        let rms_componentwise = if count == 0 {
+            0.0
+        } else {
+            (sum_squares / count as f64).sqrt()
+        };
+        Self {
+            maximum_componentwise,
+            rms_componentwise,
+        }
+    }
+
+    fn meets_componentwise_tolerance(self, tolerance: f64) -> bool {
+        self.maximum_componentwise <= tolerance
+    }
+
+    fn merit_decreases_from(self, previous: Self) -> bool {
+        self.rms_componentwise < previous.rms_componentwise
+    }
+}
+
 /// Safeguards for the fixed-temperature nonlinear DC solve.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DcNewtonOptions {
@@ -351,7 +387,7 @@ pub struct DcNewtonOptions {
     pub absolute_current_tolerance: Amps,
     /// Maximum componentwise residual of the original nonlinear equations.
     pub componentwise_backward_error_tolerance: f64,
-    /// Maximum backtracking halvings for a residual-decreasing Newton update.
+    /// Maximum backtracking halvings for a merit-decreasing Newton update.
     pub max_backtracking_steps: usize,
 }
 
@@ -880,8 +916,8 @@ impl Circuit {
             } else {
                 1.0
             };
-            let mut accepted: Option<(Vec<f64>, f64, f64, f64)> = None;
-            let mut last_trial_error = None;
+            let mut accepted: Option<(Vec<f64>, NonlinearResidualMetrics, f64, f64)> = None;
+            let mut last_trial_error: Option<f64> = None;
             let mut last_physical_error = None;
             let mut had_valid_trial = false;
             for _ in 0..=options.max_backtracking_steps {
@@ -903,9 +939,11 @@ impl Circuit {
                 match self.nonlinear_backward_error(&node_indices, &voltage_source_rows, &trial) {
                     Ok(trial_error) => {
                         had_valid_trial = true;
-                        if trial_error < residual
-                            || (trial_error <= options.componentwise_backward_error_tolerance
-                                && trial_voltage_delta <= options.absolute_voltage_tolerance.get()
+                        if trial_error.merit_decreases_from(residual)
+                            || (trial_error.meets_componentwise_tolerance(
+                                options.componentwise_backward_error_tolerance,
+                            ) && trial_voltage_delta
+                                <= options.absolute_voltage_tolerance.get()
                                 && trial_current_delta <= options.absolute_current_tolerance.get())
                         {
                             accepted = Some((
@@ -916,10 +954,10 @@ impl Circuit {
                             ));
                             break;
                         }
-                        last_trial_error = Some(trial_error);
+                        last_trial_error = Some(trial_error.maximum_componentwise);
                     }
                     Err(error) => {
-                        last_trial_error = Some(residual);
+                        last_trial_error = Some(residual.maximum_componentwise);
                         if matches!(
                             error,
                             CircuitError::DiodeCurrentOutOfRange { .. }
@@ -938,7 +976,8 @@ impl Circuit {
             }
 
             let Some((next, next_residual, voltage_update, current_update)) = accepted else {
-                if residual <= options.componentwise_backward_error_tolerance
+                if residual
+                    .meets_componentwise_tolerance(options.componentwise_backward_error_tolerance)
                     && max_voltage_delta <= options.absolute_voltage_tolerance.get()
                     && max_current_delta <= options.absolute_current_tolerance.get()
                 {
@@ -949,7 +988,7 @@ impl Circuit {
                         &voltage_source_rows,
                         dimension,
                         &state,
-                        residual,
+                        residual.maximum_componentwise,
                         entries.len(),
                     );
                 }
@@ -960,13 +999,14 @@ impl Circuit {
                 }
                 return Err(CircuitError::DcNewtonLineSearchFailed {
                     iteration,
-                    backward_error: last_trial_error.unwrap_or(residual),
+                    backward_error: last_trial_error.unwrap_or(residual.maximum_componentwise),
                 });
             };
 
             state = next;
             residual = next_residual;
-            if residual <= options.componentwise_backward_error_tolerance
+            if residual
+                .meets_componentwise_tolerance(options.componentwise_backward_error_tolerance)
                 && voltage_update <= options.absolute_voltage_tolerance.get()
                 && current_update <= options.absolute_current_tolerance.get()
             {
@@ -975,7 +1015,7 @@ impl Circuit {
                     &voltage_source_rows,
                     dimension,
                     &state,
-                    residual,
+                    residual.maximum_componentwise,
                     entries.len(),
                 );
             }
@@ -983,7 +1023,7 @@ impl Circuit {
 
         Err(CircuitError::DcNewtonDidNotConverge {
             iterations: options.max_iterations,
-            backward_error: residual,
+            backward_error: residual.maximum_componentwise,
         })
     }
 
@@ -1097,7 +1137,7 @@ impl Circuit {
         node_indices: &BTreeMap<NodeId, usize>,
         voltage_source_rows: &BTreeMap<&str, usize>,
         state: &[f64],
-    ) -> Result<f64, CircuitError> {
+    ) -> Result<NonlinearResidualMetrics, CircuitError> {
         if state.iter().any(|value| !value.is_finite()) {
             return Err(CircuitError::NonFiniteSolution);
         }
@@ -1188,7 +1228,7 @@ impl Circuit {
             }
         }
 
-        let mut maximum = 0.0_f64;
+        let mut row_errors = Vec::with_capacity(dimension);
         for row in 0..dimension {
             let residual = (row_sum[row] - rhs_values[row]).abs();
             let denominator = row_magnitude[row] + rhs_values[row].abs();
@@ -1204,9 +1244,9 @@ impl Circuit {
             } else {
                 residual / denominator
             };
-            maximum = maximum.max(error);
+            row_errors.push(error);
         }
-        Ok(maximum)
+        Ok(NonlinearResidualMetrics::from_row_errors(row_errors))
     }
 
     fn nonlinear_solution(
@@ -2296,6 +2336,17 @@ mod tests {
         );
     }
 
+    #[test]
+    fn nonlinear_rms_merit_allows_row_tradeoff_but_not_false_convergence() {
+        let before = NonlinearResidualMetrics::from_row_errors([1.0, 0.2]);
+        let after = NonlinearResidualMetrics::from_row_errors([0.1, 0.9]);
+
+        assert!(after.rms_componentwise < before.rms_componentwise);
+        assert!(after.maximum_componentwise > 0.2);
+        assert!(!after.meets_componentwise_tolerance(MAX_COMPONENTWISE_BACKWARD_ERROR));
+        assert!(!after.merit_decreases_from(after));
+    }
+
     fn synthetic_series_diode() -> (Circuit, NodeId, f64, f64, f64, f64) {
         let supply_voltage = 0.7;
         let resistance = 1_000.0;
@@ -2511,7 +2562,7 @@ mod tests {
     }
 
     #[test]
-    fn characterizes_multi_source_shockley_newton_line_search_limit() {
+    fn solves_multi_source_shockley_junction_against_independent_bisection() {
         // Synthetic fixed-300 K junction: 0.7 V / 1 kΩ and 0.35 V / 2 kΩ
         // ideal-source branches feed unequal parallel Shockley diodes. The
         // finite [0 V, 0.9 V] bracket has opposite-sign scalar KCL residuals.
@@ -2610,23 +2661,73 @@ mod tests {
         let reference_eta = junction_eta.max(source_kcl_eta).max(source_voltage_eta);
         assert!(reference_eta <= 5.0e-15, "reference eta {reference_eta:e}");
 
-        let explicit_50 = forward.solve_dc_with_options(DcNewtonOptions {
-            max_iterations: 50,
+        let explicit_50 = forward
+            .solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        let default_result = forward.solve_dc().unwrap();
+        let reversed_result = reverse.solve_dc().unwrap();
+        for result in [&explicit_50, &default_result, &reversed_result] {
+            close(
+                result
+                    .node_voltage(&NodeId::new("junction").unwrap())
+                    .unwrap()
+                    .get(),
+                expected_voltage,
+                2.0e-15,
+            );
+            for (id, expected) in ["D1", "D2"].into_iter().zip(expected_diode_currents) {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-15);
+            }
+            for (id, expected) in ["R1", "R2"]
+                .into_iter()
+                .zip(expected_resistor_currents.iter().copied())
+            {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-15);
+            }
+            for (id, expected) in ["V1", "V2"]
+                .into_iter()
+                .zip(expected_source_currents.iter().copied())
+            {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-15);
+            }
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 5);
+        }
+        close(
+            default_result
+                .node_voltage(&NodeId::new("junction").unwrap())
+                .unwrap()
+                .get(),
+            reversed_result
+                .node_voltage(&NodeId::new("junction").unwrap())
+                .unwrap()
+                .get(),
+            2.0e-15,
+        );
+        for id in ["D1", "D2", "R1", "R2", "V1", "V2"] {
+            close(
+                default_result.branch_current(id).unwrap().get(),
+                reversed_result.branch_current(id).unwrap().get(),
+                2.0e-15,
+            );
+        }
+
+        // One update may make progress in aggregate row error while the
+        // maximum row still equals one. It must not be reported as a solution.
+        let one_update = forward.solve_dc_with_options(DcNewtonOptions {
+            max_iterations: 1,
             ..DcNewtonOptions::default()
         });
-        let default_result = forward.solve_dc();
-        let reversed_result = reverse.solve_dc();
-        for outcome in [explicit_50, default_result, reversed_result] {
-            match outcome {
-                Err(CircuitError::DcNewtonLineSearchFailed {
-                    iteration: 1,
-                    backward_error,
-                }) => assert_eq!(backward_error, 1.0),
-                other => panic!(
-                    "expected reproducible first-iteration line-search failure, got {other:?}"
-                ),
-            }
-        }
+        assert!(matches!(
+            one_update,
+            Err(CircuitError::DcNewtonDidNotConverge {
+                iterations: 1,
+                backward_error
+            }) if backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR
+        ));
     }
 
     #[test]
