@@ -1,3 +1,5 @@
 /target/
 /prototypes/workbench-ui/target/
 /simulation.csv
+__pycache__/
+*.py[cod]
