@@ -2765,6 +2765,91 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_antiparallel_diode_voltage(
+        supply_voltage: f64,
+        resistance: f64,
+        forward_diode: (f64, f64),
+        reverse_diode: (f64, f64),
+        temperature_k: f64,
+        upper_bracket_voltage: f64,
+    ) -> f64 {
+        // Signed Shockley KCL for opposing diode orientations:
+        // I_D1(V) - I_D2(-V) = (Vs - V)/R. This scalar bisection is
+        // independent of the circuit's MNA assembly and Newton iteration.
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let diode_current = |voltage: f64, (saturation_current, n): (f64, f64)| {
+            saturation_current * (voltage / (n * thermal_voltage)).exp_m1()
+        };
+        let residual = |voltage: f64| {
+            diode_current(voltage, forward_diode)
+                - diode_current(-voltage, reverse_diode)
+                - (supply_voltage - voltage) / resistance
+        };
+        let mut lower = 0.0;
+        let mut upper = upper_bracket_voltage;
+        assert!(upper.is_finite() && upper > 0.0 && upper <= supply_voltage);
+        assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    fn synthetic_antiparallel_diode_circuit(reverse_elements: bool) -> Circuit {
+        let mut circuit = Circuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let junction = circuit.add_node("junction").unwrap();
+        let add_forward_diode = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "D1",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(1.0e-12),
+                    1.0,
+                    kelvins(300.0),
+                )
+                .unwrap();
+        };
+        let add_reverse_diode = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "D2",
+                    NodeId::ground(),
+                    junction.clone(),
+                    amps(2.0e-11),
+                    1.5,
+                    kelvins(300.0),
+                )
+                .unwrap();
+        };
+        if reverse_elements {
+            add_reverse_diode(&mut circuit);
+            add_forward_diode(&mut circuit);
+            circuit
+                .add_resistor("R1", supply.clone(), junction, ohms(1_000.0))
+                .unwrap();
+            circuit
+                .add_voltage_source("V1", supply, NodeId::ground(), volts(5.0))
+                .unwrap();
+        } else {
+            circuit
+                .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(5.0))
+                .unwrap();
+            circuit
+                .add_resistor("R1", supply, junction.clone(), ohms(1_000.0))
+                .unwrap();
+            add_forward_diode(&mut circuit);
+            add_reverse_diode(&mut circuit);
+        }
+        circuit
+    }
+
     fn bisect_two_source_parallel_diode_voltage(
         source_voltages: [f64; 2],
         resistances: [f64; 2],
@@ -3594,6 +3679,96 @@ mod tests {
                     ));
                 }
             }
+        }
+    }
+
+    #[test]
+    fn solves_antiparallel_shockley_diodes_and_reverse_leakage_against_bisection() {
+        // Synthetic 5 V, 1 kΩ source with ideal fixed-300 K Shockley diodes
+        // in opposite orientations. D1 is forward biased; D2 is reverse
+        // biased. Its negative branch current is the model's no-breakdown
+        // leakage, not a Zener/clamp or calibrated device prediction.
+        // Junction charge, series resistance, temperature dependence, and
+        // self-heating are excluded.
+        let supply_voltage = 5.0;
+        let resistance = 1_000.0;
+        let temperature_k = 300.0;
+        let forward_diode = (1.0e-12, 1.0);
+        let reverse_diode = (2.0e-11, 1.5);
+        let expected_voltage = bisect_antiparallel_diode_voltage(
+            supply_voltage,
+            resistance,
+            forward_diode,
+            reverse_diode,
+            temperature_k,
+            1.0,
+        );
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let expected_forward_current =
+            forward_diode.0 * (expected_voltage / (forward_diode.1 * thermal_voltage)).exp_m1();
+        let expected_reverse_current =
+            reverse_diode.0 * (-expected_voltage / (reverse_diode.1 * thermal_voltage)).exp_m1();
+        let expected_resistor_current = (supply_voltage - expected_voltage) / resistance;
+
+        close(expected_voltage, 0.574_191_497_849_298_1, 2.0e-15);
+        close(expected_forward_current, 4.425_808_482_150_736e-3, 2.0e-15);
+        close(
+            expected_reverse_current,
+            -1.999_999_258_060_913_3e-11,
+            2.0e-25,
+        );
+        close(expected_resistor_current, 4.425_808_502_150_701e-3, 2.0e-15);
+        close(
+            expected_resistor_current - (expected_forward_current - expected_reverse_current),
+            0.0,
+            5.0e-17,
+        );
+
+        for reverse_elements in [false, true] {
+            let circuit = synthetic_antiparallel_diode_circuit(reverse_elements);
+            let default_result = circuit.solve_dc().unwrap();
+            let explicit_50 = circuit
+                .solve_dc_with_options(DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                })
+                .unwrap();
+            for result in [&default_result, &explicit_50] {
+                close(
+                    result
+                        .node_voltage(&NodeId::new("junction").unwrap())
+                        .unwrap()
+                        .get(),
+                    expected_voltage,
+                    2.0e-12,
+                );
+                close(
+                    result.branch_current("D1").unwrap().get(),
+                    expected_forward_current,
+                    2.0e-12,
+                );
+                close(
+                    result.branch_current("D2").unwrap().get(),
+                    expected_reverse_current,
+                    2.0e-19,
+                );
+                close(
+                    result.branch_current("R1").unwrap().get(),
+                    expected_resistor_current,
+                    2.0e-12,
+                );
+                close(
+                    result.branch_current("V1").unwrap().get(),
+                    -expected_resistor_current,
+                    2.0e-12,
+                );
+                assert!(result.branch_current("D1").unwrap().get() > 0.0);
+                assert!(result.branch_current("D2").unwrap().get() < 0.0);
+                assert!(result.branch_current("V1").unwrap().get() < 0.0);
+                assert!(result.componentwise_backward_error() <= 1.0e-12);
+                assert_eq!(result.matrix_order(), 3);
+            }
+            assert_eq!(default_result, explicit_50);
         }
     }
 
