@@ -1,0 +1,6 @@
+1000 canvas camera move before->held: whole client 24946/700000 pixels (3.563714%); 3D viewport 22436/231168 pixels (9.705496%)
+1000 release outside held->after: whole client 0/700000 pixels (0.000000%); 3D viewport 0/231168 pixels (0.000000%)
+1000 subthreshold edge before->after: whole client 0/700000 pixels (0.000000%); 3D viewport 0/231168 pixels (0.000000%)
+1256 canvas camera move before->held: whole client 36486/949536 pixels (3.842508%); 3D viewport 36486/309008 pixels (11.807461%)
+1256 release outside held->after: whole client 0/949536 pixels (0.000000%); 3D viewport 0/309008 pixels (0.000000%)
+1256 subthreshold edge before->after: whole client 0/949536 pixels (0.000000%); 3D viewport 0/309008 pixels (0.000000%)

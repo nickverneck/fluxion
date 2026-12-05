@@ -1,0 +1,1 @@
+2026-12-04 23:10:02.836017809 -0500 102558880 target/workbench-ui/debug/electrocad-workbench-prototype

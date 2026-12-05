@@ -1,0 +1,122 @@
+2026-12-04T23:49:41.409-05:00 client snapshot 1000-before: at=[100, 100], size=[1000, 700], xwayland=False, workspace=3
+2026-12-04T23:49:41.409-05:00 Lua dispatch cursor move cursor-away-before-canvas-drag to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:49:41.418-05:00   hyprctl output: ok
+2026-12-04T23:49:41.568-05:00 grim capture 1000-before-canvas-drag.png from global logical region 1000x700@100,100; cursor inclusion off
+2026-12-04T23:49:52.253-05:00 client snapshot 1000-before: at=[100, 100], size=[1000, 700], xwayland=False, workspace=3
+2026-12-04T23:49:52.253-05:00 Lua dispatch cursor move cursor-away-before-canvas-drag to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:49:52.262-05:00   hyprctl output: ok
+2026-12-04T23:49:52.412-05:00 grim capture 1000-before-canvas-drag.png from global logical region 100,100 1000x700; cursor inclusion off
+2026-12-04T23:49:52.515-05:00 canvas start local (200,200), global (300, 300); blank viewport grid area (no rendered object under point)
+2026-12-04T23:49:52.515-05:00 outside release target global (1101, 300); exactly 1 logical pixel past the client right edge x=1100, same y
+2026-12-04T23:49:52.515-05:00 Lua dispatch cursor move canvas-start to global logical (300,300): hl.dispatch(hl.dsp.cursor.move({x=300,y=300}))
+2026-12-04T23:49:52.524-05:00   hyprctl output: ok
+2026-12-04T23:49:52.674-05:00 Lua dispatch left button down canvas-start: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-04T23:49:52.682-05:00   hyprctl output: ok
+2026-12-04T23:49:52.803-05:00 Lua dispatch cursor move while-left-held-to-outside-client to global logical (1101,300): hl.dispatch(hl.dsp.cursor.move({x=1101,y=300}))
+2026-12-04T23:49:52.812-05:00   hyprctl output: ok
+2026-12-04T23:49:52.970-05:00 held-state cursor observed at 1101, 300
+2026-12-04T23:49:52.970-05:00 grim capture 1000-held-outside-before-release.png from global logical region 100,100 1000x700; cursor inclusion off
+2026-12-04T23:49:53.075-05:00 client snapshot 1000-held-outside: at=[100, 100], size=[1000, 700], xwayland=False, workspace=3
+2026-12-04T23:49:53.075-05:00 Lua dispatch left button up outside-client: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-04T23:49:53.083-05:00   hyprctl output: ok
+2026-12-04T23:49:53.203-05:00 Lua dispatch cursor move cursor-away-after-canvas-drag to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:49:53.209-05:00   hyprctl output: ok
+2026-12-04T23:49:53.359-05:00 grim capture 1000-after-canvas-drag.png from global logical region 100,100 1000x700; cursor inclusion off
+2026-12-04T23:49:53.473-05:00 client snapshot 1000-after-canvas-drag: at=[100, 100], size=[1000, 700], xwayland=False, workspace=3
+2026-12-04T23:49:53.473-05:00 grim capture 1000-before-subthreshold-edge.png from global logical region 100,100 1000x700; cursor inclusion off
+2026-12-04T23:49:53.557-05:00 subthreshold edge start global (1098, 400) (client-relative (998, 300)); blank right margin of Properties pane
+2026-12-04T23:49:53.557-05:00 subthreshold release global (1101, 400) (client-relative (1001, 300)), movement=3 logical px < 4 px drag threshold; 1 px past right client edge
+2026-12-04T23:49:53.557-05:00 Lua dispatch cursor move subthreshold-window-edge-start to global logical (1098,400): hl.dispatch(hl.dsp.cursor.move({x=1098,y=400}))
+2026-12-04T23:49:53.565-05:00   hyprctl output: ok
+2026-12-04T23:49:53.715-05:00 Lua dispatch left button down subthreshold-window-edge-start: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-04T23:49:53.724-05:00   hyprctl output: ok
+2026-12-04T23:49:53.844-05:00 Lua dispatch cursor move subthreshold-window-edge-outside-while-held to global logical (1101,400): hl.dispatch(hl.dsp.cursor.move({x=1101,y=400}))
+2026-12-04T23:49:53.853-05:00   hyprctl output: ok
+2026-12-04T23:49:54.012-05:00 subthreshold held-state cursor observed at 1101, 400
+2026-12-04T23:49:54.012-05:00 grim capture 1000-subthreshold-held-outside.png from global logical region 100,100 1000x700; cursor inclusion off
+2026-12-04T23:49:54.095-05:00 Lua dispatch left button up subthreshold-outside-client: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-04T23:49:54.106-05:00   hyprctl output: ok
+2026-12-04T23:49:54.226-05:00 Lua dispatch cursor move cursor-away-after-subthreshold-edge to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:49:54.235-05:00   hyprctl output: ok
+2026-12-04T23:49:54.386-05:00 grim capture 1000-after-subthreshold-edge.png from global logical region 100,100 1000x700; cursor inclusion off
+2026-12-04T23:49:54.497-05:00 client snapshot 1000-after-subthreshold-edge: at=[100, 100], size=[1000, 700], xwayland=False, workspace=3
+2026-12-04T23:50:12.316-05:00 client snapshot 1256-before: at=[100, 100], size=[1256, 756], xwayland=False, workspace=3
+2026-12-04T23:50:12.316-05:00 Lua dispatch cursor move cursor-away-before-canvas-drag to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:50:12.325-05:00   hyprctl output: ok
+2026-12-04T23:50:12.475-05:00 grim capture 1256-before-canvas-drag.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:12.570-05:00 canvas start local (200,200), global (300, 300); blank viewport grid area (no rendered object under point)
+2026-12-04T23:50:12.570-05:00 outside release target global (1357, 300); exactly 1 logical pixel past the client right edge x=1356, same y
+2026-12-04T23:50:12.570-05:00 Lua dispatch cursor move canvas-start to global logical (300,300): hl.dispatch(hl.dsp.cursor.move({x=300,y=300}))
+2026-12-04T23:50:12.579-05:00   hyprctl output: ok
+2026-12-04T23:50:12.730-05:00 Lua dispatch left button down canvas-start: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-04T23:50:12.738-05:00   hyprctl output: ok
+2026-12-04T23:50:12.859-05:00 Lua dispatch cursor move while-left-held-to-outside-client to global logical (1357,300): hl.dispatch(hl.dsp.cursor.move({x=1357,y=300}))
+2026-12-04T23:50:12.868-05:00   hyprctl output: ok
+2026-12-04T23:50:13.026-05:00 held-state cursor observed at 1357, 300
+2026-12-04T23:50:13.027-05:00 grim capture 1256-held-outside-before-release.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:13.146-05:00 client snapshot 1256-held-outside: at=[100, 100], size=[1256, 756], xwayland=False, workspace=3
+2026-12-04T23:50:13.146-05:00 Lua dispatch left button up outside-client: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-04T23:50:13.155-05:00   hyprctl output: ok
+2026-12-04T23:50:13.275-05:00 Lua dispatch cursor move cursor-away-after-canvas-drag to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:50:13.284-05:00   hyprctl output: ok
+2026-12-04T23:50:13.434-05:00 grim capture 1256-after-canvas-drag.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:13.554-05:00 client snapshot 1256-after-canvas-drag: at=[100, 100], size=[1256, 756], xwayland=False, workspace=3
+2026-12-04T23:50:13.554-05:00 grim capture 1256-before-subthreshold-edge.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:13.661-05:00 subthreshold edge start global (1354, 400) (client-relative (1254, 300)); blank right margin of Properties pane
+2026-12-04T23:50:13.661-05:00 subthreshold release global (1357, 400) (client-relative (1257, 300)), movement=3 logical px < 4 px drag threshold; 1 px past right client edge
+2026-12-04T23:50:13.661-05:00 Lua dispatch cursor move subthreshold-window-edge-start to global logical (1354,400): hl.dispatch(hl.dsp.cursor.move({x=1354,y=400}))
+2026-12-04T23:50:13.670-05:00   hyprctl output: ok
+2026-12-04T23:50:13.820-05:00 Lua dispatch left button down subthreshold-window-edge-start: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-04T23:50:13.825-05:00   hyprctl output: ok
+2026-12-04T23:50:13.945-05:00 Lua dispatch cursor move subthreshold-window-edge-outside-while-held to global logical (1357,400): hl.dispatch(hl.dsp.cursor.move({x=1357,y=400}))
+2026-12-04T23:50:13.954-05:00   hyprctl output: ok
+2026-12-04T23:50:14.111-05:00 subthreshold held-state cursor observed at 1357, 400
+2026-12-04T23:50:14.111-05:00 grim capture 1256-subthreshold-held-outside.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:14.224-05:00 Lua dispatch left button up subthreshold-outside-client: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-04T23:50:14.233-05:00   hyprctl output: ok
+2026-12-04T23:50:14.353-05:00 Lua dispatch cursor move cursor-away-after-subthreshold-edge to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:50:14.361-05:00   hyprctl output: ok
+2026-12-04T23:50:14.511-05:00 grim capture 1256-after-subthreshold-edge.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:14.634-05:00 client snapshot 1256-after-subthreshold-edge: at=[100, 100], size=[1256, 756], xwayland=False, workspace=3
+2026-12-04T23:50:51.566-05:00 client snapshot 1256-before: at=[100, 100], size=[1256, 756], xwayland=False, workspace=3
+2026-12-04T23:50:51.566-05:00 Lua dispatch cursor move cursor-away-before-canvas-drag to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:50:51.571-05:00   hyprctl output: ok
+2026-12-04T23:50:51.721-05:00 grim capture 1256-before-canvas-drag.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:51.834-05:00 canvas start local (270,200), global (370, 300); blank viewport grid area (no rendered object under point)
+2026-12-04T23:50:51.834-05:00 outside release target global (1357, 300); exactly 1 logical pixel past the client right edge x=1356, same y
+2026-12-04T23:50:51.834-05:00 Lua dispatch cursor move canvas-start to global logical (370,300): hl.dispatch(hl.dsp.cursor.move({x=370,y=300}))
+2026-12-04T23:50:51.846-05:00   hyprctl output: ok
+2026-12-04T23:50:51.996-05:00 Lua dispatch left button down canvas-start: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-04T23:50:52.002-05:00   hyprctl output: ok
+2026-12-04T23:50:52.122-05:00 Lua dispatch cursor move while-left-held-to-outside-client to global logical (1357,300): hl.dispatch(hl.dsp.cursor.move({x=1357,y=300}))
+2026-12-04T23:50:52.132-05:00   hyprctl output: ok
+2026-12-04T23:50:52.287-05:00 held-state cursor observed at 1357, 300
+2026-12-04T23:50:52.287-05:00 grim capture 1256-held-outside-before-release.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:52.412-05:00 client snapshot 1256-held-outside: at=[100, 100], size=[1256, 756], xwayland=False, workspace=3
+2026-12-04T23:50:52.412-05:00 Lua dispatch left button up outside-client: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-04T23:50:52.420-05:00   hyprctl output: ok
+2026-12-04T23:50:52.540-05:00 Lua dispatch cursor move cursor-away-after-canvas-drag to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:50:52.549-05:00   hyprctl output: ok
+2026-12-04T23:50:52.699-05:00 grim capture 1256-after-canvas-drag.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:52.822-05:00 client snapshot 1256-after-canvas-drag: at=[100, 100], size=[1256, 756], xwayland=False, workspace=3
+2026-12-04T23:50:52.822-05:00 grim capture 1256-before-subthreshold-edge.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:52.912-05:00 subthreshold edge start global (1354, 400) (client-relative (1254, 300)); blank right margin of Properties pane
+2026-12-04T23:50:52.912-05:00 subthreshold release global (1357, 400) (client-relative (1257, 300)), movement=3 logical px < 4 px drag threshold; 1 px past right client edge
+2026-12-04T23:50:52.912-05:00 Lua dispatch cursor move subthreshold-window-edge-start to global logical (1354,400): hl.dispatch(hl.dsp.cursor.move({x=1354,y=400}))
+2026-12-04T23:50:52.921-05:00   hyprctl output: ok
+2026-12-04T23:50:53.071-05:00 Lua dispatch left button down subthreshold-window-edge-start: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-04T23:50:53.077-05:00   hyprctl output: ok
+2026-12-04T23:50:53.197-05:00 Lua dispatch cursor move subthreshold-window-edge-outside-while-held to global logical (1357,400): hl.dispatch(hl.dsp.cursor.move({x=1357,y=400}))
+2026-12-04T23:50:53.207-05:00   hyprctl output: ok
+2026-12-04T23:50:53.366-05:00 subthreshold held-state cursor observed at 1357, 400
+2026-12-04T23:50:53.366-05:00 grim capture 1256-subthreshold-held-outside.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:53.458-05:00 Lua dispatch left button up subthreshold-outside-client: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-04T23:50:53.467-05:00   hyprctl output: ok
+2026-12-04T23:50:53.587-05:00 Lua dispatch cursor move cursor-away-after-subthreshold-edge to global logical (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-04T23:50:53.596-05:00   hyprctl output: ok
+2026-12-04T23:50:53.746-05:00 grim capture 1256-after-subthreshold-edge.png from global logical region 100,100 1256x756; cursor inclusion off
+2026-12-04T23:50:53.850-05:00 client snapshot 1256-after-subthreshold-edge: at=[100, 100], size=[1256, 756], xwayland=False, workspace=3
+
+Coordinate correction for first 1256 pass:
+- The initial 23:50:12 pass at global (300,300), app-local (200,200) was outside the viewport because the 1256 layout's viewport begins around app-local x=244. It landed in the Project pane and is invalid for the canvas-started question. The generated images were overwritten by the corrected retry below; discard the first-pass observations.
+- The corrected 23:50:51 pass at global (370,300), app-local (270,200), is inside the viewport 26 px from its left edge over blank grid. The final 1256 PNG names represent this corrected pass.

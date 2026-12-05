@@ -1,0 +1,60 @@
+{
+  "monitor_before": {
+    "name": "HDMI-A-1",
+    "width": 3840,
+    "height": 2160,
+    "refreshRate": 30.0,
+    "scale": 1,
+    "transform": 0,
+    "x": 0,
+    "y": 0,
+    "activeWorkspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    }
+  },
+  "monitor_after": {
+    "name": "HDMI-A-1",
+    "width": 3840,
+    "height": 2160,
+    "refreshRate": 30.0,
+    "scale": 1,
+    "transform": 0,
+    "x": 0,
+    "y": 0,
+    "activeWorkspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    }
+  },
+  "monitor_configuration_matches": true,
+  "active_workspace_after": 1,
+  "cursor_before": "1561, 782",
+  "cursor_after": "1561, 782",
+  "workspace_ids_after": [
+    1
+  ],
+  "clients_after": [
+    {
+      "pid": 1019,
+      "class": "com.mitchellh.ghostty",
+      "title": "~",
+      "workspace": 1,
+      "at": [
+        22,
+        22
+      ],
+      "size": [
+        3796,
+        2116
+      ]
+    }
+  ],
+  "workbench_pid_129407_alive": false,
+  "restored": true,
+  "verified_at_local": "2026-12-04T23:57:36-05:00"
+}
