@@ -1,0 +1,31 @@
+Native Wayland runtime scale test, 2026-12-04
+
+Baseline
+- Hyprland 0.57.2; HDMI-A-1 3840x2160@30, scale 1; active workspace 1; cursor (1561,782).
+- Launched `./prototypes/workbench-ui/run.sh`; app PID 124484; `WAYLAND_DISPLAY=wayland-1`.
+- Scale 1.25 command: `hyprctl eval 'hl.monitor({ output = "HDMI-A-1", mode = "3840x2160@30", position = "0x0", scale = 1.25 })'`.
+- Placed app by dispatching float set, move to workspace 3/follow, resize to 1000x700, and move to (100,100): `hyprctl eval 'hl.dispatch(hl.dsp.window.float({action="set"})); hl.dispatch(hl.dsp.window.move({workspace=3,follow=true})); hl.dispatch(hl.dsp.window.resize({x=1000,y=700,relative=false})); hl.dispatch(hl.dsp.window.move({x=100,y=100,relative=false}))'`.
+- `client-1.25.json` records PID 124484, xwayland false, workspace 3, position and size.
+
+Scale 1.25
+- Captured `01-start-scale-1.25.png` at compositor logical crop `(100,100) 1000x700`; physical image 1250x875.
+- Pointer click: `hyprctl eval 'hl.dispatch(hl.dsp.cursor.move({x=650,y=350})); hl.dispatch(hl.dsp.send_shortcut({key="mouse:272",mods=""}))'`.
+- `02-pick-scale-1.25.png` shows Load selected.
+
+Live transition to scale 1.5
+- Command applied while PID 124484 remained open: `hyprctl eval 'hl.monitor({ output = "HDMI-A-1", mode = "3840x2160@30", position = "0x0", scale = 1.5 })'`.
+- Waited 1 s; `client-live-1.5.json` records same PID, xwayland false, workspace 3, position `(100,100)`, size `1000x700`.
+- Captured `03-live-scale-1.5.png` at logical crop `(100,100) 1000x700`; physical image 1500x1050.
+- Pointer click: `hyprctl eval 'hl.dispatch(hl.dsp.cursor.move({x=490,y=460})); hl.dispatch(hl.dsp.send_shortcut({key="mouse:272",mods=""}))'`.
+- `04-pick-scale-1.5.png` shows Battery selected.
+
+Live transition to scale 1
+- Command applied while PID 124484 remained open: `hyprctl eval 'hl.monitor({ output = "HDMI-A-1", mode = "3840x2160@30", position = "0x0", scale = 1 })'`.
+- Waited 1 s; `client-live-1.0.json` records same PID, xwayland false, workspace 3, position `(100,100)`, size `1000x700`.
+- Captured `05-live-scale-1.0.png` at logical crop `(100,100) 1000x700`; physical image 1000x700.
+- Repeated click at `(650,350)`; `06-pick-scale-1.0.png` shows Load selected.
+
+Cleanup
+- Sent Ctrl-C to the run.sh terminal; Workbench exited without saving.
+- Command: `hyprctl eval 'hl.dispatch(hl.dsp.focus({workspace=1})); hl.dispatch(hl.dsp.cursor.move({x=1561,y=782}))'`.
+- `monitor-after.json`, `workspace-after.json`, `cursor-after.txt`, and `clients-after.json` verify scale 1, workspace 1, cursor baseline, and no Workbench client.

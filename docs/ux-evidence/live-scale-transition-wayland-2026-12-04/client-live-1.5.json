@@ -1,0 +1,19 @@
+{
+  "pid": 124484,
+  "at": [
+    100,
+    100
+  ],
+  "size": [
+    1000,
+    700
+  ],
+  "xwayland": false,
+  "workspace": {
+    "address": "3",
+    "id": 3,
+    "type": "normal",
+    "name": "3"
+  },
+  "floating": true
+}
