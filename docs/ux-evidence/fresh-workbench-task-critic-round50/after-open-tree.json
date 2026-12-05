@@ -1,0 +1,442 @@
+[
+  {
+    "name": "electrocad-workbench-prototype",
+    "role": "application",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": false
+    }
+  },
+  {
+    "name": "ElectroCAD - 48 V discharge bench",
+    "role": "frame",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Open command palette",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Project name",
+    "role": "entry",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Save project",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Save project as",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Open project",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Show project path",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Workbench sidebar views",
+    "role": "page tab list",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Design",
+    "role": "page tab",
+    "state": {
+      "focused": false,
+      "selected": true,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Library",
+    "role": "page tab",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Scroll hierarchy upward, unavailable",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Scroll hierarchy downward",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Select Battery",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Design panel",
+    "role": "scroll pane",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Physical component hierarchy",
+    "role": "tree",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Battery: 48 V · 20 Ah",
+    "role": "tree item",
+    "state": {
+      "focused": false,
+      "selected": true,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Load: 24.00 Ω resistive",
+    "role": "tree item",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Fit scene to viewport",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Reset camera to default view",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Show camera view controls",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Properties for Battery",
+    "role": "panel",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Scroll Properties upward, unavailable",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Scroll Properties downward",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Battery capacity in amp-hours",
+    "role": "entry",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Apply battery capacity",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Battery internal resistance in ohms",
+    "role": "entry",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Apply battery internal resistance",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Battery nominal voltage in volts",
+    "role": "entry",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Apply battery nominal voltage",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Battery terminal voltage cutoff in volts",
+    "role": "entry",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Apply battery voltage cutoff",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Ready · 1 s fixed steps · 1 h run",
+    "role": "panel",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Run 1 hour",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Absolute simulation target time in seconds",
+    "role": "entry",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Run Until",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Pause, unavailable",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Resume, unavailable",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Single Step",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "Cancel, unavailable",
+    "role": "button",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": false,
+      "showing": true
+    }
+  },
+  {
+    "name": "Simulation result metrics",
+    "role": "panel",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  },
+  {
+    "name": "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C",
+    "role": "panel",
+    "state": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true
+    }
+  }
+]

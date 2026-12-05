@@ -1,0 +1,47 @@
+2026-12-05T17:05:33.088-05:00 CTRL+L in portal => ok
+2026-12-05T17:05:50.535-05:00 key=+slash => ok
+2026-12-05T17:05:50.584-05:00 key=+t => ok
+2026-12-05T17:05:50.631-05:00 key=+m => ok
+2026-12-05T17:05:50.680-05:00 key=+p => ok
+2026-12-05T17:05:50.729-05:00 key=+slash => ok
+2026-12-05T17:05:50.775-05:00 key=+e => ok
+2026-12-05T17:05:50.822-05:00 key=+l => ok
+2026-12-05T17:05:50.870-05:00 key=+e => ok
+2026-12-05T17:05:50.919-05:00 key=+c => ok
+2026-12-05T17:05:50.965-05:00 key=+t => ok
+2026-12-05T17:05:51.010-05:00 key=+r => ok
+2026-12-05T17:05:51.055-05:00 key=+o => ok
+2026-12-05T17:05:51.105-05:00 key=+c => ok
+2026-12-05T17:05:51.154-05:00 key=+a => ok
+2026-12-05T17:05:51.199-05:00 key=+d => ok
+2026-12-05T17:05:51.244-05:00 key=+minus => ok
+2026-12-05T17:05:51.290-05:00 key=+r => ok
+2026-12-05T17:05:51.339-05:00 key=+o => ok
+2026-12-05T17:05:51.385-05:00 key=+u => ok
+2026-12-05T17:05:51.434-05:00 key=+n => ok
+2026-12-05T17:05:51.481-05:00 key=+d => ok
+2026-12-05T17:05:51.530-05:00 key=+5 => ok
+2026-12-05T17:05:51.578-05:00 key=+0 => ok
+2026-12-05T17:05:51.624-05:00 key=+minus => ok
+2026-12-05T17:05:51.673-05:00 key=+r => ok
+2026-12-05T17:05:51.722-05:00 key=+o => ok
+2026-12-05T17:05:51.771-05:00 key=+u => ok
+2026-12-05T17:05:51.820-05:00 key=+t => ok
+2026-12-05T17:05:51.869-05:00 key=+e => ok
+2026-12-05T17:05:51.918-05:00 key=+period => ok
+2026-12-05T17:05:51.967-05:00 key=+j => ok
+2026-12-05T17:05:52.016-05:00 key=+s => ok
+2026-12-05T17:05:52.061-05:00 key=+o => ok
+2026-12-05T17:05:52.110-05:00 key=+n => ok
+2026-12-05T17:05:52.484-05:00 key=+ENTER => ok
+2026-12-05T17:10:34.134-05:00 cursor to point 2 X entry: hl.dispatch(hl.dsp.cursor.move({x=1205,y=514})) => ok
+2026-12-05T17:10:34.243-05:00 left down on point 2 X entry: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""})) => ok
+2026-12-05T17:10:34.352-05:00 left up on point 2 X entry: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""})) => ok
+2026-12-05T17:10:35.170-05:00 draft X text via AT-SPI=0.1
+2026-12-05T17:11:23.555-05:00 cursor to point 2 X entry to restore: hl.dispatch(hl.dsp.cursor.move({x=1205,y=386})) => ok
+2026-12-05T17:11:23.664-05:00 left down on point 2 X entry: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""})) => ok
+2026-12-05T17:11:23.773-05:00 left up on point 2 X entry: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""})) => ok
+2026-12-05T17:12:41.205-05:00 cursor to target point measurement entry: hl.dispatch(hl.dsp.cursor.move({x=1167,y=359})) => ok
+2026-12-05T17:12:41.310-05:00 left down on target point entry: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""})) => ok
+2026-12-05T17:12:41.419-05:00 left up on target point entry: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""})) => ok
+2026-12-05T17:12:42.138-05:00 measurement target text=3
