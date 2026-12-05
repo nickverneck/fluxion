@@ -1,0 +1,28 @@
+2026-12-05T16:10:21.668-05:00 Trial start 1256x756, target client size 1256x756; binary=/home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype
+2026-12-05T16:10:21.729-05:00 Binary SHA-256: b72d6a4486d93e79d056fcb7811251e2b7cebc29796143adcbc28e1c1cd8905a  /home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype
+2026-12-05T16:10:21.730-05:00 Launched PID 215303; fault=draw-once; hold=10000 ms; environment timestamp monotonic=101259.944399
+2026-12-05T16:10:22.319-05:00 Initial native client: {"acceptsInput": true, "address": "0x556bfb05b960", "allowedOverFullscreen": true, "at": [22, 22], "class": "com.electrocad.workbench", "contentType": "none", "floating": false, "focusHistoryID": 0, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "grouped": [], "hidden": false, "inhibitingIdle": false, "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "mapped": true, "monitor": 0, "pid": 215303, "pinFullscreened": false, "pinned": false, "size": [1891, 2116], "stableId": "1800006a", "swallowing": "0x0", "tags": [], "tearingHint": false, "title": "ElectroCAD - 48 V discharge bench", "visible": true, "workspace": {"address": "1", "id": 1, "name": "1", "type": "normal"}, "xdgDescription": "", "xdgTag": "", "xwayland": false}
+2026-12-05T16:10:22.319-05:00 Hyprland eval: set test client floating: hl.dispatch(hl.dsp.window.float({window="address:0x556bfb05b960",action="set"}))
+2026-12-05T16:10:22.325-05:00 Hyprland eval result: ok
+2026-12-05T16:10:22.475-05:00 Hyprland eval: resize to 1256x756: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfb05b960",x=1256,y=756,relative=false}))
+2026-12-05T16:10:22.482-05:00 Hyprland eval result: ok
+2026-12-05T16:10:22.482-05:00 Hyprland eval: place at logical (100,100): hl.dispatch(hl.dsp.window.move({window="address:0x556bfb05b960",x=100,y=100,relative=false}))
+2026-12-05T16:10:22.490-05:00 Hyprland eval result: ok
+2026-12-05T16:10:22.749-05:00 Verified native Wayland client geometry: {"acceptsInput": true, "address": "0x556bfb05b960", "allowedOverFullscreen": true, "at": [100, 100], "class": "com.electrocad.workbench", "contentType": "none", "floating": true, "focusHistoryID": 0, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "grouped": [], "hidden": false, "inhibitingIdle": false, "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "mapped": true, "monitor": 0, "pid": 215303, "pinFullscreened": false, "pinned": false, "size": [1256, 756], "stableId": "1800006a", "swallowing": "0x0", "tags": [], "tearingHint": false, "title": "ElectroCAD - 48 V discharge bench", "visible": true, "workspace": {"address": "1", "id": 1, "name": "1", "type": "normal"}, "xdgDescription": "", "xdgTag": "", "xwayland": false}
+2026-12-05T16:10:22.749-05:00 Observed injected draw error at T+1.020s: [viewport] Injected one-shot draw failure at 894×577 px (ELECTROCAD_VIEWPORT_FAULT=draw-once)
+2026-12-05T16:10:23.196-05:00 Captured 1256x756-held-before-click.png from logical origin (100,100), size 1256x756
+2026-12-05T16:10:23.196-05:00 Hyprland eval: move pointer to banner, logical screen (600,265), client-local (500,165): hl.dispatch(hl.dsp.cursor.move({x=600,y=265}))
+2026-12-05T16:10:23.208-05:00 Hyprland eval result: ok
+2026-12-05T16:10:23.288-05:00 Hyprland eval: left button down inside held banner: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T16:10:23.297-05:00 Hyprland eval result: ok
+2026-12-05T16:10:23.378-05:00 Hyprland eval: left button up inside held banner: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T16:10:23.386-05:00 Hyprland eval result: ok
+2026-12-05T16:10:23.567-05:00 Click completed at T+1.837s; recovery logged before capture=False
+2026-12-05T16:10:23.668-05:00 Captured 1256x756-held-after-click.png from logical origin (100,100), size 1256x756
+2026-12-05T16:10:32.367-05:00 Observed successful-draw recovery at T+10.637s
+2026-12-05T16:10:32.463-05:00 Captured 1256x756-recovered-immediate.png from logical origin (100,100), size 1256x756
+2026-12-05T16:10:34.066-05:00 Captured 1256x756-recovered-settled.png from logical origin (100,100), size 1256x756
+2026-12-05T16:10:34.066-05:00 Final app log: [viewport] Injected one-shot draw failure at 894×577 px (ELECTROCAD_VIEWPORT_FAULT=draw-once)
+[viewport] recovered after a successful draw
+2026-12-05T16:10:34.180-05:00 Test process exit code -15; client geometry before close {"acceptsInput": true, "address": "0x556bfb05b960", "allowedOverFullscreen": true, "at": [100, 100], "class": "com.electrocad.workbench", "contentType": "none", "floating": true, "focusHistoryID": 0, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "grouped": [], "hidden": false, "inhibitingIdle": false, "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "mapped": true, "monitor": 0, "pid": 215303, "pinFullscreened": false, "pinned": false, "size": [1256, 756], "stableId": "1800006a", "swallowing": "0x0", "tags": [], "tearingHint": false, "title": "ElectroCAD - 48 V discharge bench", "visible": true, "workspace": {"address": "1", "id": 1, "name": "1", "type": "normal"}, "xdgDescription": "", "xdgTag": "", "xwayland": false}
+2026-12-05T16:10:34.180-05:00 Kept active workspace 1; test client closed; no project save/simulation action performed

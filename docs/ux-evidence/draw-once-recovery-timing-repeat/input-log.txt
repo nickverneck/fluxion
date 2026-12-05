@@ -1,0 +1,30 @@
+2026-12-05T16:16:38.986-05:00 monotonic=101637.200784 launch binary=/home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype; monotonic_start=101637.200709; fault=draw-once hold=10000ms
+2026-12-05T16:16:38.986-05:00 monotonic=101637.201260 launched PID=215615
+2026-12-05T16:16:39.574-05:00 monotonic=101637.788572 Hyprland eval float app: hl.dispatch(hl.dsp.window.float({window="address:0x556bfb05b960",action="set"}))
+2026-12-05T16:16:39.582-05:00 monotonic=101637.796883 Hyprland eval result: ok
+2026-12-05T16:16:39.732-05:00 monotonic=101637.947189 Hyprland eval resize exact target: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfb05b960",x=1256,y=756,relative=false}))
+2026-12-05T16:16:39.741-05:00 monotonic=101637.955807 Hyprland eval result: ok
+2026-12-05T16:16:39.741-05:00 monotonic=101637.955907 Hyprland eval place at (100,100): hl.dispatch(hl.dsp.window.move({window="address:0x556bfb05b960",x=100,y=100,relative=false}))
+2026-12-05T16:16:39.749-05:00 monotonic=101637.964089 Hyprland eval result: ok
+2026-12-05T16:16:40.058-05:00 monotonic=101638.273151 verified native Wayland client={"acceptsInput": true, "address": "0x556bfb05b960", "allowedOverFullscreen": true, "at": [100, 100], "class": "com.electrocad.workbench", "contentType": "none", "floating": true, "focusHistoryID": 0, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "grouped": [], "hidden": false, "inhibitingIdle": false, "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "mapped": true, "monitor": 0, "pid": 215615, "pinFullscreened": false, "pinned": false, "size": [1256, 756], "stableId": "1800006b", "swallowing": "0x0", "tags": [], "tearingHint": false, "title": "ElectroCAD - 48 V discharge bench", "visible": true, "workspace": {"address": "1", "id": 1, "name": "1", "type": "normal"}, "xdgDescription": "", "xdgTag": "", "xwayland": false}
+2026-12-05T16:16:40.058-05:00 monotonic=101638.273295 observed failure T+1.073s: [viewport] Injected one-shot draw failure at 894×577 px (ELECTROCAD_VIEWPORT_FAULT=draw-once)
+2026-12-05T16:16:40.566-05:00 monotonic=101638.781111 capture=held.png duration_ms=107.2
+2026-12-05T16:16:40.566-05:00 monotonic=101638.781206 Hyprland eval move pointer to client-local (500,165) within banner: hl.dispatch(hl.dsp.cursor.move({x=600,y=265}))
+2026-12-05T16:16:40.577-05:00 monotonic=101638.792126 Hyprland eval result: ok
+2026-12-05T16:16:40.657-05:00 monotonic=101638.872316 Hyprland eval left button down on banner: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T16:16:40.666-05:00 monotonic=101638.880780 Hyprland eval result: ok
+2026-12-05T16:16:40.746-05:00 monotonic=101638.961050 Hyprland eval left button up on banner: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T16:16:40.753-05:00 monotonic=101638.967891 Hyprland eval result: ok
+2026-12-05T16:16:41.057-05:00 monotonic=101639.272030 capture=held-after-click.png duration_ms=103.7
+2026-12-05T16:16:41.057-05:00 monotonic=101639.272127 waiting for successful-draw recovery log
+2026-12-05T16:16:49.595-05:00 monotonic=101647.809914 detected successful-draw log T+10.609s
+2026-12-05T16:16:49.710-05:00 monotonic=101647.925246 capture=recovered-0ms.png duration_ms=115.1
+2026-12-05T16:16:49.833-05:00 monotonic=101648.048270 capture=recovered-100ms.png duration_ms=122.8
+2026-12-05T16:16:49.918-05:00 monotonic=101648.132732 capture=recovered-250ms.png duration_ms=72.8
+2026-12-05T16:16:50.187-05:00 monotonic=101648.402315 capture=recovered-500ms.png duration_ms=92.3
+2026-12-05T16:16:50.711-05:00 monotonic=101648.925650 capture=recovered-1000ms.png duration_ms=115.3
+2026-12-05T16:16:51.702-05:00 monotonic=101649.916761 capture=recovered-settled-2000ms.png duration_ms=106.4
+2026-12-05T16:16:51.702-05:00 monotonic=101649.916899 final app output: [viewport] Injected one-shot draw failure at 894×577 px (ELECTROCAD_VIEWPORT_FAULT=draw-once)
+[viewport] recovered after a successful draw
+2026-12-05T16:16:51.816-05:00 monotonic=101650.030862 test process exit code=-15
+2026-12-05T16:16:51.838-05:00 monotonic=101650.052998 test app closed; cursor restored to (158,0); final desktop snapshots recorded

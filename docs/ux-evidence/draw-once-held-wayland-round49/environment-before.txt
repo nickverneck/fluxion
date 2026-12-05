@@ -1,0 +1,7 @@
+Captured: 2026-12-05 16:07 local time (America/New_York)
+Compositor: Hyprland 0.57.2, native Wayland session
+WAYLAND_DISPLAY=wayland-1
+Monitor: HDMI-A-1, 3840x2160 logical output, scale 1
+GPU: NVIDIA GeForce RTX 3080 (confirmed by nvidia-smi)
+Initial active workspace: 1
+Initial client state: Ghostty PID 1019, native Wayland, tiled at [22,22], size [3796,2116]
