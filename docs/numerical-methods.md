@@ -340,6 +340,44 @@ branch currents within `2e-12 V` and `2e-15 A`, and satisfy the original
 equation componentwise residual gate of `1e-12`. This is still one lumped
 synthetic diode topology, not a convergence guarantee for arbitrary circuits.
 
+A two-junction series fixture checks a different nonlinear topology at modest
+source voltage. A synthetic `0.7 V` source drives a `1 kΩ` resistor and two
+unequal ideal diodes in series to ground: `(Is,n)=(1e-12 A,1)` followed by
+`(1.01e-12 A,1)`, both defined at fixed `300 K`. The independent reference
+inverts the Shockley relation for each diode and bisects series current over
+the finite `[0 A, 0.7 mA]` bracket using
+`R I + Σ_i n_i VT ln(1 + I/Is_i) = Vs`; it does not use MNA or Newton. The
+reference gives `I≈0.750920340868340 µA`, diode drops of approximately
+`0.349753157632976 V` and `0.349495922026156 V`, and node potentials of
+`0.699249079659132 V` at the resistor/D1 junction and `0.349495922026156 V`
+at the D1/D2 junction. `R1`, `D1`, and `D2` carry positive series current in
+their declared terminal directions; `V1` reports the negative source current.
+The default and explicit 50-update solver results match the reference within
+`2e-12 V` and `2e-16 A`, pass the original-equation componentwise residual
+gate of `1e-12`, and agree under reversed element insertion order. The current
+tolerance is a fixture-specific numerical allowance, not a physical
+uncertainty. The case excludes reverse breakdown, junction charge, series
+resistance, temperature-dependent `Is`, and self-heating, and it does not
+establish general nonlinear convergence.
+
+The successful case is near-symmetric. Source-seeded initialization gives
+zero initial diode-node voltages; for a two-diode chain with pA-level `Is`, the
+first tangent can direct both nodes far above their final values. With
+`(Is,n)=(1e-12 A,1)` and `(2e-12 A,1.1)` at `1.5 V/1 kΩ`, the finite scalar
+root is about `0.439316 mA`, but the default and explicit 50-update solves
+stagnate at componentwise eta near one. A `0.7 V/100 kΩ` probe with the same
+diodes has a finite root of about `0.318285 µA` and also stagnates near eta 1.
+At `48 V` with the same diode pair and `1 MΩ` or `10 MΩ` series resistance,
+independent finite current bisection gives `47.0605868 µA` and `4.71854484 µA`,
+respectively, while the Newton solve remains at eta near one after 50 updates.
+At the initial zero-voltage
+diode state, their small tangent conductances and the `0.1 V` per-update cap
+leave the first trial with essentially unresolved junction KCL; backtracking
+may accept only a roundoff-scale decrease in RMS merit. This is an observed
+initialization/line-search limitation, not a failure of the scalar reference
+or evidence that the state is physically unsolvable. Broader series-string
+convergence remains open.
+
 The parallel-diode reference also runs at a synthetic `48 V` supply with the
 same `1 kΩ` resistor and diode parameters. The independent summed-KCL
 bisection uses the finite `[0 V, 1 V]` bracket and gives
@@ -436,6 +474,7 @@ Reference tests and tolerances for the current DC slice:
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 | 48 V fixed-temperature Shockley diode | Synthetic `48 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage and currents with independent scalar bisection over the finite `[0 V, 1 V]` KCL bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
+| Two unequal series fixed-temperature Shockley diodes | Synthetic `0.7 V` source, `1 kΩ`, and series pA-level `(Is,n)=(1e-12 A,1)` then `(1.01e-12 A,1)` at `300 K`; independent current bisection inverts both diode laws over `[0 A,0.7 mA]`, yielding `I≈0.750920340868340 µA`, drops `0.349753157632976 V`/`0.349495922026156 V`, and node voltages `0.699249079659132 V`/`0.349495922026156 V`. Default/explicit 50-update and reversed-insertion solves agree. More widely mismatched pA-level diodes and 48 V, 1–10 MΩ cases have finite scalar references but stagnate near eta 1 after 50 updates, so this near-symmetric result does not establish general series-string convergence. | `2e-12 V` for diode nodes/drops; `2e-16 A` for source/resistor/diode branches; componentwise residual `<=1e-12` |
 | Two parallel fixed-temperature Shockley diodes | Synthetic `5 V` and `48 V` supplies through `1 kΩ`, with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. The 48 V reference uses a finite `[0 V, 1 V]` bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
 | Two-source parallel-diode line-search merit | Synthetic `0.7 V/1 kΩ` and `0.35 V/2 kΩ` ideal-source branches feed the unequal `(Is,n)` diode pair. Independent finite-bracket `[0 V,0.9 V]` bisection gives `Vj≈0.4852263145240733 V`; `V1` sources current and `V2` absorbs current. Default, explicit 50-update, and reversed element-order solves match the reference. A one-update limit reports `DcNewtonDidNotConverge` with max eta above tolerance, even though RMS line-search merit permits a row-wise tradeoff. The scalar reference has original-row eta `<=5e-15`. | Reference voltage/branch values `2e-15 V/A`; branch-sum KCL `2e-18 A`; reference eta `<=5e-15`; max eta `<=1e-12` on solved results |
 | Stiff two-source parallel Shockley diodes | Synthetic fixed-temperature ideal law, `6 V/1 kΩ` and `2 V/1.5 kΩ` source branches, `(Is,n)=(1e-15 A,0.7)` and `(3e-15 A,0.8)`, `T=300 K`. Direct scalar KCL has finite opposite-sign residuals on `[0 V,1 V]`; bisection gives `Vj≈0.532420853551306 V`. Both source branch currents are negative under positive-to-negative source references. Default, explicit 50-update, and reversed insertion solves agree and pass the original componentwise residual gate. Excludes breakdown, charge, series resistance, temperature dependence, and self-heating. | Scalar golden root/branch currents `2e-15 V/A`; solver root `2e-13 V`, diode branches `2e-12 A`, resistor/source branches `2e-13 A`; scalar KCL sum `1e-16 A`; reference eta `<=5e-15`; solved max eta `<=1e-12` |

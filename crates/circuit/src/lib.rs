@@ -2418,6 +2418,44 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_two_series_diode_current(
+        supply_voltage: f64,
+        resistance: f64,
+        diode_parameters: [(f64, f64); 2],
+        temperature_k: f64,
+    ) -> f64 {
+        // Invert each ideal Shockley relation and solve the series loop in
+        // current: R*I + Σ n_i*VT*ln(1 + I/Is_i) = Vs. This scalar bisection
+        // is independent of the circuit's MNA assembly and Newton iteration.
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let loop_voltage = |current: f64| {
+            resistance * current
+                + diode_parameters
+                    .iter()
+                    .map(|(saturation_current, emission_coefficient)| {
+                        emission_coefficient
+                            * thermal_voltage
+                            * (current / saturation_current).ln_1p()
+                    })
+                    .sum::<f64>()
+                - supply_voltage
+        };
+        let mut lower = 0.0;
+        let mut upper = supply_voltage / resistance;
+        assert!(supply_voltage.is_finite() && supply_voltage > 0.0);
+        assert!(resistance.is_finite() && resistance > 0.0);
+        assert!(loop_voltage(lower) < 0.0 && loop_voltage(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if loop_voltage(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
     fn bisect_parallel_diode_voltage(
         supply_voltage: f64,
         resistance: f64,
@@ -3084,6 +3122,173 @@ mod tests {
             );
             assert!(result.componentwise_backward_error() <= 1.0e-12);
             assert_eq!(result.matrix_order(), 3);
+        }
+    }
+
+    #[test]
+    fn solves_two_unequal_series_shockley_diodes_against_current_bisection() {
+        // Synthetic fixed-300 K ideal Shockley devices, not calibrated parts.
+        // The series topology checks two distinct junction drops and the
+        // intermediate-node equation. Breakdown, charge storage, series
+        // resistance, temperature-dependent Is, and self-heating are excluded.
+        let supply_voltage = 0.7;
+        let resistance = 1_000.0;
+        let temperature_k = 300.0;
+        let diode_parameters = [(1.0e-12, 1.0), (1.01e-12, 1.0)];
+        let build_circuit = |reverse_elements: bool| {
+            let mut circuit = Circuit::new();
+            let supply = circuit.add_node("supply").unwrap();
+            let junction_1 = circuit.add_node("junction_1").unwrap();
+            let junction_2 = circuit.add_node("junction_2").unwrap();
+            if reverse_elements {
+                circuit
+                    .add_shockley_diode(
+                        "D2",
+                        junction_2.clone(),
+                        NodeId::ground(),
+                        amps(diode_parameters[1].0),
+                        diode_parameters[1].1,
+                        kelvins(temperature_k),
+                    )
+                    .unwrap();
+                circuit
+                    .add_shockley_diode(
+                        "D1",
+                        junction_1.clone(),
+                        junction_2.clone(),
+                        amps(diode_parameters[0].0),
+                        diode_parameters[0].1,
+                        kelvins(temperature_k),
+                    )
+                    .unwrap();
+                circuit
+                    .add_resistor("R1", supply.clone(), junction_1.clone(), ohms(resistance))
+                    .unwrap();
+                circuit
+                    .add_voltage_source("V1", supply, NodeId::ground(), volts(supply_voltage))
+                    .unwrap();
+            } else {
+                circuit
+                    .add_voltage_source(
+                        "V1",
+                        supply.clone(),
+                        NodeId::ground(),
+                        volts(supply_voltage),
+                    )
+                    .unwrap();
+                circuit
+                    .add_resistor("R1", supply, junction_1.clone(), ohms(resistance))
+                    .unwrap();
+                circuit
+                    .add_shockley_diode(
+                        "D1",
+                        junction_1,
+                        junction_2.clone(),
+                        amps(diode_parameters[0].0),
+                        diode_parameters[0].1,
+                        kelvins(temperature_k),
+                    )
+                    .unwrap();
+                circuit
+                    .add_shockley_diode(
+                        "D2",
+                        junction_2,
+                        NodeId::ground(),
+                        amps(diode_parameters[1].0),
+                        diode_parameters[1].1,
+                        kelvins(temperature_k),
+                    )
+                    .unwrap();
+            }
+            circuit
+        };
+
+        let expected_current = bisect_two_series_diode_current(
+            supply_voltage,
+            resistance,
+            diode_parameters,
+            temperature_k,
+        );
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let expected_diode_drops = diode_parameters.map(|(saturation_current, n)| {
+            n * thermal_voltage * (expected_current / saturation_current).ln_1p()
+        });
+        let expected_junction_1 = supply_voltage - expected_current * resistance;
+        let expected_junction_2 = expected_diode_drops[1];
+
+        // Golden scalar values independently pin the inverse-law bisection
+        // and catch accidental changes to the fixture parameters.
+        close(expected_current, 7.509_203_408_683_398e-7, 2.0e-19);
+        close(expected_diode_drops[0], 0.349_753_157_632_976_15, 2.0e-12);
+        close(expected_diode_drops[1], 0.349_495_922_026_155_54, 2.0e-12);
+        close(expected_junction_1, 0.699_249_079_659_131_6, 2.0e-12);
+
+        for reverse_elements in [false, true] {
+            let circuit = build_circuit(reverse_elements);
+            let default_result = circuit.solve_dc().unwrap();
+            let explicit_50 = circuit
+                .solve_dc_with_options(DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                })
+                .unwrap();
+
+            for result in [&default_result, &explicit_50] {
+                close(
+                    result
+                        .node_voltage(&NodeId::new("supply").unwrap())
+                        .unwrap()
+                        .get(),
+                    supply_voltage,
+                    0.0,
+                );
+                close(
+                    result
+                        .node_voltage(&NodeId::new("junction_1").unwrap())
+                        .unwrap()
+                        .get(),
+                    expected_junction_1,
+                    2.0e-12,
+                );
+                close(
+                    result
+                        .node_voltage(&NodeId::new("junction_2").unwrap())
+                        .unwrap()
+                        .get(),
+                    expected_junction_2,
+                    2.0e-12,
+                );
+                close(
+                    result.branch_current("R1").unwrap().get(),
+                    expected_current,
+                    2.0e-16,
+                );
+                close(
+                    result.branch_current("D1").unwrap().get(),
+                    expected_current,
+                    2.0e-16,
+                );
+                close(
+                    result.branch_current("D2").unwrap().get(),
+                    expected_current,
+                    2.0e-16,
+                );
+                close(
+                    result.branch_current("V1").unwrap().get(),
+                    -expected_current,
+                    2.0e-16,
+                );
+                assert!(result.componentwise_backward_error() <= 1.0e-12);
+                assert_eq!(result.matrix_order(), 4);
+            }
+            for id in ["R1", "D1", "D2", "V1"] {
+                close(
+                    default_result.branch_current(id).unwrap().get(),
+                    explicit_50.branch_current(id).unwrap().get(),
+                    2.0e-16,
+                );
+            }
+            assert_eq!(default_result, explicit_50);
         }
     }
 
