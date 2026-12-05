@@ -1,0 +1,13 @@
+Date: 2026-12-05T18:24:32.124-05:00
+Hyprland: Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 clean (VERSION: bump to 0.57.2).
+WAYLAND_DISPLAY=wayland-1
+Client PID: 248096
+Client class: com.electrocad.workbench
+Native Wayland (xwayland=False)
+Initial client: {"acceptsInput": true, "address": "0x556bfb05b960", "allowedOverFullscreen": true, "at": [100, 100], "class": "com.electrocad.workbench", "contentType": "none", "floating": true, "focusHistoryID": 0, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "grouped": [], "hidden": false, "inhibitingIdle": false, "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "mapped": true, "monitor": 0, "pid": 248096, "pinFullscreened": false, "pinned": false, "size": [1256, 756], "stableId": "18000073", "swallowing": "0x0", "tags": [], "tearingHint": false, "title": "ElectroCAD - 48 V discharge bench", "visible": true, "workspace": {"address": "1", "id": 1, "name": "1", "type": "normal"}, "xdgDescription": "", "xdgTag": "", "xwayland": false}
+Rust compiler: rustc 1.97.1 (8bab26f4f 2026-07-14)
+Binary SHA-256: 2ecacdcc261bb3d9c0d25bbd46bc6d25d121f84154d41ccb2f636333ad9bda38
+Repository HEAD: 2b92d9cc3be7c4ebc4e294e6834e4a35efa6726e
+Screen-reader preference: false during review
+Temporary accessibility state: toolkit-accessibility=true, org.a11y.Status.IsEnabled=true
+Restored accessibility state: toolkit-accessibility=false, org.a11y.Status.IsEnabled=false

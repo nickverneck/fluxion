@@ -69,6 +69,7 @@ const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
 const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
 const LOAD_RESISTANCE_TAB_INDEX: isize = 41;
 const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 42;
+const ENERGY_DISPLAY_UNIT_TAB_INDEX: isize = 43;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR CONDUCTOR SOLIDS";
@@ -4492,6 +4493,8 @@ struct Workbench {
     run: DeliveredRun,
     target_time_input: String,
     show_results: bool,
+    energy_display_unit: EnergyDisplayUnit,
+    energy_display_focus: [FocusHandle; 3],
     absolute_tolerance_input: String,
     relative_tolerance_input: String,
     tolerance_applied: bool,
@@ -5414,6 +5417,12 @@ impl Workbench {
                 },
                 target_time_input: "3600".to_owned(),
                 show_results: false,
+                energy_display_unit: EnergyDisplayUnit::Joules,
+                energy_display_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ENERGY_DISPLAY_UNIT_TAB_INDEX)
+                        .tab_stop(index == EnergyDisplayUnit::Joules.index())
+                }),
                 absolute_tolerance_input: String::new(),
                 relative_tolerance_input: String::new(),
                 tolerance_applied: false,
@@ -5723,6 +5732,12 @@ impl Workbench {
                 },
                 target_time_input: "3600".to_owned(),
                 show_results: false,
+                energy_display_unit: EnergyDisplayUnit::Joules,
+                energy_display_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ENERGY_DISPLAY_UNIT_TAB_INDEX)
+                        .tab_stop(index == EnergyDisplayUnit::Joules.index())
+                }),
                 absolute_tolerance_input: String::new(),
                 relative_tolerance_input: String::new(),
                 tolerance_applied: false,
@@ -8987,6 +9002,8 @@ impl Render for Workbench {
                     self.results_sample_details_open,
                     self.results_sample_scroll_anchor.clone(),
                     &self.results_scroll,
+                    self.energy_display_unit,
+                    self.energy_display_focus.clone(),
                 )
             } else {
                 viewport_content()
@@ -9173,6 +9190,7 @@ impl Render for Workbench {
             self.cancel_focus.clone(),
             self.run.session.as_ref(),
             &tolerance_display,
+            self.energy_display_unit,
             SimulationBarLayout { compact, dense },
         );
 
@@ -19130,6 +19148,8 @@ fn results_panel(
     sample_details_open: bool,
     sample_scroll_anchor: ScrollAnchor,
     scroll_handle: &ScrollHandle,
+    energy_display_unit: EnergyDisplayUnit,
+    energy_display_focus: [FocusHandle; 3],
 ) -> AnyElement {
     let outbound_label = model.map_or_else(
         || "Outbound wire · conductor 1".to_owned(),
@@ -19248,7 +19268,9 @@ fn results_panel(
         sample_scroll_anchor,
     );
 
-    let ledger = energy_ledger_panel(result);
+    let ledger = energy_ledger_panel(result, energy_display_unit);
+    let energy_display_control =
+        energy_display_unit_control(cx, energy_display_unit, energy_display_focus);
     let tolerance = tolerance_panel(
         cx,
         absolute_input,
@@ -19324,6 +19346,7 @@ fn results_panel(
                 .child(scroll_controls),
         )
         .child(sample_navigation)
+        .child(energy_display_control)
         .child(scroll_content)
         .into_any_element()
 }
@@ -19553,24 +19576,33 @@ fn simulation_snapshot_sample_scope(finish: &WorkerFinish, canceled: bool) -> &'
     }
 }
 
-fn sample_scope_metrics_accessible_description(time_s: f64, scope: &str) -> String {
+fn sample_scope_metrics_accessible_description(
+    time_s: f64,
+    scope: &str,
+    energy_unit: EnergyDisplayUnit,
+) -> String {
     let scope = match scope {
         "FINAL" => "final",
         _ => "latest",
     };
     format!(
-        "The Current, Terminal, SOC, and Wire Temp tiles show values from the {scope} retained report at simulation time {} seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples.",
-        format_retained_sample_value(time_s)
+        "The Current, Terminal, SOC, and Wire Temp tiles show values from the {scope} retained report at simulation time {} seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples. Energy display values use {}; tolerance assessment inputs and results remain in joules.",
+        format_retained_sample_value(time_s),
+        energy_unit.name()
     )
 }
 
-fn simulation_metrics_accessible_description(result: Option<&ResultSnapshot>) -> String {
+fn simulation_metrics_accessible_description(
+    result: Option<&ResultSnapshot>,
+    energy_unit: EnergyDisplayUnit,
+) -> String {
     result.map_or_else(
-        || "Simulation result metrics are unavailable until a report sample exists.".to_owned(),
+        || format!("Simulation result metrics are unavailable until a report sample exists. Energy display uses {}; tolerance assessment inputs and results remain in joules.", energy_unit.name()),
         |result| {
             sample_scope_metrics_accessible_description(
                 result.time_s,
                 simulation_snapshot_sample_scope(&result.finish, result.canceled),
+                energy_unit,
             )
         },
     )
@@ -20606,9 +20638,9 @@ mod results_accessibility_tests {
         result_sample_navigation_transition, results_chart_focus_style,
         sample_scope_metrics_accessible_description, set_simulation_action_accessibility_disabled,
         simulation_metric_display_label, simulation_snapshot_sample_scope,
-        toggle_result_sample_details_state, view_tab_index, PlotLine, PlotLinePattern,
-        PlotLineSampleCache, PlotRange, ResultPlotData, ResultSampleDirection, ACCENT,
-        DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES,
+        toggle_result_sample_details_state, view_tab_index, EnergyDisplayUnit, PlotLine,
+        PlotLinePattern, PlotLineSampleCache, PlotRange, ResultPlotData, ResultSampleDirection,
+        ACCENT, DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES,
         RESULTS_CHART_TAB_INDICES, RESULTS_NEXT_SAMPLE_TAB_INDEX,
         RESULTS_PREVIOUS_SAMPLE_TAB_INDEX, RESULTS_SAMPLE_DETAILS_TAB_INDEX,
     };
@@ -21317,13 +21349,31 @@ mod results_accessibility_tests {
             "LATEST"
         );
         assert_eq!(
-            sample_scope_metrics_accessible_description(3.0, "FINAL"),
-            "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples."
+            sample_scope_metrics_accessible_description(
+                3.0,
+                "FINAL",
+                EnergyDisplayUnit::Joules,
+            ),
+            "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples. Energy display values use joules; tolerance assessment inputs and results remain in joules."
         );
-        assert!(sample_scope_metrics_accessible_description(2.0, "LATEST")
-            .contains("latest retained report at simulation time 2 seconds"));
-        assert!(sample_scope_metrics_accessible_description(2.0, "LATEST")
-            .contains("cumulative run energy residual"));
+        assert!(sample_scope_metrics_accessible_description(
+            2.0,
+            "LATEST",
+            EnergyDisplayUnit::WattHours,
+        )
+        .contains("latest retained report at simulation time 2 seconds"));
+        assert!(sample_scope_metrics_accessible_description(
+            2.0,
+            "LATEST",
+            EnergyDisplayUnit::KilowattHours,
+        )
+        .contains("cumulative run energy residual"));
+        assert!(sample_scope_metrics_accessible_description(
+            2.0,
+            "LATEST",
+            EnergyDisplayUnit::KilowattHours,
+        )
+        .contains("tolerance assessment inputs and results remain in joules"));
 
         assert_eq!(
             dashboard_wire_temperature_accessible_label(Some("FINAL"), Some([25.0, 34.95])),
@@ -21472,6 +21522,84 @@ fn paint_chart_line(
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EnergyDisplayUnit {
+    Joules,
+    WattHours,
+    KilowattHours,
+}
+
+impl EnergyDisplayUnit {
+    const ALL: [Self; 3] = [Self::Joules, Self::WattHours, Self::KilowattHours];
+
+    const fn symbol(self) -> &'static str {
+        match self {
+            Self::Joules => "J",
+            Self::WattHours => "Wh",
+            Self::KilowattHours => "kWh",
+        }
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Joules => "joules",
+            Self::WattHours => "watt-hours",
+            Self::KilowattHours => "kilowatt-hours",
+        }
+    }
+
+    const fn joules_per_unit(self) -> f64 {
+        match self {
+            Self::Joules => 1.0,
+            Self::WattHours => 3_600.0,
+            Self::KilowattHours => 3_600_000.0,
+        }
+    }
+
+    fn index(self) -> usize {
+        match self {
+            Self::Joules => 0,
+            Self::WattHours => 1,
+            Self::KilowattHours => 2,
+        }
+    }
+
+    fn adjacent(self, right: bool) -> Self {
+        let index = self.index();
+        let next = if right {
+            (index + 1) % Self::ALL.len()
+        } else {
+            (index + Self::ALL.len() - 1) % Self::ALL.len()
+        };
+        Self::ALL[next]
+    }
+}
+
+fn energy_display_value(value_j: f64, unit: EnergyDisplayUnit) -> f64 {
+    value_j / unit.joules_per_unit()
+}
+
+fn format_energy_display_value(value_j: f64, unit: EnergyDisplayUnit) -> String {
+    format!(
+        "{:.6e} {}",
+        energy_display_value(value_j, unit),
+        unit.symbol()
+    )
+}
+
+fn exact_energy_display_accessible_value(value_j: f64, unit: EnergyDisplayUnit) -> String {
+    if unit == EnergyDisplayUnit::Joules {
+        exact_energy_accessible_value(value_j)
+    } else {
+        format!(
+            "{} {} (equivalent to {} J)",
+            energy_display_value(value_j, unit),
+            unit.symbol(),
+            value_j
+        )
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct EnergyLedgerAccessibleTerm {
     id: &'static str,
@@ -21521,6 +21649,7 @@ fn energy_ledger_accessible_terms(ledger: EnergyLedger) -> [EnergyLedgerAccessib
 }
 
 const ENERGY_LEDGER_RESIDUAL_DESCRIPTION: &str = "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.";
+const ENERGY_TOLERANCE_UNIT_DESCRIPTION: &str = "Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.";
 
 fn energy_ledger_scope_accessible_description(scope: EnergyAccountingScope, time_s: f64) -> String {
     let scope = match scope {
@@ -21531,9 +21660,126 @@ fn energy_ledger_scope_accessible_description(scope: EnergyAccountingScope, time
     )
 }
 
-fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
+fn energy_display_unit_tab_stops(selected: EnergyDisplayUnit) -> [bool; 3] {
+    std::array::from_fn(|index| index == selected.index())
+}
+
+fn energy_display_unit_accessible_name(unit: EnergyDisplayUnit, selected: bool) -> String {
+    if selected {
+        format!(
+            "{} ({}) selected for energy display",
+            unit.name(),
+            unit.symbol()
+        )
+    } else {
+        format!("Use {} ({}) for energy display", unit.name(), unit.symbol())
+    }
+}
+
+fn energy_display_unit_control(
+    cx: &mut Context<Workbench>,
+    selected: EnergyDisplayUnit,
+    focus_handles: [FocusHandle; 3],
+) -> AnyElement {
+    let tab_stops = energy_display_unit_tab_stops(selected);
+    let buttons = EnergyDisplayUnit::ALL
+        .into_iter()
+        .map(|unit| {
+            let index = unit.index();
+            let is_selected = tab_stops[index];
+            let focus = focus_handles[index]
+                .clone()
+                .tab_index(ENERGY_DISPLAY_UNIT_TAB_INDEX)
+                .tab_stop(is_selected);
+            let focus_for_click = focus.clone();
+            let focus_for_mouse = focus.clone();
+            let left_unit = unit.adjacent(false);
+            let right_unit = unit.adjacent(true);
+            let id = match unit {
+                EnergyDisplayUnit::Joules => "energy-display-unit-j",
+                EnergyDisplayUnit::WattHours => "energy-display-unit-wh",
+                EnergyDisplayUnit::KilowattHours => "energy-display-unit-kwh",
+            };
+            div()
+                .px_2()
+                .py_1()
+                .rounded_md()
+                .border_1()
+                .border_color(rgb(if is_selected { ACCENT } else { BORDER }))
+                .bg(rgb(if is_selected { 0x163038 } else { PANEL_ALT }))
+                .text_xs()
+                .text_color(rgb(if is_selected { ACCENT } else { BODY }))
+                .id(id)
+                .debug_selector(move || id.to_owned())
+                .role(gpui::accesskit::Role::RadioButton)
+                .aria_label(energy_display_unit_accessible_name(unit, is_selected))
+                .aria_selected(is_selected)
+                .tab_index(if is_selected {
+                    ENERGY_DISPLAY_UNIT_TAB_INDEX
+                } else {
+                    -1
+                })
+                .track_focus(&focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.energy_display_unit = unit;
+                    window.focus(&focus_for_click, cx);
+                    cx.notify();
+                }))
+                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    window.focus(&focus_for_mouse, cx);
+                })
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    let key = event.keystroke.key.as_str();
+                    if key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    } else if matches!(key, "left" | "arrowleft" | "right" | "arrowright") {
+                        let next = if matches!(key, "right" | "arrowright") {
+                            right_unit
+                        } else {
+                            left_unit
+                        };
+                        this.energy_display_unit = next;
+                        let next_focus = this.energy_display_focus[next.index()]
+                            .clone()
+                            .tab_index(ENERGY_DISPLAY_UNIT_TAB_INDEX)
+                            .tab_stop(true);
+                        window.focus(&next_focus, cx);
+                        cx.notify();
+                        window.prevent_default();
+                    }
+                }))
+                .child(unit.symbol())
+        })
+        .collect::<Vec<_>>();
+
+    div()
+        .id("energy-display-unit-selector")
+        .debug_selector(|| "energy-display-unit-selector".to_owned())
+        .role(gpui::accesskit::Role::RadioGroup)
+        .aria_label("Energy display units")
+        .aria_description("Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.")
+        .flex_none()
+        .flex()
+        .items_center()
+        .gap_1()
+        .child(div().text_xs().text_color(rgb(MUTED)).child("Energy display"))
+        .children(buttons)
+        .into_any_element()
+}
+
+fn energy_ledger_panel(result: &ResultSnapshot, energy_unit: EnergyDisplayUnit) -> AnyElement {
     let ledger = result.ledger;
     let residual = ledger.residual().map(|value| value.get());
+    let unit_description = format!(
+        "Ledger energy values are displayed in {}; their stored values and all tolerance calculations remain in joules.",
+        energy_unit.name()
+    );
     let rows = energy_ledger_accessible_terms(ledger)
         .into_iter()
         .map(|term| {
@@ -21541,17 +21787,17 @@ fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
                 term.id,
                 term.label,
                 term.description,
-                format!("{:.6e} J", term.value_j),
-                exact_energy_accessible_value(term.value_j),
+                format_energy_display_value(term.value_j, energy_unit),
+                exact_energy_display_accessible_value(term.value_j, energy_unit),
             )
         });
     let residual_display = residual.as_ref().map_or_else(
         |error| format!("Unavailable · {error}"),
-        |value| format!("{value:.6e} J"),
+        |value| format_energy_display_value(*value, energy_unit),
     );
     let residual_accessible_value = residual.as_ref().map_or_else(
         |error| format!("Unavailable · {error}"),
-        |value| exact_energy_accessible_value(*value),
+        |value| exact_energy_display_accessible_value(*value, energy_unit),
     );
     let rows = rows.chain(std::iter::once(energy_row(
         "energy-ledger-numerical-residual",
@@ -21570,7 +21816,7 @@ fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
         .id("energy-ledger-panel")
         .role(gpui::accesskit::Role::Group)
         .aria_label("Run energy ledger")
-        .aria_description(scope_description)
+        .aria_description(format!("{scope_description} {unit_description}"))
         .flex_none()
         .flex()
         .flex_col()
@@ -21580,13 +21826,21 @@ fn energy_ledger_panel(result: &ResultSnapshot) -> AnyElement {
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
-        .child(section_label("Final energy ledger · joules"))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(DIM))
+                .child(format!("FINAL ENERGY LEDGER · {}", energy_unit.symbol())),
+        )
         .child(div().text_xs().text_color(rgb(MUTED)).child(scope))
         .child(
             div()
                 .id("energy-ledger-rows")
                 .role(gpui::accesskit::Role::List)
-                .aria_label("Energy ledger entries, values in joules")
+                .aria_label(format!(
+                    "Energy ledger entries, values in {}; stored in joules",
+                    energy_unit.symbol()
+                ))
                 .flex()
                 .flex_col()
                 .gap_2()
@@ -21725,7 +21979,14 @@ fn tolerance_panel(
         }))
         .child("Apply & assess");
     div()
+        .id("energy-tolerance-panel")
+        .debug_selector(|| "energy-tolerance-panel".to_owned())
         .flex_none()
+        .role(gpui::accesskit::Role::Group)
+        .aria_label("Residual tolerance assessment in joules")
+        .aria_description(format!(
+            "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. {ENERGY_TOLERANCE_UNIT_DESCRIPTION}"
+        ))
         .flex()
         .flex_col()
         .gap_2()
@@ -21734,7 +21995,13 @@ fn tolerance_panel(
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
-        .child(section_label("Residual tolerance · explicit, no default"))
+        .child(section_label("Residual tolerance · J · explicit, no default"))
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(ENERGY_TOLERANCE_UNIT_DESCRIPTION),
+        )
         .child(
             div()
                 .flex()
@@ -21950,6 +22217,7 @@ fn simulation_bar(
     cancel_focus: FocusHandle,
     session: Option<&RunSession>,
     tolerance_display: &ToleranceDisplay,
+    energy_display_unit: EnergyDisplayUnit,
     layout: SimulationBarLayout,
 ) -> AnyElement {
     let compact = layout.compact;
@@ -22065,7 +22333,10 @@ fn simulation_bar(
                     DashboardMetricValue::Text("— %".to_owned()),
                 ),
                 ("WIRE TEMP", DashboardMetricValue::WireTemperatures(None)),
-                (residual_label, DashboardMetricValue::Text("— J".to_owned())),
+                (
+                    residual_label,
+                    DashboardMetricValue::Text(format!("— {}", energy_display_unit.symbol())),
+                ),
             ]
         },
         |result| {
@@ -22088,7 +22359,10 @@ fn simulation_bar(
                 ),
                 (
                     residual_label,
-                    DashboardMetricValue::Text(format!("{:.3e} J", result.residual_j)),
+                    DashboardMetricValue::Text(format_energy_display_value(
+                        result.residual_j,
+                        energy_display_unit,
+                    )),
                 ),
             ]
         },
@@ -22242,7 +22516,10 @@ fn simulation_bar(
                     Some("LATEST") => "Latest sample values",
                     _ => "Simulation result metrics",
                 })
-                .aria_description(simulation_metrics_accessible_description(result))
+                .aria_description(simulation_metrics_accessible_description(
+                    result,
+                    energy_display_unit,
+                ))
                 .flex()
                 .flex_row()
                 .gap_2()
@@ -28224,9 +28501,9 @@ mod library_catalog_tests {
 mod hierarchy_accessibility_action_tests {
     use super::{
         demonstration_model, exact_energy_accessible_value, step, DeliveredRun, DischargeRoleId,
-        Point3, Polyline3, ProjectGeometry, ResultSampleDirection, ResultSnapshot,
-        ResultsScrollEdge, RolePresentation, RouteDraftNavigationTarget, RunSession, Workbench,
-        WorkerFinish,
+        EnergyDisplayUnit, Point3, Polyline3, ProjectGeometry, ResultSampleDirection,
+        ResultSnapshot, ResultsScrollEdge, RolePresentation, RouteDraftNavigationTarget,
+        RunSession, Workbench, WorkerFinish,
     };
     use electrocad_units::Seconds;
     use gpui::{
@@ -28261,6 +28538,30 @@ mod hierarchy_accessibility_action_tests {
     fn draw(visual: &mut VisualTestContext) {
         visual.update(|window, cx| window.draw(cx).clear(cx));
         visual.run_until_parked();
+    }
+
+    fn assert_display_unit_selection(tree: &str, selected: EnergyDisplayUnit) {
+        assert!(
+            tree.contains("\"label\": \"Energy display units\"")
+                && tree.contains("\"role\": \"RadioGroup\""),
+            "the energy selector is exposed as a named radio group: {tree}"
+        );
+        let selected_labels = [
+            "joules (J) selected for energy display",
+            "watt-hours (Wh) selected for energy display",
+            "kilowatt-hours (kWh) selected for energy display",
+        ];
+        let active = selected_labels
+            .iter()
+            .filter(|label| tree.contains(**label))
+            .copied()
+            .collect::<Vec<_>>();
+        let expected = match selected {
+            EnergyDisplayUnit::Joules => selected_labels[0],
+            EnergyDisplayUnit::WattHours => selected_labels[1],
+            EnergyDisplayUnit::KilowattHours => selected_labels[2],
+        };
+        assert_eq!(active, [expected], "exactly one unit is announced selected");
     }
 
     fn activate_key(visual: &mut VisualTestContext, key: &str) {
@@ -28430,6 +28731,205 @@ mod hierarchy_accessibility_action_tests {
             draw(visual);
             install_three_sample_result(&view, visual);
 
+            let selector_bounds = visual
+                .debug_bounds("energy-display-unit-selector")
+                .expect("energy display selector is painted at {width}×{height}");
+            let unit_bounds = [
+                visual
+                    .debug_bounds("energy-display-unit-j")
+                    .expect("joules radio is painted"),
+                visual
+                    .debug_bounds("energy-display-unit-wh")
+                    .expect("watt-hours radio is painted"),
+                visual
+                    .debug_bounds("energy-display-unit-kwh")
+                    .expect("kilowatt-hours radio is painted"),
+            ];
+            let contained_by = |outer: gpui::Bounds<gpui::Pixels>,
+                                inner: gpui::Bounds<gpui::Pixels>| {
+                inner.origin.x.0 >= outer.origin.x.0
+                    && inner.origin.y.0 >= outer.origin.y.0
+                    && inner.origin.x.0 + inner.size.width.0
+                        <= outer.origin.x.0 + outer.size.width.0
+                    && inner.origin.y.0 + inner.size.height.0
+                        <= outer.origin.y.0 + outer.size.height.0
+            };
+            let in_window = |bounds: gpui::Bounds<gpui::Pixels>| {
+                bounds.origin.x.0 >= 0.0
+                    && bounds.origin.y.0 >= 0.0
+                    && bounds.origin.x.0 + bounds.size.width.0 <= width
+                    && bounds.origin.y.0 + bounds.size.height.0 <= height
+            };
+            assert!(
+                in_window(selector_bounds),
+                "selector fits the window at {width}×{height}: {selector_bounds:?}"
+            );
+            for bounds in unit_bounds {
+                assert!(contained_by(selector_bounds, bounds));
+                assert!(
+                    in_window(bounds),
+                    "unit option is visible at {width}×{height}: {bounds:?}"
+                );
+            }
+            for pair in unit_bounds.windows(2) {
+                assert!(
+                    pair[0].origin.x.0 + pair[0].size.width.0 <= pair[1].origin.x.0,
+                    "energy unit controls do not overlap at {width}×{height}: {:?}, {:?}",
+                    pair[0],
+                    pair[1]
+                );
+            }
+            assert_eq!(
+                super::energy_display_unit_tab_stops(EnergyDisplayUnit::Joules),
+                [true, false, false]
+            );
+            if let Some(default_tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert_display_unit_selection(&default_tree, EnergyDisplayUnit::Joules);
+            }
+
+            let (
+                baseline_ledger,
+                baseline_plot_data,
+                baseline_status,
+                baseline_run_id,
+                baseline_absolute_input,
+                baseline_relative_input,
+                baseline_tolerance_applied,
+                baseline_tolerance_display,
+            ) = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("fixture result is installed");
+                (
+                    result.ledger,
+                    Arc::clone(&result.plot_data),
+                    workbench.run.status.clone(),
+                    workbench.visible_run_id,
+                    workbench.absolute_tolerance_input.clone(),
+                    workbench.relative_tolerance_input.clone(),
+                    workbench.tolerance_applied,
+                    super::display_for_snapshot(
+                        workbench.run.result.as_ref(),
+                        workbench.tolerance_applied,
+                        &workbench.absolute_tolerance_input,
+                        &workbench.relative_tolerance_input,
+                    ),
+                )
+            });
+            let wh_bounds = unit_bounds[EnergyDisplayUnit::WattHours as usize];
+            visual.simulate_click(
+                point(
+                    px(wh_bounds.origin.x.0 + wh_bounds.size.width.0 / 2.0),
+                    px(wh_bounds.origin.y.0 + wh_bounds.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw(visual);
+            let (selected_unit, unchanged, wh_focus) = visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                let result = workbench.run.result.as_ref().expect("result is retained");
+                (
+                    workbench.energy_display_unit,
+                    result.ledger == baseline_ledger
+                        && Arc::ptr_eq(&result.plot_data, &baseline_plot_data)
+                        && workbench.run.status == baseline_status
+                        && workbench.visible_run_id == baseline_run_id
+                        && workbench.absolute_tolerance_input == baseline_absolute_input
+                        && workbench.relative_tolerance_input == baseline_relative_input
+                        && workbench.tolerance_applied == baseline_tolerance_applied
+                        && super::display_for_snapshot(
+                            workbench.run.result.as_ref(),
+                            workbench.tolerance_applied,
+                            &workbench.absolute_tolerance_input,
+                            &workbench.relative_tolerance_input,
+                        ) == baseline_tolerance_display,
+                    workbench.energy_display_focus[EnergyDisplayUnit::WattHours as usize]
+                        .is_focused(window),
+                )
+            });
+            assert_eq!(selected_unit, EnergyDisplayUnit::WattHours);
+            assert!(
+                unchanged,
+                "unit selection is view state and leaves run, ledger, and tolerance data unchanged"
+            );
+            assert!(
+                wh_focus,
+                "pointer selection focuses the selected radio option"
+            );
+            if let Some(wh_tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert_display_unit_selection(&wh_tree, EnergyDisplayUnit::WattHours);
+                assert!(
+                    wh_tree.contains("Energy ledger entries, values in Wh; stored in joules")
+                        && wh_tree.contains("FINAL ENERGY LEDGER · Wh"),
+                    "ledger heading and list announce watt-hours while stored values stay in joules: {wh_tree}"
+                );
+                assert!(
+                    wh_tree.contains("tolerance assessment inputs and results remain in joules")
+                );
+                let ledger_values = visual.read_entity(&view, |workbench, _| {
+                    let ledger = workbench.run.result.as_ref().unwrap().ledger;
+                    let mut values = super::energy_ledger_accessible_terms(ledger)
+                        .into_iter()
+                        .map(|term| {
+                            super::exact_energy_display_accessible_value(
+                                term.value_j,
+                                EnergyDisplayUnit::WattHours,
+                            )
+                        })
+                        .collect::<Vec<_>>();
+                    values.push(super::exact_energy_display_accessible_value(
+                        ledger.residual().unwrap().get(),
+                        EnergyDisplayUnit::WattHours,
+                    ));
+                    values
+                });
+                for value in ledger_values {
+                    assert!(
+                        wh_tree.contains(&value),
+                        "every converted ledger entry preserves its exact joule equivalent: {value}; tree={wh_tree}"
+                    );
+                }
+            }
+
+            activate_key(visual, "right");
+            assert_eq!(
+                visual.read_entity(&view, |workbench, _| workbench.energy_display_unit),
+                EnergyDisplayUnit::KilowattHours,
+                "Right selects kWh from focused Wh"
+            );
+            if let Some(kwh_tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert_display_unit_selection(&kwh_tree, EnergyDisplayUnit::KilowattHours);
+                assert!(
+                    kwh_tree.contains("Energy ledger entries, values in kWh; stored in joules")
+                        && kwh_tree.contains("FINAL ENERGY LEDGER · kWh"),
+                    "ledger presentation follows the selected kWh unit: {kwh_tree}"
+                );
+                let residual_accessible = visual.read_entity(&view, |workbench, _| {
+                    super::exact_energy_display_accessible_value(
+                        workbench
+                            .run
+                            .result
+                            .as_ref()
+                            .unwrap()
+                            .ledger
+                            .residual()
+                            .unwrap()
+                            .get(),
+                        EnergyDisplayUnit::KilowattHours,
+                    )
+                });
+                assert!(kwh_tree.contains(&residual_accessible));
+            }
+            activate_key(visual, "right");
+            assert_eq!(
+                visual.read_entity(&view, |workbench, _| workbench.energy_display_unit),
+                EnergyDisplayUnit::Joules,
+                "Right wraps from kWh to J"
+            );
+            draw(visual);
+
             // The dashboard must preserve the outbound/return values from the
             // retained run endpoint even while Results navigation selects an
             // earlier report sample.
@@ -28510,6 +29010,21 @@ mod hierarchy_accessibility_action_tests {
                 })
             });
             draw(visual);
+
+            let tolerance_bounds = visual
+                .debug_bounds("energy-tolerance-panel")
+                .expect("joule tolerance panel is painted at {width}×{height}");
+            assert!(
+                tolerance_bounds.origin.x.0 >= 0.0
+                    && tolerance_bounds.origin.y.0 >= 0.0
+                    && tolerance_bounds.origin.x.0 + tolerance_bounds.size.width.0 <= width
+                    && tolerance_bounds.origin.y.0 + tolerance_bounds.size.height.0 <= height,
+                "tolerance heading and controls remain visible at {width}×{height}: {tolerance_bounds:?}"
+            );
+            if let Some(bottom_tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(bottom_tree.contains("Residual tolerance · J · explicit, no default"));
+                assert!(bottom_tree.contains(super::ENERGY_TOLERANCE_UNIT_DESCRIPTION));
+            }
 
             if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
                 assert!(
@@ -28830,6 +29345,112 @@ mod result_view_tests {
                 .expect("accessible numeric text parses as f64");
             assert_eq!(numeric.to_bits(), value.to_bits());
         }
+    }
+
+    #[test]
+    fn energy_display_units_use_exact_si_conversion_factors_and_keep_signed_values() {
+        assert_eq!(EnergyDisplayUnit::WattHours.joules_per_unit(), 3_600.0);
+        assert_eq!(
+            EnergyDisplayUnit::KilowattHours.joules_per_unit(),
+            3_600_000.0
+        );
+        assert_eq!(
+            energy_display_value(3_600.0, EnergyDisplayUnit::WattHours),
+            1.0
+        );
+        assert_eq!(
+            energy_display_value(3_600_000.0, EnergyDisplayUnit::KilowattHours),
+            1.0
+        );
+        assert_eq!(
+            energy_display_value(-7_200.0, EnergyDisplayUnit::WattHours),
+            -2.0
+        );
+        assert_eq!(
+            energy_display_value(0.0, EnergyDisplayUnit::KilowattHours),
+            0.0
+        );
+        assert_eq!(
+            format_energy_display_value(3_600.0, EnergyDisplayUnit::WattHours),
+            "1.000000e0 Wh"
+        );
+        assert_eq!(
+            format_energy_display_value(-7_200.0, EnergyDisplayUnit::WattHours),
+            "-2.000000e0 Wh"
+        );
+        assert_eq!(
+            format_energy_display_value(0.0, EnergyDisplayUnit::KilowattHours),
+            "0.000000e0 kWh"
+        );
+        assert_eq!(
+            exact_energy_display_accessible_value(3_600.0, EnergyDisplayUnit::WattHours),
+            "1 Wh (equivalent to 3600 J)"
+        );
+        assert_eq!(
+            exact_energy_display_accessible_value(-7_200.0, EnergyDisplayUnit::WattHours),
+            "-2 Wh (equivalent to -7200 J)"
+        );
+        assert_eq!(
+            exact_energy_display_accessible_value(0.0, EnergyDisplayUnit::KilowattHours),
+            "0 kWh (equivalent to 0 J)"
+        );
+        assert_eq!(
+            exact_energy_display_accessible_value(-0.0, EnergyDisplayUnit::Joules),
+            "-0 J",
+            "joule accessibility retains the existing exact signed-zero representation"
+        );
+    }
+
+    #[test]
+    fn every_ledger_term_and_residual_get_the_selected_display_unit_with_exact_joule_provenance() {
+        let terms = energy_ledger_accessible_terms(ledger_with_one_joule_residual());
+        for (unit, expected_symbol) in [
+            (EnergyDisplayUnit::WattHours, "Wh"),
+            (EnergyDisplayUnit::KilowattHours, "kWh"),
+        ] {
+            for term in terms {
+                let visible = format_energy_display_value(term.value_j, unit);
+                let accessible = exact_energy_display_accessible_value(term.value_j, unit);
+                assert!(visible.ends_with(expected_symbol));
+                assert!(accessible.contains(expected_symbol));
+                assert!(accessible.contains(&format!("equivalent to {} J", term.value_j)));
+                assert!(
+                    accessible.starts_with(&energy_display_value(term.value_j, unit).to_string())
+                );
+            }
+            let residual_j = ledger_with_one_joule_residual().residual().unwrap().get();
+            assert_eq!(residual_j, 1.0);
+            let residual = exact_energy_display_accessible_value(residual_j, unit);
+            assert!(residual.ends_with("equivalent to 1 J)"));
+        }
+    }
+
+    #[test]
+    fn energy_display_radio_group_has_one_tab_stop_and_wraps_in_both_directions() {
+        for selected in EnergyDisplayUnit::ALL {
+            let stops = energy_display_unit_tab_stops(selected);
+            assert_eq!(stops.iter().filter(|stop| **stop).count(), 1);
+            assert!(stops[selected.index()]);
+        }
+        assert_eq!(
+            EnergyDisplayUnit::Joules.adjacent(false),
+            EnergyDisplayUnit::KilowattHours
+        );
+        assert_eq!(
+            EnergyDisplayUnit::KilowattHours.adjacent(true),
+            EnergyDisplayUnit::Joules
+        );
+        assert_eq!(
+            energy_display_unit_accessible_name(EnergyDisplayUnit::WattHours, true),
+            "watt-hours (Wh) selected for energy display"
+        );
+        assert_eq!(
+            energy_display_unit_accessible_name(EnergyDisplayUnit::KilowattHours, false),
+            "Use kilowatt-hours (kWh) for energy display"
+        );
+        assert!(ENERGY_TOLERANCE_UNIT_DESCRIPTION.contains("in joules"));
+        assert!(ENERGY_TOLERANCE_UNIT_DESCRIPTION
+            .contains("regardless of the energy display selection"));
     }
 
     #[test]

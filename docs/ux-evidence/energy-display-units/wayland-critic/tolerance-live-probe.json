@@ -1,0 +1,208 @@
+{
+  "at": "2026-12-05T18:36:03.677-05:00",
+  "window": {
+    "address": "0x556bfb05b960",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "workspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 248096,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "18000073"
+  },
+  "selector": {
+    "name": "Energy display units",
+    "role": "panel",
+    "states": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true,
+      "focusable": false,
+      "visible": true
+    },
+    "children": 3,
+    "actions": [],
+    "extents": [
+      244,
+      164,
+      712,
+      29
+    ],
+    "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results."
+  },
+  "tolerance": [
+    {
+      "node": {
+        "name": "Absolute tolerance · J",
+        "role": "entry",
+        "states": {
+          "focused": false,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          257,
+          1011,
+          168,
+          41
+        ],
+        "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit."
+      },
+      "interfaces": [
+        "Accessible",
+        "Action",
+        "Component",
+        "Text"
+      ],
+      "text_character_count": 0,
+      "text": "",
+      "attributes": {
+        "placeholder-text": "Optional"
+      }
+    },
+    {
+      "node": {
+        "name": "Relative tolerance · fraction",
+        "role": "entry",
+        "states": {
+          "focused": false,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          433,
+          1011,
+          168,
+          41
+        ],
+        "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit."
+      },
+      "interfaces": [
+        "Accessible",
+        "Action",
+        "Component",
+        "Text"
+      ],
+      "text_character_count": 0,
+      "text": "",
+      "attributes": {
+        "placeholder-text": "Optional"
+      }
+    }
+  ],
+  "assessment_nodes": [
+    {
+      "name": "Residual tolerance assessment in joules",
+      "role": "panel",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "children": 4,
+      "actions": [],
+      "extents": [
+        244,
+        921,
+        712,
+        244
+      ],
+      "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection."
+    },
+    {
+      "name": "NO LIMIT · choose and apply both tolerances",
+      "role": "panel",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "children": 0,
+      "actions": [],
+      "extents": [
+        257,
+        1060,
+        686,
+        19
+      ],
+      "description": "Tolerance assessment applies only to this energy-ledger residual; it does not validate model fidelity."
+    },
+    {
+      "name": "Numerical residual: -0.00000002976059931825148 J",
+      "role": "list item",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "children": 0,
+      "actions": [],
+      "extents": [
+        257,
+        788,
+        686,
+        108
+      ],
+      "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+d4388c8af8812502aac181cd81c5c0d47603e9c1ecd8f83193ec40bceffd3cd4  docs/ux-evidence/energy-display-units/implementation.md
+12ca9a6bff046388f6486142e42e1dff3b8c5dbf8c4d97dd2dae19e4dee8f9c8  docs/ux-evidence/energy-display-units/prototype-validation.txt
+bfdbbfa67b6120f27380ae09539a394728b985f13b953bdfc4fb4c452db1a599  docs/backlog.md
+42e1042ab36d1f5d5b440766cd87576dd46fd0381e4fd67acc2b00bcc8796d11  prototypes/workbench-ui/src/main.rs
+eac87aa5cfdf4b6cab3b616b18ff470050da62ef9e88f0317d5566c0efa80261  docs/ux-evidence/energy-display-units/source-review.md
+6f7de5ce6f60ff933f6608c55bd1630c9eb1b263292276a7218949a018f708a3  docs/ux-evidence/energy-display-units/wayland-critic/report.md
+fdf6c73286de4805d88e85e93a0c3ba84e69f6b9cecce9e767d2d6a53502cddf  docs/ux-evidence/energy-display-units/wayland-critic/SHA256SUMS

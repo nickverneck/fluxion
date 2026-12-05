@@ -1,0 +1,34 @@
+Date: 2026-12-05
+Workspace: prototypes/workbench-ui
+
+Focused pure energy unit tests:
+  cargo test --manifest-path prototypes/workbench-ui/Cargo.toml --features gpui-test-support energy_display -- --nocapture
+  Result: 2 passed, 0 failed.
+
+Focused two-size TestPlatform Results/ledger interaction:
+  cargo test --manifest-path prototypes/workbench-ui/Cargo.toml --features gpui-test-support energy_ledger_accessibility_exposes_exact_rows_and_keeps_run_totals_distinct_from_samples -- --nocapture
+  Result: 1 passed, 0 failed. The test exercised 1000x700 and 1256x756.
+
+Full prototype suite:
+  cargo test --manifest-path prototypes/workbench-ui/Cargo.toml --features gpui-test-support
+  Result: 333 passed, 0 failed.
+
+Strict Clippy:
+  cargo clippy --manifest-path prototypes/workbench-ui/Cargo.toml --all-targets --features gpui-test-support -- -D warnings
+  Result: passed.
+
+Build:
+  cargo build --manifest-path prototypes/workbench-ui/Cargo.toml
+  Result: passed.
+
+Formatting:
+  cargo fmt --manifest-path prototypes/workbench-ui/Cargo.toml --check
+  Result: passed.
+
+Diff validation:
+  git diff --check
+  Result: passed.
+
+AccessKit limitation: TestPlatform did not provide an active accessibility tree
+(`debug_a11y_tree_json()` returned None), so live tree and assistive technology
+behavior remain for the fresh native Wayland critic.

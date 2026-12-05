@@ -1,0 +1,914 @@
+{
+  "sizes": {
+    "1000": {
+      "J": {
+        "window": [
+          1000,
+          700
+        ],
+        "group": {
+          "name": "Energy display units",
+          "role": "panel",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": false,
+            "visible": true
+          },
+          "children": 3,
+          "actions": [],
+          "extents": [
+            176,
+            164,
+            602,
+            29
+          ],
+          "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results."
+        },
+        "selected_radio": {
+          "name": "joules (J) selected for energy display",
+          "role": "radio button",
+          "states": {
+            "focused": true,
+            "selected": true,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          },
+          "children": 0,
+          "actions": [
+            "click"
+          ],
+          "extents": [
+            264,
+            164,
+            25,
+            29
+          ]
+        },
+        "radio_options": [
+          {
+            "name": "joules (J) selected for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": true,
+              "selected": true,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              264,
+              164,
+              25,
+              29
+            ]
+          },
+          {
+            "name": "Use watt-hours (Wh) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              293,
+              164,
+              37,
+              29
+            ]
+          },
+          {
+            "name": "Use kilowatt-hours (kWh) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              334,
+              164,
+              44,
+              29
+            ]
+          }
+        ],
+        "ledger_heading": "Energy ledger entries, values in J; stored in joules",
+        "ledger_rows": [
+          "Battery chemical decrease: 344147.72773962107 J",
+          "Battery internal-resistance heat: 1142.338527279642 J",
+          "Load energy: 342701.5581839193 J",
+          "Wire stored heat · aggregate: 14.827233644932315 J",
+          "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "Numerical residual: -0.00000002976059931825148 J"
+        ],
+        "tolerance_panel": "Residual tolerance assessment in joules",
+        "absolute_input": "Absolute tolerance · J",
+        "relative_input": "Relative tolerance · fraction",
+        "assessment": "NO LIMIT · choose and apply both tolerances",
+        "run_status": "Complete · reached t = 3600.000 s",
+        "retained_sample": "Sample 3600 of 3600 · t = 3600 s"
+      },
+      "Wh": {
+        "window": [
+          1000,
+          700
+        ],
+        "group": {
+          "name": "Energy display units",
+          "role": "panel",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": false,
+            "visible": true
+          },
+          "children": 3,
+          "actions": [],
+          "extents": [
+            176,
+            164,
+            602,
+            29
+          ],
+          "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results."
+        },
+        "selected_radio": {
+          "name": "watt-hours (Wh) selected for energy display",
+          "role": "radio button",
+          "states": {
+            "focused": true,
+            "selected": true,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          },
+          "children": 0,
+          "actions": [
+            "click"
+          ],
+          "extents": [
+            293,
+            164,
+            37,
+            29
+          ]
+        },
+        "radio_options": [
+          {
+            "name": "Use joules (J) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              264,
+              164,
+              25,
+              29
+            ]
+          },
+          {
+            "name": "watt-hours (Wh) selected for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": true,
+              "selected": true,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              293,
+              164,
+              37,
+              29
+            ]
+          },
+          {
+            "name": "Use kilowatt-hours (kWh) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              334,
+              164,
+              44,
+              29
+            ]
+          }
+        ],
+        "ledger_heading": "Energy ledger entries, values in Wh; stored in joules",
+        "ledger_rows": [
+          "Battery chemical decrease: 95.59659103878363 Wh (equivalent to 344147.72773962107 J)",
+          "Battery internal-resistance heat: 0.31731625757767834 Wh (equivalent to 1142.338527279642 J)",
+          "Load energy: 95.19487727331091 Wh (equivalent to 342701.5581839193 J)",
+          "Wire stored heat · aggregate: 0.004118676012481198 Wh (equivalent to 14.827233644932315 J)",
+          "Net wire-to-ambient convection · aggregate: 0.08027883189083178 Wh (equivalent to 289.0037948069944 J)",
+          "Numerical residual: -0.000000000008266833143958745 Wh (equivalent to -0.00000002976059931825148 J)"
+        ],
+        "tolerance_panel": "Residual tolerance assessment in joules",
+        "absolute_input": "Absolute tolerance · J",
+        "relative_input": "Relative tolerance · fraction",
+        "assessment": "NO LIMIT · choose and apply both tolerances",
+        "run_status": "Complete · reached t = 3600.000 s",
+        "retained_sample": "Sample 3600 of 3600 · t = 3600 s"
+      },
+      "kWh": {
+        "window": [
+          1000,
+          700
+        ],
+        "group": {
+          "name": "Energy display units",
+          "role": "panel",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": false,
+            "visible": true
+          },
+          "children": 3,
+          "actions": [],
+          "extents": [
+            176,
+            164,
+            602,
+            31
+          ],
+          "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results."
+        },
+        "selected_radio": {
+          "name": "kilowatt-hours (kWh) selected for energy display",
+          "role": "radio button",
+          "states": {
+            "focused": true,
+            "selected": true,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          },
+          "children": 0,
+          "actions": [
+            "click"
+          ],
+          "extents": [
+            334,
+            164,
+            46,
+            31
+          ]
+        },
+        "radio_options": [
+          {
+            "name": "Use joules (J) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              264,
+              165,
+              25,
+              29
+            ]
+          },
+          {
+            "name": "Use watt-hours (Wh) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              293,
+              165,
+              37,
+              29
+            ]
+          },
+          {
+            "name": "kilowatt-hours (kWh) selected for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": true,
+              "selected": true,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              334,
+              164,
+              46,
+              31
+            ]
+          }
+        ],
+        "ledger_heading": "Energy ledger entries, values in kWh; stored in joules",
+        "ledger_rows": [
+          "Battery chemical decrease: 0.09559659103878362 kWh (equivalent to 344147.72773962107 J)",
+          "Battery internal-resistance heat: 0.0003173162575776783 kWh (equivalent to 1142.338527279642 J)",
+          "Load energy: 0.09519487727331091 kWh (equivalent to 342701.5581839193 J)",
+          "Wire stored heat · aggregate: 0.0000041186760124811984 kWh (equivalent to 14.827233644932315 J)",
+          "Net wire-to-ambient convection · aggregate: 0.00008027883189083178 kWh (equivalent to 289.0037948069944 J)",
+          "Numerical residual: -0.000000000000008266833143958744 kWh (equivalent to -0.00000002976059931825148 J)"
+        ],
+        "tolerance_panel": "Residual tolerance assessment in joules",
+        "absolute_input": "Absolute tolerance · J",
+        "relative_input": "Relative tolerance · fraction",
+        "assessment": "NO LIMIT · choose and apply both tolerances",
+        "run_status": "Complete · reached t = 3600.000 s",
+        "retained_sample": "Sample 3600 of 3600 · t = 3600 s"
+      }
+    },
+    "1256": {
+      "J": {
+        "window": [
+          1256,
+          756
+        ],
+        "group": {
+          "name": "Energy display units",
+          "role": "panel",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": false,
+            "visible": true
+          },
+          "children": 3,
+          "actions": [],
+          "extents": [
+            244,
+            164,
+            712,
+            29
+          ],
+          "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results."
+        },
+        "selected_radio": {
+          "name": "joules (J) selected for energy display",
+          "role": "radio button",
+          "states": {
+            "focused": false,
+            "selected": true,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          },
+          "children": 0,
+          "actions": [
+            "click"
+          ],
+          "extents": [
+            332,
+            164,
+            25,
+            29
+          ]
+        },
+        "radio_options": [
+          {
+            "name": "joules (J) selected for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": true,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              332,
+              164,
+              25,
+              29
+            ]
+          },
+          {
+            "name": "Use watt-hours (Wh) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              361,
+              164,
+              37,
+              29
+            ]
+          },
+          {
+            "name": "Use kilowatt-hours (kWh) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              402,
+              164,
+              44,
+              29
+            ]
+          }
+        ],
+        "ledger_heading": "Energy ledger entries, values in J; stored in joules",
+        "ledger_rows": [
+          "Battery chemical decrease: 344147.72773962107 J",
+          "Battery internal-resistance heat: 1142.338527279642 J",
+          "Load energy: 342701.5581839193 J",
+          "Wire stored heat · aggregate: 14.827233644932315 J",
+          "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "Numerical residual: -0.00000002976059931825148 J"
+        ],
+        "tolerance_panel": "Residual tolerance assessment in joules",
+        "absolute_input": "Absolute tolerance · J",
+        "relative_input": "Relative tolerance · fraction",
+        "assessment": "NO LIMIT · choose and apply both tolerances",
+        "run_status": "Complete · reached t = 3600.000 s",
+        "retained_sample": "Sample 3600 of 3600 · t = 3600 s"
+      },
+      "Wh": {
+        "window": [
+          1256,
+          756
+        ],
+        "group": {
+          "name": "Energy display units",
+          "role": "panel",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": false,
+            "visible": true
+          },
+          "children": 3,
+          "actions": [],
+          "extents": [
+            244,
+            164,
+            712,
+            29
+          ],
+          "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results."
+        },
+        "selected_radio": {
+          "name": "watt-hours (Wh) selected for energy display",
+          "role": "radio button",
+          "states": {
+            "focused": true,
+            "selected": true,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          },
+          "children": 0,
+          "actions": [
+            "click"
+          ],
+          "extents": [
+            361,
+            164,
+            37,
+            29
+          ]
+        },
+        "radio_options": [
+          {
+            "name": "Use joules (J) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              332,
+              164,
+              25,
+              29
+            ]
+          },
+          {
+            "name": "watt-hours (Wh) selected for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": true,
+              "selected": true,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              361,
+              164,
+              37,
+              29
+            ]
+          },
+          {
+            "name": "Use kilowatt-hours (kWh) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              402,
+              164,
+              44,
+              29
+            ]
+          }
+        ],
+        "ledger_heading": "Energy ledger entries, values in Wh; stored in joules",
+        "ledger_rows": [
+          "Battery chemical decrease: 95.59659103878363 Wh (equivalent to 344147.72773962107 J)",
+          "Battery internal-resistance heat: 0.31731625757767834 Wh (equivalent to 1142.338527279642 J)",
+          "Load energy: 95.19487727331091 Wh (equivalent to 342701.5581839193 J)",
+          "Wire stored heat · aggregate: 0.004118676012481198 Wh (equivalent to 14.827233644932315 J)",
+          "Net wire-to-ambient convection · aggregate: 0.08027883189083178 Wh (equivalent to 289.0037948069944 J)",
+          "Numerical residual: -0.000000000008266833143958745 Wh (equivalent to -0.00000002976059931825148 J)"
+        ],
+        "tolerance_panel": "Residual tolerance assessment in joules",
+        "absolute_input": "Absolute tolerance · J",
+        "relative_input": "Relative tolerance · fraction",
+        "assessment": "NO LIMIT · choose and apply both tolerances",
+        "run_status": "Complete · reached t = 3600.000 s",
+        "retained_sample": "Sample 3600 of 3600 · t = 3600 s"
+      },
+      "kWh": {
+        "window": [
+          1256,
+          756
+        ],
+        "group": {
+          "name": "Energy display units",
+          "role": "panel",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": false,
+            "visible": true
+          },
+          "children": 3,
+          "actions": [],
+          "extents": [
+            244,
+            164,
+            712,
+            31
+          ],
+          "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results."
+        },
+        "selected_radio": {
+          "name": "kilowatt-hours (kWh) selected for energy display",
+          "role": "radio button",
+          "states": {
+            "focused": true,
+            "selected": true,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          },
+          "children": 0,
+          "actions": [
+            "click"
+          ],
+          "extents": [
+            402,
+            164,
+            46,
+            31
+          ]
+        },
+        "radio_options": [
+          {
+            "name": "Use joules (J) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              332,
+              165,
+              25,
+              29
+            ]
+          },
+          {
+            "name": "Use watt-hours (Wh) for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": false,
+              "selected": false,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              361,
+              165,
+              37,
+              29
+            ]
+          },
+          {
+            "name": "kilowatt-hours (kWh) selected for energy display",
+            "role": "radio button",
+            "states": {
+              "focused": true,
+              "selected": true,
+              "enabled": true,
+              "showing": true,
+              "focusable": true,
+              "visible": true
+            },
+            "children": 0,
+            "actions": [
+              "click"
+            ],
+            "extents": [
+              402,
+              164,
+              46,
+              31
+            ]
+          }
+        ],
+        "ledger_heading": "Energy ledger entries, values in kWh; stored in joules",
+        "ledger_rows": [
+          "Battery chemical decrease: 0.09559659103878362 kWh (equivalent to 344147.72773962107 J)",
+          "Battery internal-resistance heat: 0.0003173162575776783 kWh (equivalent to 1142.338527279642 J)",
+          "Load energy: 0.09519487727331091 kWh (equivalent to 342701.5581839193 J)",
+          "Wire stored heat · aggregate: 0.0000041186760124811984 kWh (equivalent to 14.827233644932315 J)",
+          "Net wire-to-ambient convection · aggregate: 0.00008027883189083178 kWh (equivalent to 289.0037948069944 J)",
+          "Numerical residual: -0.000000000000008266833143958744 kWh (equivalent to -0.00000002976059931825148 J)"
+        ],
+        "tolerance_panel": "Residual tolerance assessment in joules",
+        "absolute_input": "Absolute tolerance · J",
+        "relative_input": "Relative tolerance · fraction",
+        "assessment": "NO LIMIT · choose and apply both tolerances",
+        "run_status": "Complete · reached t = 3600.000 s",
+        "retained_sample": "Sample 3600 of 3600 · t = 3600 s"
+      }
+    }
+  },
+  "tab_path": {
+    "1000": {
+      "Tab_from_kWh": {
+        "name": "Battery capacity in amp-hours",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          797,
+          318,
+          99,
+          39
+        ],
+        "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model."
+      },
+      "ShiftTab_back_to": {
+        "name": "kilowatt-hours (kWh) selected for energy display",
+        "role": "radio button",
+        "states": {
+          "focused": true,
+          "selected": true,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          334,
+          164,
+          46,
+          31
+        ]
+      }
+    },
+    "1256": {
+      "Tab_from_kWh": {
+        "name": "Battery capacity in amp-hours",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          977,
+          299,
+          171,
+          39
+        ],
+        "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model."
+      },
+      "ShiftTab_back_to": {
+        "name": "kilowatt-hours (kWh) selected for energy display",
+        "role": "radio button",
+        "states": {
+          "focused": true,
+          "selected": true,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          402,
+          164,
+          46,
+          31
+        ]
+      }
+    }
+  },
+  "conversions_checked": {
+    "1000": {
+      "Battery chemical decrease": 344147.72773962107,
+      "Battery internal-resistance heat": 1142.338527279642,
+      "Load energy": 342701.5581839193,
+      "Wire stored heat · aggregate": 14.827233644932315,
+      "Net wire-to-ambient convection · aggregate": 289.0037948069944,
+      "Numerical residual": -2.976059931825148e-08
+    },
+    "1256": {
+      "Battery chemical decrease": 344147.72773962107,
+      "Battery internal-resistance heat": 1142.338527279642,
+      "Load energy": 342701.5581839193,
+      "Wire stored heat · aggregate": 14.827233644932315,
+      "Net wire-to-ambient convection · aggregate": 289.0037948069944,
+      "Numerical residual": -2.976059931825148e-08
+    }
+  }
+}
