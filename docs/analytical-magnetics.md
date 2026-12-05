@@ -216,6 +216,29 @@ tolerance covers formula and implementation rounding only. Separate cases
 check zero current, empty report history, and preservation of a localized
 state-of-charge cutoff time.
 
+### Magnetic-field CSV export
+
+`write_magnetic_field_frames_csv` writes a stable long-form table with header:
+
+```csv
+frame_index,time_s,observation_index,x_m,y_m,z_m,b_x_t,b_y_t,b_z_t,status,error_code
+```
+
+Frame and observation indices start at zero and follow the input order. Times,
+coordinates, and field components use SI seconds, metres, and teslas. Numeric
+values use shortest round-trip decimal formatting, so parsing a successful
+value as `f64` recovers the same binary value. A successful sample has
+`status=ok` and an empty `error_code`. A failed point remains in the table
+with its coordinates, blank B components, `status=error`, and a stable error
+code: `observation_on_wire_axis`, `observation_on_wire_segment`,
+`invalid_segment_length`, `invalid_loop_radius`, `invalid_solenoid_length`,
+`zero_turns`, `geometry_out_of_range`, or `field_out_of_range`. The code does
+not include the model-name detail attached to geometry/field range errors.
+A frame with no observations emits an `empty_frame` row containing its frame
+index and time; an empty frame slice emits only the header. `Write` failures
+are returned to the caller. Export preserves results and does not perform
+additional field evaluation or change the steady/quasistatic assumptions.
+
 ### Circular loop on its axis
 
 A thin loop of radius `R > 0` lies in the XY plane, centered at the origin. The

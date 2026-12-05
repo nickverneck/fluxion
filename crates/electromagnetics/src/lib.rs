@@ -6,8 +6,10 @@
 //! for assumptions, references, numerical tolerances, and limits.
 
 mod discharge;
+mod export;
 
 pub use discharge::{sample_discharge_magnetic_field_frames, StoredRouteCurrentDirection};
+pub use export::write_magnetic_field_frames_csv;
 
 use core::f64::consts::TAU;
 use core::fmt;
