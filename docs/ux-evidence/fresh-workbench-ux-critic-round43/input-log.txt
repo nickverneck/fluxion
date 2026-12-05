@@ -1,0 +1,17 @@
+2026-12-05 — fresh native Wayland Workbench walkthrough. No repository edits.
+
+Environment baseline: Hyprland 0.57.2, HDMI-A-1 3840×2160@30, scale 1; workspace 1; cursor (1561,782); original Ghostty only.
+
+Launched `./prototypes/workbench-ui/run.sh`. The prototype process was PID 130282. Hyprland identified it as native Wayland (`xwayland=false`) but with empty class/title/initialClass/initialTitle. Floated and moved it to workspace 3 at (100,100), 1000×700. The client was resized to 1256×756 and positioned again at (100,100), then returned to 1000×700. `client-native-wayland.json` records client metadata before closing.
+
+All pointer coordinates below are global logical coordinates. Clicks used `hl.dispatch(hl.dsp.cursor.move(...))` plus `hl.dispatch(hl.dsp.send_shortcut({key="mouse:272",mods=""}))`. Keyboard input used Hyprland `send_shortcut`.
+
+- Captured the default 48 V demo at 1000×700 (`01-default-1000x700.png`).
+- Clicked Outbound hierarchy row at (180,555), capturing synchronized selection/inspector (`02-outbound-selected-1000x700.png`).
+- Clicked Properties scroll-down arrow at (1068,181), capturing the inspector after its heading scrolled away (`03-properties-down-1000x700.png`).
+- Clicked Library at (225,349), captured at 1000×700. Resized to 1256×756; captured Library (`05-library-1256x756.png`). Clicked Design at (158,349); the selected Outbound heading remained scrolled out (`06-design-1256x756.png`).
+- Resized to 1000×700. Clicked Run Until input at (260,752), Ctrl+A, typed `3`; clicked Run Until at (356,755). The application completed at t=3.000 s with 3 reports and switched to Results (`08-run-until-active-1256x756.png`).
+- Resized to 1000×700. Captured plots, navigated Results down controls to exact values and energy ledger. Switched back to Viewport and clicked the Return hierarchy row at (180,555). Return became selected, but the inspector remained scrolled and did not show its object heading (`14-return-selected-after-results-1000x700.png`).
+- No project/design parameters were edited and no save action was invoked. Simulation Run #1 existed only in the app's memory and was discarded on close.
+
+Cleanup: sent SIGINT to PID 130282, restored workspace 1 and cursor (1561,782), and verified HDMI-A-1 3840×2160@30 scale 1 and only the original Ghostty client. App launcher session exited with status 130 after the expected SIGINT.
