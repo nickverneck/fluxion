@@ -1,0 +1,3 @@
+0x400000
+0x200000
+0x200001	ElectroCAD - 48 V discharge bench	com.electrocad.workbench	com.electrocad.workbench

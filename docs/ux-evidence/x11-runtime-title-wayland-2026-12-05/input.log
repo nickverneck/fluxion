@@ -1,0 +1,2 @@
+window=0x200001 geometry=1280x800+2+0 click_local=(100,137) click_root=(102,137) input_focus=0x200001
+input_exit=0

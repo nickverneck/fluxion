@@ -47,6 +47,7 @@ const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
+const ELECTROCAD_APP_ID: &str = "com.electrocad.workbench";
 const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 63;
 const ROUTE_POINT_GO_TAB_INDEX: isize = 64;
 const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 65;
@@ -4140,6 +4141,7 @@ struct Workbench {
     hierarchy_role_scroll_anchors: [ScrollAnchor; 4],
     keyboard_focused_hierarchy_role: Option<DischargeRoleId>,
     last_window_size: Option<(u32, u32)>,
+    last_native_window_title: Option<String>,
     library_profile_action_controls: [ProfileActionFocusControl; 4],
     library_role_scroll_anchors: [ScrollAnchor; 4],
     library_copy_feedback: Option<String>,
@@ -5000,6 +5002,7 @@ impl Workbench {
                 hierarchy_role_scroll_anchors,
                 keyboard_focused_hierarchy_role: None,
                 last_window_size: None,
+                last_native_window_title: None,
                 library_profile_action_controls,
                 library_role_scroll_anchors,
                 library_copy_feedback: None,
@@ -5301,6 +5304,7 @@ impl Workbench {
                 hierarchy_role_scroll_anchors,
                 keyboard_focused_hierarchy_role: None,
                 last_window_size: None,
+                last_native_window_title: None,
                 library_profile_action_controls,
                 library_role_scroll_anchors,
                 library_copy_feedback: None,
@@ -8172,6 +8176,11 @@ fn save_picker_location(current_path: &str) -> (PathBuf, String) {
 
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let title = native_window_title(&self.project_name);
+        if self.last_native_window_title.as_deref() != Some(title.as_str()) {
+            window.set_window_title(&title);
+            self.last_native_window_title = Some(title);
+        }
         self.update_run_until_focus_recovery(window, cx);
         if let Some(role) = self.viewport_pending_role.take() {
             self.request_role_selection_from_control(role, window, cx);
@@ -9592,6 +9601,7 @@ fn main() {
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                app_id: Some(ELECTROCAD_APP_ID.to_owned()),
                 window_min_size: Some(size(
                     px(MIN_SUPPORTED_WINDOW_WIDTH),
                     px(MIN_SUPPORTED_WINDOW_HEIGHT),
@@ -11593,6 +11603,15 @@ fn project_name(model: Option<&SimulationModel>) -> String {
             )
         },
     )
+}
+
+fn native_window_title(project_name: &str) -> String {
+    let project_name = project_name.trim();
+    if project_name.is_empty() {
+        "ElectroCAD".to_owned()
+    } else {
+        format!("ElectroCAD - {project_name}")
+    }
 }
 
 fn project_design_is_dirty(
@@ -14024,11 +14043,16 @@ fn inspector_panel(
     let pinned_route_context_mode = PinnedRouteContextMode::for_pending_navigation(
         route_point_editor_options.pending_navigation,
     );
-    let scroll_controls = properties_scroll_controls(cx, scroll_handle, properties_scroll_focus);
+    let scroll_controls =
+        properties_scroll_controls(cx, scroll_handle, properties_scroll_focus, width > 210.0);
     let Some(model) = model else {
         return side_panel(
             cx,
-            "Inspector",
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("INSPECTOR")
+                .into_any_element(),
             div()
                 .text_xs()
                 .text_color(rgb(ORANGE))
@@ -14312,35 +14336,45 @@ fn inspector_panel(
         .map(|(label, value)| property_row(label, value));
 
     let selected_title = selected.title();
-    let header = div()
+    let panel_heading = div()
         .flex()
-        .flex_col()
-        .gap_1()
-        .child(section_label("Selection"))
+        .flex_1()
+        .min_w(px(0.0))
+        .items_center()
+        .id("inspector-properties-heading")
+        .debug_selector(|| "inspector-properties-heading".to_owned())
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(format!("Properties for {selected_title}"))
         .child(
             div()
-                .text_base()
+                .flex_1()
+                .min_w(px(0.0))
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .text_ellipsis()
+                .text_sm()
                 .text_color(rgb(TEXT))
+                .id("inspector-selected-title")
+                .debug_selector(|| "inspector-selected-title".to_owned())
+                .aria_label(selected_title)
                 .child(selected_title),
         )
-        .child(
-            div()
-                .text_xs()
-                .text_color(rgb(MUTED))
-                .id("wire-inspector-scope-caption")
-                .debug_selector(|| "wire-inspector-scope-caption".to_owned())
-                .when(
-                    project_geometry.is_some() && selected.conductor_index().is_some(),
-                    |caption| {
-                        caption
-                            .role(gpui::accesskit::Role::Group)
-                            .aria_label(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION)
-                            .aria_description(
-                                ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION,
-                            )
-                    },
-                )
-                .child(match selected {
+        .into_any_element();
+    let scope_caption = div()
+        .text_xs()
+        .text_color(rgb(MUTED))
+        .id("wire-inspector-scope-caption")
+        .debug_selector(|| "wire-inspector-scope-caption".to_owned())
+        .when(
+            project_geometry.is_some() && selected.conductor_index().is_some(),
+            |caption| {
+                caption
+                    .role(gpui::accesskit::Role::Group)
+                    .aria_label(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION)
+                    .aria_description(ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION)
+            },
+        )
+        .child(match selected {
                 DischargeRoleId::Battery => {
                     "Voltage, cutoff, capacity, and internal resistance editable · other battery properties read-only"
                 }
@@ -14353,14 +14387,13 @@ fn inspector_panel(
                 DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => {
                     "Material, size, length, initial temperature, shared ambient, and convection editable · derived values read-only"
                 }
-            }),
-        );
+            });
 
     let mut content = div()
         .flex()
         .flex_col()
         .gap_3()
-        .child(header)
+        .child(scope_caption)
         .child(separator())
         .child(section_label("Parameters"));
     for row in property_rows {
@@ -14469,7 +14502,7 @@ fn inspector_panel(
 
     side_panel(
         cx,
-        "Properties",
+        panel_heading,
         content.into_any_element(),
         width,
         scroll_handle,
@@ -16159,14 +16192,20 @@ fn properties_scroll_controls(
     cx: &mut Context<Workbench>,
     scroll_handle: &ScrollHandle,
     focus: [FocusHandle; 2],
+    show_label: bool,
 ) -> AnyElement {
     let offset = scroll_handle.offset().y;
     let max_offset = scroll_handle.max_offset().y;
-    div()
+    let mut controls = div()
         .flex()
         .items_center()
         .gap(px(4.0))
-        .child(div().text_xs().text_color(rgb(MUTED)).child("Scroll"))
+        .id("properties-scroll-controls")
+        .debug_selector(|| "properties-scroll-controls".to_owned());
+    if show_label {
+        controls = controls.child(div().text_xs().text_color(rgb(MUTED)).child("Scroll"));
+    }
+    controls
         .child(properties_scroll_button(
             cx,
             PropertiesScrollDirection::Up,
@@ -16409,7 +16448,7 @@ fn full_precision_route_measurement_description(chord_m: f64, centerline_m: f64)
 
 fn side_panel(
     cx: &mut Context<Workbench>,
-    title: &'static str,
+    title: AnyElement,
     content: AnyElement,
     width: f32,
     scroll_handle: &ScrollHandle,
@@ -16438,15 +16477,11 @@ fn side_panel(
                 .child(
                     div()
                         .flex()
+                        .min_w(px(0.0))
                         .items_center()
                         .justify_between()
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(rgb(MUTED))
-                                .child(title.to_uppercase()),
-                        )
-                        .child(scroll_controls),
+                        .child(title)
+                        .child(div().flex_none().child(scroll_controls)),
                 )
                 .children(pinned_context),
         )
@@ -22229,12 +22264,12 @@ mod bare_conductor_diameter_presentation_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod route_inspector_visibility_layout_tests {
     use super::{
-        demonstration_model, inspector_reveal_offset, route_point_context_row,
+        demonstration_model, inspector_reveal_offset, native_window_title, route_point_context_row,
         route_point_controls_accessible_description, route_point_controls_accessible_name,
         route_point_draft_status_message, route_segment_display_label, step, viewport,
         DeliveredRun, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
-        RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop, RunSession,
-        Workbench, WorkerFinish, ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION,
+        RolePresentation, RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop,
+        RunSession, Workbench, WorkerFinish, ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION,
         ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION, ROUTE_MEASUREMENT_RUN_TAB_INDEX,
         ROUTE_POINT_CONTROLS_BUTTON_LABEL, ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX,
         ROUTE_POINT_TABLE_PREVIEW_LIMIT,
@@ -22320,6 +22355,54 @@ mod route_inspector_visibility_layout_tests {
         for _ in 0..3 {
             draw(visual);
         }
+    }
+
+    #[gpui::test]
+    fn native_window_title_tracks_project_name_changes() {
+        assert_eq!(native_window_title("  "), "ElectroCAD");
+        assert_eq!(
+            native_window_title("  Thermal test bench  "),
+            "ElectroCAD - Thermal test bench"
+        );
+
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        draw_settled(visual);
+        assert_eq!(
+            visual.window_title().as_deref(),
+            Some("ElectroCAD - 48 V discharge bench")
+        );
+        let initial_title = "ElectroCAD - 48 V discharge bench";
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, _| {
+                assert_eq!(
+                    workbench.last_native_window_title.as_deref(),
+                    Some(initial_title)
+                );
+            });
+        });
+
+        draw_settled(visual);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, _| {
+                assert_eq!(
+                    workbench.last_native_window_title.as_deref(),
+                    Some(initial_title)
+                );
+            });
+        });
+
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.project_name = "Opened research project".to_owned();
+                cx.notify();
+            });
+        });
+        draw_settled(visual);
+        assert_eq!(
+            visual.window_title().as_deref(),
+            Some("ElectroCAD - Opened research project")
+        );
     }
 
     fn assert_visible_in_properties(
@@ -22993,6 +23076,131 @@ mod route_inspector_visibility_layout_tests {
     fn show_point_controls_reveals_focus_and_preserves_route_state_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_route_point_controls_reveal(width, height);
+        }
+    }
+
+    #[gpui::test]
+    fn selected_inspector_heading_stays_visible_while_properties_scrolls() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            prepare_route_inspector(visual, &view);
+            draw_settled(visual);
+
+            let roles = [
+                DischargeRoleId::Battery,
+                DischargeRoleId::OutboundConductor,
+                DischargeRoleId::ReturnConductor,
+                DischargeRoleId::ResistiveLoad,
+            ];
+            for role in roles {
+                visual.update(|window, cx| {
+                    view.update(cx, |workbench, cx| {
+                        workbench.selected.set(role);
+                        cx.notify();
+                        if role == DischargeRoleId::OutboundConductor {
+                            window.focus(&workbench.properties_scroll_down_focus, cx);
+                        }
+                    })
+                });
+                draw_settled(visual);
+
+                let (selected_title, offset, maximum) =
+                    visual.read_entity(&view, |workbench, _| {
+                        (
+                            workbench.selected.get().title(),
+                            workbench.inspector_scroll.offset().y,
+                            workbench.inspector_scroll.max_offset().y,
+                        )
+                    });
+                assert!(
+                    maximum.0 > 0.0,
+                    "the Properties body remains scrollable for {role:?} at {width}×{height}"
+                );
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        workbench
+                            .inspector_scroll
+                            .set_offset(point(px(0.0), -maximum));
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
+
+                let title_bounds =
+                    assert_visible_in_window(visual, "inspector-selected-title", width, height);
+                let controls_bounds =
+                    assert_visible_in_window(visual, "properties-scroll-controls", width, height);
+                let intrinsic_title_width = visual.update(|window, _| {
+                    let mut text_style = window.text_style();
+                    text_style.font_size = gpui::rems(0.875).into();
+                    let font_size = text_style.font_size.to_pixels(window.rem_size());
+                    let run = text_style.to_run(selected_title.len());
+                    window
+                        .text_system()
+                        .shape_line(selected_title.into(), font_size, &[run], None)
+                        .width
+                        .0
+                });
+                let (rendered_title, scrolled_bounds, scrolled_offset) =
+                    visual.read_entity(&view, |workbench, _| {
+                        (
+                            workbench.selected.get().title(),
+                            workbench.inspector_scroll.bounds(),
+                            workbench.inspector_scroll.offset().y,
+                        )
+                    });
+                assert_eq!(rendered_title, selected_title);
+                assert!(
+                    title_bounds.size.width.0 + 0.5 >= intrinsic_title_width,
+                    "the pinned selected role title fits without ellipsis at {width}×{height}: bounds={:?}, text width={intrinsic_title_width:.2}px",
+                    title_bounds
+                );
+                assert!(
+                    title_bounds.right().0 <= controls_bounds.left().0 + 1.0,
+                    "the pinned role title does not overlap the scroll controls at {width}×{height}: {title_bounds:?} vs {controls_bounds:?}"
+                );
+                assert!(
+                    title_bounds.bottom().0 <= scrolled_bounds.top().0 + 1.0,
+                    "the selected role title stays above the scrolling body at {width}×{height}: {title_bounds:?} vs {scrolled_bounds:?}"
+                );
+                assert!(
+                    (scrolled_offset.0 + maximum.0).abs() <= 1.0,
+                    "scrolling to the bottom should not move the pinned title or clamp unexpectedly: offset={scrolled_offset:?}, max={maximum:?}, initial={offset:?}"
+                );
+
+                if role.conductor_index().is_some() {
+                    let route_context = assert_visible_in_window(
+                        visual,
+                        "inspector-saved-route-point",
+                        width,
+                        height,
+                    );
+                    assert!(
+                        title_bounds.bottom().0 <= route_context.top().0 + 1.0,
+                        "the pinned role title and saved route context do not overlap at {width}×{height}: {title_bounds:?} vs {route_context:?}"
+                    );
+                }
+
+                if role == DischargeRoleId::OutboundConductor {
+                    let before_focus = scrolled_offset;
+                    visual.update(|window, cx| {
+                        view.update(cx, |workbench, cx| {
+                            window.focus(&workbench.properties_scroll_up_focus, cx);
+                            cx.notify();
+                        })
+                    });
+                    draw_settled(visual);
+                    let after_focus = visual
+                        .read_entity(&view, |workbench, _| workbench.inspector_scroll.offset().y);
+                    assert_eq!(
+                        after_focus, before_focus,
+                        "focus changes within the same selected role preserve the inspector scroll position"
+                    );
+                }
+            }
         }
     }
 

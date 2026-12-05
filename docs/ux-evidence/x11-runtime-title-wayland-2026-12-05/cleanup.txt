@@ -1,0 +1,1 @@
+SIGTERM sent to application PID 150911 and Xvfb PID 150690. Both exited. Verification: no Xvfb :99 or electrocad-workbench-prototype process remained; DISPLAY=:99 xprop could no longer connect; /tmp/.X99-lock and /tmp/.X11-unix/X99 no longer existed.

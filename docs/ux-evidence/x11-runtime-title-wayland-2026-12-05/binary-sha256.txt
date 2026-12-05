@@ -1,0 +1,1 @@
+ba8ed1e1fc1f5200be67d9b68f72ddb3f518c45b43fcb61493191dd7e0dffeb8  prototypes/workbench-ui/target/release/electrocad-workbench-prototype
