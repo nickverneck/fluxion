@@ -1,0 +1,11 @@
+{
+  "window_address": "0x556bfafb14f0",
+  "initial_1000x700_origin": [100, 100],
+  "after_resize_observed_origin": [-28, 72],
+  "corrected_capture_origin": [100, 100],
+  "corrected_capture_size": [1256, 756],
+  "workspace": 3,
+  "floating": true,
+  "xwayland": false,
+  "note": "clients-1256-after-resize-before-move.json is retained as the pre-correction compositor snapshot. After the successful explicit window.move call, a live hyprctl query reported at=[100,100], size=[1256,756]; 1256 captures in the input log were taken after that correction."
+}

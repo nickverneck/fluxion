@@ -1,0 +1,9 @@
+Accessibility status and restoration
+
+Initial queried settings:
+- org.gnome.desktop.interface toolkit-accessibility: false
+- org.gnome.desktop.a11y.applications screen-reader-enabled: false
+
+For a live accessibility check, both settings were temporarily set to true and the Workbench was restarted natively on Wayland. The AT-SPI registry/bus was running, but its registered bus clients showed no Workbench client; only the registry, desktop portal, and Ghostty were listed. The app's arrow-button accessible names therefore could not be inspected live. `pyatspi` was not installed for the active Python environment. This check is recorded as unverified, not a pass.
+
+After the attempt, both settings were set back to false and queried again; both returned false. The Workbench was closed without saving.

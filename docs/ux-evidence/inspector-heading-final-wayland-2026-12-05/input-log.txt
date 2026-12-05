@@ -1,0 +1,224 @@
+2026-12-05T00:37:56.633-05:00 Initial state: built-in demo, Battery selected, no edits or simulation.
+2026-12-05T00:37:56.633-05:00 hyprctl eval Properties down 1/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:37:56.642-05:00   result=ok
+2026-12-05T00:37:56.792-05:00 hyprctl eval Properties down 1/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:37:56.801-05:00   result=ok
+2026-12-05T00:37:56.921-05:00 hyprctl eval Properties down 1/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:37:56.930-05:00   result=ok
+2026-12-05T00:37:57.280-05:00 hyprctl eval Properties down 2/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:37:57.289-05:00   result=ok
+2026-12-05T00:37:57.439-05:00 hyprctl eval Properties down 2/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:37:57.448-05:00   result=ok
+2026-12-05T00:37:57.568-05:00 hyprctl eval Properties down 2/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:37:57.577-05:00   result=ok
+2026-12-05T00:37:57.928-05:00 hyprctl eval Properties down 3/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:37:57.937-05:00   result=ok
+2026-12-05T00:37:58.087-05:00 hyprctl eval Properties down 3/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:37:58.096-05:00   result=ok
+2026-12-05T00:37:58.216-05:00 hyprctl eval Properties down 3/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:37:58.221-05:00   result=ok
+2026-12-05T00:37:58.571-05:00 hyprctl eval Properties down 4/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:37:58.580-05:00   result=ok
+2026-12-05T00:37:58.731-05:00 hyprctl eval Properties down 4/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:37:58.739-05:00   result=ok
+2026-12-05T00:37:58.859-05:00 hyprctl eval Properties down 4/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:37:58.869-05:00   result=ok
+2026-12-05T00:37:59.220-05:00 hyprctl eval Properties down 5/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:37:59.228-05:00   result=ok
+2026-12-05T00:37:59.378-05:00 hyprctl eval Properties down 5/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:37:59.387-05:00   result=ok
+2026-12-05T00:37:59.508-05:00 hyprctl eval Properties down 5/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:37:59.516-05:00   result=ok
+2026-12-05T00:37:59.867-05:00 hyprctl eval Properties down 6/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:37:59.876-05:00   result=ok
+2026-12-05T00:38:00.027-05:00 hyprctl eval Properties down 6/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:00.035-05:00   result=ok
+2026-12-05T00:38:00.156-05:00 hyprctl eval Properties down 6/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:00.165-05:00   result=ok
+2026-12-05T00:38:00.516-05:00 hyprctl eval Properties down 7/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:38:00.525-05:00   result=ok
+2026-12-05T00:38:00.675-05:00 hyprctl eval Properties down 7/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:00.683-05:00   result=ok
+2026-12-05T00:38:00.804-05:00 hyprctl eval Properties down 7/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:00.812-05:00   result=ok
+2026-12-05T00:38:01.163-05:00 hyprctl eval Properties down 8/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:38:01.172-05:00   result=ok
+2026-12-05T00:38:01.323-05:00 hyprctl eval Properties down 8/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:01.331-05:00   result=ok
+2026-12-05T00:38:01.451-05:00 hyprctl eval Properties down 8/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:01.459-05:00   result=ok
+2026-12-05T00:38:01.809-05:00 hyprctl eval Properties down 9/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:38:01.818-05:00   result=ok
+2026-12-05T00:38:01.968-05:00 hyprctl eval Properties down 9/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:01.977-05:00   result=ok
+2026-12-05T00:38:02.098-05:00 hyprctl eval Properties down 9/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:02.106-05:00   result=ok
+2026-12-05T00:38:02.457-05:00 hyprctl eval Properties down 10/1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:38:02.466-05:00   result=ok
+2026-12-05T00:38:02.617-05:00 hyprctl eval Properties down 10/1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:02.625-05:00   result=ok
+2026-12-05T00:38:02.746-05:00 hyprctl eval Properties down 10/1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:02.755-05:00   result=ok
+2026-12-05T00:38:03.105-05:00 grim -g 100,100 1000x700, cursor excluded: 02-battery-properties-bottom-1000x700.png
+2026-12-05T00:38:03.210-05:00 hyprctl eval select Outbound while Properties is bottom-scrolled 1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=180,y=558}))
+2026-12-05T00:38:03.219-05:00   result=ok
+2026-12-05T00:38:03.369-05:00 hyprctl eval select Outbound while Properties is bottom-scrolled 1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:03.378-05:00   result=ok
+2026-12-05T00:38:03.498-05:00 hyprctl eval select Outbound while Properties is bottom-scrolled 1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:03.507-05:00   result=ok
+2026-12-05T00:38:03.857-05:00 grim -g 100,100 1000x700, cursor excluded: 03-outbound-properties-bottom-1000x700.png
+2026-12-05T00:38:03.963-05:00 hyprctl eval Design hierarchy scroll down 1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=196,y=434}))
+2026-12-05T00:38:03.970-05:00   result=ok
+2026-12-05T00:38:04.120-05:00 hyprctl eval Design hierarchy scroll down 1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:04.129-05:00   result=ok
+2026-12-05T00:38:04.250-05:00 hyprctl eval Design hierarchy scroll down 1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:04.259-05:00   result=ok
+2026-12-05T00:38:04.610-05:00 grim -g 100,100 1000x700, cursor excluded: 04-hierarchy-down-1000x700.png
+2026-12-05T00:38:19.474-05:00 hyprctl eval select Return while Properties is bottom-scrolled 1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=160,y=490}))
+2026-12-05T00:38:19.483-05:00   result=ok
+2026-12-05T00:38:19.633-05:00 hyprctl eval select Return while Properties is bottom-scrolled 1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:19.642-05:00   result=ok
+2026-12-05T00:38:19.763-05:00 hyprctl eval select Return while Properties is bottom-scrolled 1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:19.768-05:00   result=ok
+2026-12-05T00:38:20.119-05:00 grim -g 100,100 1000x700, cursor excluded: 05-return-properties-bottom-1000x700.png
+2026-12-05T00:38:20.223-05:00 hyprctl eval select Load while Properties is bottom-scrolled 1000x700 move: hl.dispatch(hl.dsp.cursor.move({x=160,y=553}))
+2026-12-05T00:38:20.232-05:00   result=ok
+2026-12-05T00:38:20.383-05:00 hyprctl eval select Load while Properties is bottom-scrolled 1000x700 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:38:20.391-05:00   result=ok
+2026-12-05T00:38:20.511-05:00 hyprctl eval select Load while Properties is bottom-scrolled 1000x700 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:38:20.521-05:00   result=ok
+2026-12-05T00:38:20.871-05:00 grim -g 100,100 1000x700, cursor excluded: 06-load-properties-bottom-1000x700.png
+2026-12-05T00:38:37.028-05:00 hyprctl eval resize to 1256x756: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfafb14f0",x=1256,y=756,relative=false}))
+2026-12-05T00:38:37.028-05:00 hyprctl eval resize to 1256x756: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfafb14f0",x=1256,y=756,relative=false}))
+2026-12-05T00:38:37.036-05:00   result=ok
+2026-12-05T00:38:37.737-05:00 hyprctl eval move resized window to 100,100: hl.dispatch(hl.dsp.window.move({window="address:0x556bfafb14f0",x=100,y=100,relative=false})
+2026-12-05T00:38:37.737-05:00 hyprctl eval move resized window to 100,100: hl.dispatch(hl.dsp.window.move({window="address:0x556bfafb14f0",x=100,y=100,relative=false})
+2026-12-05T00:38:37.746-05:00   result=error: 3 [string "hl.dispatch(hl.dsp.window.move({window="addre..."]:1: ')' expected near <eof>
+2026-12-05T00:38:50.212-05:00 Correction: prior move Lua call had a missing closing parenthesis and failed without changing state; the following corrected move succeeded after checking client metadata.
+2026-12-05T00:38:50.212-05:00 hyprctl eval verified move resized app to 100,100: hl.dispatch(hl.dsp.window.move({window="address:0x556bfafb14f0",x=100,y=100,relative=false}))
+2026-12-05T00:38:50.217-05:00   result=ok
+2026-12-05T00:38:50.218-05:00 grim -g 100,100 1256x756, cursor excluded: 07-load-properties-bottom-1256x756.png
+2026-12-05T00:39:13.194-05:00 hyprctl eval select Return while Properties bottom-scrolled 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=180,y=490}))
+2026-12-05T00:39:13.203-05:00   result=ok
+2026-12-05T00:39:13.353-05:00 hyprctl eval select Return while Properties bottom-scrolled 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:13.358-05:00   result=ok
+2026-12-05T00:39:13.479-05:00 hyprctl eval select Return while Properties bottom-scrolled 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:13.487-05:00   result=ok
+2026-12-05T00:39:13.837-05:00 grim -g 100,100 1256x756, cursor excluded: 08-return-properties-bottom-1256x756.png
+2026-12-05T00:39:13.931-05:00 hyprctl eval select Battery while Properties bottom-scrolled 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=300,y=434}))
+2026-12-05T00:39:13.940-05:00   result=ok
+2026-12-05T00:39:14.090-05:00 hyprctl eval select Battery while Properties bottom-scrolled 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:14.099-05:00   result=ok
+2026-12-05T00:39:14.219-05:00 hyprctl eval select Battery while Properties bottom-scrolled 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:14.229-05:00   result=ok
+2026-12-05T00:39:14.580-05:00 grim -g 100,100 1256x756, cursor excluded: 09-battery-properties-bottom-1256x756.png
+2026-12-05T00:39:14.695-05:00 hyprctl eval Properties scroll up 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=1194,y=180}))
+2026-12-05T00:39:14.703-05:00   result=ok
+2026-12-05T00:39:14.854-05:00 hyprctl eval Properties scroll up 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:14.864-05:00   result=ok
+2026-12-05T00:39:14.984-05:00 hyprctl eval Properties scroll up 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:14.993-05:00   result=ok
+2026-12-05T00:39:15.343-05:00 grim -g 100,100 1256x756, cursor excluded: 10-properties-scrolled-up-1256x756.png
+2026-12-05T00:39:15.437-05:00 hyprctl eval Properties scroll down 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=1220,y=180}))
+2026-12-05T00:39:15.446-05:00   result=ok
+2026-12-05T00:39:15.596-05:00 hyprctl eval Properties scroll down 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:15.605-05:00   result=ok
+2026-12-05T00:39:15.726-05:00 hyprctl eval Properties scroll down 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:15.732-05:00   result=ok
+2026-12-05T00:39:16.083-05:00 grim -g 100,100 1256x756, cursor excluded: 11-properties-back-down-1256x756.png
+2026-12-05T00:39:16.198-05:00 hyprctl eval Design hierarchy scroll up 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=235,y=434}))
+2026-12-05T00:39:16.207-05:00   result=ok
+2026-12-05T00:39:16.357-05:00 hyprctl eval Design hierarchy scroll up 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:16.363-05:00   result=ok
+2026-12-05T00:39:16.483-05:00 hyprctl eval Design hierarchy scroll up 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:16.492-05:00   result=ok
+2026-12-05T00:39:16.842-05:00 grim -g 100,100 1256x756, cursor excluded: 12-hierarchy-up-1256x756.png
+2026-12-05T00:39:53.491-05:00 hyprctl eval correct Properties Down button 1256x756 1/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:53.499-05:00   result=ok
+2026-12-05T00:39:53.650-05:00 hyprctl eval correct Properties Down button 1256x756 1/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:53.658-05:00   result=ok
+2026-12-05T00:39:53.778-05:00 hyprctl eval correct Properties Down button 1256x756 1/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:53.785-05:00   result=ok
+2026-12-05T00:39:54.136-05:00 hyprctl eval correct Properties Down button 1256x756 2/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:54.144-05:00   result=ok
+2026-12-05T00:39:54.295-05:00 hyprctl eval correct Properties Down button 1256x756 2/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:54.304-05:00   result=ok
+2026-12-05T00:39:54.424-05:00 hyprctl eval correct Properties Down button 1256x756 2/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:54.434-05:00   result=ok
+2026-12-05T00:39:54.784-05:00 hyprctl eval correct Properties Down button 1256x756 3/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:54.793-05:00   result=ok
+2026-12-05T00:39:54.944-05:00 hyprctl eval correct Properties Down button 1256x756 3/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:54.953-05:00   result=ok
+2026-12-05T00:39:55.073-05:00 hyprctl eval correct Properties Down button 1256x756 3/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:55.083-05:00   result=ok
+2026-12-05T00:39:55.433-05:00 hyprctl eval correct Properties Down button 1256x756 4/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:55.442-05:00   result=ok
+2026-12-05T00:39:55.592-05:00 hyprctl eval correct Properties Down button 1256x756 4/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:55.601-05:00   result=ok
+2026-12-05T00:39:55.722-05:00 hyprctl eval correct Properties Down button 1256x756 4/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:55.731-05:00   result=ok
+2026-12-05T00:39:56.081-05:00 hyprctl eval correct Properties Down button 1256x756 5/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:56.088-05:00   result=ok
+2026-12-05T00:39:56.239-05:00 hyprctl eval correct Properties Down button 1256x756 5/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:56.247-05:00   result=ok
+2026-12-05T00:39:56.368-05:00 hyprctl eval correct Properties Down button 1256x756 5/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:56.376-05:00   result=ok
+2026-12-05T00:39:56.726-05:00 hyprctl eval correct Properties Down button 1256x756 6/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:56.735-05:00   result=ok
+2026-12-05T00:39:56.885-05:00 hyprctl eval correct Properties Down button 1256x756 6/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:56.894-05:00   result=ok
+2026-12-05T00:39:57.015-05:00 hyprctl eval correct Properties Down button 1256x756 6/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:57.024-05:00   result=ok
+2026-12-05T00:39:57.375-05:00 hyprctl eval correct Properties Down button 1256x756 7/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:57.384-05:00   result=ok
+2026-12-05T00:39:57.534-05:00 hyprctl eval correct Properties Down button 1256x756 7/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:57.543-05:00   result=ok
+2026-12-05T00:39:57.664-05:00 hyprctl eval correct Properties Down button 1256x756 7/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:57.673-05:00   result=ok
+2026-12-05T00:39:58.024-05:00 hyprctl eval correct Properties Down button 1256x756 8/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:58.033-05:00   result=ok
+2026-12-05T00:39:58.184-05:00 hyprctl eval correct Properties Down button 1256x756 8/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:58.193-05:00   result=ok
+2026-12-05T00:39:58.313-05:00 hyprctl eval correct Properties Down button 1256x756 8/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:58.320-05:00   result=ok
+2026-12-05T00:39:58.670-05:00 hyprctl eval correct Properties Down button 1256x756 9/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:58.679-05:00   result=ok
+2026-12-05T00:39:58.829-05:00 hyprctl eval correct Properties Down button 1256x756 9/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:58.838-05:00   result=ok
+2026-12-05T00:39:58.959-05:00 hyprctl eval correct Properties Down button 1256x756 9/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:58.968-05:00   result=ok
+2026-12-05T00:39:59.318-05:00 hyprctl eval correct Properties Down button 1256x756 10/10 move: hl.dispatch(hl.dsp.cursor.move({x=1320,y=180}))
+2026-12-05T00:39:59.328-05:00   result=ok
+2026-12-05T00:39:59.478-05:00 hyprctl eval correct Properties Down button 1256x756 10/10 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:39:59.487-05:00   result=ok
+2026-12-05T00:39:59.607-05:00 hyprctl eval correct Properties Down button 1256x756 10/10 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:39:59.616-05:00   result=ok
+2026-12-05T00:39:59.967-05:00 grim -g 100,100 1256x756, cursor excluded: 13-battery-properties-bottom-1256x756.png
+2026-12-05T00:40:00.080-05:00 hyprctl eval select Outbound while Properties already bottom-scrolled 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=170,y=555}))
+2026-12-05T00:40:00.089-05:00   result=ok
+2026-12-05T00:40:00.239-05:00 hyprctl eval select Outbound while Properties already bottom-scrolled 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:40:00.248-05:00   result=ok
+2026-12-05T00:40:00.368-05:00 hyprctl eval select Outbound while Properties already bottom-scrolled 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:40:00.377-05:00   result=ok
+2026-12-05T00:40:00.728-05:00 grim -g 100,100 1256x756, cursor excluded: 14-outbound-properties-bottom-1256x756.png
+2026-12-05T00:40:00.841-05:00 hyprctl eval Design hierarchy scroll down 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=260,y=434}))
+2026-12-05T00:40:00.850-05:00   result=ok
+2026-12-05T00:40:01.000-05:00 hyprctl eval Design hierarchy scroll down 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:40:01.009-05:00   result=ok
+2026-12-05T00:40:01.129-05:00 hyprctl eval Design hierarchy scroll down 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:40:01.138-05:00   result=ok
+2026-12-05T00:40:01.489-05:00 grim -g 100,100 1256x756, cursor excluded: 15-hierarchy-down-1256x756.png
+2026-12-05T00:40:17.039-05:00 hyprctl eval select Return while Properties bottom-scrolled 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=170,y=490}))
+2026-12-05T00:40:17.048-05:00   result=ok
+2026-12-05T00:40:17.198-05:00 hyprctl eval select Return while Properties bottom-scrolled 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:40:17.203-05:00   result=ok
+2026-12-05T00:40:17.323-05:00 hyprctl eval select Return while Properties bottom-scrolled 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:40:17.332-05:00   result=ok
+2026-12-05T00:40:17.683-05:00 grim -g 100,100 1256x756, cursor excluded: 16-return-properties-bottom-1256x756.png
+2026-12-05T00:40:17.800-05:00 hyprctl eval select Load while Properties bottom-scrolled 1256x756 move: hl.dispatch(hl.dsp.cursor.move({x=170,y=558}))
+2026-12-05T00:40:17.808-05:00   result=ok
+2026-12-05T00:40:17.959-05:00 hyprctl eval select Load while Properties bottom-scrolled 1256x756 left down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:40:17.968-05:00   result=ok
+2026-12-05T00:40:18.088-05:00 hyprctl eval select Load while Properties bottom-scrolled 1256x756 left up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:40:18.094-05:00   result=ok
+2026-12-05T00:40:18.444-05:00 grim -g 100,100 1256x756, cursor excluded: 17-load-properties-bottom-1256x756.png
