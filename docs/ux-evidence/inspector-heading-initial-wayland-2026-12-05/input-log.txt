@@ -1,0 +1,121 @@
+2026-12-05T00:25:02.434-05:00 hyprctl eval cursor move select-outbound-1000 target (180,558): hl.dispatch(hl.dsp.cursor.move({x=180,y=558}))
+2026-12-05T00:25:02.444-05:00   result=ok
+2026-12-05T00:25:02.594-05:00 hyprctl eval select-outbound-1000 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:25:02.600-05:00   result=ok
+2026-12-05T00:25:02.721-05:00 hyprctl eval select-outbound-1000 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:25:02.726-05:00   result=ok
+2026-12-05T00:25:03.078-05:00 grim client crop global=100,100 logical=1000x700, cursor not included: 02-outbound-selected-1000x700.png
+2026-12-05T00:25:25.459-05:00 hyprctl eval cursor move inspector-scroll-down-1 target (1068,180): hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:25:25.467-05:00   result=ok
+2026-12-05T00:25:25.617-05:00 hyprctl eval inspector-scroll-down-1 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:25:25.627-05:00   result=ok
+2026-12-05T00:25:25.747-05:00 hyprctl eval inspector-scroll-down-1 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:25:25.756-05:00   result=ok
+2026-12-05T00:25:26.097-05:00 hyprctl eval cursor move inspector-scroll-down-2 target (1068,180): hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:25:26.106-05:00   result=ok
+2026-12-05T00:25:26.256-05:00 hyprctl eval inspector-scroll-down-2 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:25:26.265-05:00   result=ok
+2026-12-05T00:25:26.386-05:00 hyprctl eval inspector-scroll-down-2 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:25:26.391-05:00   result=ok
+2026-12-05T00:25:26.725-05:00 hyprctl eval cursor move inspector-scroll-down-3 target (1068,180): hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:25:26.734-05:00   result=ok
+2026-12-05T00:25:26.885-05:00 hyprctl eval inspector-scroll-down-3 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:25:26.894-05:00   result=ok
+2026-12-05T00:25:27.014-05:00 hyprctl eval inspector-scroll-down-3 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:25:27.023-05:00   result=ok
+2026-12-05T00:25:27.363-05:00 hyprctl eval cursor move inspector-scroll-down-4 target (1068,180): hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:25:27.372-05:00   result=ok
+2026-12-05T00:25:27.523-05:00 hyprctl eval inspector-scroll-down-4 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:25:27.528-05:00   result=ok
+2026-12-05T00:25:27.648-05:00 hyprctl eval inspector-scroll-down-4 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:25:27.654-05:00   result=ok
+2026-12-05T00:25:27.996-05:00 hyprctl eval cursor move inspector-scroll-down-5 target (1068,180): hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:25:28.004-05:00   result=ok
+2026-12-05T00:25:28.155-05:00 hyprctl eval inspector-scroll-down-5 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:25:28.161-05:00   result=ok
+2026-12-05T00:25:28.281-05:00 hyprctl eval inspector-scroll-down-5 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:25:28.289-05:00   result=ok
+2026-12-05T00:25:28.622-05:00 hyprctl eval cursor move inspector-scroll-down-6 target (1068,180): hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T00:25:28.630-05:00   result=ok
+2026-12-05T00:25:28.781-05:00 hyprctl eval inspector-scroll-down-6 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:25:28.790-05:00   result=ok
+2026-12-05T00:25:28.910-05:00 hyprctl eval inspector-scroll-down-6 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:25:28.919-05:00   result=ok
+2026-12-05T00:25:29.272-05:00 grim client crop global=100,100 logical=1000x700, cursor not included: 03-outbound-bottom-1000x700.png
+2026-12-05T00:25:34.949-05:00 hyprctl eval cursor move select-return-while-properties-already-scrolled target (180,558): hl.dispatch(hl.dsp.cursor.move({x=180,y=558}))
+2026-12-05T00:25:34.954-05:00   result=ok
+2026-12-05T00:25:35.104-05:00 hyprctl eval select-return-while-properties-already-scrolled left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:25:35.113-05:00   result=ok
+2026-12-05T00:25:35.234-05:00 hyprctl eval select-return-while-properties-already-scrolled left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:25:35.240-05:00   result=ok
+2026-12-05T00:25:35.592-05:00 grim client crop global=100,100 logical=1000x700, cursor not included: 04-return-selected-while-scrolled-1000x700.png
+2026-12-05T00:25:43.860-05:00 hyprctl eval resize window to 1256x756: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfafb14f0",x=1256,y=756,relative=false}))
+2026-12-05T00:25:43.869-05:00   result=ok
+2026-12-05T00:25:44.479-05:00 saved client metadata clients-1256x756.json
+2026-12-05T00:26:32.901-05:00 hyprctl eval cursor move select-battery-while-properties-bottom-1256 target (270,434): hl.dispatch(hl.dsp.cursor.move({x=270,y=434}))
+2026-12-05T00:26:32.906-05:00   result=ok
+2026-12-05T00:26:33.056-05:00 hyprctl eval select-battery-while-properties-bottom-1256 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:26:33.066-05:00   result=ok
+2026-12-05T00:26:33.186-05:00 hyprctl eval select-battery-while-properties-bottom-1256 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:26:33.195-05:00   result=ok
+2026-12-05T00:26:33.528-05:00 grim client crop global=100,100 logical=1256x756, cursor not included: 06-battery-while-scrolled-1256x756.png
+2026-12-05T00:26:41.755-05:00 hyprctl eval cursor move select-battery-shortcut-while-properties-bottom-1256 target (296,434): hl.dispatch(hl.dsp.cursor.move({x=296,y=434}))
+2026-12-05T00:26:41.763-05:00   result=ok
+2026-12-05T00:26:41.913-05:00 hyprctl eval select-battery-shortcut-while-properties-bottom-1256 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:26:41.923-05:00   result=ok
+2026-12-05T00:26:42.043-05:00 hyprctl eval select-battery-shortcut-while-properties-bottom-1256 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:26:42.052-05:00   result=ok
+2026-12-05T00:26:42.405-05:00 grim client crop global=100,100 logical=1256x756, cursor not included: 07-battery-while-scrolled-1256x756.png
+2026-12-05T00:26:51.282-05:00 hyprctl eval cursor move hierarchy-scroll-down-1256 target (261,434): hl.dispatch(hl.dsp.cursor.move({x=261,y=434}))
+2026-12-05T00:26:51.290-05:00   result=ok
+2026-12-05T00:26:51.441-05:00 hyprctl eval hierarchy-scroll-down-1256 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:26:51.450-05:00   result=ok
+2026-12-05T00:26:51.570-05:00 hyprctl eval hierarchy-scroll-down-1256 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:26:51.579-05:00   result=ok
+2026-12-05T00:26:51.932-05:00 grim client crop global=100,100 logical=1256x756, cursor not included: 08-hierarchy-down-1256x756.png
+2026-12-05T00:26:58.607-05:00 hyprctl eval cursor move select-load-while-properties-bottom-1256 target (170,613): hl.dispatch(hl.dsp.cursor.move({x=170,y=613}))
+2026-12-05T00:26:58.612-05:00   result=ok
+2026-12-05T00:26:58.762-05:00 hyprctl eval select-load-while-properties-bottom-1256 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:26:58.771-05:00   result=ok
+2026-12-05T00:26:58.891-05:00 hyprctl eval select-load-while-properties-bottom-1256 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:26:58.900-05:00   result=ok
+2026-12-05T00:26:59.232-05:00 grim client crop global=100,100 logical=1256x756, cursor not included: 09-load-while-scrolled-1256x756.png
+2026-12-05T00:27:13.666-05:00 hyprctl eval cursor move hierarchy-scroll-up-1256 target (235,434): hl.dispatch(hl.dsp.cursor.move({x=235,y=434}))
+2026-12-05T00:27:13.674-05:00   result=ok
+2026-12-05T00:27:13.824-05:00 hyprctl eval hierarchy-scroll-up-1256 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:27:13.833-05:00   result=ok
+2026-12-05T00:27:13.953-05:00 hyprctl eval hierarchy-scroll-up-1256 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:27:13.959-05:00   result=ok
+2026-12-05T00:27:14.314-05:00 grim client crop global=100,100 logical=1256x756, cursor not included: 10-hierarchy-up-1256x756.png
+2026-12-05T00:27:21.352-05:00 hyprctl eval cursor move select-outbound-while-properties-bottom-1256 target (190,490): hl.dispatch(hl.dsp.cursor.move({x=190,y=490}))
+2026-12-05T00:27:21.360-05:00   result=ok
+2026-12-05T00:27:21.510-05:00 hyprctl eval select-outbound-while-properties-bottom-1256 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:27:21.517-05:00   result=ok
+2026-12-05T00:27:21.637-05:00 hyprctl eval select-outbound-while-properties-bottom-1256 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:27:21.646-05:00   result=ok
+2026-12-05T00:27:21.997-05:00 grim client crop global=100,100 logical=1256x756, cursor not included: 11-outbound-while-scrolled-1256x756.png
+2026-12-05T00:27:37.607-05:00 hyprctl eval resize window to 1000x700: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfafb14f0",x=1000,y=700,relative=false}))
+2026-12-05T00:27:37.613-05:00   result=ok
+2026-12-05T00:27:38.222-05:00 saved client metadata clients-1000x700.json
+2026-12-05T00:27:49.294-05:00 hyprctl eval cursor move hierarchy-down-1000 target (196,434): hl.dispatch(hl.dsp.cursor.move({x=196,y=434}))
+2026-12-05T00:27:49.299-05:00   result=ok
+2026-12-05T00:27:49.449-05:00 hyprctl eval hierarchy-down-1000 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:27:49.458-05:00   result=ok
+2026-12-05T00:27:49.578-05:00 hyprctl eval hierarchy-down-1000 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:27:49.585-05:00   result=ok
+2026-12-05T00:27:49.925-05:00 grim client crop global=100,100 logical=1000x700, cursor not included: 13-hierarchy-down-1000x700.png
+2026-12-05T00:27:57.130-05:00 hyprctl eval cursor move select-load-while-properties-bottom-1000 target (160,559): hl.dispatch(hl.dsp.cursor.move({x=160,y=559}))
+2026-12-05T00:27:57.139-05:00   result=ok
+2026-12-05T00:27:57.289-05:00 hyprctl eval select-load-while-properties-bottom-1000 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:27:57.295-05:00   result=ok
+2026-12-05T00:27:57.416-05:00 hyprctl eval select-load-while-properties-bottom-1000 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:27:57.422-05:00   result=ok
+2026-12-05T00:27:57.764-05:00 grim client crop global=100,100 logical=1000x700, cursor not included: 14-load-while-scrolled-1000x700.png
+2026-12-05T00:28:07.130-05:00 hyprctl eval cursor move select-battery-while-properties-bottom-1000 target (236,434): hl.dispatch(hl.dsp.cursor.move({x=236,y=434}))
+2026-12-05T00:28:07.138-05:00   result=ok
+2026-12-05T00:28:07.289-05:00 hyprctl eval select-battery-while-properties-bottom-1000 left-button down: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""}))
+2026-12-05T00:28:07.294-05:00   result=ok
+2026-12-05T00:28:07.414-05:00 hyprctl eval select-battery-while-properties-bottom-1000 left-button up: hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))
+2026-12-05T00:28:07.423-05:00   result=ok
+2026-12-05T00:28:07.778-05:00 grim client crop global=100,100 logical=1000x700, cursor not included: 15-battery-while-scrolled-1000x700.png
+Retrospective geometry note: after the 1256×756 resize, Hyprland preserved the enlarged window center and reported origin (-28,72), size 1256×756. I explicitly moved client 0x556bfafb14f0 to (100,100) with `hl.dsp.window.move({window="address:0x556bfafb14f0",x=100,y=100,relative=false})`; Hyprland returned `ok`, and its immediate client query reported `100,100,1256,756`. Captures 05 and 07–11 followed from the verified origin. See window-geometry-correction.json.

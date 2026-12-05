@@ -1,0 +1,15 @@
+/tmp/electrocad-inspector-heading-retest-2026-12-05/01-initial-1000x700.png:                        PNG image data, 1000 x 700, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/02-outbound-selected-1000x700.png:              PNG image data, 1000 x 700, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/03-outbound-bottom-1000x700.png:                PNG image data, 1000 x 700, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/04-return-selected-while-scrolled-1000x700.png: PNG image data, 1000 x 700, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/05-current-1256x756.png:                        PNG image data, 1256 x 756, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/06-battery-while-scrolled-1256x756.png:         PNG image data, 1256 x 756, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/07-battery-while-scrolled-1256x756.png:         PNG image data, 1256 x 756, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/08-hierarchy-down-1256x756.png:                 PNG image data, 1256 x 756, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/09-load-while-scrolled-1256x756.png:            PNG image data, 1256 x 756, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/10-hierarchy-up-1256x756.png:                   PNG image data, 1256 x 756, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/11-outbound-while-scrolled-1256x756.png:        PNG image data, 1256 x 756, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/12-outbound-resized-1000x700.png:               PNG image data, 1000 x 700, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/13-hierarchy-down-1000x700.png:                 PNG image data, 1000 x 700, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/14-load-while-scrolled-1000x700.png:            PNG image data, 1000 x 700, 8-bit/color RGB, non-interlaced
+/tmp/electrocad-inspector-heading-retest-2026-12-05/15-battery-while-scrolled-1000x700.png:         PNG image data, 1000 x 700, 8-bit/color RGB, non-interlaced
