@@ -1,0 +1,40 @@
+{
+  "1000x700": {
+    "capture_dimensions_px": [
+      1000,
+      700
+    ],
+    "viewport_crop_client_px": [
+      174,
+      98,
+      779,
+      481
+    ],
+    "first_fit_sha256": "77327d65f393d22806d33d4a08ce0dfdb910aef40bd9ba1a2a89650960979108",
+    "second_fit_sha256": "77327d65f393d22806d33d4a08ce0dfdb910aef40bd9ba1a2a89650960979108",
+    "repeat_fit_full_client_changed_pixels": 0,
+    "repeat_fit_viewport_changed_pixels": 0,
+    "local_to_fit_viewport_changed_pixels": 1209,
+    "local_ruler_label": "10 cm",
+    "fit_ruler_label": "1 m"
+  },
+  "1256x756": {
+    "capture_dimensions_px": [
+      1256,
+      756
+    ],
+    "viewport_crop_client_px": [
+      242,
+      98,
+      957,
+      533
+    ],
+    "first_fit_sha256": "5a34c81db7b7ebd2dbd89abfa520e89ddb4da9180200f2850c56da416b268723",
+    "second_fit_sha256": "5a34c81db7b7ebd2dbd89abfa520e89ddb4da9180200f2850c56da416b268723",
+    "repeat_fit_full_client_changed_pixels": 0,
+    "repeat_fit_viewport_changed_pixels": 0,
+    "local_to_fit_viewport_changed_pixels": 1307,
+    "local_ruler_label": "5 cm",
+    "fit_ruler_label": "1 m"
+  }
+}

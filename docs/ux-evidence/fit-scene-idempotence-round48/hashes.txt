@@ -1,0 +1,2 @@
+b72d6a4486d93e79d056fcb7811251e2b7cebc29796143adcbc28e1c1cd8905a  target/workbench-ui/debug/electrocad-workbench-prototype
+cc4b4126ce1631c066ff62f58ba11506d05da93527ebc40b04fd6ae902b3594e  /tmp/electrocad-fit-idempotence-round48.json

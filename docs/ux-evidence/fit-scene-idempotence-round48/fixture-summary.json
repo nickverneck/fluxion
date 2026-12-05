@@ -1,0 +1,65 @@
+{
+  "temporary_file": "/tmp/electrocad-fit-idempotence-round48.json",
+  "sha256": "cc4b4126ce1631c066ff62f58ba11506d05da93527ebc40b04fd6ae902b3594e",
+  "format": "electrocad-project",
+  "schema_version": 3,
+  "project_name": "Fit idempotence route fixture",
+  "model": "lumped_resistive_discharge revision 1; no simulation run",
+  "routes": {
+    "outbound": {
+      "points_m": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0.1
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ],
+      "segment_lengths_m": [
+        0.1,
+        2.9
+      ],
+      "total_length_m": 3.0
+    },
+    "return_conductor": {
+      "points_m": [
+        [
+          0,
+          0.5,
+          0
+        ],
+        [
+          0,
+          0.5,
+          0.1
+        ],
+        [
+          0,
+          0.5,
+          3
+        ]
+      ],
+      "segment_lengths_m": [
+        0.1,
+        2.9
+      ],
+      "total_length_m": 3.0
+    }
+  },
+  "visual_test_state": {
+    "selected_role": "Outbound",
+    "selected_point": "P1/3",
+    "project_saved": true,
+    "run_id": null,
+    "simulation_status": "Project opened \u00b7 next run starts at t = 0 s"
+  }
+}

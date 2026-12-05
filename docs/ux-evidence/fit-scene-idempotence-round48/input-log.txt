@@ -1,0 +1,440 @@
+2026-12-05T15:52:25.259-05:00 expand Path field target to (142,206): hl.dispatch(hl.dsp.cursor.move({x=142,y=206}))
+2026-12-05T15:52:25.265-05:00   result=ok
+2026-12-05T15:52:25.386-05:00 expand Path field down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:52:25.394-05:00   result=ok
+2026-12-05T15:52:25.514-05:00 expand Path field up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:52:25.523-05:00   result=ok
+2026-12-05T15:52:37.842-05:00 expand Path field target to (243,306): hl.dispatch(hl.dsp.cursor.move({x=243,y=306}))
+2026-12-05T15:52:37.848-05:00   result=ok
+2026-12-05T15:52:37.968-05:00 expand Path field down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:52:37.977-05:00   result=ok
+2026-12-05T15:52:38.097-05:00 expand Path field up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:52:38.106-05:00   result=ok
+2026-12-05T15:52:49.348-05:00 focus project path field target to (210,239): hl.dispatch(hl.dsp.cursor.move({x=210,y=239}))
+2026-12-05T15:52:49.354-05:00   result=ok
+2026-12-05T15:52:49.474-05:00 focus project path field down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:52:49.483-05:00   result=ok
+2026-12-05T15:52:49.603-05:00 focus project path field up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:52:49.613-05:00   result=ok
+2026-12-05T15:52:50.105-05:00 key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="a",mods="CTRL"}))
+2026-12-05T15:52:50.111-05:00   result=ok
+2026-12-05T15:52:50.271-05:00 key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="slash",mods=""}))
+2026-12-05T15:52:50.276-05:00   result=ok
+2026-12-05T15:52:50.397-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:52:50.405-05:00   result=ok
+2026-12-05T15:52:50.526-05:00 key +m: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="m",mods=""}))
+2026-12-05T15:52:50.535-05:00   result=ok
+2026-12-05T15:52:50.655-05:00 key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="p",mods=""}))
+2026-12-05T15:52:50.663-05:00   result=ok
+2026-12-05T15:52:50.783-05:00 key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="slash",mods=""}))
+2026-12-05T15:52:50.793-05:00   result=ok
+2026-12-05T15:52:50.913-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:52:50.919-05:00   result=ok
+2026-12-05T15:52:51.039-05:00 key +l: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="l",mods=""}))
+2026-12-05T15:52:51.047-05:00   result=ok
+2026-12-05T15:52:51.167-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:52:51.177-05:00   result=ok
+2026-12-05T15:52:51.297-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:52:51.306-05:00   result=ok
+2026-12-05T15:52:51.427-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:52:51.432-05:00   result=ok
+2026-12-05T15:52:51.553-05:00 key +r: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="r",mods=""}))
+2026-12-05T15:52:51.561-05:00   result=ok
+2026-12-05T15:52:51.682-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:52:51.691-05:00   result=ok
+2026-12-05T15:52:51.811-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:52:51.820-05:00   result=ok
+2026-12-05T15:52:51.940-05:00 key +a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="a",mods=""}))
+2026-12-05T15:52:51.946-05:00   result=ok
+2026-12-05T15:52:52.066-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:52:52.075-05:00   result=ok
+2026-12-05T15:52:52.196-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:52:52.204-05:00   result=ok
+2026-12-05T15:52:52.325-05:00 key +f: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="f",mods=""}))
+2026-12-05T15:52:52.333-05:00   result=ok
+2026-12-05T15:52:52.454-05:00 key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="i",mods=""}))
+2026-12-05T15:52:52.462-05:00   result=ok
+2026-12-05T15:52:52.583-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:52:52.588-05:00   result=ok
+2026-12-05T15:52:52.708-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:52:52.717-05:00   result=ok
+2026-12-05T15:52:52.837-05:00 key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="i",mods=""}))
+2026-12-05T15:52:52.844-05:00   result=ok
+2026-12-05T15:52:52.964-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:52:52.973-05:00   result=ok
+2026-12-05T15:52:53.093-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:52:53.100-05:00   result=ok
+2026-12-05T15:52:53.221-05:00 key +m: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="m",mods=""}))
+2026-12-05T15:52:53.229-05:00   result=ok
+2026-12-05T15:52:53.350-05:00 key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="p",mods=""}))
+2026-12-05T15:52:53.359-05:00   result=ok
+2026-12-05T15:52:53.479-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:52:53.487-05:00   result=ok
+2026-12-05T15:52:53.608-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:52:53.617-05:00   result=ok
+2026-12-05T15:52:53.737-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:52:53.745-05:00   result=ok
+2026-12-05T15:52:53.866-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:52:53.874-05:00   result=ok
+2026-12-05T15:52:53.994-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:52:54.003-05:00   result=ok
+2026-12-05T15:52:54.123-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:52:54.129-05:00   result=ok
+2026-12-05T15:52:54.249-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:52:54.258-05:00   result=ok
+2026-12-05T15:52:54.378-05:00 key +r: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="r",mods=""}))
+2026-12-05T15:52:54.384-05:00   result=ok
+2026-12-05T15:52:54.504-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:52:54.513-05:00   result=ok
+2026-12-05T15:52:54.634-05:00 key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="u",mods=""}))
+2026-12-05T15:52:54.643-05:00   result=ok
+2026-12-05T15:52:54.763-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:52:54.772-05:00   result=ok
+2026-12-05T15:52:54.892-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:52:54.901-05:00   result=ok
+2026-12-05T15:52:55.021-05:00 key +4: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="4",mods=""}))
+2026-12-05T15:52:55.029-05:00   result=ok
+2026-12-05T15:52:55.150-05:00 key +8: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="8",mods=""}))
+2026-12-05T15:52:55.159-05:00   result=ok
+2026-12-05T15:52:55.279-05:00 key +period: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="period",mods=""}))
+2026-12-05T15:52:55.286-05:00   result=ok
+2026-12-05T15:52:55.407-05:00 key +j: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="j",mods=""}))
+2026-12-05T15:52:55.416-05:00   result=ok
+2026-12-05T15:52:55.536-05:00 key +s: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="s",mods=""}))
+2026-12-05T15:52:55.543-05:00   result=ok
+2026-12-05T15:52:55.663-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:52:55.670-05:00   result=ok
+2026-12-05T15:52:55.790-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:52:55.799-05:00   result=ok
+2026-12-05T15:53:02.598-05:00 key +Return: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="Return",mods=""}))
+2026-12-05T15:53:02.607-05:00   result=ok
+2026-12-05T15:53:19.768-05:00 scroll hierarchy down one role target to (196,492): hl.dispatch(hl.dsp.cursor.move({x=196,y=492}))
+2026-12-05T15:53:19.773-05:00   result=ok
+2026-12-05T15:53:19.894-05:00 scroll hierarchy down one role down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:53:19.902-05:00   result=ok
+2026-12-05T15:53:20.023-05:00 scroll hierarchy down one role up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:53:20.032-05:00   result=ok
+2026-12-05T15:53:26.951-05:00 select Outbound wire hierarchy row target to (165,556): hl.dispatch(hl.dsp.cursor.move({x=165,y=556}))
+2026-12-05T15:53:26.957-05:00   result=ok
+2026-12-05T15:53:27.078-05:00 select Outbound wire hierarchy row down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:53:27.087-05:00   result=ok
+2026-12-05T15:53:27.207-05:00 select Outbound wire hierarchy row up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:53:27.216-05:00   result=ok
+2026-12-05T15:53:34.122-05:00 open Outbound point controls target to (1035,322): hl.dispatch(hl.dsp.cursor.move({x=1035,y=322}))
+2026-12-05T15:53:34.128-05:00   result=ok
+2026-12-05T15:53:34.248-05:00 open Outbound point controls down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:53:34.257-05:00   result=ok
+2026-12-05T15:53:34.377-05:00 open Outbound point controls up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:53:34.386-05:00   result=ok
+2026-12-05T15:53:43.002-05:00 scroll properties up target to (1041,180): hl.dispatch(hl.dsp.cursor.move({x=1041,y=180}))
+2026-12-05T15:53:43.007-05:00   result=ok
+2026-12-05T15:53:43.127-05:00 scroll properties up down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:53:43.136-05:00   result=ok
+2026-12-05T15:53:43.256-05:00 scroll properties up up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:53:43.261-05:00   result=ok
+2026-12-05T15:53:51.569-05:00 scroll Properties up again target to (1041,180): hl.dispatch(hl.dsp.cursor.move({x=1041,y=180}))
+2026-12-05T15:53:51.575-05:00   result=ok
+2026-12-05T15:53:51.695-05:00 scroll Properties up again down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:53:51.701-05:00   result=ok
+2026-12-05T15:53:51.821-05:00 scroll Properties up again up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:53:51.830-05:00   result=ok
+2026-12-05T15:54:03.251-05:00 Inspect selected Outbound P1 locally target to (942,322): hl.dispatch(hl.dsp.cursor.move({x=942,y=322}))
+2026-12-05T15:54:03.257-05:00   result=ok
+2026-12-05T15:54:03.377-05:00 Inspect selected Outbound P1 locally down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:54:03.386-05:00   result=ok
+2026-12-05T15:54:03.506-05:00 Inspect selected Outbound P1 locally up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:54:03.515-05:00   result=ok
+2026-12-05T15:55:04.881-05:00 Fit scene first click from locally inspected P1 camera target to (650,225): hl.dispatch(hl.dsp.cursor.move({x=650,y=225}))
+2026-12-05T15:55:04.889-05:00   result=ok
+2026-12-05T15:55:05.010-05:00 Fit scene first click from locally inspected P1 camera down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:55:05.018-05:00   result=ok
+2026-12-05T15:55:05.139-05:00 Fit scene first click from locally inspected P1 camera up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:55:05.147-05:00   result=ok
+2026-12-05T15:55:07.486-05:00 Fit scene second click from already fitted view target to (650,225): hl.dispatch(hl.dsp.cursor.move({x=650,y=225}))
+2026-12-05T15:55:07.492-05:00   result=ok
+2026-12-05T15:55:07.612-05:00 Fit scene second click from already fitted view down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:55:07.620-05:00   result=ok
+2026-12-05T15:55:07.740-05:00 Fit scene second click from already fitted view up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:55:07.749-05:00   result=ok
+2026-12-05T15:55:57.487-05:00 resize client to 1256x756: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfb05b960",x=1256,y=756,relative=false}))
+2026-12-05T15:55:57.495-05:00   result=ok
+2026-12-05T15:55:57.495-05:00 move client to (100,100): hl.dispatch(hl.dsp.window.move({window="address:0x556bfb05b960",x=100,y=100,relative=false}))
+2026-12-05T15:55:57.503-05:00   result=ok
+2026-12-05T15:55:58.711-05:00 verified client: origin=[100, 100], size=[1256, 756], xwayland=False
+2026-12-05T15:55:58.771-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:55:58.777-05:00   result=ok
+2026-12-05T15:56:10.339-05:00 Inspect saved Outbound P1 locally at 1256x756 target to (1090,304): hl.dispatch(hl.dsp.cursor.move({x=1090,y=304}))
+2026-12-05T15:56:10.344-05:00   result=ok
+2026-12-05T15:56:10.465-05:00 Inspect saved Outbound P1 locally at 1256x756 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:56:10.473-05:00   result=ok
+2026-12-05T15:56:10.594-05:00 Inspect saved Outbound P1 locally at 1256x756 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:56:10.603-05:00   result=ok
+2026-12-05T15:56:11.797-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:56:11.807-05:00   result=ok
+2026-12-05T15:56:27.386-05:00 Fit scene first click from local P1 inspection at 1256x756 target to (828,225): hl.dispatch(hl.dsp.cursor.move({x=828,y=225}))
+2026-12-05T15:56:27.394-05:00   result=ok
+2026-12-05T15:56:27.515-05:00 Fit scene first click from local P1 inspection at 1256x756 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:56:27.524-05:00   result=ok
+2026-12-05T15:56:27.644-05:00 Fit scene first click from local P1 inspection at 1256x756 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:56:27.652-05:00   result=ok
+2026-12-05T15:56:29.149-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:56:29.154-05:00   result=ok
+2026-12-05T15:56:30.122-05:00 Fit scene second click from already fitted view at 1256x756 target to (828,225): hl.dispatch(hl.dsp.cursor.move({x=828,y=225}))
+2026-12-05T15:56:30.129-05:00   result=ok
+2026-12-05T15:56:30.249-05:00 Fit scene second click from already fitted view at 1256x756 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:56:30.257-05:00   result=ok
+2026-12-05T15:56:30.378-05:00 Fit scene second click from already fitted view at 1256x756 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:56:30.384-05:00   result=ok
+2026-12-05T15:56:31.875-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:56:31.884-05:00   result=ok
+2026-12-05T15:57:50.261-05:00 focus expanded project path at wide size target to (155,240): hl.dispatch(hl.dsp.cursor.move({x=155,y=240}))
+2026-12-05T15:57:50.267-05:00   result=ok
+2026-12-05T15:57:50.387-05:00 focus expanded project path at wide size down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:57:50.396-05:00   result=ok
+2026-12-05T15:57:50.516-05:00 focus expanded project path at wide size up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:57:50.522-05:00   result=ok
+2026-12-05T15:57:51.016-05:00 key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="a",mods="CTRL"}))
+2026-12-05T15:57:51.022-05:00   result=ok
+2026-12-05T15:57:51.173-05:00 key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="slash",mods=""}))
+2026-12-05T15:57:51.179-05:00   result=ok
+2026-12-05T15:57:51.299-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:57:51.304-05:00   result=ok
+2026-12-05T15:57:51.425-05:00 key +m: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="m",mods=""}))
+2026-12-05T15:57:51.434-05:00   result=ok
+2026-12-05T15:57:51.555-05:00 key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="p",mods=""}))
+2026-12-05T15:57:51.564-05:00   result=ok
+2026-12-05T15:57:51.685-05:00 key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="slash",mods=""}))
+2026-12-05T15:57:51.691-05:00   result=ok
+2026-12-05T15:57:51.811-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:57:51.817-05:00   result=ok
+2026-12-05T15:57:51.938-05:00 key +l: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="l",mods=""}))
+2026-12-05T15:57:51.947-05:00   result=ok
+2026-12-05T15:57:52.068-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:57:52.075-05:00   result=ok
+2026-12-05T15:57:52.195-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:57:52.204-05:00   result=ok
+2026-12-05T15:57:52.325-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:57:52.334-05:00   result=ok
+2026-12-05T15:57:52.454-05:00 key +r: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="r",mods=""}))
+2026-12-05T15:57:52.464-05:00   result=ok
+2026-12-05T15:57:52.584-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:57:52.593-05:00   result=ok
+2026-12-05T15:57:52.714-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:57:52.723-05:00   result=ok
+2026-12-05T15:57:52.844-05:00 key +a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="a",mods=""}))
+2026-12-05T15:57:52.851-05:00   result=ok
+2026-12-05T15:57:52.971-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:57:52.981-05:00   result=ok
+2026-12-05T15:57:53.101-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:57:53.110-05:00   result=ok
+2026-12-05T15:57:53.231-05:00 key +f: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="f",mods=""}))
+2026-12-05T15:57:53.240-05:00   result=ok
+2026-12-05T15:57:53.361-05:00 key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="i",mods=""}))
+2026-12-05T15:57:53.367-05:00   result=ok
+2026-12-05T15:57:53.488-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:57:53.497-05:00   result=ok
+2026-12-05T15:57:53.618-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:57:53.627-05:00   result=ok
+2026-12-05T15:57:53.748-05:00 key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="i",mods=""}))
+2026-12-05T15:57:53.757-05:00   result=ok
+2026-12-05T15:57:53.878-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:57:53.887-05:00   result=ok
+2026-12-05T15:57:54.007-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:57:54.017-05:00   result=ok
+2026-12-05T15:57:54.137-05:00 key +m: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="m",mods=""}))
+2026-12-05T15:57:54.146-05:00   result=ok
+2026-12-05T15:57:54.267-05:00 key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="p",mods=""}))
+2026-12-05T15:57:54.276-05:00   result=ok
+2026-12-05T15:57:54.396-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:57:54.402-05:00   result=ok
+2026-12-05T15:57:54.523-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:57:54.532-05:00   result=ok
+2026-12-05T15:57:54.653-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:57:54.662-05:00   result=ok
+2026-12-05T15:57:54.783-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:57:54.792-05:00   result=ok
+2026-12-05T15:57:54.912-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:57:54.922-05:00   result=ok
+2026-12-05T15:57:55.042-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:57:55.051-05:00   result=ok
+2026-12-05T15:57:55.172-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:57:55.181-05:00   result=ok
+2026-12-05T15:57:55.302-05:00 key +r: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="r",mods=""}))
+2026-12-05T15:57:55.311-05:00   result=ok
+2026-12-05T15:57:55.431-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:57:55.440-05:00   result=ok
+2026-12-05T15:57:55.561-05:00 key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="u",mods=""}))
+2026-12-05T15:57:55.570-05:00   result=ok
+2026-12-05T15:57:55.691-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:57:55.700-05:00   result=ok
+2026-12-05T15:57:55.821-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:57:55.827-05:00   result=ok
+2026-12-05T15:57:55.947-05:00 key +4: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="4",mods=""}))
+2026-12-05T15:57:55.957-05:00   result=ok
+2026-12-05T15:57:56.077-05:00 key +8: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="8",mods=""}))
+2026-12-05T15:57:56.087-05:00   result=ok
+2026-12-05T15:57:56.207-05:00 key +period: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="period",mods=""}))
+2026-12-05T15:57:56.216-05:00   result=ok
+2026-12-05T15:57:56.337-05:00 key +j: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="j",mods=""}))
+2026-12-05T15:57:56.346-05:00   result=ok
+2026-12-05T15:57:56.467-05:00 key +s: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="s",mods=""}))
+2026-12-05T15:57:56.476-05:00   result=ok
+2026-12-05T15:57:56.597-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:57:56.606-05:00   result=ok
+2026-12-05T15:57:56.727-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:57:56.736-05:00   result=ok
+2026-12-05T15:57:56.887-05:00 key +Return: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="Return",mods=""}))
+2026-12-05T15:57:56.893-05:00   result=ok
+2026-12-05T15:58:15.524-05:00 focus expanded path text field target to (240,240): hl.dispatch(hl.dsp.cursor.move({x=240,y=240}))
+2026-12-05T15:58:15.529-05:00   result=ok
+2026-12-05T15:58:15.649-05:00 focus expanded path text field down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:58:15.658-05:00   result=ok
+2026-12-05T15:58:15.779-05:00 focus expanded path text field up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:58:15.786-05:00   result=ok
+2026-12-05T15:58:16.279-05:00 key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="a",mods="CTRL"}))
+2026-12-05T15:58:16.286-05:00   result=ok
+2026-12-05T15:58:16.438-05:00 key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="slash",mods=""}))
+2026-12-05T15:58:16.447-05:00   result=ok
+2026-12-05T15:58:16.568-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:58:16.575-05:00   result=ok
+2026-12-05T15:58:16.695-05:00 key +m: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="m",mods=""}))
+2026-12-05T15:58:16.704-05:00   result=ok
+2026-12-05T15:58:16.825-05:00 key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="p",mods=""}))
+2026-12-05T15:58:16.833-05:00   result=ok
+2026-12-05T15:58:16.954-05:00 key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="slash",mods=""}))
+2026-12-05T15:58:16.963-05:00   result=ok
+2026-12-05T15:58:17.083-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:58:17.092-05:00   result=ok
+2026-12-05T15:58:17.212-05:00 key +l: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="l",mods=""}))
+2026-12-05T15:58:17.221-05:00   result=ok
+2026-12-05T15:58:17.341-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:58:17.350-05:00   result=ok
+2026-12-05T15:58:17.470-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:58:17.478-05:00   result=ok
+2026-12-05T15:58:17.598-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:58:17.607-05:00   result=ok
+2026-12-05T15:58:17.728-05:00 key +r: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="r",mods=""}))
+2026-12-05T15:58:17.736-05:00   result=ok
+2026-12-05T15:58:17.857-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:58:17.865-05:00   result=ok
+2026-12-05T15:58:17.986-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:58:17.994-05:00   result=ok
+2026-12-05T15:58:18.114-05:00 key +a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="a",mods=""}))
+2026-12-05T15:58:18.123-05:00   result=ok
+2026-12-05T15:58:18.243-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:58:18.252-05:00   result=ok
+2026-12-05T15:58:18.372-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:58:18.381-05:00   result=ok
+2026-12-05T15:58:18.501-05:00 key +f: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="f",mods=""}))
+2026-12-05T15:58:18.510-05:00   result=ok
+2026-12-05T15:58:18.631-05:00 key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="i",mods=""}))
+2026-12-05T15:58:18.639-05:00   result=ok
+2026-12-05T15:58:18.759-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:58:18.768-05:00   result=ok
+2026-12-05T15:58:18.889-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:58:18.897-05:00   result=ok
+2026-12-05T15:58:19.018-05:00 key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="i",mods=""}))
+2026-12-05T15:58:19.025-05:00   result=ok
+2026-12-05T15:58:19.146-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:58:19.154-05:00   result=ok
+2026-12-05T15:58:19.275-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:58:19.284-05:00   result=ok
+2026-12-05T15:58:19.405-05:00 key +m: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="m",mods=""}))
+2026-12-05T15:58:19.413-05:00   result=ok
+2026-12-05T15:58:19.534-05:00 key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="p",mods=""}))
+2026-12-05T15:58:19.539-05:00   result=ok
+2026-12-05T15:58:19.660-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:58:19.668-05:00   result=ok
+2026-12-05T15:58:19.788-05:00 key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="t",mods=""}))
+2026-12-05T15:58:19.796-05:00   result=ok
+2026-12-05T15:58:19.916-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:58:19.925-05:00   result=ok
+2026-12-05T15:58:20.045-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:58:20.054-05:00   result=ok
+2026-12-05T15:58:20.174-05:00 key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="c",mods=""}))
+2026-12-05T15:58:20.183-05:00   result=ok
+2026-12-05T15:58:20.304-05:00 key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="e",mods=""}))
+2026-12-05T15:58:20.311-05:00   result=ok
+2026-12-05T15:58:20.431-05:00 key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="minus",mods=""}))
+2026-12-05T15:58:20.440-05:00   result=ok
+2026-12-05T15:58:20.560-05:00 key +r: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="r",mods=""}))
+2026-12-05T15:58:20.566-05:00   result=ok
+2026-12-05T15:58:20.686-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:58:20.695-05:00   result=ok
+2026-12-05T15:58:20.816-05:00 key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="u",mods=""}))
+2026-12-05T15:58:20.824-05:00   result=ok
+2026-12-05T15:58:20.945-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:58:20.954-05:00   result=ok
+2026-12-05T15:58:21.074-05:00 key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="d",mods=""}))
+2026-12-05T15:58:21.083-05:00   result=ok
+2026-12-05T15:58:21.203-05:00 key +4: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="4",mods=""}))
+2026-12-05T15:58:21.209-05:00   result=ok
+2026-12-05T15:58:21.329-05:00 key +8: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="8",mods=""}))
+2026-12-05T15:58:21.338-05:00   result=ok
+2026-12-05T15:58:21.458-05:00 key +period: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="period",mods=""}))
+2026-12-05T15:58:21.467-05:00   result=ok
+2026-12-05T15:58:21.587-05:00 key +j: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="j",mods=""}))
+2026-12-05T15:58:21.596-05:00   result=ok
+2026-12-05T15:58:21.717-05:00 key +s: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="s",mods=""}))
+2026-12-05T15:58:21.722-05:00   result=ok
+2026-12-05T15:58:21.842-05:00 key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="o",mods=""}))
+2026-12-05T15:58:21.851-05:00   result=ok
+2026-12-05T15:58:21.971-05:00 key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="n",mods=""}))
+2026-12-05T15:58:21.977-05:00   result=ok
+2026-12-05T15:58:31.474-05:00 key +Return: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfb05b960",key="Return",mods=""}))
+2026-12-05T15:58:31.483-05:00   result=ok
+2026-12-05T15:58:49.276-05:00 Inspect revised Outbound P1 adjacent 0.1 m segment at 1256x756 target to (1090,304): hl.dispatch(hl.dsp.cursor.move({x=1090,y=304}))
+2026-12-05T15:58:49.282-05:00   result=ok
+2026-12-05T15:58:49.402-05:00 Inspect revised Outbound P1 adjacent 0.1 m segment at 1256x756 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:58:49.411-05:00   result=ok
+2026-12-05T15:58:49.531-05:00 Inspect revised Outbound P1 adjacent 0.1 m segment at 1256x756 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:58:49.540-05:00   result=ok
+2026-12-05T15:58:50.835-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:58:50.844-05:00   result=ok
+2026-12-05T15:58:51.591-05:00 Fit whole routed scene from 0.1 m local P1 at 1256x756 target to (828,225): hl.dispatch(hl.dsp.cursor.move({x=828,y=225}))
+2026-12-05T15:58:51.598-05:00   result=ok
+2026-12-05T15:58:51.718-05:00 Fit whole routed scene from 0.1 m local P1 at 1256x756 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:58:51.727-05:00   result=ok
+2026-12-05T15:58:51.847-05:00 Fit whole routed scene from 0.1 m local P1 at 1256x756 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:58:51.856-05:00   result=ok
+2026-12-05T15:58:53.351-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:58:53.358-05:00   result=ok
+2026-12-05T15:58:54.325-05:00 repeat Fit scene from already-fitted view at 1256x756 target to (828,225): hl.dispatch(hl.dsp.cursor.move({x=828,y=225}))
+2026-12-05T15:58:54.331-05:00   result=ok
+2026-12-05T15:58:54.451-05:00 repeat Fit scene from already-fitted view at 1256x756 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:58:54.459-05:00   result=ok
+2026-12-05T15:58:54.580-05:00 repeat Fit scene from already-fitted view at 1256x756 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:58:54.589-05:00   result=ok
+2026-12-05T15:58:56.084-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:58:56.091-05:00   result=ok
+2026-12-05T15:59:15.143-05:00 resize client to 1000x700: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfb05b960",x=1000,y=700,relative=false}))
+2026-12-05T15:59:15.148-05:00   result=ok
+2026-12-05T15:59:15.149-05:00 move client to (100,100): hl.dispatch(hl.dsp.window.move({window="address:0x556bfb05b960",x=100,y=100,relative=false}))
+2026-12-05T15:59:15.154-05:00   result=ok
+2026-12-05T15:59:16.363-05:00 verified client: origin=[100, 100], size=[1000, 700], xwayland=False
+2026-12-05T15:59:16.406-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:59:16.412-05:00   result=ok
+2026-12-05T15:59:29.306-05:00 Inspect revised Outbound P1 adjacent 0.1 m segment at 1000x700 target to (942,322): hl.dispatch(hl.dsp.cursor.move({x=942,y=322}))
+2026-12-05T15:59:29.314-05:00   result=ok
+2026-12-05T15:59:29.435-05:00 Inspect revised Outbound P1 adjacent 0.1 m segment at 1000x700 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:59:29.443-05:00   result=ok
+2026-12-05T15:59:29.564-05:00 Inspect revised Outbound P1 adjacent 0.1 m segment at 1000x700 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:59:29.569-05:00   result=ok
+2026-12-05T15:59:30.864-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:59:30.873-05:00   result=ok
+2026-12-05T15:59:31.625-05:00 Fit whole routed scene from 0.1 m local P1 at 1000x700 target to (650,225): hl.dispatch(hl.dsp.cursor.move({x=650,y=225}))
+2026-12-05T15:59:31.634-05:00   result=ok
+2026-12-05T15:59:31.754-05:00 Fit whole routed scene from 0.1 m local P1 at 1000x700 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:59:31.763-05:00   result=ok
+2026-12-05T15:59:31.883-05:00 Fit whole routed scene from 0.1 m local P1 at 1000x700 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:59:31.892-05:00   result=ok
+2026-12-05T15:59:33.387-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:59:33.393-05:00   result=ok
+2026-12-05T15:59:34.353-05:00 repeat Fit scene from already-fitted view at 1000x700 target to (650,225): hl.dispatch(hl.dsp.cursor.move({x=650,y=225}))
+2026-12-05T15:59:34.359-05:00   result=ok
+2026-12-05T15:59:34.479-05:00 repeat Fit scene from already-fitted view at 1000x700 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+2026-12-05T15:59:34.488-05:00   result=ok
+2026-12-05T15:59:34.608-05:00 repeat Fit scene from already-fitted view at 1000x700 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+2026-12-05T15:59:34.617-05:00   result=ok
+2026-12-05T15:59:36.111-05:00 move pointer outside client to (3500,2000): hl.dispatch(hl.dsp.cursor.move({x=3500,y=2000}))
+2026-12-05T15:59:36.117-05:00   result=ok
