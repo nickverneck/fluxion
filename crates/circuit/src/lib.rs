@@ -2403,6 +2403,232 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_two_source_parallel_diode_voltage(
+        source_voltages: [f64; 2],
+        resistances: [f64; 2],
+        diode_parameters: [(f64, f64); 2],
+        temperature_k: f64,
+        bracket: [f64; 2],
+    ) -> f64 {
+        // Independent scalar junction KCL reference for two ideal source /
+        // resistor branches feeding two parallel Shockley diodes. This uses
+        // direct scalar bisection, not circuit MNA or its Newton iteration.
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let residual = |voltage: f64| {
+            let source_current = source_voltages
+                .iter()
+                .zip(resistances)
+                .map(|(source, resistance)| (source - voltage) / resistance)
+                .sum::<f64>();
+            let diode_current = diode_parameters
+                .iter()
+                .map(|(saturation_current, emission_coefficient)| {
+                    saturation_current
+                        * (voltage / (emission_coefficient * thermal_voltage)).exp_m1()
+                })
+                .sum::<f64>();
+            diode_current - source_current
+        };
+        let [mut lower, mut upper] = bracket;
+        assert!(lower.is_finite() && upper.is_finite() && lower < upper);
+        assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    fn synthetic_two_source_parallel_diode_circuit(reverse_elements: bool) -> Circuit {
+        let mut circuit = Circuit::new();
+        let source_1 = circuit.add_node("source_1").unwrap();
+        let source_2 = circuit.add_node("source_2").unwrap();
+        let junction = circuit.add_node("junction").unwrap();
+        let add_diode_2 = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "D2",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(2.0e-11),
+                    1.5,
+                    kelvins(300.0),
+                )
+                .unwrap();
+        };
+        let add_diode_1 = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "D1",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(1.0e-12),
+                    1.0,
+                    kelvins(300.0),
+                )
+                .unwrap();
+        };
+        let add_resistor_2 = |circuit: &mut Circuit| {
+            circuit
+                .add_resistor("R2", source_2.clone(), junction.clone(), ohms(2_000.0))
+                .unwrap();
+        };
+        let add_resistor_1 = |circuit: &mut Circuit| {
+            circuit
+                .add_resistor("R1", source_1.clone(), junction.clone(), ohms(1_000.0))
+                .unwrap();
+        };
+        let add_source_2 = |circuit: &mut Circuit| {
+            circuit
+                .add_voltage_source("V2", source_2.clone(), NodeId::ground(), volts(0.35))
+                .unwrap();
+        };
+        let add_source_1 = |circuit: &mut Circuit| {
+            circuit
+                .add_voltage_source("V1", source_1.clone(), NodeId::ground(), volts(0.7))
+                .unwrap();
+        };
+        if reverse_elements {
+            add_diode_2(&mut circuit);
+            add_diode_1(&mut circuit);
+            add_resistor_2(&mut circuit);
+            add_resistor_1(&mut circuit);
+            add_source_2(&mut circuit);
+            add_source_1(&mut circuit);
+        } else {
+            add_source_1(&mut circuit);
+            add_source_2(&mut circuit);
+            add_resistor_1(&mut circuit);
+            add_resistor_2(&mut circuit);
+            add_diode_1(&mut circuit);
+            add_diode_2(&mut circuit);
+        }
+        circuit
+    }
+
+    #[test]
+    fn characterizes_multi_source_shockley_newton_line_search_limit() {
+        // Synthetic fixed-300 K junction: 0.7 V / 1 kΩ and 0.35 V / 2 kΩ
+        // ideal-source branches feed unequal parallel Shockley diodes. The
+        // finite [0 V, 0.9 V] bracket has opposite-sign scalar KCL residuals.
+        // This characterizes this topology only; the ideal diode model has no
+        // breakdown, charge storage, series resistance, or self-heating.
+        let source_voltages = [0.7, 0.35];
+        let resistances = [1_000.0, 2_000.0];
+        let diode_parameters = [(1.0e-12, 1.0), (2.0e-11, 1.5)];
+        let temperature_k = 300.0;
+        let expected_voltage = bisect_two_source_parallel_diode_voltage(
+            source_voltages,
+            resistances,
+            diode_parameters,
+            temperature_k,
+            [0.0, 0.9],
+        );
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let expected_diode_currents = diode_parameters.map(|(saturation_current, n)| {
+            saturation_current * (expected_voltage / (n * thermal_voltage)).exp_m1()
+        });
+        let expected_resistor_currents = source_voltages
+            .iter()
+            .zip(resistances)
+            .map(|(source, resistance)| (source - expected_voltage) / resistance)
+            .collect::<Vec<_>>();
+        let expected_source_currents = expected_resistor_currents
+            .iter()
+            .map(|current| -*current)
+            .collect::<Vec<_>>();
+
+        let forward = synthetic_two_source_parallel_diode_circuit(false);
+        let reverse = synthetic_two_source_parallel_diode_circuit(true);
+        close(expected_voltage, 0.485_226_314_524_073_3, 2.0e-15);
+        close(
+            expected_diode_currents[0],
+            1.417_239_712_589_890_5e-4,
+            2.0e-15,
+        );
+        close(
+            expected_diode_currents[1],
+            5.436_556_954_901_537e-6,
+            2.0e-15,
+        );
+        close(
+            expected_resistor_currents[0],
+            2.147_736_854_759_266_7e-4,
+            2.0e-15,
+        );
+        close(
+            expected_resistor_currents[1],
+            -6.761_315_726_203_665e-5,
+            2.0e-15,
+        );
+        close(
+            expected_source_currents[0],
+            -2.147_736_854_759_266_7e-4,
+            2.0e-15,
+        );
+        close(
+            expected_source_currents[1],
+            6.761_315_726_203_665e-5,
+            2.0e-15,
+        );
+        assert!(expected_source_currents[0] < 0.0 && expected_source_currents[1] > 0.0);
+        close(
+            expected_diode_currents.iter().sum(),
+            expected_resistor_currents.iter().sum(),
+            2.0e-18,
+        );
+
+        // At this independently derived root, source branch currents are the
+        // negatives of each source-to-junction resistor current. Thus V1
+        // supplies current and V2 absorbs current. The scalar root residual
+        // divided by the sum of magnitudes is the only nonzero original MNA
+        // row error; bisection reaches a fixture-specific eta below 5e-15.
+        let junction_residual = (expected_diode_currents.iter().sum::<f64>()
+            - expected_resistor_currents.iter().sum::<f64>())
+        .abs();
+        let junction_scale = expected_diode_currents
+            .iter()
+            .chain(&expected_resistor_currents)
+            .map(|current| current.abs())
+            .sum::<f64>();
+        let junction_eta = junction_residual / junction_scale;
+        let source_kcl_eta = expected_resistor_currents
+            .iter()
+            .zip(&expected_source_currents)
+            .map(|(resistor_current, source_current)| {
+                (resistor_current + source_current).abs()
+                    / (resistor_current.abs() + source_current.abs())
+            })
+            .fold(0.0_f64, f64::max);
+        // Source node potentials are the exact declared source voltages, so
+        // each voltage-constraint row has zero residual at this reference.
+        let source_voltage_eta = 0.0_f64;
+        let reference_eta = junction_eta.max(source_kcl_eta).max(source_voltage_eta);
+        assert!(reference_eta <= 5.0e-15, "reference eta {reference_eta:e}");
+
+        let explicit_50 = forward.solve_dc_with_options(DcNewtonOptions {
+            max_iterations: 50,
+            ..DcNewtonOptions::default()
+        });
+        let default_result = forward.solve_dc();
+        let reversed_result = reverse.solve_dc();
+        for outcome in [explicit_50, default_result, reversed_result] {
+            match outcome {
+                Err(CircuitError::DcNewtonLineSearchFailed {
+                    iteration: 1,
+                    backward_error,
+                }) => assert_eq!(backward_error, 1.0),
+                other => panic!(
+                    "expected reproducible first-iteration line-search failure, got {other:?}"
+                ),
+            }
+        }
+    }
+
     #[test]
     fn solves_fixed_temperature_shockley_diode_against_independent_bisection() {
         // Synthetic moderate-forward-bias fixture, not a calibrated part:

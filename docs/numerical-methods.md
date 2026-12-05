@@ -323,6 +323,30 @@ and residual must be `<=1e-12`. The bisection's 200 iterations reach binary64
 voltage resolution. These checks cover only this synthetic fixed-temperature
 ideal-diode topology; they do not establish general convergence.
 
+A two-source stress reference exposes a topology limit. Two independently
+grounded ideal sources (`0.7 V` through `1 kΩ`, `0.35 V` through `2 kΩ`) feed a
+shared junction with the same unequal fixed-300 K parallel diodes. Independent
+scalar KCL bisection over `[0 V, 0.9 V]` gives `Vj ≈ 0.4852263145240733 V`,
+`ID1 ≈ 0.14172397125898905 mA`, `ID2 ≈ 0.005436556954901537 mA`,
+`IR1 ≈ 0.21477368547592667 mA`, and `IR2 ≈ −0.06761315726203665 mA`.
+Accordingly, `V1` supplies current (`IV1=−IR1`) while `V2` absorbs it
+(`IV2=−IR2`); the two diode currents equal the algebraic sum of the resistor
+currents. The finite bracket endpoints have opposite-sign KCL residuals. The
+reference junction voltage uses an absolute tolerance of `2e-15 V`, and each
+reference branch current uses `2e-15 A`; branch-sum KCL uses `2e-18 A`. The
+reference's independently evaluated original-row
+componentwise backward error is `<=5e-15`, a fixture-specific allowance for
+binary64 roundoff after 200 bisection iterations, not a solver tolerance.
+
+Despite this valid scalar reference, both `solve_dc()` and an explicit
+50-update solve fail at Newton iteration 1 with `DcNewtonLineSearchFailed` and
+backward error exactly `1.0`; reversing element insertion order gives the same
+failure. The test records this as a reproducible convergence counterexample,
+not a successful solve or a numerical reference tolerance. The reason the
+line search cannot accept its first trial has not yet been diagnosed, and no
+solver policy change is made here. Multi-source topologies and the step/error
+policy remain open for investigation.
+
 Reference tests and tolerances for the current DC slice:
 
 | Test | Reference equations and assumptions | Tolerance |
@@ -339,6 +363,7 @@ Reference tests and tolerances for the current DC slice:
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 | 48 V fixed-temperature Shockley diode | Synthetic `48 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage and currents with independent scalar bisection over the finite `[0 V, 1 V]` KCL bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 | Two parallel fixed-temperature Shockley diodes | Synthetic `5 V` and `48 V` supplies through `1 kΩ`, with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. The 48 V reference uses a finite `[0 V, 1 V]` bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
+| Two-source parallel-diode convergence counterexample | Synthetic `0.7 V/1 kΩ` and `0.35 V/2 kΩ` ideal-source branches feed the same unequal `(Is,n)` diode pair. Independent finite-bracket `[0 V,0.9 V]` bisection gives `Vj≈0.4852263145240733 V`; `V1` sources current, `V2` absorbs current, and source currents are negative of their resistor branch currents. Default, explicit 50-update, and reversed element-order Newton solves reproducibly report first-iteration line-search failure with `eta=1`; no Newton solution is available. The scalar reference itself has independently calculated original-row eta `<=5e-15`. | Reference voltage/branch values `2e-15`; branch-sum KCL `2e-18 A`; reference eta `<=5e-15`; exact failure variant, iteration, and eta |
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are
