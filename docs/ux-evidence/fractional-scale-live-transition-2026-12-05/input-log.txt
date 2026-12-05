@@ -1,0 +1,14 @@
+2026-12-05T13:24:08.270-05:00 move pointer to Outbound hierarchy row after live 1.25 scale change: hl.dispatch(hl.dsp.cursor.move({x=200,y=550}))
+  exit=0 stdout='ok' stderr=''
+2026-12-05T13:24:08.425-05:00 primary down on Outbound hierarchy row: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+  exit=0 stdout='ok' stderr=''
+2026-12-05T13:24:08.554-05:00 primary up on Outbound hierarchy row: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+  exit=0 stdout='ok' stderr=''
+ok
+ok
+2026-12-05T13:24:55.642-05:00 move pointer to Return hierarchy row at 1.25 scale and 1256x756 logical size: hl.dispatch(hl.dsp.cursor.move({x=180,y=560}))
+  exit=0 stdout='ok' stderr=''
+2026-12-05T13:24:55.800-05:00 primary down on Return hierarchy row: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="down",mods=""}))
+  exit=0 stdout='ok' stderr=''
+2026-12-05T13:24:55.927-05:00 primary up on Return hierarchy row: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfb05b960",key="mouse:272",state="up",mods=""}))
+  exit=0 stdout='ok' stderr=''

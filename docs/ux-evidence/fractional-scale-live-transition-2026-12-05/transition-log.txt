@@ -1,0 +1,15 @@
+Live native Wayland scale transition; all monitor changes used hyprctl eval + hl.monitor and were not written to persistent configuration.
+
+Initial: HDMI-A-1 3840x2160@30, scale 1; logical output extent 3840x2160. Workbench native Wayland client at global logical (100,100), size 1000x700. Initial client crop: scale-1-initial-1000x700.png, 1000x700 PNG.
+
+Scale up command: hl.monitor({output="HDMI-A-1",mode="3840x2160@30",position="0x0",scale=1.25}); output "ok". Hyprland then reported logical output extent 3072x1728. Workbench stayed at (100,100), logical client size 1000x700, xwayland=false. `grim -g '100,100 1000x700'` produced a 1250x875 PNG (scale-1_25-1000x700.png). This is the compositor screenshot crop size; it is not a direct query of GPUI/wgpu's internal surface allocation.
+
+At scale 1.25 and logical size 1000x700, synthetic primary click selected Outbound wire in the hierarchy. The inspector changed to Outbound wire and the rendered loop highlighted that conductor. Input dispatch, client geometry, and the resulting screenshot are recorded in input-log.txt, clients-scale-1_25-after-selection.json, and scale-1_25-1000x700-after-selection.png.
+
+The Workbench was resized to logical 1256x756. Hyprland preserved the prior window center and reported the new origin as (-28,72); this is documented setup metadata only in clients-scale-1_25-1256x756-before-origin-correction.json. The window was moved to (100,100) before any 1256x756 client crop was treated as final evidence. The corrected screenshot scale-1_25-1256x756.png is 1570x945.
+
+At scale 1.25 and logical size 1256x756, synthetic primary click selected Return wire. The inspector changed to Return wire and the corresponding loop segment highlighted. Input dispatch, client geometry, and screenshot are recorded in input-log.txt, clients-scale-1_25-after-resize-selection.json, and scale-1_25-1256x756-after-selection.png.
+
+Scale restore command: hl.monitor({output="HDMI-A-1",mode="3840x2160@30",position="0x0",scale=1}); output "ok". The Workbench remained open at (100,100), logical size 1256x756, xwayland=false. Hyprland reported scale 1 and logical output extent 3840x2160. The screenshot scale-1-restored-open-1256x756.png is 1256x756.
+
+Cleanup: pointer moved back to (970,1080); Workbench PID 193908 was stopped with SIGTERM after the final open-window capture. Only Ghostty remains on workspace 1. Final monitor, client, workspace, cursor, and desktop state are saved as *-after-cleanup artifacts.

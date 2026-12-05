@@ -1,0 +1,14 @@
+Date: 2026-12-05
+Repository: /home/nick/dev/fluxion
+HEAD: c677a6e4d7997495bf4485d13c0a8ea4749165d9 (Evaluate native project file filters)
+Workbench UI source last changed: 052b3a2 (Reveal full route measurement results); the later HEAD commit changed docs only.
+Workbench executable: target/workbench-ui/debug/electrocad-workbench-prototype
+Workbench executable mtime: 2026-12-05 12:50:29 -0500
+Workbench PID during test: 193908
+Workbench Hyprland address: 0x556bfb05b960
+Native Wayland: xwayland=false
+Rust: rustc 1.97.1 (8bab26f4f 2026-07-14)
+Compositor: Hyprland 0.57.2, commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947
+Output baseline/restored: HDMI-A-1, 3840x2160@30 Hz, scale 1, position 0x0
+Workspace baseline/restored: 1
+Cursor baseline/restored: 970,1080

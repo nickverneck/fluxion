@@ -1,0 +1,9 @@
+scale-1-initial-1000x700.png: 1000x700
+scale-1_25-1000x700.png: 1250x875
+scale-1_25-1000x700-after-selection.png: 1250x875
+scale-1_25-1256x756.png: 1570x945
+scale-1_25-1256x756-after-selection.png: 1570x945
+scale-1-restored-open-1256x756.png: 1256x756
+desktop-after-cleanup.png: 3840x2160
+
+The client screenshots are compositor captures with `grim`; the listed sizes are PNG pixel dimensions of the requested logical crops at the compositor scale, not direct GPU-surface allocation measurements.

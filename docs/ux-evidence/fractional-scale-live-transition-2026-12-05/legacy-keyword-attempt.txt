@@ -1,0 +1,17 @@
+Attempted the requested legacy ephemeral command on Hyprland 0.57.2:
+
+  hyprctl keyword monitor 'HDMI-A-1,3840x2160@30,0x0,1.25'
+
+Captured stdout: unknown request
+Shell exit status: 0
+Monitor remained at scale 1. This was not a compositor refusal of a scale change; 0.57.2 no longer accepts the legacy keyword request interface. No configuration file was edited.
+
+The supported runtime API succeeded and remained ephemeral:
+
+  hyprctl eval 'hl.monitor({output="HDMI-A-1",mode="3840x2160@30",position="0x0",scale=1.25})'
+  stdout: ok
+
+Restoration while the Workbench remained open:
+
+  hyprctl eval 'hl.monitor({output="HDMI-A-1",mode="3840x2160@30",position="0x0",scale=1})'
+  stdout: ok
