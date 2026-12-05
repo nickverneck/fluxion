@@ -19684,22 +19684,21 @@ fn plot_accessible_description(
 mod results_accessibility_tests {
     use super::{
         axis_ticks, chart_detail_paragraph_id, chart_details_accessible_text,
-        chart_details_toggle_name, chart_sample_indices, close_chart_details, format_axis_range,
-        format_axis_ticks, format_compact_sample_value, format_retained_sample_value,
-        plot_accessible_description, plot_accessible_name, result_sample_copy,
-        result_sample_details_toggle_name, result_sample_exact_details_label,
-        result_sample_focus_target_after_navigation, result_sample_index,
-        result_sample_live_description, result_sample_navigation_accessible_name,
-        result_sample_navigation_tab_stops, result_sample_navigation_transition,
-        dashboard_wire_temperature_accessible_label, results_chart_focus_style,
-        sample_scope_metrics_accessible_description,
-        set_simulation_action_accessibility_disabled, simulation_metric_display_label,
-        simulation_snapshot_sample_scope, toggle_result_sample_details_state, view_tab_index,
-        PlotLine, PlotLinePattern, PlotLineSampleCache, PlotRange, ResultPlotData,
-        ResultSampleDirection, ACCENT, DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX,
-        RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
-        RESULTS_NEXT_SAMPLE_TAB_INDEX, RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
-        RESULTS_SAMPLE_DETAILS_TAB_INDEX,
+        chart_details_toggle_name, chart_sample_indices, close_chart_details,
+        dashboard_wire_temperature_accessible_label, format_axis_range, format_axis_ticks,
+        format_compact_sample_value, format_retained_sample_value, plot_accessible_description,
+        plot_accessible_name, result_sample_copy, result_sample_details_toggle_name,
+        result_sample_exact_details_label, result_sample_focus_target_after_navigation,
+        result_sample_index, result_sample_live_description,
+        result_sample_navigation_accessible_name, result_sample_navigation_tab_stops,
+        result_sample_navigation_transition, results_chart_focus_style,
+        sample_scope_metrics_accessible_description, set_simulation_action_accessibility_disabled,
+        simulation_metric_display_label, simulation_snapshot_sample_scope,
+        toggle_result_sample_details_state, view_tab_index, PlotLine, PlotLinePattern,
+        PlotLineSampleCache, PlotRange, ResultPlotData, ResultSampleDirection, ACCENT,
+        DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES,
+        RESULTS_CHART_TAB_INDICES, RESULTS_NEXT_SAMPLE_TAB_INDEX,
+        RESULTS_PREVIOUS_SAMPLE_TAB_INDEX, RESULTS_SAMPLE_DETAILS_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
     use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
@@ -21207,24 +21206,24 @@ fn simulation_bar(
                 .child(div().text_sm().text_color(rgb(TEXT)).child(value))
                 .into_any_element(),
             DashboardMetricValue::WireTemperatures(temperatures) => base_tile(true)
-                    .id("dashboard-wire-temperature-tile")
-                    .debug_selector(|| "dashboard-wire-temperature-tile".to_owned())
-                    .role(gpui::accesskit::Role::Group)
-                    .aria_label(dashboard_wire_temperature_accessible_label(
-                        sample_scope,
-                        temperatures,
-                    ))
-                    .child(dashboard_wire_temperature_row(
-                        "Outbound",
-                        temperatures.map(|values| values[0]),
-                        "dashboard-wire-temperature-outbound",
-                    ))
-                    .child(dashboard_wire_temperature_row(
-                        "Return",
-                        temperatures.map(|values| values[1]),
-                        "dashboard-wire-temperature-return",
-                    ))
-                    .into_any_element(),
+                .id("dashboard-wire-temperature-tile")
+                .debug_selector(|| "dashboard-wire-temperature-tile".to_owned())
+                .role(gpui::accesskit::Role::Group)
+                .aria_label(dashboard_wire_temperature_accessible_label(
+                    sample_scope,
+                    temperatures,
+                ))
+                .child(dashboard_wire_temperature_row(
+                    "Outbound",
+                    temperatures.map(|values| values[0]),
+                    "dashboard-wire-temperature-outbound",
+                ))
+                .child(dashboard_wire_temperature_row(
+                    "Return",
+                    temperatures.map(|values| values[1]),
+                    "dashboard-wire-temperature-return",
+                ))
+                .into_any_element(),
         }
     });
 
@@ -29172,6 +29171,8 @@ mod scroll_wheel_routing_tests {
     struct RoutingState {
         hierarchy_offset_y: f32,
         hierarchy_max_y: f32,
+        library_offset_y: f32,
+        library_max_y: f32,
         inspector_offset_y: f32,
         inspector_max_y: f32,
         camera: super::viewport::CameraState,
@@ -29220,6 +29221,8 @@ mod scroll_wheel_routing_tests {
             RoutingState {
                 hierarchy_offset_y: workbench.hierarchy_scroll.offset().y.0,
                 hierarchy_max_y: workbench.hierarchy_scroll.max_offset().y.0,
+                library_offset_y: workbench.library_scroll.offset().y.0,
+                library_max_y: workbench.library_scroll.max_offset().y.0,
                 inspector_offset_y: workbench.inspector_scroll.offset().y.0,
                 inspector_max_y: workbench.inspector_scroll.max_offset().y.0,
                 camera: workbench.camera.get(),
@@ -29267,7 +29270,12 @@ mod scroll_wheel_routing_tests {
     // 1 logical pixel of max_offset as zero for the explicit no-overflow case.
     const HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX: f32 = 1.0;
 
-    fn check_window_size(width: f32, height: f32, expect_hierarchy_overflow: bool) {
+    fn check_window_size(
+        width: f32,
+        height: f32,
+        expect_hierarchy_overflow: bool,
+        exercise_library: bool,
+    ) {
         let mut app = TestAppContext::single();
         let (view, visual) = app.add_window_view(Workbench::new);
         visual.simulate_resize(size(px(width), px(height)));
@@ -29370,6 +29378,83 @@ mod scroll_wheel_routing_tests {
             "Design wheel event must not reach the viewport wheel listener"
         );
 
+        if exercise_library {
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.left_sidebar_tab = super::LeftSidebarTab::Library;
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let before_library = state(&view, visual);
+            let library_position = selector_center(visual, "sidebar-panel-library");
+            eprintln!(
+                "{width}×{height}: Library wheel point={library_position:?}, max_offset_y={:.1}px",
+                before_library.library_max_y
+            );
+            assert!(
+                before_library.library_max_y > HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX,
+                "Library should overflow at {width}×{height}: max_offset_y={} px",
+                before_library.library_max_y
+            );
+
+            simulate_wheel(
+                visual,
+                library_position,
+                ScrollDelta::Pixels(point(px(0.0), px(-64.0))),
+            );
+            let after_library = state(&view, visual);
+            eprintln!(
+                "{width}×{height}: after Library wheel offset_y={:.1}px / max_offset_y={:.1}px",
+                after_library.library_offset_y, after_library.library_max_y
+            );
+            assert_ne!(
+                after_library.library_offset_y, before_library.library_offset_y,
+                "Library wheel event should move the Library at {width}×{height}"
+            );
+            assert_scroll_offset_is_bounded(
+                after_library.library_offset_y,
+                after_library.library_max_y,
+                "Library",
+            );
+            assert_eq!(
+                after_library.hierarchy_offset_y, before_library.hierarchy_offset_y,
+                "Library wheel event must not scroll Design"
+            );
+            assert_eq!(
+                after_library.inspector_offset_y, before_library.inspector_offset_y,
+                "Library wheel event must not scroll Properties"
+            );
+            assert_eq!(
+                after_library.camera, before_library.camera,
+                "Library wheel event must not move or zoom the viewport camera"
+            );
+            assert_eq!(after_library.selected, before_library.selected);
+            assert_eq!(after_library.config, before_library.config);
+            assert_eq!(
+                after_library.project_revision,
+                before_library.project_revision
+            );
+            assert_eq!(after_library.project_name, before_library.project_name);
+            assert_eq!(after_library.show_results, before_library.show_results);
+            assert_eq!(after_library.result_summary, before_library.result_summary);
+            assert_eq!(after_library.result_status, before_library.result_status);
+            assert_eq!(after_library.viewport_error, before_library.viewport_error);
+            assert_eq!(
+                after_library.viewport_scroll_event_count,
+                before_library.viewport_scroll_event_count,
+                "Library wheel event must not reach the viewport wheel listener"
+            );
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.left_sidebar_tab = super::LeftSidebarTab::Design;
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+        }
+
         simulate_wheel(
             visual,
             properties_position,
@@ -29469,10 +29554,10 @@ mod scroll_wheel_routing_tests {
     }
 
     #[gpui::test]
-    fn scroll_wheel_events_route_only_to_the_design_properties_or_viewport_target() {
-        check_window_size(1_000.0, 700.0, true);
-        check_window_size(1_256.0, 756.0, true);
-        check_window_size(1_256.0, 1_000.0, true);
-        check_window_size(1_256.0, 1_100.0, false);
+    fn scroll_wheel_events_route_only_to_their_scroll_panel_or_viewport_target() {
+        check_window_size(1_000.0, 700.0, true, true);
+        check_window_size(1_256.0, 756.0, true, true);
+        check_window_size(1_256.0, 1_000.0, true, false);
+        check_window_size(1_256.0, 1_100.0, false, false);
     }
 }
