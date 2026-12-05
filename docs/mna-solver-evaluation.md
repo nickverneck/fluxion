@@ -406,8 +406,68 @@ cargo test -p electrocad-circuit --example sparse_rc_transient_bakeoff \
   natural_order_diagnostic_resolves_the_zero_source_row_residual
 ```
 
+### Repeated-RHS two-mode RC network
+
+The dev-only `sparse_rc_two_pole_bakeoff` example adds a second passive
+transient topology with two distinct decay modes. The fixed-temperature
+lumped network has a `12 mA` Norton source injecting into node 1, a `1 kΩ`
+resistor from node 1 to ground, a `1 kΩ` resistor between nodes 1 and 2, and a
+`1 μF` capacitor from each node to ground. Both capacitor initial voltages are
+zero. Capacitor branch current is positive from node to ground;
+backward-Euler history current is on the right-hand side of each KCL equation.
+This is a numerical fixture, not a production component model.
+
+At `dt = 1 ms`, each capacitor companion conductance is `1 mS`. The original
+SI KCL system is
+
+```text
+A = 1 mS * [[ 3, -1],
+            [-1,  2]]
+b_n = [12 mA + (1 mS) * V1_(n-1),
+       (1 mS) * V2_(n-1)]
+```
+
+With voltages represented in V and the source/history currents in mA, the
+state recurrence is
+`v_n = (1/5) * [[2,1],[1,3]] * (v_(n-1) + [12,0])`. The two backward-Euler
+decay multipliers are `(5 ± sqrt(5))/10`, approximately `0.723607` and
+`0.276393`. An independently evaluated integer recurrence stores `v_n` as
+`N_n / 5^n`, where
+`N_n = [[2,1],[1,3]] * (N_(n-1) + [12*5^(n-1),0])` and `N_0 = [0,0]`.
+Checked `i128` arithmetic creates the rational states before their final f64
+conversion; first-step references are `(4.8,2.4) V`, `(7.2,4.8) V`, and
+`(8.64,6.72) V`.
+
+The exact continuous solution is evaluated separately from the discrete
+reference. Its normalized conductance matrix is
+`H = [[2,-1],[-1,1]]`; modal rates are
+`1000*(3 ± sqrt(5))/2 s^-1`. The implementation evaluates the two spectral
+projectors against the initial error `[12,12] V`. The largest discrete-to-
+continuous difference over 40 steps is reported as backward-Euler
+truncation, not solver error.
+
+Faer factors the unchanged 2×2 CSC matrix once and solves 40 history-dependent
+right-hand sides. The rsparse API bundles factorization and solve per right-
+hand side; its fixed CSC pattern is kept unchanged. Every step checks the
+original two KCL rows with componentwise backward error
+`eta = max_i |b_i - A_i*x| / (|b_i| + sum_j |A_ij*x_j|)` and compares node
+voltages against the exact rational discrete reference. Gates are `eta <=
+1e-12` and maximum voltage error `<= 1e-11 V`. The latter is more than three
+orders above the observed f64/reference-conversion error (`5.33e-15 V`) and is
+fixture-specific. Across the 40-step run, maximum eta was `1.13e-16` for
+rsparse and `1.08e-16` for faer; maximum BE truncation was `1.03156 V`. This
+single result does not rank backends, establish general conditioning or rank
+diagnostics, or validate a production transient solver.
+
+Reproduce with:
+
+```sh
+cargo test -p electrocad-circuit --example sparse_rc_two_pole_bakeoff
+cargo run -p electrocad-circuit --example sparse_rc_two_pole_bakeoff
+```
+
 ## Current conclusion and uncertainty
 
 No production solver selection is made. Keep **faer as the provisional production LU backend**: the new one-host grid results favor KLU performance at larger sizes, but the evidence is limited to one generated resistor-grid family and one Linux machine. **KLU is now a measured benchmark candidate** with explicit analyze/factor/refactor and useful diagnostics; it still brings LGPL/build/distribution costs, and fast refactor retains pivot order. **SuperLU is a credible BSD-licensed general sparse LU comparison**, with strong scaling and error-estimation tools, but its BLAS/CMake integration may be disproportionate for the first circuit sizes.
 
-The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures on the tested Linux host: a two-node resistor, loaded divider, two-leg multi-loop resistive bridge, one hand-stamped nonsymmetric VCVS matrix, a three-stage one-step RC ladder, and multi-step single-pole RC charge/discharge trajectories. The bridge adds a useful passive multi-loop reference but is one moderate-scale fixture, not broad circuit-family coverage or a timed benchmark. The opt-in typed rowwise mixed residual diagnostic keeps the observed rsparse AMD zero-source `eta = 1` failure visible and does not alter solver acceptance. Keep the solver boundary replaceable. Remaining work includes numerical (not only structural) rank/conditioning diagnostics, topology-change recovery, additional same-pattern refactor stability cases, broader representative circuits, and clean Windows/macOS packaging before any production backend decision.
+The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures on the tested Linux host: a two-node resistor, loaded divider, two-leg multi-loop resistive bridge, one hand-stamped nonsymmetric VCVS matrix, a three-stage one-step RC ladder, a single-pole repeated-RHS RC circuit, and a two-node/two-capacitor repeated-RHS RC network. The bridge adds a useful passive multi-loop reference but is one moderate-scale fixture, not broad circuit-family coverage or a timed benchmark. The opt-in typed rowwise mixed residual diagnostic keeps the observed rsparse AMD zero-source `eta = 1` failure visible and does not alter solver acceptance. Keep the solver boundary replaceable. Remaining work includes numerical (not only structural) rank/conditioning diagnostics, topology-change recovery, additional same-pattern refactor stability cases, broader representative circuits, and clean Windows/macOS packaging before any production backend decision.
