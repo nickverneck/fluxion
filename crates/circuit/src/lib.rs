@@ -342,27 +342,56 @@ const BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K: f64 = 8.617_333_262_145_179e-5;
 struct NonlinearResidualMetrics {
     maximum_componentwise: f64,
     rms_componentwise: f64,
+    rms_scaled_residual: f64,
 }
 
 impl NonlinearResidualMetrics {
     fn from_row_errors(row_errors: impl IntoIterator<Item = f64>) -> Self {
-        let mut count = 0usize;
+        let row_errors: Vec<_> = row_errors.into_iter().collect();
         let mut maximum_componentwise = 0.0_f64;
-        let mut sum_squares = 0.0_f64;
-        for error in row_errors {
+        for &error in &row_errors {
             maximum_componentwise = maximum_componentwise.max(error);
-            sum_squares += error * error;
-            count += 1;
         }
-        let rms_componentwise = if count == 0 {
-            0.0
-        } else {
-            (sum_squares / count as f64).sqrt()
-        };
+        let rms_componentwise = stable_rms(&row_errors);
         Self {
             maximum_componentwise,
             rms_componentwise,
+            // Tests which construct metrics from row errors have no separate
+            // original-equation residual scale; preserve their eta merit.
+            rms_scaled_residual: rms_componentwise,
         }
+    }
+
+    fn with_scaled_residual(
+        mut self,
+        row_residuals: impl IntoIterator<Item = f64>,
+        row_scales: &[f64],
+    ) -> Result<Self, CircuitError> {
+        let row_residuals: Vec<_> = row_residuals.into_iter().collect();
+        if row_residuals.len() != row_scales.len()
+            || row_scales
+                .iter()
+                .any(|scale| !scale.is_finite() || *scale <= 0.0)
+            || row_residuals.iter().any(|residual| !residual.is_finite())
+        {
+            return Err(CircuitError::NonFiniteAssembledSystem);
+        }
+        let scaled_residuals: Vec<_> = row_residuals
+            .iter()
+            .zip(row_scales)
+            .map(|(residual, scale)| residual / scale)
+            .collect();
+        if scaled_residuals
+            .iter()
+            .any(|residual| !residual.is_finite())
+        {
+            return Err(CircuitError::NonFiniteAssembledSystem);
+        }
+        self.rms_scaled_residual = stable_rms(&scaled_residuals);
+        if !self.rms_scaled_residual.is_finite() {
+            return Err(CircuitError::NonFiniteAssembledSystem);
+        }
+        Ok(self)
     }
 
     fn meets_componentwise_tolerance(self, tolerance: f64) -> bool {
@@ -372,6 +401,126 @@ impl NonlinearResidualMetrics {
     fn merit_decreases_from(self, previous: Self) -> bool {
         self.rms_componentwise < previous.rms_componentwise
     }
+
+    fn scaled_residual_merit_decreases_from(self, previous: Self) -> bool {
+        self.rms_scaled_residual < previous.rms_scaled_residual
+    }
+
+    fn from_equation_rows(
+        rows: &[NonlinearResidualRow],
+        frozen_scales: &[f64],
+    ) -> Result<Self, CircuitError> {
+        if rows.len() != frozen_scales.len() {
+            return Err(CircuitError::NonFiniteAssembledSystem);
+        }
+        let mut componentwise_errors = Vec::with_capacity(rows.len());
+        let mut absolute_residuals = Vec::with_capacity(rows.len());
+        for (row, denominator) in rows.iter().zip(frozen_scales) {
+            if !row.absolute_residual.is_finite()
+                || row.absolute_residual < 0.0
+                || !row.componentwise_scale.is_finite()
+                || row.componentwise_scale < 0.0
+                || !denominator.is_finite()
+                || *denominator <= 0.0
+            {
+                return Err(CircuitError::NonFiniteAssembledSystem);
+            }
+            let error = if row.componentwise_scale == 0.0 {
+                if row.absolute_residual == 0.0 {
+                    0.0
+                } else {
+                    f64::INFINITY
+                }
+            } else {
+                row.absolute_residual / row.componentwise_scale
+            };
+            componentwise_errors.push(error);
+            absolute_residuals.push(row.absolute_residual);
+        }
+        Self::from_row_errors(componentwise_errors)
+            .with_scaled_residual(absolute_residuals, frozen_scales)
+    }
+}
+
+fn stable_rms(values: &[f64]) -> f64 {
+    if values.is_empty() {
+        return 0.0;
+    }
+    let mut maximum = 0.0_f64;
+    for value in values {
+        if !value.is_finite() {
+            return f64::INFINITY;
+        }
+        maximum = maximum.max(value.abs());
+    }
+    if maximum == 0.0 {
+        return 0.0;
+    }
+    let normalized_sum_squares = values
+        .iter()
+        .map(|value| (value / maximum) * (value / maximum))
+        .sum::<f64>();
+    maximum * (normalized_sum_squares / values.len() as f64).sqrt()
+}
+
+#[derive(Clone, Copy, Debug)]
+struct NonlinearResidualRow {
+    absolute_residual: f64,
+    componentwise_scale: f64,
+}
+
+fn frozen_nonlinear_merit_scales(
+    rows: &[NonlinearResidualRow],
+    kcl_row_count: usize,
+) -> Result<Vec<f64>, CircuitError> {
+    if kcl_row_count > rows.len()
+        || rows.iter().any(|row| {
+            !row.absolute_residual.is_finite()
+                || row.absolute_residual < 0.0
+                || !row.componentwise_scale.is_finite()
+                || row.componentwise_scale < 0.0
+        })
+    {
+        return Err(CircuitError::NonFiniteAssembledSystem);
+    }
+    let kcl_group_scale = rows[..kcl_row_count]
+        .iter()
+        .map(|row| row.componentwise_scale)
+        .fold(0.0_f64, f64::max);
+    let constraint_group_scale = rows[kcl_row_count..]
+        .iter()
+        .map(|row| row.componentwise_scale)
+        .fold(0.0_f64, f64::max);
+    let scales: Vec<_> = rows
+        .iter()
+        .enumerate()
+        .map(|(index, row)| {
+            if row.componentwise_scale > 0.0 {
+                row.componentwise_scale
+            } else {
+                let group_scale = if index < kcl_row_count {
+                    kcl_group_scale
+                } else {
+                    constraint_group_scale
+                };
+                // If an entire unit group starts with zero equation scale,
+                // 1 SI unit is a finite fallback; final convergence still
+                // uses the independent componentwise backward-error gate.
+                if group_scale > 0.0 {
+                    group_scale
+                } else {
+                    1.0
+                }
+            }
+        })
+        .collect();
+    if scales
+        .iter()
+        .any(|scale| !scale.is_finite() || *scale <= 0.0)
+    {
+        return Err(CircuitError::NonFiniteAssembledSystem);
+    }
+    Ok(scales)
 }
 
 /// Safeguards for the fixed-temperature nonlinear DC solve.
@@ -889,8 +1038,11 @@ impl Circuit {
         for (node, potential) in initial_node_potentials {
             state[node_indices[&node]] = potential;
         }
+        let initial_rows =
+            self.nonlinear_residual_rows(&node_indices, &voltage_source_rows, &state)?;
+        let merit_scales = frozen_nonlinear_merit_scales(&initial_rows, node_count)?;
         let mut residual =
-            self.nonlinear_backward_error(&node_indices, &voltage_source_rows, &state)?;
+            NonlinearResidualMetrics::from_equation_rows(&initial_rows, &merit_scales)?;
 
         for iteration in 1..=options.max_iterations {
             let (entries, rhs) =
@@ -936,10 +1088,27 @@ impl Circuit {
                     .zip(&trial[node_count..])
                     .map(|(old, new)| (new - old).abs())
                     .fold(0.0_f64, f64::max);
-                match self.nonlinear_backward_error(&node_indices, &voltage_source_rows, &trial) {
-                    Ok(trial_error) => {
+                match self.nonlinear_residual_rows(&node_indices, &voltage_source_rows, &trial) {
+                    Ok(trial_rows) => {
+                        let trial_error = match NonlinearResidualMetrics::from_equation_rows(
+                            &trial_rows,
+                            &merit_scales,
+                        ) {
+                            Ok(error) => error,
+                            Err(CircuitError::NonFiniteAssembledSystem) => {
+                                // A large trial can overflow only after
+                                // normalization by the frozen merit scales.
+                                // Backtrack and retain the original equation
+                                // gates instead of aborting a recoverable step.
+                                last_trial_error = Some(f64::INFINITY);
+                                alpha *= 0.5;
+                                continue;
+                            }
+                            Err(error) => return Err(error),
+                        };
                         had_valid_trial = true;
                         if trial_error.merit_decreases_from(residual)
+                            || trial_error.scaled_residual_merit_decreases_from(residual)
                             || (trial_error.meets_componentwise_tolerance(
                                 options.componentwise_backward_error_tolerance,
                             ) && trial_voltage_delta
@@ -981,8 +1150,9 @@ impl Circuit {
                     && max_voltage_delta <= options.absolute_voltage_tolerance.get()
                     && max_current_delta <= options.absolute_current_tolerance.get()
                 {
-                    residual =
-                        self.nonlinear_backward_error(&node_indices, &voltage_source_rows, &state)?;
+                    let rows =
+                        self.nonlinear_residual_rows(&node_indices, &voltage_source_rows, &state)?;
+                    residual = NonlinearResidualMetrics::from_equation_rows(&rows, &merit_scales)?;
                     return self.nonlinear_solution(
                         &node_indices,
                         &voltage_source_rows,
@@ -1132,12 +1302,12 @@ impl Circuit {
         Ok((entries, rhs))
     }
 
-    fn nonlinear_backward_error(
+    fn nonlinear_residual_rows(
         &self,
         node_indices: &BTreeMap<NodeId, usize>,
         voltage_source_rows: &BTreeMap<&str, usize>,
         state: &[f64],
-    ) -> Result<NonlinearResidualMetrics, CircuitError> {
+    ) -> Result<Vec<NonlinearResidualRow>, CircuitError> {
         if state.iter().any(|value| !value.is_finite()) {
             return Err(CircuitError::NonFiniteSolution);
         }
@@ -1228,25 +1398,19 @@ impl Circuit {
             }
         }
 
-        let mut row_errors = Vec::with_capacity(dimension);
+        let mut rows = Vec::with_capacity(dimension);
         for row in 0..dimension {
             let residual = (row_sum[row] - rhs_values[row]).abs();
             let denominator = row_magnitude[row] + rhs_values[row].abs();
             if !residual.is_finite() || !denominator.is_finite() {
                 return Err(CircuitError::NonFiniteAssembledSystem);
             }
-            let error = if denominator == 0.0 {
-                if residual == 0.0 {
-                    0.0
-                } else {
-                    f64::INFINITY
-                }
-            } else {
-                residual / denominator
-            };
-            row_errors.push(error);
+            rows.push(NonlinearResidualRow {
+                absolute_residual: residual,
+                componentwise_scale: denominator,
+            });
         }
-        Ok(NonlinearResidualMetrics::from_row_errors(row_errors))
+        Ok(rows)
     }
 
     fn nonlinear_solution(
@@ -2347,6 +2511,53 @@ mod tests {
         assert!(!after.merit_decreases_from(after));
     }
 
+    #[test]
+    fn frozen_nonlinear_merit_scales_zero_rows_by_equation_units() {
+        let rows = [
+            NonlinearResidualRow {
+                absolute_residual: 0.01,
+                componentwise_scale: 0.1,
+            },
+            NonlinearResidualRow {
+                absolute_residual: 0.0,
+                componentwise_scale: 0.0,
+            },
+            NonlinearResidualRow {
+                absolute_residual: 0.0,
+                componentwise_scale: 0.5,
+            },
+            NonlinearResidualRow {
+                absolute_residual: 0.0,
+                componentwise_scale: 0.0,
+            },
+        ];
+        let scales = frozen_nonlinear_merit_scales(&rows, 2).unwrap();
+        assert_eq!(scales, [0.1, 0.1, 0.5, 0.5]);
+
+        let all_zero = [NonlinearResidualRow {
+            absolute_residual: 0.0,
+            componentwise_scale: 0.0,
+        }];
+        assert_eq!(frozen_nonlinear_merit_scales(&all_zero, 1).unwrap(), [1.0]);
+        assert!(matches!(
+            frozen_nonlinear_merit_scales(&rows, 5),
+            Err(CircuitError::NonFiniteAssembledSystem)
+        ));
+    }
+
+    #[test]
+    fn nonlinear_merit_rms_and_scaling_reject_non_finite_results() {
+        assert_eq!(stable_rms(&[1.0e300, 1.0e300]), 1.0e300);
+        assert_eq!(stable_rms(&[f64::MAX, f64::MAX]), f64::MAX);
+        assert!(stable_rms(&[f64::INFINITY]).is_infinite());
+
+        let metrics = NonlinearResidualMetrics::from_row_errors([0.0]);
+        assert!(matches!(
+            metrics.with_scaled_residual([f64::MAX], &[f64::MIN_POSITIVE]),
+            Err(CircuitError::NonFiniteAssembledSystem)
+        ));
+    }
+
     fn synthetic_series_diode() -> (Circuit, NodeId, f64, f64, f64, f64) {
         let supply_voltage = 0.7;
         let resistance = 1_000.0;
@@ -2454,6 +2665,68 @@ mod tests {
             }
         }
         lower + 0.5 * (upper - lower)
+    }
+
+    fn synthetic_series_diode_circuit(
+        supply_voltage: f64,
+        resistance: f64,
+        diode_parameters: [(f64, f64); 2],
+        temperature_k: f64,
+        reverse_elements: bool,
+    ) -> Circuit {
+        let mut circuit = Circuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let junction_1 = circuit.add_node("junction_1").unwrap();
+        let junction_2 = circuit.add_node("junction_2").unwrap();
+        let add_diode_1 = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "D1",
+                    junction_1.clone(),
+                    junction_2.clone(),
+                    amps(diode_parameters[0].0),
+                    diode_parameters[0].1,
+                    kelvins(temperature_k),
+                )
+                .unwrap();
+        };
+        let add_diode_2 = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "D2",
+                    junction_2.clone(),
+                    NodeId::ground(),
+                    amps(diode_parameters[1].0),
+                    diode_parameters[1].1,
+                    kelvins(temperature_k),
+                )
+                .unwrap();
+        };
+        if reverse_elements {
+            add_diode_2(&mut circuit);
+            add_diode_1(&mut circuit);
+            circuit
+                .add_resistor("R1", supply.clone(), junction_1, ohms(resistance))
+                .unwrap();
+            circuit
+                .add_voltage_source("V1", supply, NodeId::ground(), volts(supply_voltage))
+                .unwrap();
+        } else {
+            circuit
+                .add_voltage_source(
+                    "V1",
+                    supply.clone(),
+                    NodeId::ground(),
+                    volts(supply_voltage),
+                )
+                .unwrap();
+            circuit
+                .add_resistor("R1", supply, junction_1.clone(), ohms(resistance))
+                .unwrap();
+            add_diode_1(&mut circuit);
+            add_diode_2(&mut circuit);
+        }
+        circuit
     }
 
     fn bisect_parallel_diode_voltage(
@@ -3135,74 +3408,6 @@ mod tests {
         let resistance = 1_000.0;
         let temperature_k = 300.0;
         let diode_parameters = [(1.0e-12, 1.0), (1.01e-12, 1.0)];
-        let build_circuit = |reverse_elements: bool| {
-            let mut circuit = Circuit::new();
-            let supply = circuit.add_node("supply").unwrap();
-            let junction_1 = circuit.add_node("junction_1").unwrap();
-            let junction_2 = circuit.add_node("junction_2").unwrap();
-            if reverse_elements {
-                circuit
-                    .add_shockley_diode(
-                        "D2",
-                        junction_2.clone(),
-                        NodeId::ground(),
-                        amps(diode_parameters[1].0),
-                        diode_parameters[1].1,
-                        kelvins(temperature_k),
-                    )
-                    .unwrap();
-                circuit
-                    .add_shockley_diode(
-                        "D1",
-                        junction_1.clone(),
-                        junction_2.clone(),
-                        amps(diode_parameters[0].0),
-                        diode_parameters[0].1,
-                        kelvins(temperature_k),
-                    )
-                    .unwrap();
-                circuit
-                    .add_resistor("R1", supply.clone(), junction_1.clone(), ohms(resistance))
-                    .unwrap();
-                circuit
-                    .add_voltage_source("V1", supply, NodeId::ground(), volts(supply_voltage))
-                    .unwrap();
-            } else {
-                circuit
-                    .add_voltage_source(
-                        "V1",
-                        supply.clone(),
-                        NodeId::ground(),
-                        volts(supply_voltage),
-                    )
-                    .unwrap();
-                circuit
-                    .add_resistor("R1", supply, junction_1.clone(), ohms(resistance))
-                    .unwrap();
-                circuit
-                    .add_shockley_diode(
-                        "D1",
-                        junction_1,
-                        junction_2.clone(),
-                        amps(diode_parameters[0].0),
-                        diode_parameters[0].1,
-                        kelvins(temperature_k),
-                    )
-                    .unwrap();
-                circuit
-                    .add_shockley_diode(
-                        "D2",
-                        junction_2,
-                        NodeId::ground(),
-                        amps(diode_parameters[1].0),
-                        diode_parameters[1].1,
-                        kelvins(temperature_k),
-                    )
-                    .unwrap();
-            }
-            circuit
-        };
-
         let expected_current = bisect_two_series_diode_current(
             supply_voltage,
             resistance,
@@ -3224,7 +3429,13 @@ mod tests {
         close(expected_junction_1, 0.699_249_079_659_131_6, 2.0e-12);
 
         for reverse_elements in [false, true] {
-            let circuit = build_circuit(reverse_elements);
+            let circuit = synthetic_series_diode_circuit(
+                supply_voltage,
+                resistance,
+                diode_parameters,
+                temperature_k,
+                reverse_elements,
+            );
             let default_result = circuit.solve_dc().unwrap();
             let explicit_50 = circuit
                 .solve_dc_with_options(DcNewtonOptions {
@@ -3289,6 +3500,100 @@ mod tests {
                 );
             }
             assert_eq!(default_result, explicit_50);
+        }
+    }
+
+    #[test]
+    fn solves_mismatched_series_shockley_strings_against_current_bisection() {
+        // Synthetic fixed-300 K ideal Shockley devices. The more mismatched
+        // low-Is pair exercises zero-bias intermediate-row globalization; it
+        // excludes breakdown, charge, series resistance, temperature
+        // dependence, and self-heating.
+        let temperature_k = 300.0;
+        let diode_parameters = [(1.0e-12, 1.0), (2.0e-12, 1.1)];
+        let cases = [
+            (1.5, 1.0e3, 4.393_164_343_134_727e-4),
+            (0.7, 1.0e5, 3.182_854_034_631_714_6e-7),
+            (48.0, 1.0e6, 4.706_058_678_396_212e-5),
+            (48.0, 1.0e7, 4.718_544_841_986_736e-6),
+        ];
+        for (case_index, (supply_voltage, resistance, golden_current)) in
+            cases.into_iter().enumerate()
+        {
+            let expected_current = bisect_two_series_diode_current(
+                supply_voltage,
+                resistance,
+                diode_parameters,
+                temperature_k,
+            );
+            close(expected_current, golden_current, 2.0e-19);
+            let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+            let expected_drops = diode_parameters.map(|(saturation_current, n)| {
+                n * thermal_voltage * (expected_current / saturation_current).ln_1p()
+            });
+            let expected_junction_1 = supply_voltage - expected_current * resistance;
+            let expected_junction_2 = expected_drops[1];
+
+            for reverse_elements in [false, true] {
+                let circuit = synthetic_series_diode_circuit(
+                    supply_voltage,
+                    resistance,
+                    diode_parameters,
+                    temperature_k,
+                    reverse_elements,
+                );
+                let default_result = circuit.solve_dc().unwrap();
+                let explicit_50 = circuit
+                    .solve_dc_with_options(DcNewtonOptions {
+                        max_iterations: 50,
+                        ..DcNewtonOptions::default()
+                    })
+                    .unwrap();
+                for result in [&default_result, &explicit_50] {
+                    close(
+                        result
+                            .node_voltage(&NodeId::new("junction_1").unwrap())
+                            .unwrap()
+                            .get(),
+                        expected_junction_1,
+                        2.0e-12,
+                    );
+                    close(
+                        result
+                            .node_voltage(&NodeId::new("junction_2").unwrap())
+                            .unwrap()
+                            .get(),
+                        expected_junction_2,
+                        2.0e-12,
+                    );
+                    for id in ["R1", "D1", "D2"] {
+                        close(
+                            result.branch_current(id).unwrap().get(),
+                            expected_current,
+                            2.0e-16,
+                        );
+                    }
+                    close(
+                        result.branch_current("V1").unwrap().get(),
+                        -expected_current,
+                        2.0e-16,
+                    );
+                    assert!(result.componentwise_backward_error() <= 1.0e-12);
+                    assert_eq!(result.matrix_order(), 4);
+                }
+                assert_eq!(default_result, explicit_50);
+
+                if case_index == 0 {
+                    let one_update = circuit.solve_dc_with_options(DcNewtonOptions {
+                        max_iterations: 1,
+                        ..DcNewtonOptions::default()
+                    });
+                    assert!(matches!(
+                        one_update,
+                        Err(CircuitError::DcNewtonDidNotConverge { iterations: 1, .. })
+                    ));
+                }
+            }
         }
     }
 
