@@ -1,0 +1,13 @@
+Date: 2026-12-05 America/New_York
+Session: native Wayland, WAYLAND_DISPLAY=wayland-1, DISPLAY=:0
+Compositor: Hyprland 0.57.2, commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947
+Monitor: HDMI-A-1, 3840x2160, 30 Hz, scale 1
+Initial session: workspace 1, cursor (158,0), Ghostty only
+App: /home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype
+App PID during review: 194999; native Wayland, xwayland=false
+App binary SHA-256: ef140c5403bab5329d03334f934f29ae5ba1810cd25cc63f65ad9efd4a650926
+App binary mtime: 2026-12-05 12:50:29.692889073 -0500
+App binary size: 102566600 bytes
+Checkout HEAD at start: ed4fa59
+Window sizes: 1000x700 and 1256x756 logical pixels
+Input: Hyprland Lua synthetic pointer/keyboard events; no physical device input

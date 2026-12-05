@@ -1,0 +1,14 @@
+Task pass; no design edit, geometry apply, or project save.
+
+- Launched the already-built debug binary directly; initial screen showed the built-in 48 V discharge demo with Battery selected and no run.
+- At 1000x700, opened Library, switched back to Design, selected hierarchy roles, and ran the one-hour simulation. Run #1 completed at 3600 s with 3600 reports. The Results down control reached the ledger and tolerance section.
+- At 1256x756, ran the one-hour simulation and inspected the Results chart/status layout.
+- Created a temporary V3 routed document at /tmp/route.json from the validated demonstration_model config using Project::new_with_geometry. It contained 3-point outbound and return routes in SI meters; the project summary and SHA-256 are retained in this directory.
+- Opened the temporary file with the Workbench Open button. The native GTK portal was used; Ctrl+L opened its location entry and Hyprland send_shortcut entered /tmp/route.json. The app showed the project-aware title and Opened route.json status. The temporary file was not edited or saved.
+- At 1000x700, selected Outbound P1 and measured to P3: chord approximately 2.23607 m and centerline path 3 m.
+- At 1256x756, navigated Outbound to P2 and measured to P3: chord 1 m and centerline path 1 m. The complete card was visible.
+- Resized the same window from 1256x756 to 1000x700 with the point editor open. After a one-second settle, the measurement card was outside the visible Properties region while the point editor occupied the panel. Repeating Measure restored the result in the visible region.
+- Selected Return at 1256x756 and switched to Library. No design geometry or simulation state was saved.
+- Stopped the app. After teardown, Hyprland reported only the original Ghostty client on workspace 1, HDMI-A-1 scale 1, and cursor (158,0). The system clipboard was empty, as at baseline.
+
+Input and screenshots were synthetic/compositor-driven. This does not establish physical input behavior, spoken screen-reader output, display presentation timing, or high-DPI behavior.

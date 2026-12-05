@@ -52,16 +52,18 @@ const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 63;
 const ROUTE_POINT_GO_TAB_INDEX: isize = 64;
 const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 65;
 const ROUTE_POINT_NEXT_TAB_INDEX: isize = 66;
-const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [67, 68, 69];
-const ROUTE_POINT_APPLY_TAB_INDEX: isize = 70;
-const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 71;
-const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 72;
-const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 73;
-const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 74;
-const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 75;
-const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 76;
-const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 77;
-const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 78;
+const ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX: isize = 67;
+const ROUTE_POINT_REMOVE_TAB_INDEX: isize = 68;
+const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [69, 70, 71];
+const ROUTE_POINT_APPLY_TAB_INDEX: isize = 72;
+const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 73;
+const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 74;
+const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 75;
+const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 76;
+const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 77;
+const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 78;
+const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 79;
+const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 80;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
 const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
@@ -2575,6 +2577,8 @@ enum RoutePointFocusStop {
     Go,
     Previous,
     Next,
+    InsertMidpoint,
+    RemovePoint,
     X,
     Y,
     Z,
@@ -2582,11 +2586,13 @@ enum RoutePointFocusStop {
 }
 
 impl RoutePointFocusStop {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 10] = [
         Self::PointNumber,
         Self::Go,
         Self::Previous,
         Self::Next,
+        Self::InsertMidpoint,
+        Self::RemovePoint,
         Self::X,
         Self::Y,
         Self::Z,
@@ -2607,10 +2613,12 @@ impl RoutePointFocusStop {
             Self::Go => 1,
             Self::Previous => 2,
             Self::Next => 3,
-            Self::X => 4,
-            Self::Y => 5,
-            Self::Z => 6,
-            Self::Apply => 7,
+            Self::InsertMidpoint => 4,
+            Self::RemovePoint => 5,
+            Self::X => 6,
+            Self::Y => 7,
+            Self::Z => 8,
+            Self::Apply => 9,
         }
     }
 }
@@ -2621,25 +2629,46 @@ enum InspectorFocusStop {
     Route(RoutePointFocusStop),
 }
 
-fn route_point_focus_target_after_tab(
-    stop: RoutePointFocusStop,
-    reverse: bool,
+fn route_point_tab_stops(
+    route_editor_enabled: bool,
     previous_enabled: bool,
     next_enabled: bool,
-) -> Option<RoutePointFocusStop> {
-    let active_stops = std::array::from_fn::<_, 8, _>(|index| {
+    topology_controls_enabled: bool,
+) -> [Option<RoutePointFocusStop>; 10] {
+    std::array::from_fn(|index| {
         let candidate = RoutePointFocusStop::ALL[index];
         let enabled = match candidate {
             RoutePointFocusStop::Previous => previous_enabled,
             RoutePointFocusStop::Next => next_enabled,
-            RoutePointFocusStop::PointNumber | RoutePointFocusStop::Go => true,
-            RoutePointFocusStop::X
+            RoutePointFocusStop::RemovePoint => {
+                topology_controls_enabled && previous_enabled && next_enabled
+            }
+            RoutePointFocusStop::PointNumber
+            | RoutePointFocusStop::Go
+            | RoutePointFocusStop::X
             | RoutePointFocusStop::Y
             | RoutePointFocusStop::Z
-            | RoutePointFocusStop::Apply => true,
+            | RoutePointFocusStop::Apply => route_editor_enabled,
+            RoutePointFocusStop::InsertMidpoint => topology_controls_enabled,
         };
         enabled.then_some(candidate)
-    });
+    })
+}
+
+fn route_point_focus_target_after_tab(
+    stop: RoutePointFocusStop,
+    reverse: bool,
+    route_editor_enabled: bool,
+    previous_enabled: bool,
+    next_enabled: bool,
+    topology_controls_enabled: bool,
+) -> Option<RoutePointFocusStop> {
+    let active_stops = route_point_tab_stops(
+        route_editor_enabled,
+        previous_enabled,
+        next_enabled,
+        topology_controls_enabled,
+    );
     let index = active_stops
         .iter()
         .position(|candidate| *candidate == Some(stop))?;
@@ -2659,12 +2688,23 @@ fn inspector_focus_target_after_tab(
     stop: InspectorFocusStop,
     reverse: bool,
     has_route: bool,
+    route_editor_enabled: bool,
     route_previous_enabled: bool,
     route_next_enabled: bool,
+    route_topology_controls_enabled: bool,
 ) -> Option<InspectorFocusStop> {
+    let route_tab_stops = route_point_tab_stops(
+        route_editor_enabled,
+        route_previous_enabled,
+        route_next_enabled,
+        route_topology_controls_enabled,
+    );
     match stop {
         InspectorFocusStop::Wire(WireFocusStop::ConvectionApply) if !reverse && has_route => {
-            Some(InspectorFocusStop::Route(RoutePointFocusStop::PointNumber))
+            route_tab_stops
+                .iter()
+                .find_map(|stop| *stop)
+                .map(InspectorFocusStop::Route)
         }
         InspectorFocusStop::Wire(mut wire_stop) => {
             let mut target = wire_focus_target_after_tab(wire_stop, reverse)?;
@@ -2683,10 +2723,12 @@ fn inspector_focus_target_after_tab(
             let target = route_point_focus_target_after_tab(
                 route_stop,
                 reverse,
+                route_editor_enabled,
                 route_previous_enabled,
                 route_next_enabled,
+                route_topology_controls_enabled,
             );
-            if reverse && target.is_none() {
+            if reverse && target.is_none() && route_editor_enabled {
                 Some(InspectorFocusStop::Wire(WireFocusStop::ConvectionApply))
             } else {
                 target.map(InspectorFocusStop::Route)
@@ -3406,6 +3448,7 @@ fn route_point_focus_after_navigation(
         }
         RoutePointFocusStop::Previous | RoutePointFocusStop::Next => None,
         RoutePointFocusStop::PointNumber | RoutePointFocusStop::Go => None,
+        RoutePointFocusStop::InsertMidpoint | RoutePointFocusStop::RemovePoint => None,
         RoutePointFocusStop::X
         | RoutePointFocusStop::Y
         | RoutePointFocusStop::Z
@@ -3600,6 +3643,164 @@ fn apply_route_point_edit_to_design(
     Ok(ModelEditOutcome::Changed)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RouteTopologyEdit {
+    InsertMidpoint,
+    RemoveSelectedPoint,
+}
+
+fn route_midpoint_segment_index(point_index: usize, point_count: usize) -> Option<usize> {
+    if point_count < 2 || point_index >= point_count {
+        return None;
+    }
+    if point_index + 1 < point_count {
+        Some(point_index)
+    } else {
+        Some(point_count - 2)
+    }
+}
+
+fn route_point_is_removable(point_index: usize, point_count: usize) -> bool {
+    point_index > 0 && point_index + 1 < point_count
+}
+
+fn route_topology_actions_enabled(route_editor_enabled: bool, draft_has_changes: bool) -> bool {
+    route_editor_enabled && !draft_has_changes
+}
+
+/// Adds a midpoint after the selected point, or before it when the selected
+/// point is the final endpoint. Half-sums avoid overflowing for large,
+/// opposite-signed finite SI coordinates; `Polyline3` still validates that a
+/// distinct representable point exists and that route lengths remain finite.
+fn route_segment_midpoint(start: Point3, end: Point3) -> Result<Point3, String> {
+    Point3::from_meters(
+        start.x().get() * 0.5 + end.x().get() * 0.5,
+        start.y().get() * 0.5 + end.y().get() * 0.5,
+        start.z().get() * 0.5 + end.z().get() * 0.5,
+    )
+    .map_err(|error| format!("Route segment midpoint is not representable: {error}"))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn edit_route_topology_to_design(
+    model: &mut Option<SimulationModel>,
+    geometry: &mut Option<ProjectGeometry>,
+    component_ids: &ProjectComponentIds,
+    wire_drafts: &mut [WireDraft; 2],
+    run: &mut DeliveredRun,
+    show_results: &mut bool,
+    absolute_tolerance_input: &mut String,
+    relative_tolerance_input: &mut String,
+    tolerance_applied: &mut bool,
+    visible_run_id: &mut Option<u64>,
+    project_name: &str,
+    role: DischargeRoleId,
+    point_index: usize,
+    edit: RouteTopologyEdit,
+    worker_active: bool,
+) -> Result<(ModelEditOutcome, usize), String> {
+    if worker_active {
+        return Err("Route editing is unavailable while simulation is running".to_owned());
+    }
+    let current_model = model
+        .as_ref()
+        .ok_or_else(|| "No valid simulation model is available".to_owned())?;
+    let current_geometry = geometry.as_ref().ok_or_else(|| {
+        "This project has no saved conductor routes. Open a V2 routed project to edit geometry."
+            .to_owned()
+    })?;
+    let route = route_for_role(current_geometry, role)
+        .ok_or_else(|| "Select an outbound or return conductor route to edit".to_owned())?;
+    let point_count = route.points().len();
+    if point_index >= point_count {
+        return Err(format!(
+            "Point {} is outside the saved {role:?} route",
+            point_index + 1
+        ));
+    }
+
+    let (mut points, selected_point_index) = match edit {
+        RouteTopologyEdit::InsertMidpoint => {
+            let segment_index = route_midpoint_segment_index(point_index, point_count)
+                .ok_or_else(|| "A conductor route needs at least one segment".to_owned())?;
+            let midpoint = route_segment_midpoint(
+                route.points()[segment_index],
+                route.points()[segment_index + 1],
+            )?;
+            let selected_point_index = segment_index + 1;
+            let mut points = route.points().to_vec();
+            points.insert(selected_point_index, midpoint);
+            (points, selected_point_index)
+        }
+        RouteTopologyEdit::RemoveSelectedPoint => {
+            if !route_point_is_removable(point_index, point_count) {
+                return Err(
+                    "Only an interior route point can be removed; the two endpoints are preserved"
+                        .to_owned(),
+                );
+            }
+            let mut points = route.points().to_vec();
+            points.remove(point_index);
+            // The former next point now occupies this index and is the closest
+            // surviving point to the removed location.
+            (points, point_index.min(point_count - 2))
+        }
+    };
+    let edited_route = Polyline3::new(std::mem::take(&mut points))
+        .map_err(|error| format!("Edited route is invalid: {error}"))?;
+    let candidate_geometry = match role {
+        DischargeRoleId::OutboundConductor => {
+            ProjectGeometry::new(edited_route, current_geometry.return_conductor().clone())
+        }
+        DischargeRoleId::ReturnConductor => {
+            ProjectGeometry::new(current_geometry.outbound().clone(), edited_route)
+        }
+        DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => {
+            return Err("Select an outbound or return conductor route to edit".to_owned());
+        }
+    };
+    let candidate = Project::new_with_geometry(
+        project_name,
+        current_model.config().clone(),
+        candidate_geometry,
+    )
+    .map_err(|error| format!("Edited route is invalid for this design: {error}"))?
+    .with_component_ids(component_ids.clone());
+    let (_, candidate_model, candidate_geometry, _) = candidate.into_all_parts();
+    let candidate_geometry = candidate_geometry.expect("geometry constructor preserves V2 routes");
+    if candidate_geometry == *current_geometry && candidate_model.config() == current_model.config()
+    {
+        return Ok((ModelEditOutcome::Unchanged, point_index));
+    }
+
+    let wire_index = role
+        .conductor_index()
+        .expect("only conductor roles can select a physical route");
+    wire_drafts[wire_index].length_input = candidate_model.config().conductors[wire_index]
+        .length
+        .get()
+        .to_string();
+    *model = Some(candidate_model);
+    *geometry = Some(candidate_geometry);
+    *run = DeliveredRun {
+        status: match edit {
+            RouteTopologyEdit::InsertMidpoint => {
+                "Route midpoint inserted · next run starts at t = 0 s".to_owned()
+            }
+            RouteTopologyEdit::RemoveSelectedPoint => {
+                "Route point removed · next run starts at t = 0 s".to_owned()
+            }
+        },
+        ..Default::default()
+    };
+    *show_results = false;
+    absolute_tolerance_input.clear();
+    relative_tolerance_input.clear();
+    *tolerance_applied = false;
+    *visible_run_id = None;
+    Ok((ModelEditOutcome::Changed, selected_point_index))
+}
+
 struct WireEditorOptions<'a> {
     drafts: &'a [WireDraft; 2],
     route_summaries: [Option<String>; 2],
@@ -3637,9 +3838,11 @@ struct RoutePointEditorOptions<'a> {
     go_focus: FocusHandle,
     previous_focus: FocusHandle,
     next_focus: FocusHandle,
+    insert_midpoint_focus: FocusHandle,
+    remove_point_focus: FocusHandle,
     coordinate_focus: [FocusHandle; 3],
     apply_focus: FocusHandle,
-    scroll_targets: &'a [WireInspectorScrollTarget; 8],
+    scroll_targets: &'a [WireInspectorScrollTarget; 10],
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -4155,7 +4358,7 @@ struct Workbench {
     wire_material_scroll_target: WireMaterialScrollTarget,
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
     wire_inspector_scroll_targets: [WireInspectorScrollTarget; 6],
-    route_point_scroll_targets: [WireInspectorScrollTarget; 8],
+    route_point_scroll_targets: [WireInspectorScrollTarget; 10],
     route_draft_action_scroll_target: WireInspectorScrollTarget,
     route_measurement_notice_scroll_target: WireInspectorScrollTarget,
     fit_focus: FocusHandle,
@@ -4216,6 +4419,8 @@ struct Workbench {
     route_point_go_focus: FocusHandle,
     route_point_previous_focus: FocusHandle,
     route_point_next_focus: FocusHandle,
+    route_point_insert_midpoint_focus: FocusHandle,
+    route_point_remove_focus: FocusHandle,
     route_point_coordinate_focus: [FocusHandle; 3],
     route_point_apply_focus: FocusHandle,
     route_draft_action_focus: FocusHandle,
@@ -4842,7 +5047,7 @@ impl Workbench {
             std::array::from_fn(|_| {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
             });
-        let route_point_scroll_targets: [WireInspectorScrollTarget; 8] =
+        let route_point_scroll_targets: [WireInspectorScrollTarget; 10] =
             std::array::from_fn(|_| {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
             });
@@ -5098,6 +5303,14 @@ impl Workbench {
                 route_point_next_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_NEXT_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_insert_midpoint_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_remove_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_REMOVE_TAB_INDEX)
                     .tab_stop(true),
                 route_point_coordinate_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
@@ -5399,6 +5612,14 @@ impl Workbench {
                 route_point_next_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_NEXT_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_insert_midpoint_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX)
+                    .tab_stop(true),
+                route_point_remove_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_POINT_REMOVE_TAB_INDEX)
                     .tab_stop(true),
                 route_point_coordinate_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
@@ -5943,12 +6164,20 @@ impl Workbench {
         });
         let route_next_enabled = route
             .is_some_and(|route| self.route_point_draft.point_index + 1 < route.points().len());
+        let route_editor_enabled = self.worker_command.is_none();
+        let route_topology_controls_enabled = route_topology_actions_enabled(
+            route_editor_enabled,
+            self.route_point_draft
+                .differs_from_saved_point(self.project_geometry.as_ref()),
+        );
         let Some(target) = inspector_focus_target_after_tab(
             stop,
             reverse,
             has_route,
+            route_editor_enabled,
             route_previous_enabled,
             route_next_enabled,
+            route_topology_controls_enabled,
         ) else {
             return;
         };
@@ -7438,6 +7667,10 @@ impl Workbench {
             );
             return true;
         }
+        let controls_target =
+            self.route_point_scroll_targets[RoutePointFocusStop::PointNumber.index()].clone();
+        controls_target.request_reveal_after_prepaint();
+        cx.notify();
         let route = self
             .project_geometry
             .as_ref()
@@ -7451,6 +7684,9 @@ impl Workbench {
             let focus = match target {
                 RoutePointFocusStop::Previous => &self.route_point_previous_focus,
                 RoutePointFocusStop::Next => &self.route_point_next_focus,
+                RoutePointFocusStop::InsertMidpoint | RoutePointFocusStop::RemovePoint => {
+                    return true
+                }
                 RoutePointFocusStop::X => &self.route_point_coordinate_focus[0],
                 RoutePointFocusStop::PointNumber | RoutePointFocusStop::Go => return true,
                 RoutePointFocusStop::Y | RoutePointFocusStop::Z | RoutePointFocusStop::Apply => {
@@ -7537,6 +7773,104 @@ impl Workbench {
                     // first callback can therefore run before the error row is
                     // prepainted; request a frame with the updated editor, then read
                     // the target bounds captured by that frame's prepaint.
+                    cx.notify();
+                    cx.on_next_frame(window, move |_, _, cx| {
+                        if scroll_target.scroll_editor_into_view() {
+                            cx.notify();
+                        }
+                    });
+                });
+                false
+            }
+        }
+    }
+
+    fn apply_route_topology_edit(
+        &mut self,
+        edit: RouteTopologyEdit,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(role) = self.route_point_draft.role else {
+            self.route_point_draft.error =
+                Some("Open a V2 routed project and select an outbound or return wire".to_owned());
+            cx.notify();
+            return false;
+        };
+        if self
+            .route_point_draft
+            .differs_from_saved_point(self.project_geometry.as_ref())
+        {
+            self.route_point_draft.error =
+                Some("Apply or reset the coordinate draft before changing route points".to_owned());
+            cx.notify();
+            let scroll_target =
+                self.route_point_scroll_targets[RoutePointFocusStop::Apply.index()].clone();
+            cx.on_next_frame(window, move |_, window, cx| {
+                cx.notify();
+                cx.on_next_frame(window, move |_, _, cx| {
+                    if scroll_target.scroll_editor_into_view() {
+                        cx.notify();
+                    }
+                });
+            });
+            return false;
+        }
+        let result = edit_route_topology_to_design(
+            &mut self.model,
+            &mut self.project_geometry,
+            &self.component_ids,
+            &mut self.wire_drafts,
+            &mut self.run,
+            &mut self.show_results,
+            &mut self.absolute_tolerance_input,
+            &mut self.relative_tolerance_input,
+            &mut self.tolerance_applied,
+            &mut self.visible_run_id,
+            &self.project_name,
+            role,
+            self.route_point_draft.point_index,
+            edit,
+            self.worker_command.is_some(),
+        );
+        match result {
+            Ok((ModelEditOutcome::Changed, selected_point_index)) => {
+                self.route_draft_navigation.pending = None;
+                self.route_point_draft.error = None;
+                self.route_point_draft.jump_error = None;
+                self.route_inspection_notice = None;
+                self.route_measurement_notice = None;
+                if let Some(geometry) = self.project_geometry.as_ref() {
+                    if let Ok(camera) = viewport::CameraState::for_project_geometry(geometry) {
+                        self.camera.set(camera);
+                    }
+                }
+                if let Some(route) = self
+                    .project_geometry
+                    .as_ref()
+                    .and_then(|geometry| route_for_role(geometry, role))
+                {
+                    self.route_point_draft
+                        .load_point(route, role, selected_point_index);
+                }
+                window.focus(&self.route_point_coordinate_focus[0], cx);
+                let scroll_target =
+                    self.route_point_scroll_targets[RoutePointFocusStop::X.index()].clone();
+                reveal_inspector_target_after_frame(scroll_target, window, cx);
+                cx.notify();
+                true
+            }
+            Ok((ModelEditOutcome::Unchanged, _)) => {
+                self.route_point_draft.error = None;
+                cx.notify();
+                true
+            }
+            Err(error) => {
+                self.route_point_draft.error = Some(error);
+                cx.notify();
+                let scroll_target =
+                    self.route_point_scroll_targets[RoutePointFocusStop::Apply.index()].clone();
+                cx.on_next_frame(window, move |_, window, cx| {
                     cx.notify();
                     cx.on_next_frame(window, move |_, _, cx| {
                         if scroll_target.scroll_editor_into_view() {
@@ -8716,6 +9050,8 @@ impl Render for Workbench {
                     go_focus: self.route_point_go_focus.clone(),
                     previous_focus: self.route_point_previous_focus.clone(),
                     next_focus: self.route_point_next_focus.clone(),
+                    insert_midpoint_focus: self.route_point_insert_midpoint_focus.clone(),
+                    remove_point_focus: self.route_point_remove_focus.clone(),
                     coordinate_focus: self.route_point_coordinate_focus.clone(),
                     apply_focus: self.route_point_apply_focus.clone(),
                     scroll_targets: &self.route_point_scroll_targets,
@@ -12082,6 +12418,33 @@ mod project_file_tests {
                 worker_active,
             )
         }
+
+        fn edit_topology(
+            &mut self,
+            project_name: &str,
+            role: DischargeRoleId,
+            point_index: usize,
+            edit: RouteTopologyEdit,
+            worker_active: bool,
+        ) -> Result<(ModelEditOutcome, usize), String> {
+            edit_route_topology_to_design(
+                &mut self.model,
+                &mut self.geometry,
+                &self.component_ids,
+                &mut self.wire_drafts,
+                &mut self.run,
+                &mut self.show_results,
+                &mut self.absolute_tolerance_input,
+                &mut self.relative_tolerance_input,
+                &mut self.tolerance_applied,
+                &mut self.visible_run_id,
+                project_name,
+                role,
+                point_index,
+                edit,
+                worker_active,
+            )
+        }
     }
 
     #[test]
@@ -12950,6 +13313,216 @@ mod project_file_tests {
         assert!(json.contains("\"schema_version\": 3"));
         assert!(!json.contains("\"length_m\""));
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn midpoint_insertion_splits_selected_segment_and_preserves_endpoints() {
+        let project = routed_project_fixture(0.0);
+        let original = project.geometry().unwrap().outbound().points().to_vec();
+        let baseline_config = project.model().config().clone();
+        let baseline_geometry = project.geometry().unwrap().clone();
+        let mut harness = RouteEditHarness::new(&project);
+        harness.run.status = "Completed prior run".to_owned();
+        harness.show_results = true;
+        harness.absolute_tolerance_input = "1e-9".to_owned();
+        harness.relative_tolerance_input = "1e-6".to_owned();
+        harness.tolerance_applied = true;
+        harness.visible_run_id = Some(7);
+
+        let (outcome, selected_index) = harness
+            .edit_topology(
+                project.name(),
+                DischargeRoleId::OutboundConductor,
+                2,
+                RouteTopologyEdit::InsertMidpoint,
+                false,
+            )
+            .unwrap();
+
+        assert_eq!(outcome, ModelEditOutcome::Changed);
+        assert_eq!(selected_index, 2, "select the inserted point");
+        let edited_route = harness.geometry.as_ref().unwrap().outbound();
+        assert_eq!(edited_route.points().len(), 4);
+        assert_eq!(edited_route.points()[0], original[0]);
+        assert_eq!(edited_route.points()[1], original[1]);
+        assert_eq!(
+            edited_route.points()[2],
+            Point3::from_meters(3.0, 2.0, 0.0).unwrap(),
+            "selecting the final endpoint inserts before it on the preceding segment"
+        );
+        assert_eq!(edited_route.points()[3], original[2]);
+        assert_eq!(edited_route.total_length().get(), 7.0);
+        assert_eq!(
+            harness.model.as_ref().unwrap().config().conductors[0]
+                .length
+                .get(),
+            7.0
+        );
+        assert_eq!(
+            harness.run.status,
+            "Route midpoint inserted · next run starts at t = 0 s"
+        );
+        assert!(!harness.show_results);
+        assert!(harness.absolute_tolerance_input.is_empty());
+        assert!(harness.relative_tolerance_input.is_empty());
+        assert!(!harness.tolerance_applied);
+        assert_eq!(harness.visible_run_id, None);
+        assert!(project_design_is_dirty(
+            harness.model.as_ref(),
+            harness.geometry.as_ref(),
+            project.name(),
+            Some(&baseline_config),
+            Some(&baseline_geometry),
+            Some(project.name()),
+        ));
+
+        let saved = project_from_workbench_design(
+            project.name(),
+            harness.model.as_ref().unwrap(),
+            harness.geometry.clone(),
+            &harness.component_ids,
+        )
+        .unwrap();
+        let reopened = Project::from_json(&saved.to_json_pretty().unwrap()).unwrap();
+        assert_eq!(reopened.geometry(), harness.geometry.as_ref());
+        assert_eq!(
+            reopened.model().config().conductors[0].length.get(),
+            harness
+                .geometry
+                .as_ref()
+                .unwrap()
+                .outbound()
+                .total_length()
+                .get(),
+            "V3 persistence retains inserted topology and its derived solver length"
+        );
+    }
+
+    #[test]
+    fn removing_interior_point_recomputes_length_and_clears_stale_results() {
+        let project = routed_project_fixture(0.0);
+        let original = project.geometry().unwrap().outbound().points().to_vec();
+        let mut harness = RouteEditHarness::new(&project);
+        harness.run.status = "Completed prior run".to_owned();
+        harness.show_results = true;
+        harness.absolute_tolerance_input = "1e-9".to_owned();
+        harness.relative_tolerance_input = "1e-6".to_owned();
+        harness.tolerance_applied = true;
+        harness.visible_run_id = Some(7);
+
+        let (outcome, selected_index) = harness
+            .edit_topology(
+                project.name(),
+                DischargeRoleId::OutboundConductor,
+                1,
+                RouteTopologyEdit::RemoveSelectedPoint,
+                false,
+            )
+            .unwrap();
+
+        assert_eq!(outcome, ModelEditOutcome::Changed);
+        assert_eq!(selected_index, 1, "select the former next point");
+        let edited_route = harness.geometry.as_ref().unwrap().outbound();
+        assert_eq!(edited_route.points(), &[original[0], original[2]]);
+        assert_eq!(edited_route.total_length().get(), 5.0);
+        assert_eq!(
+            harness.model.as_ref().unwrap().config().conductors[0]
+                .length
+                .get(),
+            5.0,
+            "solver conductor length follows the edited physical route"
+        );
+        assert_eq!(harness.wire_drafts[0].length_input, "5");
+        assert_eq!(
+            harness.run.status,
+            "Route point removed · next run starts at t = 0 s"
+        );
+        assert!(!harness.show_results);
+        assert!(harness.absolute_tolerance_input.is_empty());
+        assert!(harness.relative_tolerance_input.is_empty());
+        assert!(!harness.tolerance_applied);
+        assert_eq!(harness.visible_run_id, None);
+    }
+
+    #[test]
+    fn rejected_route_topology_edits_preserve_design_and_run_state() {
+        let project = routed_project_fixture(0.0);
+        for point_index in [0, 2] {
+            let mut harness = RouteEditHarness::new(&project);
+            harness.run.status = "Completed prior run".to_owned();
+            harness.show_results = true;
+            harness.absolute_tolerance_input = "1e-9".to_owned();
+            harness.relative_tolerance_input = "1e-6".to_owned();
+            harness.tolerance_applied = true;
+            harness.visible_run_id = Some(7);
+            let model_before = harness.model.as_ref().unwrap().config().clone();
+            let geometry_before = harness.geometry.clone();
+            let wire_drafts_before = harness.wire_drafts.clone();
+
+            let error = harness
+                .edit_topology(
+                    project.name(),
+                    DischargeRoleId::OutboundConductor,
+                    point_index,
+                    RouteTopologyEdit::RemoveSelectedPoint,
+                    false,
+                )
+                .unwrap_err();
+
+            assert!(error.contains("interior route point"), "{error}");
+            assert_eq!(harness.model.as_ref().unwrap().config(), &model_before);
+            assert_eq!(harness.geometry, geometry_before);
+            assert_eq!(harness.wire_drafts, wire_drafts_before);
+            assert_eq!(harness.run.status, "Completed prior run");
+            assert!(harness.show_results);
+            assert_eq!(harness.absolute_tolerance_input, "1e-9");
+            assert_eq!(harness.relative_tolerance_input, "1e-6");
+            assert!(harness.tolerance_applied);
+            assert_eq!(harness.visible_run_id, Some(7));
+        }
+
+        let mut active = RouteEditHarness::new(&project);
+        assert!(active
+            .edit_topology(
+                project.name(),
+                DischargeRoleId::OutboundConductor,
+                1,
+                RouteTopologyEdit::RemoveSelectedPoint,
+                true,
+            )
+            .unwrap_err()
+            .contains("while simulation is running"));
+
+        let mut geometry_free = RouteEditHarness::without_geometry(&project);
+        assert!(geometry_free
+            .edit_topology(
+                project.name(),
+                DischargeRoleId::OutboundConductor,
+                1,
+                RouteTopologyEdit::RemoveSelectedPoint,
+                false,
+            )
+            .unwrap_err()
+            .contains("Open a V2 routed project"));
+    }
+
+    #[test]
+    fn midpoint_and_removal_availability_preserve_route_endpoints() {
+        assert_eq!(route_midpoint_segment_index(0, 2), Some(0));
+        assert_eq!(route_midpoint_segment_index(1, 2), Some(0));
+        assert_eq!(route_midpoint_segment_index(0, 3), Some(0));
+        assert_eq!(route_midpoint_segment_index(1, 3), Some(1));
+        assert_eq!(route_midpoint_segment_index(2, 3), Some(1));
+        assert_eq!(route_midpoint_segment_index(0, 1), None);
+        assert_eq!(route_midpoint_segment_index(1, 3), Some(1));
+        assert!(!route_point_is_removable(0, 3));
+        assert!(route_point_is_removable(1, 3));
+        assert!(!route_point_is_removable(2, 3));
+        assert!(!route_point_is_removable(1, 2));
+
+        let point = |x| Point3::from_meters(x, 0.0, 0.0).unwrap();
+        let midpoint = route_segment_midpoint(point(-f64::MAX), point(f64::MAX)).unwrap();
+        assert_eq!(midpoint, point(0.0));
     }
 
     #[test]
@@ -15289,6 +15862,8 @@ fn route_point_editor(
         go_focus,
         previous_focus,
         next_focus,
+        insert_midpoint_focus,
+        remove_point_focus,
         coordinate_focus,
         apply_focus,
         scroll_targets,
@@ -15296,6 +15871,8 @@ fn route_point_editor(
     let point_index = draft.point_index.min(route.points().len() - 1);
     let can_previous = point_index > 0;
     let can_next = point_index + 1 < route.points().len();
+    let insert_segment_index = route_midpoint_segment_index(point_index, route.points().len());
+    let can_remove_point = route_point_is_removable(point_index, route.points().len());
     let point_number = draft.point_number_input.clone();
     let accessible_point_number = point_number.clone();
     let point_number_error = draft.jump_error.as_deref();
@@ -15643,13 +16220,16 @@ fn route_point_editor(
         route.points().len()
     );
     let previous = div()
-        .px_2()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_1()
         .py(px(if compact { 2.0 } else { 4.0 }))
         .rounded_md()
         .border_1()
         .border_color(rgb(if can_previous { BORDER } else { DIM }))
         .bg(rgb(PANEL_ALT))
         .text_xs()
+        .whitespace_nowrap()
         .text_color(rgb(if can_previous { BODY } else { DIM }))
         .id("route-point-previous")
         .debug_selector(|| "route-point-previous".to_owned())
@@ -15693,15 +16273,18 @@ fn route_point_editor(
                     }
                 }))
         })
-        .child("Previous");
+        .child("Prev");
     let next = div()
-        .px_2()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_1()
         .py(px(if compact { 2.0 } else { 4.0 }))
         .rounded_md()
         .border_1()
         .border_color(rgb(if can_next { BORDER } else { DIM }))
         .bg(rgb(PANEL_ALT))
         .text_xs()
+        .whitespace_nowrap()
         .text_color(rgb(if can_next { BODY } else { DIM }))
         .id("route-point-next")
         .debug_selector(|| "route-point-next".to_owned())
@@ -15746,6 +16329,161 @@ fn route_point_editor(
                 }))
         })
         .child("Next");
+
+    let topology_enabled = route_topology_actions_enabled(enabled, draft_has_changes);
+    let insert_name = insert_segment_index.map_or_else(
+        || format!("Insert midpoint on {} route", role.title()),
+        |segment_index| {
+            format!(
+                "Insert midpoint on {} segment {} from P{} to P{}",
+                role.title(),
+                segment_index + 1,
+                segment_index + 1,
+                segment_index + 2
+            )
+        },
+    );
+    let insert_midpoint = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_1()
+        .py(px(if compact { 2.0 } else { 4.0 }))
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if topology_enabled && insert_segment_index.is_some() {
+            BORDER
+        } else {
+            DIM
+        }))
+        .bg(rgb(PANEL_ALT))
+        .text_xs()
+        .whitespace_nowrap()
+        .text_color(rgb(if topology_enabled && insert_segment_index.is_some() {
+            BODY
+        } else {
+            DIM
+        }))
+        .id("route-point-insert-midpoint")
+        .debug_selector(|| "route-point-insert-midpoint".to_owned())
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(insert_name.clone())
+        .aria_description(if draft_has_changes {
+            "Apply or reset the unapplied coordinate draft before changing route topology."
+        } else {
+            "Insert the f64 SI-coordinate midpoint of the adjacent saved segment, validate the full route, and select the new point."
+        })
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(
+                builder.parent_node(),
+                !topology_enabled || insert_segment_index.is_none(),
+            );
+        })
+        .when(topology_enabled && insert_segment_index.is_some(), |button| {
+            button
+                .tab_index(ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX)
+                .track_focus(&insert_midpoint_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.apply_route_topology_edit(
+                        RouteTopologyEdit::InsertMidpoint,
+                        window,
+                        cx,
+                    );
+                }))
+                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if let Some(reverse) = route_point_tab_navigation_direction(
+                        &event.keystroke.key,
+                        event.keystroke.modifiers.shift,
+                    ) {
+                        this.reveal_route_point_target_on_tab(
+                            RoutePointFocusStop::InsertMidpoint,
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child("Split");
+
+    let remove_name = format!("Remove {} route point P{}", role.title(), point_index + 1);
+    let remove_description = if draft_has_changes {
+        "Apply or reset the unapplied coordinate draft before changing route topology."
+    } else if can_remove_point {
+        "Remove this interior point, preserving both route endpoints. The resulting route is validated before the design or results change."
+    } else {
+        "Endpoint points cannot be removed; both route endpoints are preserved."
+    };
+    let remove_point = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .px_1()
+        .py(px(if compact { 2.0 } else { 4.0 }))
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if topology_enabled && can_remove_point {
+            BORDER
+        } else {
+            DIM
+        }))
+        .bg(rgb(PANEL_ALT))
+        .text_xs()
+        .whitespace_nowrap()
+        .text_color(rgb(if topology_enabled && can_remove_point {
+            BODY
+        } else {
+            DIM
+        }))
+        .id("route-point-remove")
+        .debug_selector(|| "route-point-remove".to_owned())
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(remove_name)
+        .aria_description(remove_description)
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(
+                builder.parent_node(),
+                !topology_enabled || !can_remove_point,
+            );
+        })
+        .when(topology_enabled && can_remove_point, |button| {
+            button
+                .tab_index(ROUTE_POINT_REMOVE_TAB_INDEX)
+                .track_focus(&remove_point_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.apply_route_topology_edit(
+                        RouteTopologyEdit::RemoveSelectedPoint,
+                        window,
+                        cx,
+                    );
+                }))
+                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if let Some(reverse) = route_point_tab_navigation_direction(
+                        &event.keystroke.key,
+                        event.keystroke.modifiers.shift,
+                    ) {
+                        this.reveal_route_point_target_on_tab(
+                            RoutePointFocusStop::RemovePoint,
+                            reverse,
+                            window,
+                            cx,
+                        );
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child("Del");
 
     let point_rows = route
         .points()
@@ -15970,14 +16708,23 @@ fn route_point_editor(
     let go_scroll_target = scroll_targets[RoutePointFocusStop::Go.index()].clone();
     let previous_scroll_target = scroll_targets[RoutePointFocusStop::Previous.index()].clone();
     let next_scroll_target = scroll_targets[RoutePointFocusStop::Next.index()].clone();
-    let previous_next_row = div().flex().gap_2().child(previous).child(next);
+    let insert_scroll_target = scroll_targets[RoutePointFocusStop::InsertMidpoint.index()].clone();
+    let remove_scroll_target = scroll_targets[RoutePointFocusStop::RemovePoint.index()].clone();
+    let route_point_actions_row = div()
+        .flex()
+        .gap_1()
+        .w_full()
+        .child(previous)
+        .child(next)
+        .child(insert_midpoint)
+        .child(remove_point);
     let point_controls_group = div()
         .flex()
         .flex_col()
         .gap(px(1.0))
         .w_full()
         .child(point_jump_section)
-        .child(previous_next_row)
+        .child(route_point_actions_row)
         .on_children_prepainted(move |children, window, _| {
             let Some(first) = children.first() else {
                 return;
@@ -15993,9 +16740,12 @@ fn route_point_editor(
                 &point_number_scroll_target,
                 &previous_scroll_target,
                 &next_scroll_target,
+                &insert_scroll_target,
+                &remove_scroll_target,
             ] {
                 target.remember_editor_bounds(bounds);
             }
+            point_number_scroll_target.reveal_if_requested(bounds, window);
             go_scroll_target.reveal_if_requested(bounds, window);
         })
         .id("route-point-controls-group")
@@ -22279,15 +23029,16 @@ mod route_inspector_visibility_layout_tests {
         route_point_draft_status_message, route_segment_display_label, step, viewport,
         DeliveredRun, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
         RolePresentation, RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop,
-        RunSession, Workbench, WorkerFinish, ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION,
-        ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION, ROUTE_MEASUREMENT_RUN_TAB_INDEX,
-        ROUTE_POINT_CONTROLS_BUTTON_LABEL, ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX,
-        ROUTE_POINT_TABLE_PREVIEW_LIMIT,
+        RunSession, Workbench, WorkerCommand, WorkerFinish,
+        ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION, ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION,
+        ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_POINT_CONTROLS_BUTTON_LABEL,
+        ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, ROUTE_POINT_TABLE_PREVIEW_LIMIT,
     };
     use electrocad_units::Seconds;
     use gpui::{
         point, px, size, AppContext, Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext,
     };
+    use std::sync::{atomic::AtomicU8, Arc};
 
     struct TemporaryProjectFile(std::path::PathBuf);
 
@@ -23251,6 +24002,261 @@ mod route_inspector_visibility_layout_tests {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_route_point_controls_reveal(width, height);
         }
+    }
+
+    #[gpui::test]
+    fn route_topology_controls_insert_and_remove_points_at_both_workbench_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            configure_route_inspector(visual, &view, "2");
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_point_scroll_targets
+                        [RoutePointFocusStop::InsertMidpoint.index()]
+                    .scroll_editor_into_view();
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let initial_route = visual.read_entity(&view, |workbench, _| {
+                workbench
+                    .project_geometry
+                    .as_ref()
+                    .unwrap()
+                    .outbound()
+                    .clone()
+            });
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains("Remove Outbound wire route point P1"),
+                    "the endpoint action has a contextual accessible name: {tree}"
+                );
+                assert!(
+                    tree.contains("Endpoint points cannot be removed"),
+                    "the endpoint limitation is explained to assistive technology: {tree}"
+                );
+            }
+
+            let insert_bounds = visual
+                .debug_bounds("route-point-insert-midpoint")
+                .expect("the enabled midpoint control is mounted");
+            visual.simulate_click(
+                point(
+                    px(insert_bounds.origin.x.0 + insert_bounds.size.width.0 / 2.0),
+                    px(insert_bounds.origin.y.0 + insert_bounds.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+
+            let (inserted, selected_index, focused_x, result_count, status) =
+                visual.update(|window, cx| {
+                    let workbench = view.read(cx);
+                    (
+                        workbench
+                            .project_geometry
+                            .as_ref()
+                            .unwrap()
+                            .outbound()
+                            .clone(),
+                        workbench.route_point_draft.point_index,
+                        workbench.route_point_coordinate_focus[0].is_focused(window),
+                        workbench
+                            .run
+                            .result
+                            .as_ref()
+                            .map(|result| result.reports.len())
+                            .unwrap_or_default(),
+                        workbench.run.status.clone(),
+                    )
+                });
+            assert_eq!(inserted.points().len(), initial_route.points().len() + 1);
+            assert_eq!(inserted.points()[0], initial_route.points()[0]);
+            assert_eq!(
+                inserted.points()[1],
+                Point3::from_meters(0.5, 0.0, 0.0).unwrap()
+            );
+            assert_eq!(
+                inserted.points().last(),
+                initial_route.points().last(),
+                "insertion preserves the original endpoint"
+            );
+            assert_eq!(selected_index, 1, "the inserted midpoint is selected");
+            assert!(focused_x, "the inserted point's X editor receives focus");
+            assert_eq!(
+                result_count, 0,
+                "a successful geometry change clears stale results"
+            );
+            assert_eq!(
+                status,
+                "Route midpoint inserted · next run starts at t = 0 s"
+            );
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_point_scroll_targets[RoutePointFocusStop::RemovePoint.index()]
+                        .scroll_editor_into_view();
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let remove_bounds = visual
+                .debug_bounds("route-point-remove")
+                .expect("the selected interior point can be removed");
+            visual.simulate_click(
+                point(
+                    px(remove_bounds.origin.x.0 + remove_bounds.size.width.0 / 2.0),
+                    px(remove_bounds.origin.y.0 + remove_bounds.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+
+            let (removed, selected_index, result_count, status) =
+                visual.read_entity(&view, |workbench, _| {
+                    (
+                        workbench
+                            .project_geometry
+                            .as_ref()
+                            .unwrap()
+                            .outbound()
+                            .clone(),
+                        workbench.route_point_draft.point_index,
+                        workbench
+                            .run
+                            .result
+                            .as_ref()
+                            .map(|result| result.reports.len())
+                            .unwrap_or_default(),
+                        workbench.run.status.clone(),
+                    )
+                });
+            assert_eq!(
+                removed, initial_route,
+                "removing the inserted point restores the saved centerline"
+            );
+            assert_eq!(
+                selected_index, 1,
+                "the next surviving point is selected after removal"
+            );
+            assert_eq!(result_count, 0);
+            assert_eq!(status, "Route point removed · next run starts at t = 0 s");
+        }
+    }
+
+    #[gpui::test]
+    fn route_tab_order_matches_rendered_controls_during_active_runs_and_dirty_drafts() {
+        // During a run only the point navigation buttons retain focus handlers.
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_000.0), px(700.0)));
+        draw_settled(visual);
+        configure_route_inspector(visual, &view, "2");
+        go_to_point(visual, &view, 2);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.show_results = false;
+                workbench.worker_command =
+                    Some(Arc::new(AtomicU8::new(WorkerCommand::Continue as u8)));
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                window.focus(&workbench.route_point_previous_focus, cx);
+            })
+        });
+        visual.simulate_keystrokes("tab");
+        draw_settled(visual);
+        assert!(
+            visual.update(|window, cx| { view.read(cx).route_point_next_focus.is_focused(window) }),
+            "Tab from Previous reaches the other rendered active-run navigation control"
+        );
+
+        let offset_before_leaving_route =
+            visual.read_entity(&view, |workbench, _| workbench.inspector_scroll.offset());
+        visual.simulate_keystrokes("tab");
+        draw_settled(visual);
+        let (focus_point_focused, coordinates_focused, offset_after_tab) =
+            visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.route_point_focus_point_focus.is_focused(window),
+                    workbench
+                        .route_point_coordinate_focus
+                        .iter()
+                        .any(|focus| focus.is_focused(window)),
+                    workbench.inspector_scroll.offset(),
+                )
+            });
+        assert!(
+            focus_point_focused,
+            "Tab from Next skips route controls without active focus handlers and reaches the next rendered focus target"
+        );
+        assert!(
+            !coordinates_focused,
+            "coordinate inputs have no focus handlers during an active run"
+        );
+        assert_eq!(
+            offset_after_tab, offset_before_leaving_route,
+            "Tab from the last active-run route control does not reveal a disabled coordinate row"
+        );
+
+        // With the editor enabled, a dirty draft keeps coordinate controls
+        // focusable while Split and Del are omitted from sequential focus.
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_000.0), px(700.0)));
+        draw_settled(visual);
+        configure_route_inspector(visual, &view, "2");
+        go_to_point(visual, &view, 2);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.show_results = false;
+                workbench.route_point_draft.coordinates_m[0] = "1.25".to_owned();
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                window.focus(&workbench.route_point_next_focus, cx);
+            })
+        });
+        visual.simulate_keystrokes("tab");
+        draw_settled(visual);
+        let (x_focused, insert_focused, remove_focused, properties_bounds) =
+            visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.route_point_coordinate_focus[0].is_focused(window),
+                    workbench
+                        .route_point_insert_midpoint_focus
+                        .is_focused(window),
+                    workbench.route_point_remove_focus.is_focused(window),
+                    workbench.inspector_scroll.bounds(),
+                )
+            });
+        let x_bounds = visual
+            .debug_bounds("route-point-x-input")
+            .expect("dirty draft X input remains rendered");
+        assert!(
+            x_focused,
+            "Tab from Next follows the rendered dirty-draft sequence directly to X"
+        );
+        assert!(
+            !insert_focused,
+            "Split is omitted from dirty-draft Tab order"
+        );
+        assert!(!remove_focused, "Del is omitted from dirty-draft Tab order");
+        assert_visible_in_bounds(x_bounds, properties_bounds, "X after dirty-draft Tab");
     }
 
     #[gpui::test]
@@ -26344,11 +27350,11 @@ mod library_catalog_tests {
     fn route_point_tab_targets_cover_controls_and_wire_boundaries() {
         for (index, stop) in RoutePointFocusStop::ALL.into_iter().enumerate() {
             assert_eq!(
-                route_point_focus_target_after_tab(stop, false, true, true),
+                route_point_focus_target_after_tab(stop, false, true, true, true, true),
                 RoutePointFocusStop::ALL.get(index + 1).copied()
             );
             assert_eq!(
-                route_point_focus_target_after_tab(stop, true, true, true),
+                route_point_focus_target_after_tab(stop, true, true, true, true, true),
                 index
                     .checked_sub(1)
                     .map(|previous| RoutePointFocusStop::ALL[previous])
@@ -26359,6 +27365,8 @@ mod library_catalog_tests {
             inspector_focus_target_after_tab(
                 InspectorFocusStop::Wire(WireFocusStop::ConvectionApply),
                 false,
+                true,
+                true,
                 true,
                 true,
                 true,
@@ -26373,6 +27381,8 @@ mod library_catalog_tests {
                 true,
                 true,
                 true,
+                true,
+                true,
             ),
             Some(InspectorFocusStop::Wire(WireFocusStop::ConvectionApply)),
             "Shift+Tab from the point-number field returns to the last wire control"
@@ -26382,19 +27392,35 @@ mod library_catalog_tests {
                 InspectorFocusStop::Wire(WireFocusStop::ConvectionApply),
                 false,
                 true,
+                true,
                 false,
+                true,
                 true,
             ),
             Some(InspectorFocusStop::Route(RoutePointFocusStop::PointNumber)),
             "Tab after convection Apply enters the jump control even at the first point"
         );
         assert_eq!(
-            route_point_focus_target_after_tab(RoutePointFocusStop::Go, false, false, true),
+            route_point_focus_target_after_tab(
+                RoutePointFocusStop::Go,
+                false,
+                true,
+                false,
+                true,
+                true,
+            ),
             Some(RoutePointFocusStop::Next),
             "Tab skips the disabled Previous button at the first route point"
         );
         assert_eq!(
-            route_point_focus_target_after_tab(RoutePointFocusStop::Next, true, false, true),
+            route_point_focus_target_after_tab(
+                RoutePointFocusStop::Next,
+                true,
+                true,
+                false,
+                true,
+                true,
+            ),
             Some(RoutePointFocusStop::Go),
             "Shift+Tab from Next returns to Go when Previous is disabled"
         );
@@ -26404,10 +27430,116 @@ mod library_catalog_tests {
                 false,
                 true,
                 true,
+                true,
                 false,
+                true,
             ),
-            Some(InspectorFocusStop::Route(RoutePointFocusStop::X)),
-            "the disabled Next button is skipped at the last route point"
+            Some(InspectorFocusStop::Route(
+                RoutePointFocusStop::InsertMidpoint
+            )),
+            "Tab skips disabled Next and Remove controls at the last route point"
+        );
+    }
+
+    #[test]
+    fn active_run_route_tab_stops_match_the_enabled_navigation_controls() {
+        let topology_controls_enabled = route_topology_actions_enabled(false, false);
+        let stops = route_point_tab_stops(false, true, true, topology_controls_enabled);
+        assert_eq!(
+            stops.into_iter().flatten().collect::<Vec<_>>(),
+            [RoutePointFocusStop::Previous, RoutePointFocusStop::Next],
+            "active runs leave only Previous and Next in route focus order"
+        );
+        assert_eq!(
+            route_point_focus_target_after_tab(
+                RoutePointFocusStop::Previous,
+                false,
+                false,
+                true,
+                true,
+                topology_controls_enabled,
+            ),
+            Some(RoutePointFocusStop::Next)
+        );
+        assert_eq!(
+            route_point_focus_target_after_tab(
+                RoutePointFocusStop::Next,
+                false,
+                false,
+                true,
+                true,
+                topology_controls_enabled,
+            ),
+            None,
+            "Tab from the last active-run route stop has no route control to reveal"
+        );
+        assert_eq!(
+            route_point_focus_target_after_tab(
+                RoutePointFocusStop::Next,
+                true,
+                false,
+                true,
+                true,
+                topology_controls_enabled,
+            ),
+            Some(RoutePointFocusStop::Previous)
+        );
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Wire(WireFocusStop::ConvectionApply),
+                false,
+                true,
+                false,
+                true,
+                true,
+                topology_controls_enabled,
+            ),
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::Previous)),
+            "crossing into an active-run route reveals the first focusable route control"
+        );
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Route(RoutePointFocusStop::Previous),
+                true,
+                true,
+                false,
+                true,
+                true,
+                topology_controls_enabled,
+            ),
+            None,
+            "active-run traversal does not reveal a disabled wire control"
+        );
+    }
+
+    #[test]
+    fn active_run_route_boundary_tab_stops_match_previous_and_next_availability() {
+        let topology_controls_enabled = route_topology_actions_enabled(false, false);
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Wire(WireFocusStop::ConvectionApply),
+                false,
+                true,
+                false,
+                false,
+                true,
+                topology_controls_enabled,
+            ),
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::Next)),
+            "at the first point only Next is focusable during a run"
+        );
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Wire(WireFocusStop::ConvectionApply),
+                false,
+                true,
+                false,
+                true,
+                false,
+                topology_controls_enabled,
+            ),
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::Previous)),
+            "at the last point only Previous is focusable during a run"
         );
     }
 
@@ -26465,18 +27597,20 @@ mod library_catalog_tests {
     }
 
     #[test]
-    fn route_point_tab_reveal_uses_the_clipped_next_coordinate_target() {
+    fn route_point_tab_reveal_uses_the_clipped_midpoint_control_target() {
         let InspectorFocusStop::Route(target_stop) = inspector_focus_target_after_tab(
             InspectorFocusStop::Route(RoutePointFocusStop::Next),
             false,
             true,
             true,
             true,
+            true,
+            true,
         )
-        .expect("X follows Next in route editor tab order") else {
+        .expect("Insert midpoint follows Next in route editor tab order") else {
             panic!("route editor tab should target another route control");
         };
-        assert_eq!(target_stop, RoutePointFocusStop::X);
+        assert_eq!(target_stop, RoutePointFocusStop::InsertMidpoint);
 
         let viewport = Bounds::from_corners(point(px(0.0), px(100.0)), point(px(300.0), px(400.0)));
         let clipped_x_control =
@@ -26490,6 +27624,46 @@ mod library_catalog_tests {
             ),
             Some(point(px(0.0), px(-153.0))),
             "Tab reveals the clipped X input with only the required 4 px focus margin"
+        );
+    }
+
+    #[test]
+    fn dirty_draft_tab_traversal_and_reveal_skip_hidden_route_topology_controls() {
+        let topology_controls_enabled = route_topology_actions_enabled(true, true);
+        assert!(
+            !topology_controls_enabled,
+            "dirty drafts disable topology actions"
+        );
+        let InspectorFocusStop::Route(target_stop) = inspector_focus_target_after_tab(
+            InspectorFocusStop::Route(RoutePointFocusStop::Next),
+            false,
+            true,
+            true,
+            true,
+            true,
+            topology_controls_enabled,
+        )
+        .expect("Tab should advance to a visible route control while a coordinate draft is dirty") else {
+            panic!("route editor Tab should target a route control");
+        };
+        assert_eq!(target_stop, RoutePointFocusStop::X);
+        assert_eq!(
+            target_stop.index(),
+            RoutePointFocusStop::X.index(),
+            "the reveal target must match the first visible coordinate editor after Next"
+        );
+        assert_eq!(
+            inspector_focus_target_after_tab(
+                InspectorFocusStop::Route(RoutePointFocusStop::X),
+                true,
+                true,
+                true,
+                true,
+                true,
+                topology_controls_enabled,
+            ),
+            Some(InspectorFocusStop::Route(RoutePointFocusStop::Next)),
+            "Shift+Tab must skip the omitted topology controls while the draft is dirty"
         );
     }
 

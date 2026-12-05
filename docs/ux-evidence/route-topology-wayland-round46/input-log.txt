@@ -1,0 +1,22 @@
+2026-12-05 14:22:30 -0500  Baseline observed: Hyprland 0.57.2; HDMI-A-1 3840x2160@30, scale 1; workspace 1; Ghostty only; cursor (158,0). `toolkit-accessibility=false`, screen-reader=false, clipboard empty.
+2026-12-05 14:22:52 -0500  Rebuilt current debug target with CARGO_TARGET_DIR=/home/nick/dev/fluxion/target/workbench-ui; SHA-256 d91071ff1dde983c76a69b19d7412ad63a3a92b53d52134abc771b666fabd698.
+After the build, started the Workbench using prototypes/workbench-ui/run.sh. PID 202963, Hyprland address 0x556bfb05b960, native Wayland. Floated and positioned at (100,100), 1000x700. Clicked Open at global (184,270). The GTK portal location entry received the temporary V3 file path by clipboard paste; clipboard was cleared after the portal accepted the path. No home-folder picker screenshot is retained.
+2026-12-05 14:25:39 -0500  At 1000x700, clicked hierarchy Down at (195,492), selected Outbound at (165,555), opened Point controls at (1043,322). Captures: hierarchy-down, outbound-selected, point-controls.
+2026-12-05 14:26:27 -0500  Clicked Run 1 hour at (148,702). Waited 5 seconds; Run #1 completed at 3600 s with 3,600 reports. Switched to Viewport at (316,170). Captured before-split-with-run.
+2026-12-05 14:27:10 -0500  With P1/3 selected and the compact Properties content at its current scroll position, clicked Split at global (1013,552). Captured P2/4 midpoint `(0,0,1) m`, `UNSAVED CHANGES`, route length still 3 m, and cleared Run #1 results.
+2026-12-05 14:30:15 -0500  Clicked Del at (1060,491). Captured restored 3-point route and cleared results.
+2026-12-05 14:30:29 -0500  Clicked Next at (966,491); captured original P3/3 endpoint `(1,0,2) m`.
+2026-12-05 14:30:51 -0500  Clicked Properties Up at (1040,180); captured the 3 m summary and dim Next/Del at P3.
+After the 14:30:51 viewport capture, resized the same client to 1256x756 at (100,100).
+2026-12-05 14:31:41 -0500  Clicked Previous at (1107,424) to select P2/3 `(0,0,2) m`.
+2026-12-05 14:31:52 -0500  Clicked Split at (1238,455). Captured P3/4 `(0.5,0,2) m`, 3.00 m route summary, unsaved state, and blank Run #.
+2026-12-05 14:32:03 -0500  Clicked Del at (1302,455). Captured original P3/3 `(1,0,2) m`, 3.00 m route length, and saved-baseline state.
+2026-12-05 14:32:41 -0500  Selected P3/3 and clicked Split at (1238,455) to test from the final endpoint; captured the inserted P3/4 midpoint. Pressed Tab once; focus ring appeared on a coordinate field.
+2026-12-05 14:33:02 -0500  Clicked Next at (1172,455) to select P4/4 endpoint, then sent Tab twice. Captures show coordinate focus, but the sequence did not establish reliable point-control traversal.
+2026-12-05 14:33:31 -0500  A click intended for Point number at (1225,424) landed on Split after layout reflow, creating P4/5 at `(0.75,0,2) m`. This was detected in the next screenshot and treated as a misdirected test input.
+2026-12-05 14:34:05 -0500  Clicked Del at (1301,418) to remove that added midpoint. Clicked Previous at (1107,418), then Del at (1302,455) to remove the first midpoint and restore original P3/3. Captures document the intermediate state and restoration. Clicked Previous twice at (1107,455) to select P1/3 at 1256x756; Prev and Del were visibly dimmed.
+2026-12-05 14:35:05 -0500  Clicked P1 X field at (1200,515), Ctrl+A, typed `0.25`. After settle, the draft status appeared and Split/Del were dimmed. Exact X value remained a draft, saved P1 remained x=0.
+2026-12-05 14:35:51 -0500  Sent Shift+Tab then Tab to the Workbench. Focus did not establish a reliable route-control traversal; Project Name visibly held focus in the captures. Native Tab/reveal is unverified.
+After the 14:35:51 key attempt, resized to 1000x700, waited for layout, and scrolled Properties with Down at (1068,180) then Up at (1040,180). The X draft value 0.25 and dimmed Split/Del were visible at compact size.
+2026-12-05 14:37:52 -0500  Clicked Run 1 hour at (150,702). Immediate capture showed Run #3 `Running asynchronously toward t = 3600.000 s`; the simulation completed before Split/Del could be scrolled into view. No topology action was attempted during the active interval.
+After the active-run captures, stopped the Workbench without saving. Removed the temporary project and log; clipboard remained empty. Restored cursor (158,0); workspace 1, scale 1, Ghostty only.
