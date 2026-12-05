@@ -55,6 +55,35 @@ worthwhile. The inspected
 sources were the pinned 1.25.203 packages in the local Cargo registry; no GPUI
 source or platform adapter was modified.
 
+## Open-file filter evaluation (2026-12-05)
+
+The focused extension paths were compared against the pinned 1.25.203
+adapters. On Linux, ashpd 0.13.13 can add a `*.json` `FileFilter`, and it is
+already present transitively. A direct ashpd request from the workbench would
+not have GPUI's parent-window identifier, though: GPUI obtains it from its
+private display connection when issuing the portal request. Setting the portal
+request to modal without a parent is best-effort and can produce a detached
+chooser. Falling back to GPUI after an ashpd error would show an unfiltered
+dialog and usually repeat the same portal failure. This Linux-only route is
+not selected.
+
+A consistent filter would extend `PathPromptOptions` with a filter contract
+and thread it through the Linux, macOS, Windows, and test-platform adapters.
+The native mappings are ashpd `FileFilter`, `NSOpenPanel` allowed file/content
+types, and Windows `IFileOpenDialog::SetFileTypes`. An extension-only contract
+maps most consistently. Adding a public field also affects external struct
+literals; this pinned release would require a reproducible local GPUI patch or
+fork and continued cross-platform adapter maintenance. No application or
+workspace dependency change is justified for this one chooser hint.
+
+**Decision:** defer the native `.json` filter until the pinned GPUI API gains a
+parent-aware cross-platform filter option or a broader file-picker replacement
+is chosen. Keep Open's typed-path flow and strict parser. A dialog filter would
+improve file discovery, but it would not replace project-format validation.
+The P2 backlog separates this completed feasibility decision from the still
+open user-facing filter feature. This section records source inspection only;
+it does not claim native filter presentation was tested.
+
 On Linux, the pinned GPUI implementation sends Open and Save requests through
 the XDG Desktop Portal FileChooser interface using `ashpd`, which is already a
 transitive dependency. A running `xdg-desktop-portal` service and a desktop
