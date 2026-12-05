@@ -1,0 +1,13 @@
+1fc1b4e119a56aea2a07ecd7e75614f0fab341813623c82b5ad77e8402f850bd  ./live/banner/after-click.png
+24287822c0488de2ac65ebddbbf6085a148cf40e9e57f9a0aa2a552bbee92acc  ./live/banner/after-recovery.png
+9f74ddb3e41c4c2d8d8626cf78aea893e58591aed3073f4d5da7a8e606346fc5  ./live/banner/app.log
+2ce64a158f475e688f5c42f0955c9b77fb0bd0e370dd0b1e5fe83e9b0b881b15  ./live/banner/before-click.png
+6d5024658c6c7ab5938d87e31a3bb6cb4128439e571f05dd4bb4626a397dc496  ./live/banner/input-log.txt
+8a45a765dfbf31e8ca10a95cd135dee659936e756658625eb9eee698d912c0f2  ./live/toolbar-gesture-1000x700/after-release.png
+8a45a765dfbf31e8ca10a95cd135dee659936e756658625eb9eee698d912c0f2  ./live/toolbar-gesture-1000x700/before-plus-x.png
+4bbd556f9cc358cc98a2f7805f24c76f623671baf95575d5a464f4cf0ae9f89a  ./live/toolbar-gesture-1000x700/input.txt
+aa997ac828fd1b94f0ed8ddae81d42621774211e737e474a3461306e55562a9f  ./live/toolbar-gesture-1256x756/after-release.png
+aa997ac828fd1b94f0ed8ddae81d42621774211e737e474a3461306e55562a9f  ./live/toolbar-gesture-1256x756/before-release.png
+38750c745608fdec59e4be72abacd7e4f67de811b8bc0ccb8629795bb30a6f70  ./live/toolbar-gesture-1256x756/input.txt
+aa773026582e6996539df0d8c3ac1ecaa5803191f3d46ec7faa935b38063cf73  ./report.md
+fb024627a9e4412398ee2abcca1b0d79d706a597dc9dd66a19a38c7045f8a4c5  ./source-review.md

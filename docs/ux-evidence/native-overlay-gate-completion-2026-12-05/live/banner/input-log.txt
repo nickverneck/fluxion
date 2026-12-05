@@ -1,0 +1,20 @@
+Native Wayland held-banner input capture, 2026-12-05
+
+Environment: Hyprland 0.57.2, native Wayland (`xwayland=false`), HDMI-A-1 3840×2160 at scale 1. Workbench at (100,100), client 1256×756. Default project, Battery selected; no project save or simulation.
+
+Fault configuration: debug build via `./prototypes/workbench-ui/run.sh`, `ELECTROCAD_VIEWPORT_FAULT=init-once`, `ELECTROCAD_VIEWPORT_FAULT_HOLD_MS=10000`. App log records injected one-shot initialization failure at 894×577 px, then recovery after a successful draw. The held banner is visually present in the before frame. The fault log itself has no timestamps. Screenshot mtimes below establish sequence: 0.600 s from before-click to after-click and 9.356 s from after-click to recovery (9.956 s before-click to recovery).
+
+Input: `hyprctl eval 'hl.dispatch(hl.dsp.cursor.move({x=950,y=300})); hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({key="mouse:272",state="up",mods=""}))'`; dispatch returned `ok`. (950,300) is an interior banner-card point: its before-frame pixel is RGB (53,36,31), the banner fill. This corrects the earlier discarded `(700,230)` attempt, which was above the banner.
+
+- Before click: 2026-12-05 01:38:19.724 -0500, [banner-1256-before-click.png](banner-1256-before-click.png)
+- After click: 2026-12-05 01:38:20.324 -0500, [banner-1256-after-click.png](banner-1256-after-click.png); 0.600 s after the before frame.
+- Recovery frame: 2026-12-05 01:38:29.680 -0500, [banner-1256-after-recovery.png](banner-1256-after-recovery.png)
+- Fault/recovery log: [app-held-banner-click.log](app-held-banner-click.log), modified 01:38:29.154 -0500.
+
+The before/after banner crop (global bounds x=330..1060, y=235..330) is pixel-identical. Battery remains selected and project title remains `48 V discharge bench`. The recovered frame shows the default perspective, matching the pre-fault view; camera cannot be directly inspected while the viewport is unavailable, so this is a post-recovery check. No visible camera or selection change occurred during the held banner click.
+
+SHA-256:
+2ce64a158f475e688f5c42f0955c9b77fb0bd0e370dd0b1e5fe83e9b0b881b15  banner-1256-before-click.png
+1fc1b4e119a56aea2a07ecd7e75614f0fab341813623c82b5ad77e8402f850bd  banner-1256-after-click.png
+24287822c0488de2ac65ebddbbf6085a148cf40e9e57f9a0aa2a552bbee92acc  banner-1256-after-recovery.png
+6dc6819b4580da1b4724b2c3bc964dafb33703f835c1a5a46b4558cb43c4f48d  app-held-banner-click.log

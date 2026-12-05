@@ -1,0 +1,4 @@
+2026-12-05T01:47:41,868822210-05:00
+Hyprland 0.57.2 native Wayland, client origin=(100,100), size=1256x756, scale=1. Before frame shows +X camera and Battery selected. Viewport Reset button centered near client local x=902, visible background begins local y=112. Start at global (1002,210) => local (902,110), scene-filled blank viewport above toolbar. Move/release at global (1002,213) => local (902,113), 3 logical px, inside Reset button.
+ok
+2026-12-05T01:47:42,280072705-05:00

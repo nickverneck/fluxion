@@ -1,0 +1,5 @@
+    Finished `dev` profile [unoptimized] target(s) in 0.93s
+     Running `target/workbench-ui/debug/electrocad-workbench-prototype`
+[viewport] Injected one-shot initialization failure at 894×577 px (ELECTROCAD_VIEWPORT_FAULT=init-once)
+[viewport] recovered after a successful draw
+Terminated                 cargo +1.97.1 run --manifest-path "$app_dir/Cargo.toml" -- "$@"
