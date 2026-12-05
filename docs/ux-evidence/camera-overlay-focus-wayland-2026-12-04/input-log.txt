@@ -1,0 +1,24 @@
+2026-12-04 — native Wayland focus critic; no repository edits.
+
+Environment and setup
+- Baseline monitor: HDMI-A-1, 3840×2160@30 Hz, scale 1; workspace 1; cursor (1561,782).
+- Temporarily enabled `org.gnome.desktop.interface toolkit-accessibility` and D-Bus `org.a11y.Status.IsEnabled` so AT-SPI exposed the Workbench client. Screen-reader preference stayed false.
+- Launched `./prototypes/workbench-ui/run.sh`; verified client `xwayland=false`.
+- Floated and moved the app to workspace 3 at (100,100); resized as specified. No simulation controls activated.
+
+1000×700
+- Opened “Show camera view controls” by AT-SPI Action.Click; focused “Battery: 48 V · 20 Ah” using AT-SPI `grab_focus`; verified `focused` and `selected` before the click.
+- Synthetic pointer press on +X (`mouse:272`) at global (756,483); moved cursor to (3500,2000) before screenshot to distinguish focus ring from hover.
+- Captured screenshot/tree. Camera changed to +X, Battery stayed selected; AT-SPI focus changed to “View from positive X side.”
+
+1256×756 definitive repeat
+- Fresh launch after discarding an exploratory mis-targeted click. Opened camera controls via AT-SPI and called `grab_focus` on Battery.
+- Captured pre-click screenshot/tree; Battery was `focused` and `selected` immediately before pointer input.
+- Synthetic pointer press on +Y (`mouse:272`) at global (934,563); moved cursor to (3500,2000); captured screenshot/tree.
+- Confirmed camera changed to top view, Battery stayed selected, focus moved to “View from positive Y side.”
+- Sent one synthetic Tab to the window; captured screenshot/tree. Focus moved to “View from negative Y side,” with its visible ring.
+
+Cleanup
+- Terminated Workbench and launcher; focused workspace 1; moved cursor to (1561,782).
+- Restored `toolkit-accessibility=false`, `screen-reader-enabled=false`, and `org.a11y.Status.IsEnabled=false`; queried each setting to verify.
+- Verified monitor mode/scale and only Ghostty remained on workspace 1. No project save or simulation occurred.
