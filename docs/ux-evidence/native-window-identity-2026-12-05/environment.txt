@@ -1,0 +1,8 @@
+Workbench: prototypes/workbench-ui/target/release/electrocad-workbench-prototype
+Workbench binary SHA-256: see workbench-release.sha256
+Rust: 1.97.1
+Wayland compositor: Hyprland 0.57.2; HDMI-A-1 3840x2160, 30 Hz, scale 1
+Wayland environment: WAYLAND_DISPLAY=wayland-1; native client xwayland=false
+X11 server: Xvfb :99 -screen 0 1280x800x24 -nolisten tcp
+X11 server package: xorg-server 21.1.26-1; xprop package: xorg-xprop 1.2.8-1
+X11 app environment: WAYLAND_DISPLAY unset; DISPLAY=:99

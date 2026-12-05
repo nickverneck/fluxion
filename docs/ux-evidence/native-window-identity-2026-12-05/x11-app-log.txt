@@ -1,0 +1,1 @@
+X11 launch output: Mesa-EGL warned that Xvfb did not provide a DRI3 device. The Workbench nevertheless opened successfully and exposed the WM_CLASS and _NET_WM_NAME properties captured in x11-initial-properties.txt. No GPU-rendering performance claim is made.

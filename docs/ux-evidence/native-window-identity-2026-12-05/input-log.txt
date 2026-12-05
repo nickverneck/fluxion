@@ -1,0 +1,10 @@
+Native Wayland identity/title walkthrough
+
+1. Started release binary on workspace 3. Initial client address was 0x556bfafb14f0; Hyprland reported xwayland=false, class com.electrocad.workbench, title ElectroCAD — 48 V discharge bench.
+2. Floated/resized the app via Hyprland Lua to origin (100,100), client 1000x700. Saved wayland-initial.png and clients-wayland-initial.json.
+3. Focused Project Name at global pointer (210,204). A uinput keyboard sent Ctrl+A and typed `wayland test`. Hyprland then reported title ElectroCAD — wayland test, with the same app ID. Saved wayland-renamed.png and clients-wayland-renamed.json.
+4. Clicked the project-state label once; this did not activate a New command or alter the title. No project name/path edit was saved. Expanded the Path field only; no file was opened.
+5. Started isolated Xvfb :99 at 1280x800x24 and launched the same release binary with WAYLAND_DISPLAY unset and DISPLAY=:99. Xlib found the application window XID 0x200001. xprop reported WM_CLASS instance/class com.electrocad.workbench and UTF8 _NET_WM_NAME ElectroCAD — 48 V discharge bench.
+6. Closed both Workbench processes with SIGINT without saving; stopped Xvfb. Restored Hyprland workspace 1 and cursor (1561,782). Final monitor/workspace/client snapshots are retained.
+
+No project file was saved or loaded, and no simulation was run.
