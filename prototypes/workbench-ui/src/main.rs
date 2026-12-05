@@ -84,6 +84,7 @@ const HIERARCHY_SCROLL_CONTROL_TAB_INDEX: isize = -1;
 const HIERARCHY_SCROLL_CONTROL_IS_TAB_STOP: bool = false;
 const HIERARCHY_SCROLL_STEP_PX: f32 = 64.0;
 const HIERARCHY_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
+const LIBRARY_SCROLL_HINT_ZERO_TOLERANCE_PX: f32 = 1.0;
 const PROPERTIES_SCROLL_STEP_PX: f32 = 64.0;
 const PROPERTIES_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
@@ -457,6 +458,10 @@ fn hierarchy_scroll_can_step(
         HierarchyScrollDirection::Up => current < px(0.0),
         HierarchyScrollDirection::Down => current > -limit,
     }
+}
+
+fn library_overflow_hint_visible_for_offset(max_offset_y: Pixels) -> bool {
+    max_offset_y.0 > LIBRARY_SCROLL_HINT_ZERO_TOLERANCE_PX
 }
 
 fn hierarchy_scroll_offset_after_step(
@@ -4142,6 +4147,7 @@ struct Workbench {
     library_tab_focus: FocusHandle,
     hierarchy_scroll: ScrollHandle,
     library_scroll: ScrollHandle,
+    library_overflow_hint_visible: Rc<Cell<bool>>,
     inspector_scroll: ScrollHandle,
     battery_scroll_targets: [BatteryScrollTarget; 4],
     wire_material_scroll_target: WireMaterialScrollTarget,
@@ -5001,6 +5007,7 @@ impl Workbench {
                 library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
                 hierarchy_scroll,
                 library_scroll,
+                library_overflow_hint_visible: Rc::new(Cell::new(false)),
                 inspector_scroll,
                 battery_scroll_targets: battery_scroll_targets.clone(),
                 wire_material_scroll_target: wire_material_scroll_target.clone(),
@@ -5301,6 +5308,7 @@ impl Workbench {
                 library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
                 hierarchy_scroll,
                 library_scroll,
+                library_overflow_hint_visible: Rc::new(Cell::new(false)),
                 inspector_scroll,
                 battery_scroll_targets,
                 wire_material_scroll_target,
@@ -6000,6 +6008,9 @@ impl Workbench {
     ) {
         let returning_to_design =
             self.left_sidebar_tab == LeftSidebarTab::Library && tab == LeftSidebarTab::Design;
+        if self.left_sidebar_tab != tab {
+            self.library_overflow_hint_visible.set(false);
+        }
         self.left_sidebar_tab = tab;
         if tab != LeftSidebarTab::Library {
             self.library_copy_feedback = None;
@@ -8177,6 +8188,9 @@ impl Render for Workbench {
         let window_size = (window_width.to_bits(), window_height.to_bits());
         if self.last_window_size != Some(window_size) {
             self.last_window_size = Some(window_size);
+            // Recompute the Library overflow cue after the resized scroll panel
+            // has completed layout, rather than briefly showing a stale range.
+            self.library_overflow_hint_visible.set(false);
             // The GPU canvas reports its logical bounds while drawing. Ask for
             // one frame after that paint before rebuilding the metric overlay,
             // so a resize cannot leave its target-plane scale tied to the old
@@ -8369,7 +8383,25 @@ impl Render for Workbench {
                 self.library_scroll.clone(),
             ),
         };
+        let library_tab_active_for_scroll_layout = self.left_sidebar_tab == LeftSidebarTab::Library;
+        let library_scroll_for_overflow = self.library_scroll.clone();
+        let library_overflow_hint_visible_state = self.library_overflow_hint_visible.clone();
+        let workbench_for_library_overflow = cx.entity().downgrade();
         let sidebar_content_panel = div()
+            .on_children_prepainted(move |_, window, _| {
+                if !library_tab_active_for_scroll_layout {
+                    return;
+                }
+                let has_overflow = library_overflow_hint_visible_for_offset(
+                    library_scroll_for_overflow.max_offset().y,
+                );
+                if library_overflow_hint_visible_state.replace(has_overflow) != has_overflow {
+                    let workbench = workbench_for_library_overflow.clone();
+                    window.on_next_frame(move |_, app| {
+                        let _ = workbench.update(app, |_, cx| cx.notify());
+                    });
+                }
+            })
             .id(sidebar_panel_id)
             .debug_selector(move || sidebar_panel_id.to_owned())
             .flex_1()
@@ -8412,6 +8444,22 @@ impl Render for Workbench {
                 .into_any_element(),
             None => div().min_h(px(24.0)).into_any_element(),
         };
+        let library_overflow_hint_visible = self.left_sidebar_tab == LeftSidebarTab::Library
+            && self.library_overflow_hint_visible.get();
+        let library_overflow_hint = div()
+            .w_full()
+            .flex_none()
+            .px_2()
+            .py_1()
+            .bg(rgb(PANEL_ALT))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(MUTED))
+            .id("library-overflow-hint")
+            .debug_selector(|| "library-overflow-hint".to_owned())
+            .role(gpui::accesskit::Role::Note)
+            .aria_label("More Library content below; scroll or press Tab to browse the cards.")
+            .child("More below · scroll or Tab");
         let left = div()
             .w(px(left_width))
             .flex_none()
@@ -8467,6 +8515,9 @@ impl Render for Workbench {
             .child(separator())
             .child(sidebar_tabs)
             .child(library_copy_feedback_status)
+            .when(library_overflow_hint_visible, |panel| {
+                panel.child(library_overflow_hint)
+            })
             .when(self.left_sidebar_tab == LeftSidebarTab::Design, |panel| {
                 panel.child(hierarchy_header)
             })
@@ -29160,7 +29211,7 @@ mod simulation_control_tests {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod scroll_wheel_routing_tests {
-    use super::{DischargeRoleId, Workbench};
+    use super::{library_overflow_hint_visible_for_offset, DischargeRoleId, Workbench};
     use electrocad_simulation::SimulationConfig;
     use gpui::{
         point, px, size, Modifiers, Pixels, ScrollDelta, ScrollWheelEvent, TestAppContext,
@@ -29264,6 +29315,73 @@ mod scroll_wheel_routing_tests {
             offset_y <= 0.0 && offset_y >= -max_y - 1.0,
             "{label} offset should remain within its discovered scroll range: {offset_y} / {max_y}"
         );
+    }
+
+    fn check_library_overflow_hint(width: f32, height: f32, expected_visible: bool) {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        draw_settled(visual);
+        let before = state(&view, visual);
+
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.left_sidebar_tab = super::LeftSidebarTab::Library;
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+
+        let after = state(&view, visual);
+        let should_be_visible = library_overflow_hint_visible_for_offset(px(after.library_max_y));
+        assert_eq!(
+            should_be_visible, expected_visible,
+            "Library max offset at {width}×{height} is {:.1}px",
+            after.library_max_y
+        );
+        let cue_bounds = visual.debug_bounds("library-overflow-hint");
+        assert_eq!(
+            cue_bounds.is_some(),
+            expected_visible,
+            "the Library cue should be mounted iff the Library overflows at {width}×{height}"
+        );
+        if let Some(cue_bounds) = cue_bounds {
+            let panel_bounds = visual
+                .debug_bounds("sidebar-panel-library")
+                .expect("Library scroll panel should have painted bounds");
+            assert!(
+                cue_bounds.bottom().0 <= panel_bounds.top().0 + 1.0,
+                "the fixed cue stays above the scroll panel and does not cover cards: {cue_bounds:?} vs {panel_bounds:?}"
+            );
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains("More Library content below; scroll or press Tab to browse the cards."),
+                    "the visible cue should expose the same browsing instruction to assistive technology: {tree}"
+                );
+            }
+        }
+
+        assert_eq!(
+            after.camera, before.camera,
+            "the cue does not alter the camera"
+        );
+        assert_eq!(
+            after.selected, before.selected,
+            "the cue does not select a role"
+        );
+        assert_eq!(
+            after.config, before.config,
+            "the cue does not change the model"
+        );
+        assert_eq!(
+            after.project_revision, before.project_revision,
+            "the cue does not edit the project"
+        );
+        assert_eq!(after.project_name, before.project_name);
+        assert_eq!(after.show_results, before.show_results);
+        assert_eq!(after.result_summary, before.result_summary);
+        assert_eq!(after.result_status, before.result_status);
+        assert_eq!(after.viewport_error, before.viewport_error);
     }
 
     // GPUI layout can leave subpixel scroll range after rounding; treat at most
@@ -29559,5 +29677,16 @@ mod scroll_wheel_routing_tests {
         check_window_size(1_256.0, 756.0, true, true);
         check_window_size(1_256.0, 1_000.0, true, false);
         check_window_size(1_256.0, 1_100.0, false, false);
+    }
+
+    #[gpui::test]
+    fn library_overflow_cue_tracks_actual_scroll_range_without_changing_design_state() {
+        assert!(!library_overflow_hint_visible_for_offset(px(0.0)));
+        assert!(!library_overflow_hint_visible_for_offset(px(1.0)));
+        assert!(library_overflow_hint_visible_for_offset(px(1.01)));
+
+        check_library_overflow_hint(1_000.0, 700.0, true);
+        check_library_overflow_hint(1_256.0, 756.0, true);
+        check_library_overflow_hint(1_256.0, 3_000.0, false);
     }
 }
