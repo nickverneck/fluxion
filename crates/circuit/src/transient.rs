@@ -1891,6 +1891,59 @@ mod tests {
         assert_eq!(sample.branch_current("C2"), Some(Amps::ZERO));
     }
 
+    fn source_initial_constraint_loop(source_voltages: [f64; 4]) -> LinearRcCircuit {
+        let mut circuit = LinearRcCircuit::new();
+        let a = circuit.add_node("a").unwrap();
+        let b = circuit.add_node("b").unwrap();
+        let c = circuit.add_node("c").unwrap();
+        let d = circuit.add_node("d").unwrap();
+        circuit
+            .add_voltage_source("V1", a.clone(), b.clone(), volts(source_voltages[0]))
+            .unwrap();
+        circuit
+            .add_voltage_source("V2", b.clone(), c.clone(), volts(source_voltages[1]))
+            .unwrap();
+        circuit
+            .add_voltage_source("V3", c.clone(), d.clone(), volts(source_voltages[2]))
+            .unwrap();
+        circuit
+            .add_voltage_source("V4", d, a, volts(source_voltages[3]))
+            .unwrap();
+        circuit
+    }
+
+    #[test]
+    fn transient_initial_source_loop_uses_compensated_cancellation_classification() {
+        for source_scale in [1.0e16, 1.0e30] {
+            let consistent =
+                source_initial_constraint_loop([source_scale, 1.0, -source_scale, -1.0]);
+            assert!(consistent.validate_initial_conditions().is_ok());
+
+            let inconsistent =
+                source_initial_constraint_loop([source_scale, 1.0, -source_scale, -2.0]);
+            assert_eq!(
+                inconsistent.validate_initial_conditions(),
+                Err(TransientError::InconsistentInitialVoltage {
+                    element: "V4".into(),
+                    residual_volts: 1.0,
+                })
+            );
+
+            let large_closing_mismatch =
+                source_initial_constraint_loop([-source_scale, -1.0, 0.0, source_scale]);
+            assert_eq!(
+                large_closing_mismatch.validate_initial_conditions(),
+                Err(TransientError::InconsistentInitialVoltage {
+                    element: "V4".into(),
+                    residual_volts: 1.0,
+                })
+            );
+        }
+
+        let decimal_cycle = source_initial_constraint_loop([0.1, 0.2, 0.0, -0.3]);
+        assert!(decimal_cycle.validate_initial_conditions().is_ok());
+    }
+
     #[test]
     fn rejects_invalid_transient_inputs_and_floating_topology() {
         let mut circuit = LinearRcCircuit::new();

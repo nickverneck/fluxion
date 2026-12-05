@@ -1402,10 +1402,10 @@ impl Circuit {
         for (index, node) in self.nodes.iter().enumerate() {
             let (root, offset) = sets.find(index).ok_or(CircuitError::NonFiniteSolution)?;
             if root == ground_root {
-                let potential = offset - ground_offset;
-                if !potential.is_finite() {
-                    return Err(CircuitError::NonFiniteSolution);
-                }
+                let potential = offset
+                    .sub(ground_offset)
+                    .and_then(CompensatedVoltage::to_f64)
+                    .ok_or(CircuitError::NonFiniteSolution)?;
                 potentials.insert(node.clone(), potential);
             }
         }
@@ -2069,8 +2069,108 @@ impl DisjointSets {
 struct WeightedDisjointSets {
     parent: Vec<usize>,
     rank: Vec<u8>,
-    /// `V(item) - V(parent[item])`, in volts.
-    potential_to_parent: Vec<f64>,
+    /// Compensated `V(item) - V(parent[item])`, in volts.
+    potential_to_parent: Vec<CompensatedVoltage>,
+}
+
+/// A two-component expansion that preserves low-order voltage terms when
+/// large ideal-source offsets cancel along a constraint path.
+#[derive(Clone, Copy, Debug, Default)]
+struct CompensatedVoltage {
+    high: f64,
+    low: f64,
+    /// Conservative absolute bound on arithmetic lost while forming `high + low`.
+    error_bound: f64,
+}
+
+impl CompensatedVoltage {
+    fn from_f64(value: f64) -> Self {
+        Self {
+            high: value,
+            low: 0.0,
+            error_bound: 0.0,
+        }
+    }
+
+    fn add(self, other: Self) -> Option<Self> {
+        let (sum, error) = two_sum(self.high, other.high)?;
+        let low_sum = self.low + other.low;
+        if !low_sum.is_finite() {
+            return None;
+        }
+        let correction = error + low_sum;
+        if !correction.is_finite() {
+            return None;
+        }
+        let (high, low) = two_sum(sum, correction)?;
+        let inherited_error = add_upper_bound(self.error_bound, other.error_bound)?;
+        let low_addition_error = addition_roundoff_bound(self.low, other.low)?;
+        let correction_addition_error = addition_roundoff_bound(error, low_sum)?;
+        let error_bound = add_upper_bound(
+            add_upper_bound(inherited_error, low_addition_error)?,
+            correction_addition_error,
+        )?;
+        Some(Self {
+            high,
+            low,
+            error_bound,
+        })
+    }
+
+    fn sub(self, other: Self) -> Option<Self> {
+        self.add(Self {
+            high: -other.high,
+            low: -other.low,
+            error_bound: other.error_bound,
+        })
+    }
+
+    fn to_f64(self) -> Option<f64> {
+        let rounded = self.high + self.low;
+        rounded.is_finite().then_some(rounded)
+    }
+
+    fn is_abs_at_most(self, limit: f64) -> bool {
+        let high_magnitude = self.high.abs();
+        if high_magnitude > limit {
+            return false;
+        }
+        let low_magnitude = self.low.abs();
+        low_magnitude <= limit - high_magnitude
+    }
+}
+
+fn addition_roundoff_bound(left: f64, right: f64) -> Option<f64> {
+    let magnitude_sum = left.abs() + right.abs();
+    if !magnitude_sum.is_finite() {
+        return None;
+    }
+    let bound = f64::EPSILON * magnitude_sum + f64::from_bits(1);
+    bound.is_finite().then_some(bound)
+}
+
+fn add_upper_bound(left: f64, right: f64) -> Option<f64> {
+    let sum = left + right;
+    if !sum.is_finite() {
+        return None;
+    }
+    let padding = f64::EPSILON * sum + f64::from_bits(1);
+    let upper_bound = sum + padding;
+    upper_bound.is_finite().then_some(upper_bound)
+}
+
+/// Knuth's error-free transform for adding two finite binary64 values.
+fn two_sum(left: f64, right: f64) -> Option<(f64, f64)> {
+    let sum = left + right;
+    if !sum.is_finite() {
+        return None;
+    }
+    let right_virtual = sum - left;
+    let left_virtual = sum - right_virtual;
+    let right_roundoff = right - right_virtual;
+    let left_roundoff = left - left_virtual;
+    let error = left_roundoff + right_roundoff;
+    error.is_finite().then_some((sum, error))
 }
 
 enum VoltageConstraintResult {
@@ -2085,7 +2185,7 @@ impl WeightedDisjointSets {
         Self {
             parent: (0..count).collect(),
             rank: vec![0; count],
-            potential_to_parent: vec![0.0; count],
+            potential_to_parent: vec![CompensatedVoltage::default(); count],
         }
     }
 
@@ -2107,34 +2207,45 @@ impl WeightedDisjointSets {
             return VoltageConstraintResult::NonFinite;
         };
         if left_root == right_root {
-            let residual = left_offset - right_offset - difference;
-            if !residual.is_finite() {
+            let Some(residual) = left_offset
+                .sub(right_offset)
+                .and_then(|offset| offset.sub(CompensatedVoltage::from_f64(difference)))
+            else {
                 return VoltageConstraintResult::NonFinite;
-            }
-            let tolerance = 64.0
-                * f64::EPSILON
-                * 1.0_f64
-                    .max(difference.abs())
-                    .max(left_offset.abs())
-                    .max(right_offset.abs());
-            if residual.abs() <= tolerance {
+            };
+            let Some(residual_value) = residual.to_f64() else {
+                return VoltageConstraintResult::NonFinite;
+            };
+            let arithmetic_tolerance = residual.error_bound;
+            // Voltage values are stored in SI, so this is an absolute
+            // 64-epsilon-at-1 V allowance; large source magnitudes do not
+            // widen the physical loop-consistency tolerance.
+            let source_tolerance = 64.0 * f64::EPSILON;
+            let Some(tolerance) = add_upper_bound(source_tolerance, arithmetic_tolerance) else {
+                return VoltageConstraintResult::NonFinite;
+            };
+            if residual.is_abs_at_most(tolerance) {
                 VoltageConstraintResult::Redundant
             } else {
-                VoltageConstraintResult::Inconsistent(residual)
+                VoltageConstraintResult::Inconsistent(residual_value)
             }
         } else if self.rank[left_root] < self.rank[right_root] {
-            let potential = difference - left_offset + right_offset;
-            if !potential.is_finite() {
+            let Some(potential) = CompensatedVoltage::from_f64(difference)
+                .sub(left_offset)
+                .and_then(|offset| offset.add(right_offset))
+            else {
                 return VoltageConstraintResult::NonFinite;
-            }
+            };
             self.parent[left_root] = right_root;
             self.potential_to_parent[left_root] = potential;
             VoltageConstraintResult::Merged
         } else {
-            let potential = -difference + left_offset - right_offset;
-            if !potential.is_finite() {
+            let Some(potential) = CompensatedVoltage::from_f64(-difference)
+                .add(left_offset)
+                .and_then(|offset| offset.sub(right_offset))
+            else {
                 return VoltageConstraintResult::NonFinite;
-            }
+            };
             self.parent[right_root] = left_root;
             self.potential_to_parent[right_root] = potential;
             if self.rank[left_root] == self.rank[right_root] {
@@ -2144,17 +2255,14 @@ impl WeightedDisjointSets {
         }
     }
 
-    fn find(&mut self, item: usize) -> Option<(usize, f64)> {
+    fn find(&mut self, item: usize) -> Option<(usize, CompensatedVoltage)> {
         let parent = self.parent[item];
         if parent == item {
-            return Some((item, 0.0));
+            return Some((item, CompensatedVoltage::default()));
         }
         let edge_potential = self.potential_to_parent[item];
         let (root, parent_potential) = self.find(parent)?;
-        let potential = edge_potential + parent_potential;
-        if !potential.is_finite() {
-            return None;
-        }
+        let potential = edge_potential.add(parent_potential)?;
         self.parent[item] = root;
         self.potential_to_parent[item] = potential;
         Some((root, potential))
@@ -2832,6 +2940,79 @@ mod tests {
             circuit.solve_dc(),
             Err(CircuitError::RedundantVoltageConstraint("V2".into()))
         );
+    }
+
+    fn voltage_constraint_loop(source_voltages: [f64; 4]) -> Circuit {
+        let mut circuit = Circuit::new();
+        let a = circuit.add_node("a").unwrap();
+        let b = circuit.add_node("b").unwrap();
+        let c = circuit.add_node("c").unwrap();
+        let d = circuit.add_node("d").unwrap();
+        circuit
+            .add_voltage_source("V1", a.clone(), b.clone(), volts(source_voltages[0]))
+            .unwrap();
+        circuit
+            .add_voltage_source("V2", b.clone(), c.clone(), volts(source_voltages[1]))
+            .unwrap();
+        circuit
+            .add_voltage_source("V3", c.clone(), d.clone(), volts(source_voltages[2]))
+            .unwrap();
+        circuit
+            .add_voltage_source("V4", d, a, volts(source_voltages[3]))
+            .unwrap();
+        circuit
+    }
+
+    #[test]
+    fn compensated_voltage_path_accepts_exact_cancellation_but_rejects_one_volt_error() {
+        // Exact summation of these four supplied f64 voltages is zero, though
+        // a plain left-to-right f64 sum drops the +1 V term at large scales.
+        for source_scale in [1.0e16, 1.0e30] {
+            assert!(matches!(
+                voltage_constraint_loop([source_scale, 1.0, -source_scale, -1.0])
+                    .validate_voltage_source_constraints(),
+                Err(CircuitError::RedundantVoltageConstraint(id)) if id == "V4"
+            ));
+
+            // Changing only the closing source to -2 V gives an exact +1 V
+            // loop residual; the compensated error bound must not hide it
+            // behind the much larger path source magnitudes.
+            let inconsistent_result =
+                voltage_constraint_loop([source_scale, 1.0, -source_scale, -2.0])
+                    .validate_voltage_source_constraints();
+            match inconsistent_result {
+                Err(CircuitError::InconsistentVoltageConstraints {
+                    element,
+                    residual_volts,
+                }) => {
+                    assert_eq!(element, "V4");
+                    assert_eq!(residual_volts, 1.0);
+                }
+                result => panic!("unexpected classification/residual: {result:?}"),
+            }
+
+            // The closing source is itself large here. The exact path sum is
+            // `+(scale + 1 V)` and the closing source is `+scale`, so this is
+            // still a +1 V inconsistency rather than a rounding-sized loop.
+            let large_closing_mismatch =
+                voltage_constraint_loop([-source_scale, -1.0, 0.0, source_scale])
+                    .validate_voltage_source_constraints();
+            assert!(matches!(
+                large_closing_mismatch,
+                Err(CircuitError::InconsistentVoltageConstraints {
+                    element,
+                    residual_volts: 1.0,
+                }) if element == "V4"
+            ));
+        }
+
+        // The absolute 64 ε·1 V floor continues to accept a typical decimal
+        // cycle whose f64 input values differ in their exact real sum by a
+        // few 1e-17 V.
+        assert!(matches!(
+            voltage_constraint_loop([0.1, 0.2, 0.0, -0.3]).validate_voltage_source_constraints(),
+            Err(CircuitError::RedundantVoltageConstraint(id)) if id == "V4"
+        ));
     }
 
     #[test]

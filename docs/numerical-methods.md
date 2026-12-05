@@ -159,15 +159,26 @@ Before factorization, the solver rejects circuits without a ground terminal,
 nodes that lack a resistor/ideal-voltage-source path to ground, cycles among
 ideal-voltage-source constraints, invalid node labels, duplicate identifiers,
 and nonpositive/non-finite resistor values. Weighted source-potential checks
-distinguish a consistent redundant voltage loop from an inconsistent loop;
-loop comparisons use `64 * ε * max(1 V, |path voltages|, |source voltage|)` to
-allow normal floating-point accumulation error. The path scale currently uses
-net accumulated potentials rather than the sum of absolute source magnitudes;
-a long cancellation-heavy loop may therefore be falsely reported inconsistent.
-Improved path-error bounds remain open. Current sources alone do not establish
-a voltage reference. If finite source values overflow the weighted-potential
-arithmetic, the solver reports `NonFiniteVoltageConstraint` without placing a
-non-finite voltage residual in the diagnostic.
+distinguish a consistent redundant voltage loop from an inconsistent loop.
+Path offsets use two-component compensated binary64 sums, retaining low-order
+terms through large cancellations. A closing-cycle comparison uses the
+absolute tolerance `64 ε · 1 V + E_path`; the physical tolerance floor does
+not grow with the magnitude of an individual source. `E_path` is a propagated
+absolute arithmetic-error bound: high-part additions use the error-free
+`TwoSum` transform; each compensated addition bounds its two rounded
+low/correction additions by `ε(|a|+|b|)` and adds inherited bounds with
+rounding padding. The regressions `[+1e16, +1, −1e16, −1] V` and
+`[+1e30, +1, −1e30, −1] V` are classified redundant, while changing the final
+source to `−2 V` retains its exact `+1 V` inconsistency. Additional cases keep
+a `+1 V` mismatch inconsistent when the closing source is itself `1e16 V` or
+`1e30 V`, and accept the ordinary decimal cycle `[+0.1, +0.2, 0, −0.3] V`
+within the absolute floor. This classification does not imply that an MNA
+solution can represent a `1 V` difference near `1e16 V` or `1e30 V`; the
+original equation residual remains the solve acceptance check.
+Current sources alone do not establish a voltage reference. If finite source
+values overflow the weighted-potential arithmetic, the solver reports
+`NonFiniteVoltageConstraint` without placing a non-finite voltage residual in
+the diagnostic.
 
 The pinned faer 0.24.4 sparse LU API distinguishes one structural case:
 `LuError::SymbolicSingular { index }` means symbolic analysis could not find a
@@ -367,10 +378,14 @@ backward-Euler step. The separate voltage-constraint check rejects inconsistent
 loops with a finite voltage residual. Resistors are not
 instantaneous voltage constraints, so an initial capacitor voltage may differ
 from a voltage on the other side of a resistor. The weighted loop check uses
-the same `64 ε` net-offset tolerance and has the long cancellation-chain
-limitation described in the DC section above. Source waveforms and switching
-events are not supported. Output capacity is reserved fallibly and a
-reservation failure returns an error rather than panicking.
+the same compensated path offsets and propagated cycle error bound as the DC
+validator. The exact-zero cancellation and `+1 V` mismatch cases are covered
+at both `1e16 V` and `1e30 V` source scales through transient initial-constraint
+validation as well, including a large closing-source case. This only improves
+constraint classification; it does not make an unrepresentable initial
+voltage state solvable. Source waveforms and switching events are not
+supported. Output capacity is reserved fallibly and a reservation failure
+returns an error rather than panicking.
 
 For a capacitor with positive-to-negative voltage `v_C`, positive branch
 current flows from its positive terminal to negative terminal. Backward Euler
