@@ -7,6 +7,7 @@ members = [
     "crates/electromagnetics",
     "crates/geometry",
     "crates/project",
+    "crates/cli",
 ]
 default-members = [
     "crates/units",
@@ -15,6 +16,7 @@ default-members = [
     "crates/electromagnetics",
     "crates/geometry",
     "crates/project",
+    "crates/cli",
 ]
 
 [workspace.dependencies]

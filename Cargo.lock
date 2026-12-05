@@ -162,6 +162,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "electrocad-cli"
+version = "0.1.0"
+dependencies = [
+ "electrocad-project",
+ "electrocad-simulation",
+ "electrocad-units",
+]
+
+[[package]]
 name = "electrocad-electromagnetics"
 version = "0.1.0"
 dependencies = [
