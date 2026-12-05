@@ -1,0 +1,18 @@
+{
+  "file": "/tmp/electrocad-route-measurement-round47.json",
+  "schema_version": 3,
+  "name": "Measurement resize fixture",
+  "model": "lumped_resistive_discharge revision 1",
+  "outbound_route_points_m": [
+    [0.0, 0.0, 0.0],
+    [0.0, 0.0, 2.0],
+    [1.0, 0.0, 2.0]
+  ],
+  "return_route_points_m": [
+    [0.0, 0.05, 0.0],
+    [0.0, 0.05, 2.0],
+    [1.0, 0.05, 2.0]
+  ],
+  "each_route_length_m": 3.0,
+  "sha256": "e6f5715866e5d07061f81dd6ec04235c9318222526058289aa6e11caeb88396a"
+}

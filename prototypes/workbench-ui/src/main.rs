@@ -2264,6 +2264,9 @@ struct WireInspectorScrollTarget {
     scroll: ScrollHandle,
     bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
     reveal_after_prepaint: Rc<Cell<bool>>,
+    follow_result_through_resize: Rc<Cell<bool>>,
+    last_observed_scroll_offset_y: Rc<Cell<Option<f32>>>,
+    programmatic_scroll_offset_y: Rc<Cell<Option<f32>>>,
 }
 
 impl WireInspectorScrollTarget {
@@ -2272,6 +2275,9 @@ impl WireInspectorScrollTarget {
             scroll,
             bounds: Rc::default(),
             reveal_after_prepaint: Rc::new(Cell::new(false)),
+            follow_result_through_resize: Rc::new(Cell::new(false)),
+            last_observed_scroll_offset_y: Rc::new(Cell::new(None)),
+            programmatic_scroll_offset_y: Rc::new(Cell::new(None)),
         }
     }
 
@@ -2281,6 +2287,51 @@ impl WireInspectorScrollTarget {
 
     fn request_reveal_after_prepaint(&self) {
         self.reveal_after_prepaint.set(true);
+    }
+
+    fn request_resize_reveal_if_following_result(&self) {
+        if self.follow_result_through_resize.get() {
+            self.request_reveal_after_prepaint();
+        }
+    }
+
+    fn remember_visibility(&self, bounds: Bounds<Pixels>) {
+        self.remember_editor_bounds(bounds);
+        let viewport = self.scroll.bounds();
+        let inset = px(4.0);
+        let fully_visible =
+            bounds.top() >= viewport.top() + inset && bounds.bottom() <= viewport.bottom() - inset;
+        let intersects = bounds.bottom() > viewport.top() && bounds.top() < viewport.bottom();
+        let current_offset_y = self.scroll.offset().y.0;
+        let previous_offset_y = self
+            .last_observed_scroll_offset_y
+            .replace(Some(current_offset_y));
+        let programmatic_offset_y = self.programmatic_scroll_offset_y.get();
+        let programmatic_scroll_applied = previous_offset_y.is_some_and(|previous| {
+            programmatic_offset_y.is_some_and(|programmatic| {
+                (current_offset_y - programmatic).abs() <= 0.5
+                    && (current_offset_y - previous).abs() > 0.5
+            })
+        });
+        if programmatic_scroll_applied {
+            self.programmatic_scroll_offset_y.set(None);
+        }
+        let user_scrolled = previous_offset_y
+            .is_some_and(|previous| (current_offset_y - previous).abs() > 0.5)
+            && !programmatic_scroll_applied;
+        if user_scrolled {
+            self.follow_result_through_resize.set(false);
+        }
+        if fully_visible {
+            self.follow_result_through_resize.set(true);
+        } else if programmatic_scroll_applied && intersects {
+            // At compact sizes the result may be taller than the scroll
+            // viewport. Follow the explicit reveal's clamped position back
+            // through a later resize, but stop following after user scrolling.
+            self.follow_result_through_resize.set(true);
+        } else if !intersects {
+            self.follow_result_through_resize.set(false);
+        }
     }
 
     fn reveal_if_requested(&self, bounds: Bounds<Pixels>, window: &mut Window) -> bool {
@@ -2312,6 +2363,7 @@ impl WireInspectorScrollTarget {
             return false;
         };
         self.scroll.set_offset(next);
+        self.programmatic_scroll_offset_y.set(Some(next.y.0));
         true
     }
 }
@@ -8531,6 +8583,17 @@ impl Render for Workbench {
         let window_size = (window_width.to_bits(), window_height.to_bits());
         if self.last_window_size != Some(window_size) {
             self.last_window_size = Some(window_size);
+            if route_measurement_notice_for_point(
+                self.route_measurement_notice.as_ref(),
+                self.project_revision,
+                self.selected.get(),
+                selected_point_for_viewport,
+            )
+            .is_some()
+            {
+                self.route_measurement_notice_scroll_target
+                    .request_resize_reveal_if_following_result();
+            }
             // Recompute the Library overflow cue after the resized scroll panel
             // has completed layout, rather than briefly showing a stale range.
             self.library_overflow_hint_visible.set(false);
@@ -17180,14 +17243,17 @@ fn route_measurement_notice_element(
         .child(heading)
         .child(first_line)
         .child(second_line)
-        .on_children_prepainted(move |children, _, _| {
+        .on_children_prepainted(move |children, window, _| {
             let Some(first) = children.first() else {
                 return;
             };
             let result_bounds = children.iter().skip(1).fold(*first, |bounds, child| {
                 union_editor_reveal_bounds(bounds, *child)
             });
-            reveal_target.remember_editor_bounds(result_bounds);
+            if reveal_target.reveal_if_requested(result_bounds, window) {
+                return;
+            }
+            reveal_target.remember_visibility(result_bounds);
         })
         .id("route-measurement-status")
         .debug_selector(|| "route-measurement-status".to_owned())
@@ -23323,6 +23389,48 @@ mod route_inspector_visibility_layout_tests {
         draw_settled(visual);
     }
 
+    fn click_measure_action(visual: &mut VisualTestContext) {
+        let measure = visual
+            .debug_bounds("route-measurement-run")
+            .expect("the pinned Measure action has painted bounds");
+        visual.simulate_click(
+            point(
+                px(measure.origin.x.0 + measure.size.width.0 / 2.0),
+                px(measure.origin.y.0 + measure.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+    }
+
+    fn assert_measurement_fully_visible(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+    ) {
+        let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        for selector in [
+            "route-measurement-status",
+            "route-measurement-heading",
+            "route-measurement-primary-result",
+            "route-measurement-secondary-result",
+        ] {
+            assert_visible_in_properties(visual, selector, properties_bounds);
+        }
+    }
+
+    fn assert_measurement_distance_rows_visible(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+    ) {
+        let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        for selector in [
+            "route-measurement-primary-result",
+            "route-measurement-secondary-result",
+        ] {
+            assert_visible_in_properties(visual, selector, properties_bounds);
+        }
+    }
+
     fn check_route_editor_visibility(width: f32, height: f32) {
         let mut app = TestAppContext::single();
         let (view, visual) = app.add_window_view(Workbench::new);
@@ -23769,6 +23877,291 @@ mod route_inspector_visibility_layout_tests {
                 assert_visible_in_properties(visual, selector, properties_bounds);
             }
         }
+    }
+
+    #[gpui::test]
+    fn existing_measurement_stays_visible_across_compact_and_wide_resizes() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_256.0), px(756.0)));
+        draw_settled(visual);
+        configure_route_inspector(visual, &view, "70");
+        draw_settled(visual);
+
+        click_measure_action(visual);
+        // TestPlatform does not execute the nested `cx.on_next_frame` reveal
+        // scheduled by the button, so establish the same visible pre-resize
+        // state through the scroll target before exercising resize behavior.
+        reveal_measurement_notice(visual, &view);
+        assert_measurement_fully_visible(visual, &view);
+
+        let before_resize = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("the routed fixture retains a completed result");
+            (
+                workbench.project_revision,
+                workbench
+                    .project_geometry
+                    .as_ref()
+                    .expect("the routed fixture installs saved geometry")
+                    .clone(),
+                workbench.selected.get(),
+                workbench.route_point_draft.point_index,
+                workbench.camera.get(),
+                workbench.visible_run_id,
+                workbench.run_counter,
+                workbench.run.status.clone(),
+                result.ledger,
+                result.reports.clone(),
+                std::sync::Arc::clone(&result.plot_data),
+                workbench
+                    .route_measurement_notice
+                    .clone()
+                    .expect("the Measure action stores its result"),
+            )
+        });
+        assert!(matches!(
+            before_resize.11.outcome,
+            RouteMeasurementOutcome::Measured {
+                target_point_index: 69,
+                ..
+            }
+        ));
+
+        let offset_before_tall_resize =
+            visual.update(|_, cx| view.read(cx).inspector_scroll.offset());
+        visual.simulate_resize(size(px(1_256.0), px(820.0)));
+        draw_settled(visual);
+        assert_measurement_fully_visible(visual, &view);
+        let offset_after_tall_resize =
+            visual.update(|_, cx| view.read(cx).inspector_scroll.offset());
+        assert_eq!(
+            offset_after_tall_resize, offset_before_tall_resize,
+            "a result visible before and after resize does not move the Properties scroll position"
+        );
+        let after_visible_resize = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("a taller window must preserve the completed result");
+            (
+                workbench.project_revision,
+                workbench
+                    .project_geometry
+                    .as_ref()
+                    .expect("a taller window must preserve saved geometry")
+                    .clone(),
+                workbench.selected.get(),
+                workbench.route_point_draft.point_index,
+                workbench.camera.get(),
+                workbench.visible_run_id,
+                workbench.run_counter,
+                workbench.run.status.clone(),
+                result.ledger,
+                result.reports.clone(),
+                std::sync::Arc::clone(&result.plot_data),
+                workbench
+                    .route_measurement_notice
+                    .clone()
+                    .expect("a taller window must retain the existing measurement"),
+            )
+        });
+        assert_eq!(after_visible_resize.0, before_resize.0);
+        assert_eq!(after_visible_resize.1, before_resize.1);
+        assert_eq!(after_visible_resize.2, before_resize.2);
+        assert_eq!(after_visible_resize.3, before_resize.3);
+        assert_eq!(after_visible_resize.4, before_resize.4);
+        assert_eq!(after_visible_resize.5, before_resize.5);
+        assert_eq!(after_visible_resize.6, before_resize.6);
+        assert_eq!(after_visible_resize.7, before_resize.7);
+        assert_eq!(after_visible_resize.8, before_resize.8);
+        assert_eq!(after_visible_resize.9, before_resize.9);
+        assert!(std::sync::Arc::ptr_eq(
+            &after_visible_resize.10,
+            &before_resize.10
+        ));
+        assert_eq!(after_visible_resize.11, before_resize.11);
+
+        let offset_before_compact_resize =
+            visual.update(|_, cx| view.read(cx).inspector_scroll.offset());
+        assert!(visual.update(|_, cx| view
+            .read(cx)
+            .route_measurement_notice_scroll_target
+            .follow_result_through_resize
+            .get()));
+
+        visual.simulate_resize(size(px(1_000.0), px(700.0)));
+        draw_settled(visual);
+        assert_measurement_distance_rows_visible(visual, &view);
+        let compact_properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        let compact_result = visual
+            .debug_bounds("route-measurement-status")
+            .expect("the existing measurement remains laid out after resize");
+        assert!(
+            compact_result.bottom().0 <= compact_properties.bottom().0 + 1.0,
+            "TestPlatform's 100 px compact scroll viewport keeps both distance rows visible after revealing the result"
+        );
+        let offset_after_compact_resize =
+            visual.update(|_, cx| view.read(cx).inspector_scroll.offset());
+        assert_ne!(
+            offset_after_compact_resize, offset_before_compact_resize,
+            "shrinking the window moves Properties only enough to reveal the existing result"
+        );
+
+        let after_compact_resize = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("resize must preserve the completed result");
+            (
+                workbench.project_revision,
+                workbench
+                    .project_geometry
+                    .as_ref()
+                    .expect("resize must preserve saved geometry")
+                    .clone(),
+                workbench.selected.get(),
+                workbench.route_point_draft.point_index,
+                workbench.camera.get(),
+                workbench.visible_run_id,
+                workbench.run_counter,
+                workbench.run.status.clone(),
+                result.ledger,
+                result.reports.clone(),
+                std::sync::Arc::clone(&result.plot_data),
+                workbench
+                    .route_measurement_notice
+                    .clone()
+                    .expect("resize must retain the existing measurement"),
+            )
+        });
+        assert_eq!(after_compact_resize.0, before_resize.0);
+        assert_eq!(after_compact_resize.1, before_resize.1);
+        assert_eq!(after_compact_resize.2, before_resize.2);
+        assert_eq!(after_compact_resize.3, before_resize.3);
+        assert_eq!(after_compact_resize.4, before_resize.4);
+        assert_eq!(after_compact_resize.5, before_resize.5);
+        assert_eq!(after_compact_resize.6, before_resize.6);
+        assert_eq!(after_compact_resize.7, before_resize.7);
+        assert_eq!(after_compact_resize.8, before_resize.8);
+        assert_eq!(after_compact_resize.9, before_resize.9);
+        assert!(std::sync::Arc::ptr_eq(
+            &after_compact_resize.10,
+            &before_resize.10
+        ));
+        assert_eq!(after_compact_resize.11, before_resize.11);
+
+        visual.simulate_resize(size(px(1_256.0), px(756.0)));
+        draw_settled(visual);
+        assert_measurement_fully_visible(visual, &view);
+        let after_wide_resize = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("the wide resize must preserve the completed result");
+            (
+                workbench.project_revision,
+                workbench
+                    .project_geometry
+                    .as_ref()
+                    .expect("the wide resize must preserve saved geometry")
+                    .clone(),
+                workbench.selected.get(),
+                workbench.route_point_draft.point_index,
+                workbench.camera.get(),
+                workbench.visible_run_id,
+                workbench.run_counter,
+                workbench.run.status.clone(),
+                result.ledger,
+                result.reports.clone(),
+                std::sync::Arc::clone(&result.plot_data),
+                workbench
+                    .route_measurement_notice
+                    .clone()
+                    .expect("the wide resize retains the existing measurement"),
+            )
+        });
+        assert_eq!(after_wide_resize.0, before_resize.0);
+        assert_eq!(after_wide_resize.1, before_resize.1);
+        assert_eq!(after_wide_resize.2, before_resize.2);
+        assert_eq!(after_wide_resize.3, before_resize.3);
+        assert_eq!(after_wide_resize.4, before_resize.4);
+        assert_eq!(after_wide_resize.5, before_resize.5);
+        assert_eq!(after_wide_resize.6, before_resize.6);
+        assert_eq!(after_wide_resize.7, before_resize.7);
+        assert_eq!(after_wide_resize.8, before_resize.8);
+        assert_eq!(after_wide_resize.9, before_resize.9);
+        assert!(std::sync::Arc::ptr_eq(
+            &after_wide_resize.10,
+            &before_resize.10
+        ));
+        assert_eq!(after_wide_resize.11, before_resize.11);
+    }
+
+    #[gpui::test]
+    fn resize_does_not_override_manual_properties_scroll_away_from_measurement() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_256.0), px(756.0)));
+        draw_settled(visual);
+        configure_route_inspector(visual, &view, "70");
+        draw_settled(visual);
+        click_measure_action(visual);
+        reveal_measurement_notice(visual, &view);
+        assert_measurement_fully_visible(visual, &view);
+
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench
+                    .inspector_scroll
+                    .set_offset(point(px(0.0), px(0.0)));
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        assert!(
+            visual
+                .debug_bounds("route-measurement-status")
+                .is_some_and(|bounds| {
+                    bounds.top().0 < properties_bounds.top().0
+                        || bounds.bottom().0 > properties_bounds.bottom().0
+                }),
+            "manual scrolling can move the measurement card out of Properties"
+        );
+        let offset_before_resize = visual.update(|_, cx| view.read(cx).inspector_scroll.offset());
+        assert!(
+            !visual.update(|_, cx| view
+                .read(cx)
+                .route_measurement_notice_scroll_target
+                .follow_result_through_resize
+                .get()),
+            "the last settled frame records that the user-scrolled card does not intersect the viewport"
+        );
+
+        visual.simulate_resize(size(px(1_000.0), px(700.0)));
+        draw_settled(visual);
+        let offset_after_resize = visual.update(|_, cx| view.read(cx).inspector_scroll.offset());
+        assert_eq!(
+            offset_after_resize, offset_before_resize,
+            "resize does not replace a user-selected Properties scroll position"
+        );
+        let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        assert!(
+            visual
+                .debug_bounds("route-measurement-status")
+                .is_some_and(|bounds| {
+                    bounds.top().0 < properties_bounds.top().0
+                        || bounds.bottom().0 > properties_bounds.bottom().0
+                }),
+            "a result already scrolled out of view is not forcibly revealed"
+        );
     }
 
     fn check_route_point_controls_reveal(width: f32, height: f32) {
