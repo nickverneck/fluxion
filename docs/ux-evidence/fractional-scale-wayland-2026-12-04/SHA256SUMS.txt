@@ -1,0 +1,14 @@
+6764d6d7b1a4c3a1a5e1d69915f28341d042e988d1cb72c27f932d0f6280e885  docs/ux-evidence/fractional-scale-wayland-2026-12-04/after-load-pick-1000x700.png
+207f04af3abaa2f6fef76c0381e83cd5dabd2423527b59ad8e7ae39a3c4736a9  docs/ux-evidence/fractional-scale-wayland-2026-12-04/after-wire-pick-1256x756.png
+dacb179c95a13a35a01c634aadff10328bf6bb570256f9d057e4a9587ac9310e  docs/ux-evidence/fractional-scale-wayland-2026-12-04/first-1000x700.png
+94f2abcd65cbd66c53c194c30ed8581c271f12a45b1920c1aa9f91760f7499d6  docs/ux-evidence/fractional-scale-wayland-2026-12-04/orbit-after-1256x756.png
+207f04af3abaa2f6fef76c0381e83cd5dabd2423527b59ad8e7ae39a3c4736a9  docs/ux-evidence/fractional-scale-wayland-2026-12-04/orbit-before-1256x756.png
+e0a71edabee689fb796d690def6e68a138f064d2e8acfe69e12d0f8c014b4db7  docs/ux-evidence/fractional-scale-wayland-2026-12-04/orbit-external-after-1000x700.png
+6764d6d7b1a4c3a1a5e1d69915f28341d042e988d1cb72c27f932d0f6280e885  docs/ux-evidence/fractional-scale-wayland-2026-12-04/orbit-external-before-1000x700.png
+d841b88f5d8ec7e65e6b152309bc0ebe9d43f2dad9c0f0483e613bf3677bb506  docs/ux-evidence/fractional-scale-wayland-2026-12-04/resized-1256x756.png
+b8556827b3830a1ab2562d5c3f98d167b545f805cdc405b3930ab408f439eaac  docs/ux-evidence/fractional-scale-wayland-2026-12-04/client-observations.txt
+e8f5e72eb8d8a1a311ae92ce9cc6fe3da5f0869559709e6011fff1a6d4a135af  docs/ux-evidence/fractional-scale-wayland-2026-12-04/cursor-before.txt
+cad3a1bab9b982879bedb7f2d849a185dee5d9863efa58f2b1ca78fc7be64c7a  docs/ux-evidence/fractional-scale-wayland-2026-12-04/scale-command.txt
+c4ba0fd1d6e031139af7464bd07853c5fffdc6860ed3a05baab90cba96b65410  docs/ux-evidence/fractional-scale-wayland-2026-12-04/monitor-scale-1.25.json
+572fa2034ae62520b05f9cd005ed5960088cc8b8eac8aeb6d1cdeae47c613ab6  docs/ux-evidence/fractional-scale-wayland-2026-12-04/workspace-before.json
+1311cf629684d873634e82fc5ca750e8a77f225dd2f648944a085a7fa21a82a5  docs/ux-evidence/fractional-scale-wayland-2026-12-04/protocol-client.log

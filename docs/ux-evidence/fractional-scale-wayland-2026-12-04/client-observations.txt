@@ -1,0 +1,12 @@
+Native Wayland client observations transcribed from live `hyprctl clients -j` output during the interactive run. These are selected fields, not raw JSON.
+
+- Test process PID: 122657
+- Hyprland address: 0x556bfafb14f0
+- `xwayland`: false
+- Workspace: 3 (temporary test workspace)
+- Floating: true
+- Client position: [100, 100] logical compositor coordinates
+- At 1000x700 pass: `size`: [1000, 700] logical pixels
+- At 1256x756 pass: `size`: [1256, 756] logical pixels
+
+Compositor scale at both sizes was 1.25 on HDMI-A-1 (3840x2160 physical at 30 Hz). `grim` crops using those logical bounds produced 1250x875 and 1570x945 physical pixels respectively.
