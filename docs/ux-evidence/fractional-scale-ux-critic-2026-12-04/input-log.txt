@@ -1,0 +1,28 @@
+Native Wayland UX critic input log, 2026-12-04
+
+Baseline and setup
+- HDMI-A-1 started at 3840×2160@30, scale 1; workspace 1; cursor (1561,782).
+- Temporary scale: `hyprctl eval 'hl.monitor({ output = "HDMI-A-1", mode = "3840x2160@30", position = "0x0", scale = 1.25 })'`.
+- Launched `./prototypes/workbench-ui/run.sh`. Test PID 123489; client `xwayland:false`.
+- Moved the active client to workspace 3, set it floating, resized to 1000×700, and moved to `(100,100)` using Hyprland Lua window dispatchers.
+- All coordinates below are global logical compositor coordinates. Clicks use `hl.dsp.cursor.move` followed by `hl.dsp.send_shortcut({key="mouse:272",mods=""})`; drags use `send_key_state` mouse:272 down/up. Cursor was moved outside the client before paired camera captures.
+
+1000×700
+- Clicked Library tab at `(220,345)` and captured the panel; content extends below its viewport. A synthetic Tab probe did not produce a reliable conclusion. Attempting `mouse:5` for a wheel action returned `send_shortcut: invalid mouse button`; no wheel result is claimed.
+- Clicked Design at `(150,345)`, then Outbound hierarchy row at `(200,550)`. The hierarchy highlight, 3D conductor highlight, and wire inspector agreed.
+- Clicked Battery mesh at `(485,455)`. The selection and inspector changed to Battery.
+- Orbit: captured baseline with cursor outside, pressed left at `(450,450)`, moved to `(550,470)`, released, moved cursor away, then captured. Before/after PNG hashes differ and the camera orientation visibly changes.
+- Opened View controls at `(850,555)` and activated +X at `(755,483)`.
+- Pressed Properties ↓ at `(1068,181)` and then four additional times. The final capture exposes Nominal voltage, Voltage cutoff, and Model assumptions.
+
+1256×756
+- Resized the same client to 1256×756; Hyprland initially repositioned it to `(-28,72)`. Moved it back to `(100,100)` before capturing.
+- Clicked Library at `(275,345)`, then Design at `(175,345)` and Outbound hierarchy row at `(220,560)`. Inspector and viewport reflected Outbound selection.
+- Clicked Reset view at `(1000,225)`, then Battery mesh at `(600,480)`; the inspector showed Battery properties.
+- Orbit: captured baseline with cursor outside, pressed left at `(700,450)`, moved to `(800,470)`, released, moved cursor away, then captured. Before/after PNG hashes differ and the camera orientation visibly changes.
+- Pressed Properties ↑ at `(1285,181)` repeatedly until the Battery selection heading was visible.
+
+Cleanup
+- Sent Ctrl-C to the run.sh terminal; Workbench exited without a save.
+- Restored monitor scale 1, focused workspace 1, and moved cursor to `(1561,782)`.
+- Verified HDMI-A-1 3840×2160@30 scale 1, workspace 1, cursor `(1561,782)`, and only the original Ghostty client.
