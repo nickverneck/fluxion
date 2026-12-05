@@ -366,6 +366,32 @@ This bounded fix and fixture do not establish general nonlinear convergence,
 SPICE behavior, reverse breakdown, or transient diode physics. Broader
 multi-source topologies and device stiffness remain open.
 
+A separate solver stress slice uses two source branches at `6 V/1 kΩ` and
+`2 V/1.5 kΩ` feeding parallel ideal Shockley diodes with `(Is,n)=(1e-15 A,0.7)`
+and `(3e-15 A,0.8)`, both defined at fixed `300 K`. The source levels differ
+by `4 V`; the low saturation currents and sub-unity emission coefficients make
+the exponential junction response stiff. This deliberately synthetic
+fixed-temperature test uses the exact ideal Shockley equation only. It is not
+a calibrated component model and excludes series resistance, reverse
+breakdown, junction charge/capacitance, temperature dependence of `Is`, and
+self-heating. A direct scalar KCL function has finite opposite-sign endpoint
+values over `[0 V,1 V]`; 200-step bisection gives `Vj≈0.532420853551306 V`,
+`ID1≈5.991535132340906 mA`, `ID2≈0.4544301117402948 mA`, and source branch
+currents `ISV1≈−5.467579146448694 mA`, `ISV2≈−0.9783860976324626 mA` in the
+declared positive-to-negative source references. The two sources both supply
+current. The independently evaluated original KCL row uses the sum of the
+absolute diode and resistor currents as its denominator; source-node KCL rows
+and voltage constraints are checked separately. At the root, diode differential
+conductance is about `0.353 S`, compared with the `1.667 mS` sum of source-path
+conductances (ratio about `212`), quantifying the fixture's nonlinear stiffness.
+Default, explicit `max_iterations=50`, and reversed insertion solves converge
+with maximum original componentwise backward error `<=1e-12`. Scalar root and branch-current golden values are
+checked to `2e-15 V/A`; circuit branch-current results are checked to
+`2e-12 A` for diode branches and `2e-13 A` for resistor/source branches. The
+scalar root KCL sum uses `1e-16 A`; these fixture-specific allowances cover
+binary64 evaluation and solver iteration and are not claims about
+physical-device accuracy.
+
 Reference tests and tolerances for the current DC slice:
 
 | Test | Reference equations and assumptions | Tolerance |
@@ -383,6 +409,7 @@ Reference tests and tolerances for the current DC slice:
 | 48 V fixed-temperature Shockley diode | Synthetic `48 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage and currents with independent scalar bisection over the finite `[0 V, 1 V]` KCL bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 | Two parallel fixed-temperature Shockley diodes | Synthetic `5 V` and `48 V` supplies through `1 kΩ`, with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. The 48 V reference uses a finite `[0 V, 1 V]` bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
 | Two-source parallel-diode line-search merit | Synthetic `0.7 V/1 kΩ` and `0.35 V/2 kΩ` ideal-source branches feed the unequal `(Is,n)` diode pair. Independent finite-bracket `[0 V,0.9 V]` bisection gives `Vj≈0.4852263145240733 V`; `V1` sources current and `V2` absorbs current. Default, explicit 50-update, and reversed element-order solves match the reference. A one-update limit reports `DcNewtonDidNotConverge` with max eta above tolerance, even though RMS line-search merit permits a row-wise tradeoff. The scalar reference has original-row eta `<=5e-15`. | Reference voltage/branch values `2e-15 V/A`; branch-sum KCL `2e-18 A`; reference eta `<=5e-15`; max eta `<=1e-12` on solved results |
+| Stiff two-source parallel Shockley diodes | Synthetic fixed-temperature ideal law, `6 V/1 kΩ` and `2 V/1.5 kΩ` source branches, `(Is,n)=(1e-15 A,0.7)` and `(3e-15 A,0.8)`, `T=300 K`. Direct scalar KCL has finite opposite-sign residuals on `[0 V,1 V]`; bisection gives `Vj≈0.532420853551306 V`. Both source branch currents are negative under positive-to-negative source references. Default, explicit 50-update, and reversed insertion solves agree and pass the original componentwise residual gate. Excludes breakdown, charge, series resistance, temperature dependence, and self-heating. | Scalar golden root/branch currents `2e-15 V/A`; solver root `2e-13 V`, diode branches `2e-12 A`, resistor/source branches `2e-13 A`; scalar KCL sum `1e-16 A`; reference eta `<=5e-15`; solved max eta `<=1e-12` |
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are

@@ -2561,6 +2561,85 @@ mod tests {
         circuit
     }
 
+    fn synthetic_stiff_two_source_parallel_diode_circuit(reverse_elements: bool) -> Circuit {
+        let mut circuit = Circuit::new();
+        let source_1 = circuit.add_node("stiff_source_1").unwrap();
+        let source_2 = circuit.add_node("stiff_source_2").unwrap();
+        let junction = circuit.add_node("stiff_junction").unwrap();
+        let add_components = |circuit: &mut Circuit| {
+            circuit
+                .add_voltage_source("SV1", source_1.clone(), NodeId::ground(), volts(6.0))
+                .unwrap();
+            circuit
+                .add_voltage_source("SV2", source_2.clone(), NodeId::ground(), volts(2.0))
+                .unwrap();
+            circuit
+                .add_resistor("SR1", source_1.clone(), junction.clone(), ohms(1_000.0))
+                .unwrap();
+            circuit
+                .add_resistor("SR2", source_2.clone(), junction.clone(), ohms(1_500.0))
+                .unwrap();
+            circuit
+                .add_shockley_diode(
+                    "SD1",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(1.0e-15),
+                    0.7,
+                    kelvins(300.0),
+                )
+                .unwrap();
+            circuit
+                .add_shockley_diode(
+                    "SD2",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(3.0e-15),
+                    0.8,
+                    kelvins(300.0),
+                )
+                .unwrap();
+        };
+        if reverse_elements {
+            // Reverse both component class and within-class insertion order.
+            circuit
+                .add_shockley_diode(
+                    "SD2",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(3.0e-15),
+                    0.8,
+                    kelvins(300.0),
+                )
+                .unwrap();
+            circuit
+                .add_shockley_diode(
+                    "SD1",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(1.0e-15),
+                    0.7,
+                    kelvins(300.0),
+                )
+                .unwrap();
+            circuit
+                .add_resistor("SR2", source_2.clone(), junction.clone(), ohms(1_500.0))
+                .unwrap();
+            circuit
+                .add_resistor("SR1", source_1.clone(), junction.clone(), ohms(1_000.0))
+                .unwrap();
+            circuit
+                .add_voltage_source("SV2", source_2, NodeId::ground(), volts(2.0))
+                .unwrap();
+            circuit
+                .add_voltage_source("SV1", source_1, NodeId::ground(), volts(6.0))
+                .unwrap();
+        } else {
+            add_components(&mut circuit);
+        }
+        circuit
+    }
+
     #[test]
     fn solves_multi_source_shockley_junction_against_independent_bisection() {
         // Synthetic fixed-300 K junction: 0.7 V / 1 kΩ and 0.35 V / 2 kΩ
@@ -2728,6 +2807,165 @@ mod tests {
                 backward_error
             }) if backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR
         ));
+    }
+
+    #[test]
+    fn stiff_multi_source_shockley_junction_matches_finite_bracket_reference() {
+        // Synthetic fixed-300 K ideal Shockley fixture: 6 V/1 kΩ and
+        // 2 V/1.5 kΩ supplies feed a shared junction through parallel diodes
+        // with small Is and n below one. The finite [0, 1] V bracket is
+        // checked by the independent scalar bisection helper. This is a
+        // solver stress reference, not a calibrated physical device model.
+        let source_voltages = [6.0, 2.0];
+        let resistances = [1_000.0, 1_500.0];
+        let diode_parameters = [(1.0e-15, 0.7), (3.0e-15, 0.8)];
+        let temperature_k = 300.0;
+        let scalar_kcl = |voltage: f64| {
+            let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+            diode_parameters
+                .iter()
+                .map(|(saturation_current, n)| {
+                    saturation_current * (voltage / (n * thermal_voltage)).exp_m1()
+                })
+                .sum::<f64>()
+                - source_voltages
+                    .iter()
+                    .zip(resistances)
+                    .map(|(source, resistance)| (source - voltage) / resistance)
+                    .sum::<f64>()
+        };
+        assert!(scalar_kcl(0.0).is_finite() && scalar_kcl(1.0).is_finite());
+        assert!(scalar_kcl(0.0) < 0.0 && scalar_kcl(1.0) > 0.0);
+        let expected_voltage = bisect_two_source_parallel_diode_voltage(
+            source_voltages,
+            resistances,
+            diode_parameters,
+            temperature_k,
+            [0.0, 1.0],
+        );
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let expected_diode_currents = diode_parameters.map(|(saturation_current, n)| {
+            saturation_current * (expected_voltage / (n * thermal_voltage)).exp_m1()
+        });
+        let expected_resistor_currents = source_voltages
+            .iter()
+            .zip(resistances)
+            .map(|(source, resistance)| (source - expected_voltage) / resistance)
+            .collect::<Vec<_>>();
+        let expected_source_currents = expected_resistor_currents
+            .iter()
+            .map(|current| -*current)
+            .collect::<Vec<_>>();
+
+        // The independent reference KCL has a strict sign change at the
+        // finite bracket endpoints; the helper asserts this before bisecting.
+        assert!(expected_voltage > 0.0 && expected_voltage < 1.0);
+        close(expected_voltage, 0.532_420_853_551_306, 2.0e-15);
+        close(
+            expected_diode_currents[0],
+            5.991_535_132_340_906e-3,
+            2.0e-15,
+        );
+        close(
+            expected_diode_currents[1],
+            4.544_301_117_402_948e-4,
+            2.0e-15,
+        );
+        close(
+            expected_resistor_currents[0],
+            5.467_579_146_448_694e-3,
+            2.0e-15,
+        );
+        close(
+            expected_resistor_currents[1],
+            9.783_860_976_324_626e-4,
+            2.0e-15,
+        );
+        assert!(expected_diode_currents.iter().all(|current| *current > 0.0));
+        assert!(expected_source_currents
+            .iter()
+            .all(|current| *current < 0.0));
+        close(
+            expected_diode_currents.iter().sum(),
+            expected_resistor_currents.iter().sum(),
+            1.0e-16,
+        );
+
+        // Compute the original KCL row's dimensionless backward error from
+        // the scalar reference. Each source-node KCL and voltage-constraint
+        // row is separately represented by its signed branch equations.
+        let junction_residual = (expected_diode_currents.iter().sum::<f64>()
+            - expected_resistor_currents.iter().sum::<f64>())
+        .abs();
+        let junction_scale = expected_diode_currents
+            .iter()
+            .chain(&expected_resistor_currents)
+            .map(|current| current.abs())
+            .sum::<f64>();
+        let junction_eta = junction_residual / junction_scale;
+        let source_kcl_eta = expected_resistor_currents
+            .iter()
+            .zip(&expected_source_currents)
+            .map(|(resistor_current, source_current)| {
+                (resistor_current + source_current).abs()
+                    / (resistor_current.abs() + source_current.abs())
+            })
+            .fold(0.0_f64, f64::max);
+        let source_voltage_eta = source_voltages
+            .iter()
+            .zip(source_voltages)
+            .map(|(node_potential, source_voltage)| {
+                (node_potential - source_voltage).abs()
+                    / (node_potential.abs() + source_voltage.abs())
+            })
+            .fold(0.0_f64, f64::max);
+        let reference_eta = junction_eta.max(source_kcl_eta).max(source_voltage_eta);
+        assert!(reference_eta <= 5.0e-15, "reference eta {reference_eta:e}");
+
+        let forward = synthetic_stiff_two_source_parallel_diode_circuit(false);
+        let reverse = synthetic_stiff_two_source_parallel_diode_circuit(true);
+        let explicit_50 = forward
+            .solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        let default_result = forward.solve_dc().unwrap();
+        let reversed_result = reverse.solve_dc().unwrap();
+        for result in [&explicit_50, &default_result, &reversed_result] {
+            close(
+                result
+                    .node_voltage(&NodeId::new("stiff_junction").unwrap())
+                    .unwrap()
+                    .get(),
+                expected_voltage,
+                2.0e-13,
+            );
+            for (id, expected) in ["SD1", "SD2"].into_iter().zip(expected_diode_currents) {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-12);
+            }
+            for (id, expected) in ["SR1", "SR2"]
+                .into_iter()
+                .zip(expected_resistor_currents.iter().copied())
+            {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-13);
+            }
+            for (id, expected) in ["SV1", "SV2"]
+                .into_iter()
+                .zip(expected_source_currents.iter().copied())
+            {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-13);
+            }
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 5);
+        }
+        for id in ["SD1", "SD2", "SR1", "SR2", "SV1", "SV2"] {
+            close(
+                default_result.branch_current(id).unwrap().get(),
+                reversed_result.branch_current(id).unwrap().get(),
+                2.0e-13,
+            );
+        }
     }
 
     #[test]
