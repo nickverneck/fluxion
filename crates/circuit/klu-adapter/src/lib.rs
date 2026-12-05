@@ -135,15 +135,31 @@ pub struct KluDiagnostics {
     pub reciprocal_pivot_growth: f64,
 }
 
+/// KLU's location hint for the first zero diagonal pivot found in `U`.
+///
+/// This is not a numerical-rank estimate. The pivot position is zero-based in
+/// KLU's internal factor ordering; `original_matrix_column` maps that pivot
+/// back to the corresponding column of the input matrix.
+#[cfg(feature = "klu")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KluSingularPivotHint {
+    pub zero_u_pivot_position: usize,
+    pub original_matrix_column: usize,
+}
+
 /// One KLU symbolic/numeric factorization. Methods are deliberately split so
 /// benchmark callers can time analysis, factorization and solve separately.
 #[cfg(feature = "klu")]
 #[allow(unsafe_code)]
 mod ffi_adapter {
-    use super::{c_int, CscMatrix, KluDiagnostics, KluError};
+    use super::{c_int, CscMatrix, KluDiagnostics, KluError, KluSingularPivotHint};
     use std::ptr;
     use std::time::{Duration, Instant};
     use suitesparse_sys as ffi;
+
+    // suitesparse_sys does not expose KLU's status macros as Rust constants.
+    // KLU 2.3.x defines KLU_SINGULAR as status 1 (klu.h).
+    const KLU_SINGULAR_STATUS: c_int = 1;
 
     pub struct KluSession {
         dimension: c_int,
@@ -153,6 +169,7 @@ mod ffi_adapter {
         analyzed_column_pointers: Vec<c_int>,
         analyzed_row_indices: Vec<c_int>,
         factored_values: Vec<f64>,
+        last_singular_pivot_hint: Option<KluSingularPivotHint>,
     }
 
     impl KluSession {
@@ -183,6 +200,7 @@ mod ffi_adapter {
                 analyzed_column_pointers: Vec::new(),
                 analyzed_row_indices: Vec::new(),
                 factored_values: Vec::new(),
+                last_singular_pivot_hint: None,
             })
         }
 
@@ -253,11 +271,40 @@ mod ffi_adapter {
             Ok(structural_rank as usize)
         }
 
+        /// Returns KLU's first-zero-U-pivot location hint from the most recent
+        /// factor/refactor attempt that reported `KLU_SINGULAR`.
+        ///
+        /// KLU documents its `numerical_rank` field as the position of the
+        /// first zero pivot, not a true rank estimate. This method therefore
+        /// reports a pivot location, not a matrix rank. A new factor/refactor
+        /// attempt clears the prior hint, including attempts rejected before
+        /// entering KLU. The hint does not make singular factors usable.
+        pub fn singular_pivot_hint(&self) -> Option<KluSingularPivotHint> {
+            self.last_singular_pivot_hint
+        }
+
+        fn capture_singular_pivot_hint(&self) -> Option<KluSingularPivotHint> {
+            if self.common.status != KLU_SINGULAR_STATUS {
+                return None;
+            }
+            let zero_u_pivot_position = usize::try_from(self.common.numerical_rank).ok()?;
+            let original_matrix_column = usize::try_from(self.common.singular_col).ok()?;
+            let dimension = self.dimension as usize;
+            if zero_u_pivot_position >= dimension || original_matrix_column >= dimension {
+                return None;
+            }
+            Some(KluSingularPivotHint {
+                zero_u_pivot_position,
+                original_matrix_column,
+            })
+        }
+
         pub fn factor(&mut self, matrix: &CscMatrix) -> Result<(), KluError> {
             self.factor_timed(matrix).map(|_| ())
         }
 
         pub fn factor_timed(&mut self, matrix: &CscMatrix) -> Result<Duration, KluError> {
+            self.last_singular_pivot_hint = None;
             self.ensure_matrix(matrix)?;
             if self.symbolic.is_null() {
                 return Err(KluError::new(
@@ -288,6 +335,7 @@ mod ffi_adapter {
             };
             let elapsed = start.elapsed();
             if self.numeric.is_null() || self.common.status != 0 {
+                self.last_singular_pivot_hint = self.capture_singular_pivot_hint();
                 return Err(KluError::new(format!(
                     "klu_factor failed with status {}",
                     self.common.status
@@ -306,6 +354,7 @@ mod ffi_adapter {
         }
 
         pub fn refactor_timed(&mut self, matrix: &CscMatrix) -> Result<Duration, KluError> {
+            self.last_singular_pivot_hint = None;
             self.ensure_matrix(matrix)?;
             if self.symbolic.is_null() || self.numeric.is_null() {
                 return Err(KluError::new(
@@ -342,6 +391,7 @@ mod ffi_adapter {
             let elapsed = start.elapsed();
             if succeeded != 1 || self.common.status != 0 {
                 let status = self.common.status;
+                self.last_singular_pivot_hint = self.capture_singular_pivot_hint();
                 // With halt_if_singular enabled, KLU documents Numeric as only
                 // partially defined after a failed refactor. Free it so solve
                 // cannot reuse stale or damaged factors. The caller can retry
@@ -630,6 +680,64 @@ mod tests {
     }
 
     #[test]
+    fn reports_first_zero_pivot_for_value_singularity_with_full_pattern() {
+        // The diagonal CSC pattern has structural rank 2, but the explicit
+        // zero coefficient makes the numeric matrix rank-deficient. KLU's
+        // first zero U pivot is at zero-based position 1 and maps to original
+        // column 1. This checks a pivot-location hint, not a rank estimate.
+        let singular = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[1.0, 0.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&singular).unwrap();
+        assert_eq!(session.structural_rank(&singular).unwrap(), 2);
+        assert!(session.factor(&singular).is_err());
+
+        assert_eq!(
+            session.singular_pivot_hint(),
+            Some(super::KluSingularPivotHint {
+                zero_u_pivot_position: 1,
+                original_matrix_column: 1,
+            })
+        );
+        assert!(session.solve(&[1.0, 1.0]).is_err());
+    }
+
+    #[test]
+    fn reports_zero_pivot_hint_for_structurally_deficient_pattern() {
+        // Both columns contain a position only in row 0, so the exact maximum
+        // transversal size is 1. Numeric factorization still fails and KLU
+        // reports the first zero pivot; only bounds are asserted because the
+        // chosen unmatched original column depends on KLU's internal ordering.
+        let singular = CscMatrix::new(2, &[0, 1, 2], &[0, 0], &[1.0, 1.0]).unwrap();
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&singular).unwrap();
+        assert_eq!(session.structural_rank(&singular).unwrap(), 1);
+        assert!(session.factor(&singular).is_err());
+
+        let hint = session.singular_pivot_hint().unwrap();
+        assert!(hint.zero_u_pivot_position < singular.dimension());
+        assert!(hint.original_matrix_column < singular.dimension());
+        assert!(session.solve(&[1.0, 1.0]).is_err());
+    }
+
+    #[test]
+    fn singular_pivot_hint_is_cleared_by_non_singular_or_rejected_attempts() {
+        let singular = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[1.0, 0.0]).unwrap();
+        let nonsingular = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[1.0, 2.0]).unwrap();
+        let changed_pattern = CscMatrix::new(2, &[0, 2, 3], &[0, 1, 1], &[1.0, 1.0, 2.0]).unwrap();
+
+        let mut session = KluSession::new(2).unwrap();
+        session.analyze(&singular).unwrap();
+        assert!(session.factor(&singular).is_err());
+        assert!(session.singular_pivot_hint().is_some());
+
+        assert!(session.factor(&changed_pattern).is_err());
+        assert_eq!(session.singular_pivot_hint(), None);
+
+        session.factor(&nonsingular).unwrap();
+        assert_eq!(session.singular_pivot_hint(), None);
+    }
+
+    #[test]
     fn structural_rank_is_independent_of_coefficient_values() {
         let analyzed = CscMatrix::new(2, &[0, 1, 2], &[0, 1], &[2.0, 4.0]).unwrap();
         // The same stored diagonal positions with zero coefficients have a
@@ -767,6 +875,9 @@ mod tests {
         session.analyze(&initial).unwrap();
         session.factor(&initial).unwrap();
         assert!(session.refactor(&singular).is_err());
+        let hint = session.singular_pivot_hint().unwrap();
+        assert!(hint.zero_u_pivot_position < singular.dimension());
+        assert!(hint.original_matrix_column < singular.dimension());
         assert!(session.solve(&[1.0, 1.0]).is_err());
         assert!(session.diagnostics(&singular).is_err());
     }
