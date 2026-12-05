@@ -1,0 +1,27 @@
+Native Wayland / Hyprland held-banner input pass, 2026-12-04
+
+Environment
+- Hyprland 0.57.2; HDMI-A-1 3840×2160, scale 1; NVIDIA RTX 3080.
+- Workbench client PID 115878, `xwayland=false`, at global `(100,100)`, 1000×700.
+- Default geometry-free 48 V discharge project; no save or simulation run.
+- Debug environment: `ELECTROCAD_VIEWPORT_FAULT=init-once`, `ELECTROCAD_VIEWPORT_FAULT_HOLD_MS=10000`.
+- Pointer input was synthetic through `hyprctl eval` using `hl.dsp.cursor.move` and `hl.dsp.send_key_state`; `mouse:272` is left-button. No physical pointer was used.
+
+Held-banner case
+- Launch began at 21:29:46.466 local time. The app log records an injected initialization failure at 894×577 px.
+- The client was floated, resized and moved to `(100,100)`. After 0.4 s for resize layout to settle, the before frame was captured at 21:29:47.689.
+- Pointer moved to global `(600,265)`, left button down then up, and moved outside the client to `(3500,2000)`. The point was inside the banner in the paired captures.
+- The after frame was captured at 21:29:48.227. The banner and Battery selection remained visible. The paired screenshots differ at 12 pixels.
+- The recovery line was observed at 21:29:57.133, after these captures; this timestamp is recorded by the input log, not the app log.
+
+Recovered controls and picking
+- 21:31:12: captured the restored 3D scene with Battery selected.
+- 21:31:40.103: clicked **View controls** at global `(809,553)` with left-button down/up; capture at 21:31:40.541 shows the overlay open.
+- 21:31:40.545: clicked the +X snap at global `(755,483)`; capture at 21:31:40.960 shows the side view with Battery still selected.
+- 21:31:40.964: clicked **Reset view** at global `(824,226)`; the next capture shows the default perspective.
+- 21:31:41.397: clicked the visible Load mesh at global `(642,350)`; capture at 21:31:41.828 shows Load selected in hierarchy and Properties.
+- The pointer was returned outside the client before each capture.
+
+Cleanup
+- Closed only workbench PID 115878 without saving.
+- Restored workspace 1, the original Ghostty client, and cursor position `(1562,782)`.
