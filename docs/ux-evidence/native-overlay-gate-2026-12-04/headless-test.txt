@@ -1,0 +1,10 @@
+Command:
+cargo +1.97.1 test --manifest-path prototypes/workbench-ui/Cargo.toml --features gpui-test-support --bin electrocad-workbench-prototype viewport_error_overlay_hit_test
+
+Result:
+running 3 tests
+test viewport_error_overlay_hit_test::unavailable_viewport_ignores_surface_input_over_its_error_overlay ... ok
+test viewport_error_overlay_hit_test::interactive_overlay_handles_its_click_without_canvas_pick_through ... ok
+test viewport_error_overlay_hit_test::viewport_error_banner_fits_and_clears_at_workbench_sizes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 311 filtered out

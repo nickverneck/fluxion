@@ -1,0 +1,7 @@
+2026-12-04 native Hyprland Wayland retake, client at (100,100), 1000x700, xwayland=false.
+All pointer events were compositor-injected with Hyprland Lua; none were physical.
+Opened View controls by send_shortcut mouse:272 at global (754,538).
+Blank click: send_shortcut mouse:272 at global (350,430), on blank viewport grid.
+Threshold drag: mouse:272 down at (350,430), cursor moved to (755,488) (center of +X snap), then mouse:272 up there.
+Cursor moved to (1800,1800), outside the client, before each screenshot.
+See paired retake-controls-open-before/after-* PNG captures.

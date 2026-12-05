@@ -1,0 +1,4 @@
+5994db654e5f9af55a868d65396fc83923968b373a3e25778d71fe708c217630  docs/ux-evidence/native-overlay-gate-2026-12-04/retake-controls-open-before-blank-1000x700.png
+5994db654e5f9af55a868d65396fc83923968b373a3e25778d71fe708c217630  docs/ux-evidence/native-overlay-gate-2026-12-04/retake-controls-open-after-blank-1000x700.png
+5994db654e5f9af55a868d65396fc83923968b373a3e25778d71fe708c217630  docs/ux-evidence/native-overlay-gate-2026-12-04/retake-controls-open-before-threshold-drag-1000x700.png
+d0e76fcb862e9e9080d2653c44a87d4d44462830c2716e48e9c41bffabf7982b  docs/ux-evidence/native-overlay-gate-2026-12-04/retake-controls-open-after-threshold-drag-1000x700.png
