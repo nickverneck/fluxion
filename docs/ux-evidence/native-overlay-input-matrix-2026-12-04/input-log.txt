@@ -1,0 +1,24 @@
+Native Wayland / Hyprland synthetic-input log, 2026-12-04
+
+Environment
+- Hyprland 0.57.2, HDMI-A-1 3840x2160 at scale 1; app client reported xwayland=false.
+- Workbench PID 111062, client address 0x556bfafb14f0, positioned at (100,100).
+- The app opened the default geometry-free 48 V discharge project. No project was saved.
+- All positions below are global compositor coordinates. Captures use grim regions beginning at (100,100), matching the app client.
+- Pointer input was synthetic through `hyprctl eval` with `hl.dsp.cursor.move` and `hl.dsp.send_key_state` (`key="mouse:272"`, `mods=""`, down/up). No physical pointer was used.
+- Cursor was moved to (3500,2000) before paired screenshot captures. This is outside the client and keeps cursor rendering out of the comparison.
+
+1000x700
+- Floated the client with `hl.dispatch(hl.dsp.window.float({action="toggle"}))`, resized to 1000x700, then moved it to (100,100). `hyprctl clients -j` confirmed the size and native Wayland status.
+- Opened View controls by moving to (809,553) and dispatching `send_shortcut` mouse:272. Capture: `1000-camera-overlay-open.png`.
+- 1 px moved click beginning on actionable +X: before frame, move to (755,483), mouse down, move to (756,483), mouse up, move cursor outside client, after frame. The +X view activated. The before/after SHA-256 values are in `capture-sha256.txt`.
+- Subthreshold 2 px release into +X: began at (726,483), down; moved to (728,483); up. These points are over the overlay panel/background and +X control, respectively; they do not establish a canvas-started gesture. The overlay and camera stayed visually unchanged; paired hashes match. The earlier report's separate 2 px canvas-started release into the non-actionable overlay panel remains supporting evidence, not a release over an action button.
+- Threshold-crossing drag with release outside the viewport: before frame; down at canvas point (450,450); move to (900,450), which is outside the viewport and over the properties pane; up; move cursor outside the client; after frame. The camera scene changed (orbit); the camera overlay remained visible. Hashes are in `capture-sha256.txt`.
+
+1256x756
+- Resized the same floating client to 1256x756 at (100,100) while View controls were open. The resulting capture shows the overlay still anchored inside the viewport: `1256-overlay-after-resize.png`.
+- 3 px moved click beginning on actionable +X: before frame; move to (935,535), down; move to (938,535), up; move cursor outside client; after frame. The +X view activated. Hashes are in `capture-sha256.txt`.
+
+Cleanup
+- Stopped only workbench PID 111062 with Ctrl-C in its launch session; no save was issued.
+- Confirmed only the original Ghostty remains on workspace 1, with Ghostty active. Restored cursor to the recorded starting position (1562,782).

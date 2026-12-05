@@ -1,0 +1,10 @@
+240a0064856342df5c589374cc58ce774199ef668fd10518718f70357a2bb7bd  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1000-after-1px-control.png
+c30d28369331e0e1f1f2a14579f1c46714764fc24ed04edf2702bda1a76ec03a  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1000-after-outside-viewport-drag.png
+240a0064856342df5c589374cc58ce774199ef668fd10518718f70357a2bb7bd  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1000-after-subthreshold-release-control.png
+9f269dd03ea475a5ce48727496f7a41988d150da8febed62df68fe65944abaf1  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1000-before-1px-control.png
+240a0064856342df5c589374cc58ce774199ef668fd10518718f70357a2bb7bd  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1000-before-outside-viewport-drag.png
+240a0064856342df5c589374cc58ce774199ef668fd10518718f70357a2bb7bd  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1000-before-subthreshold-release-control.png
+9f269dd03ea475a5ce48727496f7a41988d150da8febed62df68fe65944abaf1  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1000-camera-overlay-open.png
+d26b012227c5bb6988b2f6de32edea00552ed82d93b04dc148963ef735fdda5b  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1256-after-3px-control.png
+e1a3324ad848d35999de34befd1b7933779602a89e7d8741e8ea89f5b030f83e  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1256-before-3px-control.png
+e1a3324ad848d35999de34befd1b7933779602a89e7d8741e8ea89f5b030f83e  docs/ux-evidence/native-overlay-input-matrix-2026-12-04/1256-overlay-after-resize.png
