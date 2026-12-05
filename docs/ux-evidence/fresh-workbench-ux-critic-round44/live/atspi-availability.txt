@@ -1,0 +1,8 @@
+Live AT-SPI check during the Workbench session
+
+- Python GI Atspi 2.0 initialized successfully; the registry was present.
+- Desktop children observed: `xdg-desktop-portal-gtk` (PID 1044, no children) and an `Unnamed application` (PID 1019, Ghostty).
+- Workbench PID 172076 did not appear in the application tree during this probe.
+- `orca --version` returned `/usr/bin/bash: orca: command not found`.
+
+No screen-reader interaction or spoken-output claim is made from this session.

@@ -1,0 +1,589 @@
+2026-12-05T12:55:15.851-05:00 hyprctl eval show Path field target global (243,307): hl.dispatch(hl.dsp.cursor.move({x=243,y=307}))
+2026-12-05T12:55:15.857-05:00   result=ok
+2026-12-05T12:55:15.977-05:00 hyprctl eval show Path field down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:55:15.986-05:00   result=ok
+2026-12-05T12:55:16.106-05:00 hyprctl eval show Path field up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:55:16.115-05:00   result=ok
+2026-12-05T12:55:16.607-05:00 screenshot 02-path-revealed-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:55:30.482-05:00 hyprctl eval focus Path input target global (180,240): hl.dispatch(hl.dsp.cursor.move({x=180,y=240}))
+2026-12-05T12:55:30.489-05:00   result=ok
+2026-12-05T12:55:30.609-05:00 hyprctl eval focus Path input down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:55:30.616-05:00   result=ok
+2026-12-05T12:55:30.736-05:00 hyprctl eval focus Path input up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:55:30.745-05:00   result=ok
+2026-12-05T12:55:31.139-05:00 hyprctl eval key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods="CTRL"}))
+2026-12-05T12:55:31.148-05:00   result=ok
+2026-12-05T12:55:31.288-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:55:31.297-05:00   result=ok
+2026-12-05T12:55:31.397-05:00 hyprctl eval key +h: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="h",mods=""}))
+2026-12-05T12:55:31.406-05:00   result=ok
+2026-12-05T12:55:31.506-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:31.515-05:00   result=ok
+2026-12-05T12:55:31.615-05:00 hyprctl eval key +m: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="m",mods=""}))
+2026-12-05T12:55:31.624-05:00   result=ok
+2026-12-05T12:55:31.724-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:31.733-05:00   result=ok
+2026-12-05T12:55:31.834-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:55:31.842-05:00   result=ok
+2026-12-05T12:55:31.943-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:31.951-05:00   result=ok
+2026-12-05T12:55:32.052-05:00 hyprctl eval key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="i",mods=""}))
+2026-12-05T12:55:32.061-05:00   result=ok
+2026-12-05T12:55:32.161-05:00 hyprctl eval key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="c",mods=""}))
+2026-12-05T12:55:32.170-05:00   result=ok
+2026-12-05T12:55:32.270-05:00 hyprctl eval key +k: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="k",mods=""}))
+2026-12-05T12:55:32.279-05:00   result=ok
+2026-12-05T12:55:32.379-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:55:32.388-05:00   result=ok
+2026-12-05T12:55:32.488-05:00 hyprctl eval key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="d",mods=""}))
+2026-12-05T12:55:32.494-05:00   result=ok
+2026-12-05T12:55:32.594-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:32.602-05:00   result=ok
+2026-12-05T12:55:32.702-05:00 hyprctl eval key +v: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="v",mods=""}))
+2026-12-05T12:55:32.711-05:00   result=ok
+2026-12-05T12:55:32.811-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:55:32.820-05:00   result=ok
+2026-12-05T12:55:32.920-05:00 hyprctl eval key +f: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="f",mods=""}))
+2026-12-05T12:55:32.929-05:00   result=ok
+2026-12-05T12:55:33.029-05:00 hyprctl eval key +l: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="l",mods=""}))
+2026-12-05T12:55:33.038-05:00   result=ok
+2026-12-05T12:55:33.138-05:00 hyprctl eval key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="u",mods=""}))
+2026-12-05T12:55:33.147-05:00   result=ok
+2026-12-05T12:55:33.247-05:00 hyprctl eval key +x: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="x",mods=""}))
+2026-12-05T12:55:33.257-05:00   result=ok
+2026-12-05T12:55:33.357-05:00 hyprctl eval key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="i",mods=""}))
+2026-12-05T12:55:33.364-05:00   result=ok
+2026-12-05T12:55:33.464-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:33.473-05:00   result=ok
+2026-12-05T12:55:33.573-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:33.582-05:00   result=ok
+2026-12-05T12:55:33.682-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:55:33.691-05:00   result=ok
+2026-12-05T12:55:33.792-05:00 hyprctl eval key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="d",mods=""}))
+2026-12-05T12:55:33.801-05:00   result=ok
+2026-12-05T12:55:33.901-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:33.910-05:00   result=ok
+2026-12-05T12:55:34.011-05:00 hyprctl eval key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="c",mods=""}))
+2026-12-05T12:55:34.017-05:00   result=ok
+2026-12-05T12:55:34.117-05:00 hyprctl eval key +s: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="s",mods=""}))
+2026-12-05T12:55:34.126-05:00   result=ok
+2026-12-05T12:55:34.226-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:55:34.235-05:00   result=ok
+2026-12-05T12:55:34.335-05:00 hyprctl eval key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="u",mods=""}))
+2026-12-05T12:55:34.344-05:00   result=ok
+2026-12-05T12:55:34.444-05:00 hyprctl eval key +x: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="x",mods=""}))
+2026-12-05T12:55:34.453-05:00   result=ok
+2026-12-05T12:55:34.553-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:34.560-05:00   result=ok
+2026-12-05T12:55:34.660-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:34.671-05:00   result=ok
+2026-12-05T12:55:34.771-05:00 hyprctl eval key +v: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="v",mods=""}))
+2026-12-05T12:55:34.780-05:00   result=ok
+2026-12-05T12:55:34.881-05:00 hyprctl eval key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="i",mods=""}))
+2026-12-05T12:55:34.888-05:00   result=ok
+2026-12-05T12:55:34.988-05:00 hyprctl eval key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="d",mods=""}))
+2026-12-05T12:55:34.997-05:00   result=ok
+2026-12-05T12:55:35.098-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:35.103-05:00   result=ok
+2026-12-05T12:55:35.204-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:35.209-05:00   result=ok
+2026-12-05T12:55:35.309-05:00 hyprctl eval key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="c",mods=""}))
+2026-12-05T12:55:35.318-05:00   result=ok
+2026-12-05T12:55:35.418-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:35.426-05:00   result=ok
+2026-12-05T12:55:35.526-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:55:35.535-05:00   result=ok
+2026-12-05T12:55:35.635-05:00 hyprctl eval key +s: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="s",mods=""}))
+2026-12-05T12:55:35.644-05:00   result=ok
+2026-12-05T12:55:35.744-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:35.750-05:00   result=ok
+2026-12-05T12:55:35.850-05:00 hyprctl eval key +l: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="l",mods=""}))
+2026-12-05T12:55:35.856-05:00   result=ok
+2026-12-05T12:55:35.956-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:35.965-05:00   result=ok
+2026-12-05T12:55:36.065-05:00 hyprctl eval key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="c",mods=""}))
+2026-12-05T12:55:36.075-05:00   result=ok
+2026-12-05T12:55:36.175-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:55:36.184-05:00   result=ok
+2026-12-05T12:55:36.284-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:36.291-05:00   result=ok
+2026-12-05T12:55:36.391-05:00 hyprctl eval key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="d",mods=""}))
+2026-12-05T12:55:36.396-05:00   result=ok
+2026-12-05T12:55:36.496-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:36.506-05:00   result=ok
+2026-12-05T12:55:36.606-05:00 hyprctl eval key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="p",mods=""}))
+2026-12-05T12:55:36.614-05:00   result=ok
+2026-12-05T12:55:36.715-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:36.723-05:00   result=ok
+2026-12-05T12:55:36.823-05:00 hyprctl eval key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="i",mods=""}))
+2026-12-05T12:55:36.832-05:00   result=ok
+2026-12-05T12:55:36.933-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:36.941-05:00   result=ok
+2026-12-05T12:55:37.041-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:55:37.050-05:00   result=ok
+2026-12-05T12:55:37.151-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:37.159-05:00   result=ok
+2026-12-05T12:55:37.260-05:00 hyprctl eval key +c: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="c",mods=""}))
+2026-12-05T12:55:37.269-05:00   result=ok
+2026-12-05T12:55:37.369-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:37.378-05:00   result=ok
+2026-12-05T12:55:37.478-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:37.487-05:00   result=ok
+2026-12-05T12:55:37.588-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:55:37.596-05:00   result=ok
+2026-12-05T12:55:37.696-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:37.705-05:00   result=ok
+2026-12-05T12:55:37.805-05:00 hyprctl eval key +x: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="x",mods=""}))
+2026-12-05T12:55:37.814-05:00   result=ok
+2026-12-05T12:55:37.915-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:55:37.924-05:00   result=ok
+2026-12-05T12:55:38.024-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:38.034-05:00   result=ok
+2026-12-05T12:55:38.134-05:00 hyprctl eval key +w: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="w",mods=""}))
+2026-12-05T12:55:38.144-05:00   result=ok
+2026-12-05T12:55:38.244-05:00 hyprctl eval key +a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods=""}))
+2026-12-05T12:55:38.253-05:00   result=ok
+2026-12-05T12:55:38.354-05:00 hyprctl eval key +y: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="y",mods=""}))
+2026-12-05T12:55:38.362-05:00   result=ok
+2026-12-05T12:55:38.462-05:00 hyprctl eval key +l: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="l",mods=""}))
+2026-12-05T12:55:38.472-05:00   result=ok
+2026-12-05T12:55:38.572-05:00 hyprctl eval key +a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods=""}))
+2026-12-05T12:55:38.581-05:00   result=ok
+2026-12-05T12:55:38.681-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:38.690-05:00   result=ok
+2026-12-05T12:55:38.790-05:00 hyprctl eval key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="d",mods=""}))
+2026-12-05T12:55:38.797-05:00   result=ok
+2026-12-05T12:55:38.897-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:38.906-05:00   result=ok
+2026-12-05T12:55:39.006-05:00 hyprctl eval key +2: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="2",mods=""}))
+2026-12-05T12:55:39.015-05:00   result=ok
+2026-12-05T12:55:39.116-05:00 hyprctl eval key +0: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="0",mods=""}))
+2026-12-05T12:55:39.125-05:00   result=ok
+2026-12-05T12:55:39.225-05:00 hyprctl eval key +2: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="2",mods=""}))
+2026-12-05T12:55:39.235-05:00   result=ok
+2026-12-05T12:55:39.335-05:00 hyprctl eval key +6: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="6",mods=""}))
+2026-12-05T12:55:39.344-05:00   result=ok
+2026-12-05T12:55:39.444-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:39.453-05:00   result=ok
+2026-12-05T12:55:39.553-05:00 hyprctl eval key +1: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="1",mods=""}))
+2026-12-05T12:55:39.562-05:00   result=ok
+2026-12-05T12:55:39.663-05:00 hyprctl eval key +2: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="2",mods=""}))
+2026-12-05T12:55:39.672-05:00   result=ok
+2026-12-05T12:55:39.772-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:39.781-05:00   result=ok
+2026-12-05T12:55:39.882-05:00 hyprctl eval key +0: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="0",mods=""}))
+2026-12-05T12:55:39.890-05:00   result=ok
+2026-12-05T12:55:39.990-05:00 hyprctl eval key +1: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="1",mods=""}))
+2026-12-05T12:55:39.999-05:00   result=ok
+2026-12-05T12:55:40.099-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:55:40.108-05:00   result=ok
+2026-12-05T12:55:40.208-05:00 hyprctl eval key +7: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="7",mods=""}))
+2026-12-05T12:55:40.214-05:00   result=ok
+2026-12-05T12:55:40.314-05:00 hyprctl eval key +0: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="0",mods=""}))
+2026-12-05T12:55:40.323-05:00   result=ok
+2026-12-05T12:55:40.423-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:40.429-05:00   result=ok
+2026-12-05T12:55:40.529-05:00 hyprctl eval key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="p",mods=""}))
+2026-12-05T12:55:40.537-05:00   result=ok
+2026-12-05T12:55:40.638-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:40.646-05:00   result=ok
+2026-12-05T12:55:40.747-05:00 hyprctl eval key +i: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="i",mods=""}))
+2026-12-05T12:55:40.755-05:00   result=ok
+2026-12-05T12:55:40.856-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:40.863-05:00   result=ok
+2026-12-05T12:55:40.963-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:55:40.972-05:00   result=ok
+2026-12-05T12:55:41.072-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:41.081-05:00   result=ok
+2026-12-05T12:55:41.182-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:41.190-05:00   result=ok
+2026-12-05T12:55:41.291-05:00 hyprctl eval key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="u",mods=""}))
+2026-12-05T12:55:41.296-05:00   result=ok
+2026-12-05T12:55:41.397-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:55:41.406-05:00   result=ok
+2026-12-05T12:55:41.507-05:00 hyprctl eval key +b: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="b",mods=""}))
+2026-12-05T12:55:41.516-05:00   result=ok
+2026-12-05T12:55:41.616-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:41.625-05:00   result=ok
+2026-12-05T12:55:41.725-05:00 hyprctl eval key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="u",mods=""}))
+2026-12-05T12:55:41.731-05:00   result=ok
+2026-12-05T12:55:41.831-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:41.840-05:00   result=ok
+2026-12-05T12:55:41.941-05:00 hyprctl eval key +d: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="d",mods=""}))
+2026-12-05T12:55:41.950-05:00   result=ok
+2026-12-05T12:55:42.050-05:00 hyprctl eval key +minus: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="minus",mods=""}))
+2026-12-05T12:55:42.060-05:00   result=ok
+2026-12-05T12:55:42.160-05:00 hyprctl eval key +r: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="r",mods=""}))
+2026-12-05T12:55:42.169-05:00   result=ok
+2026-12-05T12:55:42.269-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:42.278-05:00   result=ok
+2026-12-05T12:55:42.378-05:00 hyprctl eval key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="u",mods=""}))
+2026-12-05T12:55:42.383-05:00   result=ok
+2026-12-05T12:55:42.484-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:55:42.492-05:00   result=ok
+2026-12-05T12:55:42.593-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:55:42.598-05:00   result=ok
+2026-12-05T12:55:42.699-05:00 hyprctl eval key +period: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="period",mods=""}))
+2026-12-05T12:55:42.708-05:00   result=ok
+2026-12-05T12:55:42.808-05:00 hyprctl eval key +j: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="j",mods=""}))
+2026-12-05T12:55:42.818-05:00   result=ok
+2026-12-05T12:55:42.918-05:00 hyprctl eval key +s: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="s",mods=""}))
+2026-12-05T12:55:42.927-05:00   result=ok
+2026-12-05T12:55:43.028-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:55:43.037-05:00   result=ok
+2026-12-05T12:55:43.137-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:55:43.146-05:00   result=ok
+2026-12-05T12:55:43.363-05:00 screenshot 03-route-path-entered-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:55:53.772-05:00 hyprctl eval key +Return: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="Return",mods=""}))
+2026-12-05T12:55:53.778-05:00   result=ok
+2026-12-05T12:55:55.040-05:00 screenshot 04-route-opened-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:56:05.152-05:00 hyprctl eval select Battery hierarchy row target global (180,555): hl.dispatch(hl.dsp.cursor.move({x=180,y=555}))
+2026-12-05T12:56:05.161-05:00   result=ok
+2026-12-05T12:56:05.282-05:00 hyprctl eval select Battery hierarchy row down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:56:05.291-05:00   result=ok
+2026-12-05T12:56:05.411-05:00 hyprctl eval select Battery hierarchy row up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:56:05.419-05:00   result=ok
+2026-12-05T12:56:05.812-05:00 hyprctl eval key +Down: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="Down",mods=""}))
+2026-12-05T12:56:05.818-05:00   result=ok
+2026-12-05T12:56:06.054-05:00 screenshot 05-outbound-selected-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:56:15.993-05:00 hyprctl eval scroll hierarchy down target global (197,493): hl.dispatch(hl.dsp.cursor.move({x=197,y=493}))
+2026-12-05T12:56:16.001-05:00   result=ok
+2026-12-05T12:56:16.121-05:00 hyprctl eval scroll hierarchy down down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:56:16.130-05:00   result=ok
+2026-12-05T12:56:16.250-05:00 hyprctl eval scroll hierarchy down up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:56:16.258-05:00   result=ok
+2026-12-05T12:56:16.771-05:00 screenshot 06-hierarchy-scrolled-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:56:30.736-05:00 screenshot 07-before-setting-target-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:56:30.767-05:00 hyprctl eval focus measurement target target global (852,298): hl.dispatch(hl.dsp.cursor.move({x=852,y=298}))
+2026-12-05T12:56:30.773-05:00   result=ok
+2026-12-05T12:56:30.893-05:00 hyprctl eval focus measurement target down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:56:30.902-05:00   result=ok
+2026-12-05T12:56:31.022-05:00 hyprctl eval focus measurement target up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:56:31.029-05:00   result=ok
+2026-12-05T12:56:31.422-05:00 hyprctl eval key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods="CTRL"}))
+2026-12-05T12:56:31.428-05:00   result=ok
+2026-12-05T12:56:31.568-05:00 hyprctl eval key +7: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="7",mods=""}))
+2026-12-05T12:56:31.576-05:00   result=ok
+2026-12-05T12:56:31.677-05:00 hyprctl eval key +0: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="0",mods=""}))
+2026-12-05T12:56:31.684-05:00   result=ok
+2026-12-05T12:56:31.943-05:00 screenshot 08-target-p70-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:56:46.020-05:00 hyprctl eval focus measurement target corrected to client coordinates target global (950,398): hl.dispatch(hl.dsp.cursor.move({x=950,y=398}))
+2026-12-05T12:56:46.026-05:00   result=ok
+2026-12-05T12:56:46.146-05:00 hyprctl eval focus measurement target corrected to client coordinates down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:56:46.153-05:00   result=ok
+2026-12-05T12:56:46.274-05:00 hyprctl eval focus measurement target corrected to client coordinates up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:56:46.282-05:00   result=ok
+2026-12-05T12:56:46.671-05:00 hyprctl eval key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods="CTRL"}))
+2026-12-05T12:56:46.677-05:00   result=ok
+2026-12-05T12:56:46.817-05:00 hyprctl eval key +7: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="7",mods=""}))
+2026-12-05T12:56:46.826-05:00   result=ok
+2026-12-05T12:56:46.926-05:00 hyprctl eval key +0: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="0",mods=""}))
+2026-12-05T12:56:46.935-05:00   result=ok
+2026-12-05T12:56:47.161-05:00 screenshot 09-target-p70-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:56:47.201-05:00 hyprctl eval activate Measure at 1000x700 target global (1045,398): hl.dispatch(hl.dsp.cursor.move({x=1045,y=398}))
+2026-12-05T12:56:47.210-05:00   result=ok
+2026-12-05T12:56:47.330-05:00 hyprctl eval activate Measure at 1000x700 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:56:47.337-05:00   result=ok
+2026-12-05T12:56:47.457-05:00 hyprctl eval activate Measure at 1000x700 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:56:47.466-05:00   result=ok
+2026-12-05T12:56:48.962-05:00 screenshot 10-measurement-after-click-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:58:02.078-05:00 hyprctl eval resize 1256x756: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfafb14f0",x=1256,y=756,relative=false}))
+2026-12-05T12:58:02.087-05:00   result=ok
+2026-12-05T12:58:02.087-05:00 hyprctl eval move to 100,100: hl.dispatch(hl.dsp.window.move({window="address:0x556bfafb14f0",x=100,y=100,relative=false}))
+2026-12-05T12:58:02.092-05:00   result=ok
+2026-12-05T12:58:02.801-05:00 verified client geometry [100, 100] [1256, 756]
+2026-12-05T12:58:02.968-05:00 screenshot 11-resized-after-measurement-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:58:18.443-05:00 hyprctl eval Properties scroll up before 1256 retest 1 target global (1291,180): hl.dispatch(hl.dsp.cursor.move({x=1291,y=180}))
+2026-12-05T12:58:18.452-05:00   result=ok
+2026-12-05T12:58:18.572-05:00 hyprctl eval Properties scroll up before 1256 retest 1 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:58:18.581-05:00   result=ok
+2026-12-05T12:58:18.701-05:00 hyprctl eval Properties scroll up before 1256 retest 1 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:58:18.707-05:00   result=ok
+2026-12-05T12:58:19.104-05:00 hyprctl eval Properties scroll up before 1256 retest 2 target global (1291,180): hl.dispatch(hl.dsp.cursor.move({x=1291,y=180}))
+2026-12-05T12:58:19.112-05:00   result=ok
+2026-12-05T12:58:19.233-05:00 hyprctl eval Properties scroll up before 1256 retest 2 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:58:19.240-05:00   result=ok
+2026-12-05T12:58:19.360-05:00 hyprctl eval Properties scroll up before 1256 retest 2 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:58:19.369-05:00   result=ok
+2026-12-05T12:58:19.762-05:00 hyprctl eval Properties scroll up before 1256 retest 3 target global (1291,180): hl.dispatch(hl.dsp.cursor.move({x=1291,y=180}))
+2026-12-05T12:58:19.772-05:00   result=ok
+2026-12-05T12:58:19.892-05:00 hyprctl eval Properties scroll up before 1256 retest 3 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:58:19.899-05:00   result=ok
+2026-12-05T12:58:20.019-05:00 hyprctl eval Properties scroll up before 1256 retest 3 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:58:20.028-05:00   result=ok
+2026-12-05T12:58:20.421-05:00 hyprctl eval Properties scroll up before 1256 retest 4 target global (1291,180): hl.dispatch(hl.dsp.cursor.move({x=1291,y=180}))
+2026-12-05T12:58:20.430-05:00   result=ok
+2026-12-05T12:58:20.550-05:00 hyprctl eval Properties scroll up before 1256 retest 4 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:58:20.559-05:00   result=ok
+2026-12-05T12:58:20.680-05:00 hyprctl eval Properties scroll up before 1256 retest 4 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:58:20.689-05:00   result=ok
+2026-12-05T12:58:21.214-05:00 screenshot 12-properties-top-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:58:30.570-05:00 hyprctl eval Properties scroll up before 1256 retest 5 target global (1291,180): hl.dispatch(hl.dsp.cursor.move({x=1291,y=180}))
+2026-12-05T12:58:30.575-05:00   result=ok
+2026-12-05T12:58:30.695-05:00 hyprctl eval Properties scroll up before 1256 retest 5 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:58:30.704-05:00   result=ok
+2026-12-05T12:58:30.824-05:00 hyprctl eval Properties scroll up before 1256 retest 5 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:58:30.833-05:00   result=ok
+2026-12-05T12:58:31.229-05:00 hyprctl eval Properties scroll up before 1256 retest 6 target global (1291,180): hl.dispatch(hl.dsp.cursor.move({x=1291,y=180}))
+2026-12-05T12:58:31.235-05:00   result=ok
+2026-12-05T12:58:31.355-05:00 hyprctl eval Properties scroll up before 1256 retest 6 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:58:31.364-05:00   result=ok
+2026-12-05T12:58:31.484-05:00 hyprctl eval Properties scroll up before 1256 retest 6 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:58:31.490-05:00   result=ok
+2026-12-05T12:58:31.883-05:00 hyprctl eval Properties scroll up before 1256 retest 7 target global (1291,180): hl.dispatch(hl.dsp.cursor.move({x=1291,y=180}))
+2026-12-05T12:58:31.890-05:00   result=ok
+2026-12-05T12:58:32.010-05:00 hyprctl eval Properties scroll up before 1256 retest 7 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:58:32.019-05:00   result=ok
+2026-12-05T12:58:32.139-05:00 hyprctl eval Properties scroll up before 1256 retest 7 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:58:32.148-05:00   result=ok
+2026-12-05T12:58:32.648-05:00 screenshot 13-properties-top-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:59:07.993-05:00 Properties Up batch click 1: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.079-05:00 Properties Up batch click 2: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.168-05:00 Properties Up batch click 3: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.257-05:00 Properties Up batch click 4: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.347-05:00 Properties Up batch click 5: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.435-05:00 Properties Up batch click 6: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.525-05:00 Properties Up batch click 7: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.613-05:00 Properties Up batch click 8: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.702-05:00 Properties Up batch click 9: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.791-05:00 Properties Up batch click 10: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.880-05:00 Properties Up batch click 11: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:08.969-05:00 Properties Up batch click 12: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.058-05:00 Properties Up batch click 13: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.147-05:00 Properties Up batch click 14: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.236-05:00 Properties Up batch click 15: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.325-05:00 Properties Up batch click 16: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.414-05:00 Properties Up batch click 17: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.503-05:00 Properties Up batch click 18: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.592-05:00 Properties Up batch click 19: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.679-05:00 Properties Up batch click 20: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.766-05:00 Properties Up batch click 21: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.852-05:00 Properties Up batch click 22: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:09.939-05:00 Properties Up batch click 23: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.026-05:00 Properties Up batch click 24: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.113-05:00 Properties Up batch click 25: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.199-05:00 Properties Up batch click 26: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.288-05:00 Properties Up batch click 27: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.377-05:00 Properties Up batch click 28: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.466-05:00 Properties Up batch click 29: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.555-05:00 Properties Up batch click 30: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.644-05:00 Properties Up batch click 31: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.730-05:00 Properties Up batch click 32: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.817-05:00 Properties Up batch click 33: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.904-05:00 Properties Up batch click 34: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:10.990-05:00 Properties Up batch click 35: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:11.077-05:00 Properties Up batch click 36: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:11.167-05:00 Properties Up batch click 37: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:11.255-05:00 Properties Up batch click 38: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:11.345-05:00 Properties Up batch click 39: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:11.434-05:00 Properties Up batch click 40: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:12.692-05:00 screenshot 14-properties-scroll-top-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:59:34.896-05:00 Properties Up batch click 41: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:34.986-05:00 Properties Up batch click 42: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.075-05:00 Properties Up batch click 43: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.164-05:00 Properties Up batch click 44: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.253-05:00 Properties Up batch click 45: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.343-05:00 Properties Up batch click 46: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.432-05:00 Properties Up batch click 47: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.519-05:00 Properties Up batch click 48: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.609-05:00 Properties Up batch click 49: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.695-05:00 Properties Up batch click 50: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.783-05:00 Properties Up batch click 51: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.872-05:00 Properties Up batch click 52: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:35.961-05:00 Properties Up batch click 53: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.050-05:00 Properties Up batch click 54: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.139-05:00 Properties Up batch click 55: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.228-05:00 Properties Up batch click 56: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.317-05:00 Properties Up batch click 57: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.406-05:00 Properties Up batch click 58: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.495-05:00 Properties Up batch click 59: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.584-05:00 Properties Up batch click 60: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.673-05:00 Properties Up batch click 61: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.763-05:00 Properties Up batch click 62: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.849-05:00 Properties Up batch click 63: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:36.935-05:00 Properties Up batch click 64: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.022-05:00 Properties Up batch click 65: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.108-05:00 Properties Up batch click 66: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.195-05:00 Properties Up batch click 67: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.282-05:00 Properties Up batch click 68: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.369-05:00 Properties Up batch click 69: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.456-05:00 Properties Up batch click 70: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.543-05:00 Properties Up batch click 71: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.629-05:00 Properties Up batch click 72: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.716-05:00 Properties Up batch click 73: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.803-05:00 Properties Up batch click 74: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.889-05:00 Properties Up batch click 75: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:37.975-05:00 Properties Up batch click 76: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.060-05:00 Properties Up batch click 77: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.150-05:00 Properties Up batch click 78: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.237-05:00 Properties Up batch click 79: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.325-05:00 Properties Up batch click 80: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.414-05:00 Properties Up batch click 81: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.504-05:00 Properties Up batch click 82: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.595-05:00 Properties Up batch click 83: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.685-05:00 Properties Up batch click 84: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.773-05:00 Properties Up batch click 85: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.862-05:00 Properties Up batch click 86: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:38.952-05:00 Properties Up batch click 87: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.042-05:00 Properties Up batch click 88: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.132-05:00 Properties Up batch click 89: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.223-05:00 Properties Up batch click 90: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.312-05:00 Properties Up batch click 91: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.402-05:00 Properties Up batch click 92: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.492-05:00 Properties Up batch click 93: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.581-05:00 Properties Up batch click 94: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.671-05:00 Properties Up batch click 95: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.761-05:00 Properties Up batch click 96: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.852-05:00 Properties Up batch click 97: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:39.941-05:00 Properties Up batch click 98: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:40.031-05:00 Properties Up batch click 99: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:40.120-05:00 Properties Up batch click 100: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T12:59:41.391-05:00 screenshot 15-properties-top-1256x756.png client global 100,100 size 1256x756
+2026-12-05T13:00:00.676-05:00 Properties Up batch click 101: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:00.762-05:00 Properties Up batch click 102: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:00.850-05:00 Properties Up batch click 103: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:00.936-05:00 Properties Up batch click 104: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.025-05:00 Properties Up batch click 105: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.115-05:00 Properties Up batch click 106: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.202-05:00 Properties Up batch click 107: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.288-05:00 Properties Up batch click 108: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.374-05:00 Properties Up batch click 109: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.464-05:00 Properties Up batch click 110: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.551-05:00 Properties Up batch click 111: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.637-05:00 Properties Up batch click 112: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.723-05:00 Properties Up batch click 113: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.810-05:00 Properties Up batch click 114: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.897-05:00 Properties Up batch click 115: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:01.983-05:00 Properties Up batch click 116: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:02.070-05:00 Properties Up batch click 117: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:02.157-05:00 Properties Up batch click 118: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:02.243-05:00 Properties Up batch click 119: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:02.330-05:00 Properties Up batch click 120: hl.dispatch(hl.dsp.cursor.move({x=1291,y=180})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""})); hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+  result=ok
+2026-12-05T13:00:03.569-05:00 screenshot 16-properties-top-1256x756.png client global 100,100 size 1256x756
+2026-12-05T13:00:23.636-05:00 hyprctl eval activate Measure at 1256x756 with Properties at top target global (1297,360): hl.dispatch(hl.dsp.cursor.move({x=1297,y=360}))
+2026-12-05T13:00:23.645-05:00   result=ok
+2026-12-05T13:00:23.765-05:00 hyprctl eval activate Measure at 1256x756 with Properties at top down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T13:00:23.774-05:00   result=ok
+2026-12-05T13:00:23.895-05:00 hyprctl eval activate Measure at 1256x756 with Properties at top up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T13:00:23.900-05:00   result=ok
+2026-12-05T13:00:25.427-05:00 screenshot 17-measurement-after-click-1256x756.png client global 100,100 size 1256x756

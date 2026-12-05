@@ -1,0 +1,215 @@
+2026-12-05T12:29:21.946-05:00 hyprctl eval Show project path target global (243,307): hl.dispatch(hl.dsp.cursor.move({x=243,y=307}))
+2026-12-05T12:29:21.951-05:00   result=ok
+2026-12-05T12:29:22.072-05:00 hyprctl eval Show project path down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:29:22.081-05:00   result=ok
+2026-12-05T12:29:22.201-05:00 hyprctl eval Show project path up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:29:22.210-05:00   result=ok
+2026-12-05T12:29:22.726-05:00 screenshot 02-path-revealed-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:29:35.573-05:00 hyprctl eval focus project path field target global (180,240): hl.dispatch(hl.dsp.cursor.move({x=180,y=240}))
+2026-12-05T12:29:35.581-05:00   result=ok
+2026-12-05T12:29:35.702-05:00 hyprctl eval focus project path field down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:29:35.707-05:00   result=ok
+2026-12-05T12:29:35.827-05:00 hyprctl eval focus project path field up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:29:35.833-05:00   result=ok
+2026-12-05T12:29:36.226-05:00 hyprctl eval key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods="CTRL"}))
+2026-12-05T12:29:36.235-05:00   result=ok
+2026-12-05T12:29:36.369-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:29:36.377-05:00   result=ok
+2026-12-05T12:29:36.477-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:29:36.486-05:00   result=ok
+2026-12-05T12:29:36.586-05:00 hyprctl eval key +m: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="m",mods=""}))
+2026-12-05T12:29:36.595-05:00   result=ok
+2026-12-05T12:29:36.696-05:00 hyprctl eval key +p: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="p",mods=""}))
+2026-12-05T12:29:36.704-05:00   result=ok
+2026-12-05T12:29:36.805-05:00 hyprctl eval key +slash: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="slash",mods=""}))
+2026-12-05T12:29:36.813-05:00   result=ok
+2026-12-05T12:29:36.914-05:00 hyprctl eval key +r: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="r",mods=""}))
+2026-12-05T12:29:36.923-05:00   result=ok
+2026-12-05T12:29:37.023-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:29:37.032-05:00   result=ok
+2026-12-05T12:29:37.132-05:00 hyprctl eval key +u: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="u",mods=""}))
+2026-12-05T12:29:37.141-05:00   result=ok
+2026-12-05T12:29:37.242-05:00 hyprctl eval key +t: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="t",mods=""}))
+2026-12-05T12:29:37.247-05:00   result=ok
+2026-12-05T12:29:37.348-05:00 hyprctl eval key +e: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="e",mods=""}))
+2026-12-05T12:29:37.357-05:00   result=ok
+2026-12-05T12:29:37.458-05:00 hyprctl eval key +period: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="period",mods=""}))
+2026-12-05T12:29:37.467-05:00   result=ok
+2026-12-05T12:29:37.567-05:00 hyprctl eval key +j: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="j",mods=""}))
+2026-12-05T12:29:37.575-05:00   result=ok
+2026-12-05T12:29:37.675-05:00 hyprctl eval key +s: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="s",mods=""}))
+2026-12-05T12:29:37.684-05:00   result=ok
+2026-12-05T12:29:37.784-05:00 hyprctl eval key +o: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="o",mods=""}))
+2026-12-05T12:29:37.794-05:00   result=ok
+2026-12-05T12:29:37.894-05:00 hyprctl eval key +n: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="n",mods=""}))
+2026-12-05T12:29:37.902-05:00   result=ok
+2026-12-05T12:29:38.133-05:00 screenshot 03-path-entry-filled-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:29:45.143-05:00 hyprctl eval key +Return: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="Return",mods=""}))
+2026-12-05T12:29:45.151-05:00   result=ok
+2026-12-05T12:29:46.400-05:00 screenshot 04-route-fixture-opened-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:30:02.834-05:00 hyprctl eval select Battery hierarchy row target global (180,555): hl.dispatch(hl.dsp.cursor.move({x=180,y=555}))
+2026-12-05T12:30:02.839-05:00   result=ok
+2026-12-05T12:30:02.960-05:00 hyprctl eval select Battery hierarchy row down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:30:02.968-05:00   result=ok
+2026-12-05T12:30:03.089-05:00 hyprctl eval select Battery hierarchy row up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:30:03.097-05:00   result=ok
+2026-12-05T12:30:03.491-05:00 hyprctl eval key +Down: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="Down",mods=""}))
+2026-12-05T12:30:03.497-05:00   result=ok
+2026-12-05T12:30:03.755-05:00 screenshot 05-outbound-selected-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:30:22.510-05:00 hyprctl eval scroll hierarchy down target global (197,493): hl.dispatch(hl.dsp.cursor.move({x=197,y=493}))
+2026-12-05T12:30:22.515-05:00   result=ok
+2026-12-05T12:30:22.635-05:00 hyprctl eval scroll hierarchy down down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:30:22.640-05:00   result=ok
+2026-12-05T12:30:22.760-05:00 hyprctl eval scroll hierarchy down up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:30:22.770-05:00   result=ok
+2026-12-05T12:30:23.257-05:00 screenshot 06-hierarchy-scrolled-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:30:55.435-05:00 hyprctl eval focus route measurement target target global (852,298): hl.dispatch(hl.dsp.cursor.move({x=852,y=298}))
+2026-12-05T12:30:55.443-05:00   result=ok
+2026-12-05T12:30:55.564-05:00 hyprctl eval focus route measurement target down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:30:55.571-05:00   result=ok
+2026-12-05T12:30:55.691-05:00 hyprctl eval focus route measurement target up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:30:55.700-05:00   result=ok
+2026-12-05T12:30:56.094-05:00 hyprctl eval key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods="CTRL"}))
+2026-12-05T12:30:56.102-05:00   result=ok
+2026-12-05T12:30:56.244-05:00 hyprctl eval key +7: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="7",mods=""}))
+2026-12-05T12:30:56.250-05:00   result=ok
+2026-12-05T12:30:56.350-05:00 hyprctl eval key +0: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="0",mods=""}))
+2026-12-05T12:30:56.359-05:00   result=ok
+2026-12-05T12:30:56.503-05:00 hyprctl eval measure to P70 target global (944,298): hl.dispatch(hl.dsp.cursor.move({x=944,y=298}))
+2026-12-05T12:30:56.512-05:00   result=ok
+2026-12-05T12:30:56.632-05:00 hyprctl eval measure to P70 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:30:56.638-05:00   result=ok
+2026-12-05T12:30:56.759-05:00 hyprctl eval measure to P70 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:30:56.765-05:00   result=ok
+2026-12-05T12:30:57.671-05:00 screenshot 07-measure-p1-p70-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:31:19.546-05:00 hyprctl eval focus route measurement target target global (950,398): hl.dispatch(hl.dsp.cursor.move({x=950,y=398}))
+2026-12-05T12:31:19.555-05:00   result=ok
+2026-12-05T12:31:19.675-05:00 hyprctl eval focus route measurement target down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:31:19.684-05:00   result=ok
+2026-12-05T12:31:19.804-05:00 hyprctl eval focus route measurement target up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:31:19.813-05:00   result=ok
+2026-12-05T12:31:20.207-05:00 hyprctl eval key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods="CTRL"}))
+2026-12-05T12:31:20.214-05:00   result=ok
+2026-12-05T12:31:20.356-05:00 hyprctl eval key +7: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="7",mods=""}))
+2026-12-05T12:31:20.364-05:00   result=ok
+2026-12-05T12:31:20.464-05:00 hyprctl eval key +0: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="0",mods=""}))
+2026-12-05T12:31:20.473-05:00   result=ok
+2026-12-05T12:31:20.700-05:00 screenshot 08-measure-target-70-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:31:20.733-05:00 hyprctl eval measure P1 to P70 target global (1047,398): hl.dispatch(hl.dsp.cursor.move({x=1047,y=398}))
+2026-12-05T12:31:20.742-05:00   result=ok
+2026-12-05T12:31:20.862-05:00 hyprctl eval measure P1 to P70 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:31:20.867-05:00   result=ok
+2026-12-05T12:31:20.988-05:00 hyprctl eval measure P1 to P70 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:31:20.997-05:00   result=ok
+2026-12-05T12:31:21.513-05:00 screenshot 09-measure-p1-p70-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:31:44.793-05:00 hyprctl eval scroll Properties down to measurement result target global (1068,180): hl.dispatch(hl.dsp.cursor.move({x=1068,y=180}))
+2026-12-05T12:31:44.801-05:00   result=ok
+2026-12-05T12:31:44.921-05:00 hyprctl eval scroll Properties down to measurement result down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:31:44.930-05:00   result=ok
+2026-12-05T12:31:45.050-05:00 hyprctl eval scroll Properties down to measurement result up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:31:45.059-05:00   result=ok
+2026-12-05T12:31:45.566-05:00 screenshot 10-measurement-result-visible-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:32:11.685-05:00 hyprctl eval focus Run Until target target global (260,701): hl.dispatch(hl.dsp.cursor.move({x=260,y=701}))
+2026-12-05T12:32:11.694-05:00   result=ok
+2026-12-05T12:32:11.814-05:00 hyprctl eval focus Run Until target down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:11.823-05:00   result=ok
+2026-12-05T12:32:11.943-05:00 hyprctl eval focus Run Until target up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:11.952-05:00   result=ok
+2026-12-05T12:32:12.346-05:00 hyprctl eval key CTRL+a: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="a",mods="CTRL"}))
+2026-12-05T12:32:12.355-05:00   result=ok
+2026-12-05T12:32:12.488-05:00 hyprctl eval key +3: hl.dispatch(hl.dsp.send_shortcut({window="address:0x556bfafb14f0",key="3",mods=""}))
+2026-12-05T12:32:12.496-05:00   result=ok
+2026-12-05T12:32:12.637-05:00 hyprctl eval Run Until 3 s target global (356,701): hl.dispatch(hl.dsp.cursor.move({x=356,y=701}))
+2026-12-05T12:32:12.645-05:00   result=ok
+2026-12-05T12:32:12.765-05:00 hyprctl eval Run Until 3 s down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:12.773-05:00   result=ok
+2026-12-05T12:32:12.894-05:00 hyprctl eval Run Until 3 s up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:12.899-05:00   result=ok
+2026-12-05T12:32:14.393-05:00 screenshot 11-run-completed-results-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:32:26.315-05:00 hyprctl eval scroll Results down step 1 target global (867,205): hl.dispatch(hl.dsp.cursor.move({x=867,y=205}))
+2026-12-05T12:32:26.324-05:00   result=ok
+2026-12-05T12:32:26.445-05:00 hyprctl eval scroll Results down step 1 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:26.453-05:00   result=ok
+2026-12-05T12:32:26.574-05:00 hyprctl eval scroll Results down step 1 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:26.582-05:00   result=ok
+2026-12-05T12:32:26.976-05:00 hyprctl eval scroll Results down step 2 target global (867,205): hl.dispatch(hl.dsp.cursor.move({x=867,y=205}))
+2026-12-05T12:32:26.984-05:00   result=ok
+2026-12-05T12:32:27.104-05:00 hyprctl eval scroll Results down step 2 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:27.110-05:00   result=ok
+2026-12-05T12:32:27.231-05:00 hyprctl eval scroll Results down step 2 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:27.239-05:00   result=ok
+2026-12-05T12:32:27.733-05:00 screenshot 12-results-energy-ledger-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:32:35.198-05:00 hyprctl eval scroll Results to lower energy rows target global (867,205): hl.dispatch(hl.dsp.cursor.move({x=867,y=205}))
+2026-12-05T12:32:35.203-05:00   result=ok
+2026-12-05T12:32:35.324-05:00 hyprctl eval scroll Results to lower energy rows down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:35.332-05:00   result=ok
+2026-12-05T12:32:35.452-05:00 hyprctl eval scroll Results to lower energy rows up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:35.458-05:00   result=ok
+2026-12-05T12:32:35.946-05:00 screenshot 13-results-energy-ledger-bottom-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:32:44.721-05:00 hyprctl eval scroll Results lower row 1 target global (867,205): hl.dispatch(hl.dsp.cursor.move({x=867,y=205}))
+2026-12-05T12:32:44.726-05:00   result=ok
+2026-12-05T12:32:44.847-05:00 hyprctl eval scroll Results lower row 1 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:44.857-05:00   result=ok
+2026-12-05T12:32:44.978-05:00 hyprctl eval scroll Results lower row 1 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:44.987-05:00   result=ok
+2026-12-05T12:32:45.372-05:00 hyprctl eval scroll Results lower row 2 target global (867,205): hl.dispatch(hl.dsp.cursor.move({x=867,y=205}))
+2026-12-05T12:32:45.382-05:00   result=ok
+2026-12-05T12:32:45.502-05:00 hyprctl eval scroll Results lower row 2 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:45.509-05:00   result=ok
+2026-12-05T12:32:45.629-05:00 hyprctl eval scroll Results lower row 2 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:45.638-05:00   result=ok
+2026-12-05T12:32:46.144-05:00 screenshot 14-results-energy-ledger-final-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:32:57.185-05:00 hyprctl eval scroll Results toward bottom 1 target global (867,205): hl.dispatch(hl.dsp.cursor.move({x=867,y=205}))
+2026-12-05T12:32:57.191-05:00   result=ok
+2026-12-05T12:32:57.311-05:00 hyprctl eval scroll Results toward bottom 1 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:57.320-05:00   result=ok
+2026-12-05T12:32:57.440-05:00 hyprctl eval scroll Results toward bottom 1 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:57.449-05:00   result=ok
+2026-12-05T12:32:57.843-05:00 hyprctl eval scroll Results toward bottom 2 target global (867,205): hl.dispatch(hl.dsp.cursor.move({x=867,y=205}))
+2026-12-05T12:32:57.848-05:00   result=ok
+2026-12-05T12:32:57.968-05:00 hyprctl eval scroll Results toward bottom 2 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:32:57.978-05:00   result=ok
+2026-12-05T12:32:58.098-05:00 hyprctl eval scroll Results toward bottom 2 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:32:58.107-05:00   result=ok
+2026-12-05T12:32:58.619-05:00 screenshot 15-results-ledger-bottom-1000x700.png client global 100,100 size 1000x700
+2026-12-05T12:33:08.634-05:00 hyprctl eval resize 1256x756: hl.dispatch(hl.dsp.window.resize({window="address:0x556bfafb14f0",x=1256,y=756,relative=false}))
+2026-12-05T12:33:08.643-05:00   result=ok
+2026-12-05T12:33:08.643-05:00 hyprctl eval move to 100,100: hl.dispatch(hl.dsp.window.move({window="address:0x556bfafb14f0",x=100,y=100,relative=false}))
+2026-12-05T12:33:08.648-05:00   result=ok
+2026-12-05T12:33:09.355-05:00 verified client geometry [100, 100] [1256, 756]
+2026-12-05T12:33:09.512-05:00 screenshot 16-results-ledger-bottom-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:33:30.158-05:00 hyprctl eval scroll Properties up at 1256 target global (1291,180): hl.dispatch(hl.dsp.cursor.move({x=1291,y=180}))
+2026-12-05T12:33:30.167-05:00   result=ok
+2026-12-05T12:33:30.287-05:00 hyprctl eval scroll Properties up at 1256 down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:33:30.294-05:00   result=ok
+2026-12-05T12:33:30.415-05:00 hyprctl eval scroll Properties up at 1256 up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:33:30.424-05:00   result=ok
+2026-12-05T12:33:30.933-05:00 screenshot 17-results-wide-properties-context-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:33:53.589-05:00 hyprctl eval switch Results to Viewport target global (382,171): hl.dispatch(hl.dsp.cursor.move({x=382,y=171}))
+2026-12-05T12:33:53.596-05:00   result=ok
+2026-12-05T12:33:53.716-05:00 hyprctl eval switch Results to Viewport down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:33:53.725-05:00   result=ok
+2026-12-05T12:33:53.845-05:00 hyprctl eval switch Results to Viewport up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:33:53.852-05:00   result=ok
+2026-12-05T12:33:54.374-05:00 screenshot 18-viewport-after-results-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:34:05.110-05:00 hyprctl eval expand viewport camera controls target global (986,605): hl.dispatch(hl.dsp.cursor.move({x=986,y=605}))
+2026-12-05T12:34:05.116-05:00   result=ok
+2026-12-05T12:34:05.236-05:00 hyprctl eval expand viewport camera controls down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:34:05.245-05:00   result=ok
+2026-12-05T12:34:05.365-05:00 hyprctl eval expand viewport camera controls up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:34:05.375-05:00   result=ok
+2026-12-05T12:34:05.886-05:00 screenshot 19-camera-controls-expanded-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:34:24.943-05:00 hyprctl eval snap camera to +X target global (934,535): hl.dispatch(hl.dsp.cursor.move({x=934,y=535}))
+2026-12-05T12:34:24.951-05:00   result=ok
+2026-12-05T12:34:25.071-05:00 hyprctl eval snap camera to +X down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:34:25.080-05:00   result=ok
+2026-12-05T12:34:25.201-05:00 hyprctl eval snap camera to +X up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:34:25.210-05:00   result=ok
+2026-12-05T12:34:25.723-05:00 screenshot 20-camera-positive-x-1256x756.png client global 100,100 size 1256x756
+2026-12-05T12:34:36.035-05:00 hyprctl eval reset camera to default target global (912,264): hl.dispatch(hl.dsp.cursor.move({x=912,y=264}))
+2026-12-05T12:34:36.042-05:00   result=ok
+2026-12-05T12:34:36.162-05:00 hyprctl eval reset camera to default down: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="down",mods=""}))
+2026-12-05T12:34:36.171-05:00   result=ok
+2026-12-05T12:34:36.291-05:00 hyprctl eval reset camera to default up: hl.dispatch(hl.dsp.send_key_state({window="address:0x556bfafb14f0",key="mouse:272",state="up",mods=""}))
+2026-12-05T12:34:36.298-05:00   result=ok
+2026-12-05T12:34:36.808-05:00 screenshot 21-camera-reset-1256x756.png client global 100,100 size 1256x756

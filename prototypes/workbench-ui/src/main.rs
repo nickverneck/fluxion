@@ -14144,6 +14144,7 @@ fn inspector_panel(
             .text_xs()
             .text_color(rgb(ACCENT))
             .id("route-measurement-run")
+            .debug_selector(|| "route-measurement-run".to_owned())
             .tab_index(ROUTE_MEASUREMENT_RUN_TAB_INDEX)
             .track_focus(&route_measurement_run_focus)
             .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
@@ -16405,10 +16406,16 @@ fn route_measurement_notice_element(
         ),
     };
     let reveal_target = scroll_target.clone();
+    let heading = div()
+        .debug_selector(|| "route-measurement-heading".to_owned())
+        .child(label.clone());
     let first_line = div()
         .id("route-measurement-primary-result")
         .debug_selector(|| "route-measurement-primary-result".to_owned())
         .child(first_line);
+    let second_line = div()
+        .debug_selector(|| "route-measurement-secondary-result".to_owned())
+        .child(second_line);
     div()
         .w_full()
         .flex()
@@ -16420,14 +16427,17 @@ fn route_measurement_notice_element(
         .border_color(rgb(color))
         .text_xs()
         .text_color(rgb(color))
-        .child(label.clone())
+        .child(heading)
         .child(first_line)
         .child(second_line)
         .on_children_prepainted(move |children, _, _| {
-            let Some(primary_result) = children.get(1) else {
+            let Some(first) = children.first() else {
                 return;
             };
-            reveal_target.remember_editor_bounds(*primary_result);
+            let result_bounds = children.iter().skip(1).fold(*first, |bounds, child| {
+                union_editor_reveal_bounds(bounds, *child)
+            });
+            reveal_target.remember_editor_bounds(result_bounds);
         })
         .id("route-measurement-status")
         .debug_selector(|| "route-measurement-status".to_owned())
@@ -22437,7 +22447,11 @@ mod route_inspector_visibility_layout_tests {
         );
     }
 
-    fn prepare_route_inspector(visual: &mut VisualTestContext, view: &gpui::Entity<Workbench>) {
+    fn configure_route_inspector(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        target_point: &str,
+    ) {
         let geometry = route_geometry();
         let result = completed_result();
         visual.update(|_, cx| {
@@ -22449,13 +22463,22 @@ mod route_inspector_visibility_layout_tests {
                     DischargeRoleId::OutboundConductor,
                     0,
                 );
-                workbench.route_measurement_target_input = "2".to_owned();
+                workbench.route_measurement_target_input = target_point.to_owned();
                 workbench.run = DeliveredRun {
                     result: Some(result),
                     status: "Complete · reached t = 1.000 s".to_owned(),
                     ..Default::default()
                 };
                 workbench.show_results = true;
+                cx.notify();
+            })
+        });
+    }
+
+    fn prepare_route_inspector(visual: &mut VisualTestContext, view: &gpui::Entity<Workbench>) {
+        configure_route_inspector(visual, view, "2");
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
                 assert!(workbench.measure_selected_route_to_target(cx));
                 cx.notify();
             })
@@ -22843,6 +22866,157 @@ mod route_inspector_visibility_layout_tests {
     fn route_measurement_and_coordinate_editor_stay_reachable_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_route_editor_visibility(width, height);
+        }
+    }
+
+    #[gpui::test]
+    fn route_measurement_action_preserves_design_and_run_at_compact_and_wide_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            configure_route_inspector(visual, &view, "70");
+            draw_settled(visual);
+
+            let before = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("the routed inspector fixture retains a completed result");
+                (
+                    workbench.project_revision,
+                    workbench
+                        .project_geometry
+                        .as_ref()
+                        .expect("the routed inspector fixture installs geometry")
+                        .clone(),
+                    workbench.selected.get(),
+                    workbench.route_point_draft.point_index,
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                )
+            });
+            assert_eq!(before.3, 0, "the measurement starts from saved P1");
+            assert_eq!(before.2, DischargeRoleId::OutboundConductor);
+
+            let measure_button =
+                assert_visible_in_window(visual, "route-measurement-run", width, height);
+            visual.simulate_click(
+                point(
+                    px(measure_button.origin.x.0 + measure_button.size.width.0 / 2.0),
+                    px(measure_button.origin.y.0 + measure_button.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+
+            assert_eq!(
+                visual.update(|_, cx| {
+                    let workbench = view.read(cx);
+                    match workbench
+                        .route_measurement_notice
+                        .as_ref()
+                        .map(|notice| &notice.outcome)
+                    {
+                        Some(RouteMeasurementOutcome::Measured {
+                            target_point_index, ..
+                        }) => Some(*target_point_index),
+                        _ => None,
+                    }
+                }),
+                Some(69),
+                "the actual Measure action reports the requested P1→P70 result"
+            );
+            assert!(
+                visual.update(|window, cx| view
+                    .read(cx)
+                    .route_measurement_run_focus
+                    .is_focused(window)),
+                "the Measure action retains focus at {width}×{height}"
+            );
+
+            let after = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("the completed result remains available after measurement");
+                (
+                    workbench.project_revision,
+                    workbench
+                        .project_geometry
+                        .as_ref()
+                        .expect("the routed geometry remains available")
+                        .clone(),
+                    workbench.selected.get(),
+                    workbench.route_point_draft.point_index,
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                )
+            });
+            assert_eq!(after.0, before.0, "measurement preserves project revision");
+            assert_eq!(after.1, before.1, "measurement preserves saved geometry");
+            assert_eq!(after.2, before.2, "measurement preserves selected route");
+            assert_eq!(after.3, before.3, "measurement preserves selected point");
+            assert_eq!(after.4, before.4, "measurement preserves camera state");
+            assert_eq!(after.5, before.5, "measurement preserves visible run ID");
+            assert_eq!(after.6, before.6, "measurement preserves run counter");
+            assert_eq!(after.7, before.7, "measurement preserves run status");
+            assert_eq!(after.8, before.8, "measurement preserves energy ledger");
+            assert_eq!(after.9, before.9, "measurement preserves report count");
+            assert!(
+                std::sync::Arc::ptr_eq(&after.10, &before.10),
+                "measurement preserves the immutable plot data"
+            );
+        }
+    }
+
+    #[gpui::test]
+    fn route_measurement_reveal_target_covers_heading_and_both_distance_rows() {
+        for width in [1_000.0, 1_256.0] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            // TestPlatform has a short Properties scroll viewport at the target
+            // client heights. Use a tall synthetic window here to verify that
+            // the full result card, not just its chord row, is the reveal target.
+            visual.simulate_resize(size(px(width), px(1_000.0)));
+            draw_settled(visual);
+            configure_route_inspector(visual, &view, "70");
+            draw_settled(visual);
+
+            let measure_button =
+                assert_visible_in_window(visual, "route-measurement-run", width, 1_000.0);
+            visual.simulate_click(
+                point(
+                    px(measure_button.origin.x.0 + measure_button.size.width.0 / 2.0),
+                    px(measure_button.origin.y.0 + measure_button.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+            reveal_measurement_notice(visual, &view);
+
+            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            for selector in [
+                "route-measurement-status",
+                "route-measurement-heading",
+                "route-measurement-primary-result",
+                "route-measurement-secondary-result",
+            ] {
+                assert_visible_in_properties(visual, selector, properties_bounds);
+            }
         }
     }
 

@@ -1,0 +1,12 @@
+Native Wayland measurement-reveal retest — build and fixture identity
+
+Repository HEAD at test start: 4c22d7eb042fc4e42f39c98eed0c251f1e3fa7a4
+The tested worktree also contained the pending `route_measurement_notice_element` result-bounds patch from the Round44 implementation task.
+
+Debug Workbench binary SHA-256:
+ef140c5403bab5329d03334f934f29ae5ba1810cd25cc63f65ad9efd4a650926  target/workbench-ui/debug/electrocad-workbench-prototype
+
+Saved V3 route fixture SHA-256:
+883b028e019f33f79d5512c0c291c5f9b7c4949d8a82b3b31183b683c7f58f7c  docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json
+
+The app launched with its built-in design, then opened that fixture through the Path field. The fixture was not modified or saved.

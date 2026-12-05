@@ -1,0 +1,11 @@
+Native Wayland result-reveal comparison, 2026-12-05
+
+1000×700, pre-action 09-target-p70 vs post-action 10-measurement-after-click:
+- `compare -metric AE -crop 785x480+0+0 live/09-target-p70-1000x700.png live/10-measurement-after-click-1000x700.png null:` -> `0 (0)` changed pixels. Covers project/hierarchy and viewport, excluding Properties.
+- `compare -metric AE -crop 1000x212+0+488 live/09-target-p70-1000x700.png live/10-measurement-after-click-1000x700.png null:` -> `0 (0)` changed pixels. Covers simulation/status strip.
+
+1256×756, pre-action 16-properties-top vs post-action 17-measurement-after-click:
+- `compare -metric AE -crop 960x480+0+0 live/16-properties-top-1256x756.png live/17-measurement-after-click-1256x756.png null:` -> `0 (0)` changed pixels. Covers project/hierarchy and viewport, excluding Properties.
+- `compare -metric AE -crop 1256x213+0+543 live/16-properties-top-1256x756.png live/17-measurement-after-click-1256x756.png null:` -> `0 (0)` changed pixels. Covers simulation/status strip.
+
+Only Properties changed after each Measure action. Screenshot sizes were confirmed as 1000×700 and 1256×756.
