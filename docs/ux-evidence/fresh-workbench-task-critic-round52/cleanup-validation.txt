@@ -1,0 +1,7 @@
+The Workbench process started for this review was terminated after the final capture. No electrocad-workbench-prototype process remained.
+
+Hyprland returned to the original Ghostty client only: class com.mitchellh.ghostty, native Wayland, workspace 1, at (22,22), size 3796x2116. Its original floating state and title also match the baseline. The before/after monitor JSON and workspace JSON compare equal. Cursor is 600,265 before and after.
+
+Toolkit accessibility was false before and after. The screen-reader preference was false before and after. AT-SPI IsEnabled was set back to false after inspection. The routed fixture hash is unchanged: 6031bb648f0e05454fccdb4dc1083a1946d8aea6a78ecb63dd8a739b050477f3.
+
+No application source, fixture, or backlog file was changed by the review. The only worktree addition is this round-52 evidence directory.

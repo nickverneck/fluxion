@@ -1,0 +1,3 @@
+c91531c725821bb3de2e3c07d165c20f37de88422c1017be33577ddba0c1f578  prototypes/workbench-ui/src/main.rs
+43d7eb8889b88e73bf00ae03490e246e5c10c78ca6cb5ce0b02b98586ad70b49  prototypes/workbench-ui/Cargo.toml
+a59e4b0bd2c74ed645c90cc2cfda246accae19bfcbd8ef85cba76197d6da0634  prototypes/workbench-ui/Cargo.lock

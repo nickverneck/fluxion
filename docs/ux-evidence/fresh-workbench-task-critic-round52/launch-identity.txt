@@ -1,0 +1,12 @@
+Command: ./prototypes/workbench-ui/run.sh
+The wrapper launched target/workbench-ui/debug/electrocad-workbench-prototype with Rust 1.97.1. Cargo reported the dev target up to date; the run command in the wrapper is cargo +1.97.1 run --manifest-path prototypes/workbench-ui/Cargo.toml.
+
+Repository HEAD: 20345408cc2f14b0308f843d26080cbd1c4cc9ca
+Workbench PID: 285245
+Hyprland client: com.electrocad.workbench, native Wayland (xwayland=false)
+Client origin/size during main walkthrough: (100,100), 1000x700 logical pixels; Results/probe layout also captured at 1256x756.
+
+SHA-256: target/workbench-ui/debug/electrocad-workbench-prototype
+86527bf366afce5576c221aeabbcfa72bc0b52087b5d2f73f174f5c9a43ef5a0
+
+The source-file, Cargo.toml, and Cargo.lock SHA-256 values in this directory match `git show HEAD:<path>` for revision 2034540. This verifies that the already-built documented target contains the same source and pinned manifest/lock contents as current HEAD.

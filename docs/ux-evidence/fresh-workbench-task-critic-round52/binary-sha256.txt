@@ -1,0 +1,1 @@
+86527bf366afce5576c221aeabbcfa72bc0b52087b5d2f73f174f5c9a43ef5a0  target/workbench-ui/debug/electrocad-workbench-prototype
