@@ -13,7 +13,10 @@ use electrocad_electromagnetics::{
     sample_polyline_contributions_field, FieldError, MagneticField, StoredRouteCurrentDirection,
 };
 use electrocad_geometry::{GeometryError, Point3, Polyline3};
-use electrocad_project::{Project, ProjectComponentIds, ProjectGeometry, RouteAttachment};
+use electrocad_project::{
+    ComponentTerminalId, Project, ProjectComponentIds, ProjectGeometry, RouteAttachment,
+    TerminalLocation,
+};
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
     EnergyAssessment, EnergyLedger, EnergyTolerance, Material, MaterialProfile, SimError,
@@ -798,17 +801,24 @@ mod route_viewport_copy_tests {
     #[test]
     fn routed_geometry_uses_metric_reference_label_while_v1_keeps_illustrative_copy() {
         assert_eq!(
-            viewport_header_scale_label(true, true),
+            viewport_header_scale_label(true, false, true),
             "Reference scale · target plane"
         );
         assert_eq!(
-            viewport_header_scale_label(true, false),
+            viewport_header_scale_label(true, false, false),
             "Reference scale · target plane"
         );
-        assert_eq!(viewport_header_scale_label(false, true), "Not to scale");
         assert_eq!(
-            viewport_header_scale_label(false, false),
+            viewport_header_scale_label(false, false, true),
+            "Not to scale"
+        );
+        assert_eq!(
+            viewport_header_scale_label(false, false, false),
             "Illustrative scene · direct wgpu"
+        );
+        assert_eq!(
+            viewport_header_scale_label(false, true, true),
+            "Project-space SI locations"
         );
     }
 
@@ -822,9 +832,15 @@ mod route_viewport_copy_tests {
     }
 }
 
-fn viewport_header_scale_label(has_route_geometry: bool, compact: bool) -> &'static str {
+fn viewport_header_scale_label(
+    has_route_geometry: bool,
+    has_terminal_locations: bool,
+    compact: bool,
+) -> &'static str {
     if has_route_geometry {
         "Reference scale · target plane"
+    } else if has_terminal_locations {
+        "Project-space SI locations"
     } else if compact {
         "Not to scale"
     } else {
@@ -1165,6 +1181,7 @@ fn magnetic_probe_viewport_status(
     preview: Option<&MagneticProbePreviewStatus>,
     coordinates_m: [&str; 3],
     geometry: Option<&ProjectGeometry>,
+    terminal_locations: &[TerminalLocation],
     camera: viewport::CameraState,
     canvas: Option<viewport::CanvasBounds>,
 ) -> Option<MagneticProbeViewportStatus> {
@@ -1200,7 +1217,14 @@ fn magnetic_probe_viewport_status(
             let Some(canvas) = canvas else {
                 return Some(MagneticProbeViewportStatus::FramingUnavailable);
             };
-            match viewport::magnetic_probe_glyph(geometry, coordinates_m, field_t, camera, canvas) {
+            match viewport::magnetic_probe_glyph_in_layout(
+                geometry,
+                terminal_locations,
+                coordinates_m,
+                field_t,
+                camera,
+                canvas,
+            ) {
                 Ok(glyph) => MagneticProbeViewportStatus::Ready(glyph),
                 Err(viewport::MagneticProbeGlyphError::InvalidGeometry) => {
                     MagneticProbeViewportStatus::NoGeometry
@@ -1304,6 +1328,7 @@ mod magnetic_probe_canvas_bounds_tests {
                 Some(&preview),
                 ["1.5", "0", "0"],
                 Some(&geometry),
+                &[],
                 camera,
                 stored_bounds.get(),
             )
@@ -4239,6 +4264,7 @@ fn apply_route_point_edit_to_design(
     geometry: &mut Option<ProjectGeometry>,
     component_ids: &ProjectComponentIds,
     route_attachments: &[RouteAttachment],
+    terminal_locations: &[TerminalLocation],
     wire_drafts: &mut [WireDraft; 2],
     run: &mut DeliveredRun,
     show_results: &mut bool,
@@ -4308,9 +4334,10 @@ fn apply_route_point_edit_to_design(
         Some(candidate_geometry),
         component_ids,
         route_attachments,
+        terminal_locations,
     )
     .map_err(|error| format!("Edited route is invalid for this design: {error}"))?;
-    let (_, candidate_model, candidate_geometry, _, _) = candidate.into_all_parts();
+    let (_, candidate_model, candidate_geometry, _, _, _) = candidate.into_all_parts();
     let candidate_geometry = candidate_geometry.expect("geometry constructor preserves V2 routes");
     if candidate_geometry == *current_geometry && candidate_model.config() == current_model.config()
     {
@@ -4381,6 +4408,7 @@ fn edit_route_topology_to_design(
     geometry: &mut Option<ProjectGeometry>,
     component_ids: &ProjectComponentIds,
     route_attachments: &[RouteAttachment],
+    terminal_locations: &[TerminalLocation],
     wire_drafts: &mut [WireDraft; 2],
     run: &mut DeliveredRun,
     show_results: &mut bool,
@@ -4460,9 +4488,10 @@ fn edit_route_topology_to_design(
         Some(candidate_geometry),
         component_ids,
         route_attachments,
+        terminal_locations,
     )
     .map_err(|error| format!("Edited route is invalid for this design: {error}"))?;
-    let (_, candidate_model, candidate_geometry, _, _) = candidate.into_all_parts();
+    let (_, candidate_model, candidate_geometry, _, _, _) = candidate.into_all_parts();
     let candidate_geometry = candidate_geometry.expect("geometry constructor preserves V2 routes");
     if candidate_geometry == *current_geometry && candidate_model.config() == current_model.config()
     {
@@ -4691,6 +4720,8 @@ struct InspectorEditors<'a> {
     route_measurement_notice: Option<&'a RouteMeasurementNotice>,
     properties_scroll_focus: [FocusHandle; 2],
     project_geometry: Option<&'a ProjectGeometry>,
+    component_ids: &'a ProjectComponentIds,
+    terminal_locations: &'a [TerminalLocation],
 }
 
 const VIEWPORT_CLICK_DRAG_THRESHOLD_PX: f32 = 4.0;
@@ -4991,6 +5022,7 @@ struct Workbench {
     project_geometry: Option<ProjectGeometry>,
     component_ids: ProjectComponentIds,
     route_attachments: Vec<RouteAttachment>,
+    terminal_locations: Vec<TerminalLocation>,
     model_error: Option<String>,
     project_name: String,
     project_path_input: String,
@@ -4998,6 +5030,7 @@ struct Workbench {
     project_baseline_config: Option<electrocad_simulation::SimulationConfig>,
     project_baseline_geometry: Option<ProjectGeometry>,
     project_baseline_route_attachments: Option<Vec<RouteAttachment>>,
+    project_baseline_terminal_locations: Option<Vec<TerminalLocation>>,
     project_baseline_name: Option<String>,
     project_error: Option<String>,
     project_notice: Option<String>,
@@ -5821,6 +5854,7 @@ impl Workbench {
                 project_baseline_config: Some(model.config().clone()),
                 project_baseline_geometry: None,
                 project_baseline_route_attachments: Some(Vec::new()),
+                project_baseline_terminal_locations: Some(Vec::new()),
                 project_baseline_name: Some(project_name(Some(&model))),
                 project_error: None,
                 project_notice: None,
@@ -5877,6 +5911,7 @@ impl Workbench {
                 project_geometry: None,
                 component_ids: ProjectComponentIds::fixed_model_defaults(),
                 route_attachments: Vec::new(),
+                terminal_locations: Vec::new(),
                 model_error: None,
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 viewport_pending_role: Rc::new(Cell::new(None)),
@@ -6188,7 +6223,9 @@ impl Workbench {
                 project_baseline_config: None,
                 project_baseline_geometry: None,
                 project_baseline_route_attachments: None,
+                project_baseline_terminal_locations: None,
                 route_attachments: Vec::new(),
+                terminal_locations: Vec::new(),
                 project_baseline_name: None,
                 project_error: None,
                 project_notice: None,
@@ -6622,7 +6659,7 @@ impl Workbench {
     }
 
     fn project_is_dirty(&self) -> bool {
-        project_design_is_dirty_with_attachments(
+        project_design_is_dirty_with_design_metadata(
             self.model.as_ref(),
             self.project_geometry.as_ref(),
             &self.project_name,
@@ -6631,8 +6668,10 @@ impl Workbench {
                 geometry: self.project_baseline_geometry.as_ref(),
                 name: self.project_baseline_name.as_deref(),
                 route_attachments: self.project_baseline_route_attachments.as_deref(),
+                terminal_locations: self.project_baseline_terminal_locations.as_deref(),
             },
             &self.route_attachments,
+            &self.terminal_locations,
         )
     }
 
@@ -7194,10 +7233,12 @@ impl Workbench {
                 self.camera.set(camera);
             }
             PaletteCommand::ResetView => self.camera.set(
-                self.project_geometry
-                    .as_ref()
-                    .and_then(|geometry| viewport::CameraState::for_project_geometry(geometry).ok())
-                    .unwrap_or_default(),
+                viewport::CameraState::for_project_layout(
+                    self.project_geometry.as_ref(),
+                    &self.terminal_locations,
+                )
+                .ok()
+                .unwrap_or_default(),
             ),
             simulation_command => {
                 if let Some(action) = simulation_command.simulation_action() {
@@ -7383,6 +7424,7 @@ impl Workbench {
             self.project_geometry.clone(),
             &self.component_ids,
             &self.route_attachments,
+            &self.terminal_locations,
         ) {
             Ok(project) => project,
             Err(error) => {
@@ -7406,6 +7448,8 @@ impl Workbench {
         self.project_baseline_geometry = self.project_geometry.clone();
         self.route_attachments = project.route_attachments().to_vec();
         self.project_baseline_route_attachments = Some(self.route_attachments.clone());
+        self.terminal_locations = project.terminal_locations().to_vec();
+        self.project_baseline_terminal_locations = Some(self.terminal_locations.clone());
         self.project_baseline_name = Some(self.project_name.clone());
         self.project_saved_path = Some(path.clone());
         self.project_error = None;
@@ -7573,8 +7617,14 @@ impl Workbench {
             // The loader completes parsing and physical validation before this
             // closure is called, so failed reads leave every active design view
             // and simulation result untouched.
-            let (project_name, model, geometry, component_ids, route_attachments) =
-                project.into_all_parts();
+            let (
+                project_name,
+                model,
+                geometry,
+                component_ids,
+                route_attachments,
+                terminal_locations,
+            ) = project.into_all_parts();
             self.sync_project_model_inputs(&model);
             self.project_revision = self.project_revision.wrapping_add(1);
             self.geometry_revision = self.geometry_revision.wrapping_add(1);
@@ -7585,17 +7635,21 @@ impl Workbench {
             self.project_name = project_name;
             self.component_ids = component_ids;
             self.route_attachments = route_attachments;
+            self.terminal_locations = terminal_locations;
             self.project_baseline_config = Some(model.config().clone());
             self.project_baseline_route_attachments = Some(self.route_attachments.clone());
+            self.project_baseline_terminal_locations = Some(self.terminal_locations.clone());
             self.project_geometry = geometry.clone();
             self.route_point_draft.reset();
             self.route_draft_navigation.pending = None;
             self.viewport_pending_role.set(None);
             self.camera.set(
-                geometry
-                    .as_ref()
-                    .and_then(|geometry| viewport::CameraState::for_project_geometry(geometry).ok())
-                    .unwrap_or_default(),
+                viewport::CameraState::for_project_layout(
+                    geometry.as_ref(),
+                    &self.terminal_locations,
+                )
+                .ok()
+                .unwrap_or_default(),
             );
             self.project_baseline_geometry = geometry;
             self.project_baseline_name = Some(self.project_name.clone());
@@ -8434,7 +8488,12 @@ impl Workbench {
         };
         let mut camera = self.camera.get();
         if matches!(
-            camera.focus_route_point(geometry, role, point_index),
+            camera.focus_route_point_in_layout(
+                geometry,
+                &self.terminal_locations,
+                role,
+                point_index,
+            ),
             Ok(true)
         ) {
             self.camera.set(camera);
@@ -8455,7 +8514,12 @@ impl Workbench {
             return false;
         };
         let mut camera = self.camera.get();
-        match camera.inspect_route_point(geometry, role, point_index) {
+        match camera.inspect_route_point_in_layout(
+            geometry,
+            &self.terminal_locations,
+            role,
+            point_index,
+        ) {
             Ok(true) => {
                 self.route_inspection_notice = None;
                 self.camera.set(camera);
@@ -8632,6 +8696,7 @@ impl Workbench {
             &mut self.project_geometry,
             &self.component_ids,
             &self.route_attachments,
+            &self.terminal_locations,
             &mut self.wire_drafts,
             &mut self.run,
             &mut self.show_results,
@@ -8657,7 +8722,10 @@ impl Workbench {
                 self.route_inspection_notice = None;
                 self.route_measurement_notice = None;
                 if let Some(geometry) = self.project_geometry.as_ref() {
-                    if let Ok(camera) = viewport::CameraState::for_project_geometry(geometry) {
+                    if let Ok(camera) = viewport::CameraState::for_project_layout(
+                        Some(geometry),
+                        &self.terminal_locations,
+                    ) {
                         self.camera.set(camera);
                     }
                 }
@@ -8739,6 +8807,7 @@ impl Workbench {
             &mut self.project_geometry,
             &self.component_ids,
             &self.route_attachments,
+            &self.terminal_locations,
             &mut self.wire_drafts,
             &mut self.run,
             &mut self.show_results,
@@ -8761,7 +8830,10 @@ impl Workbench {
                 self.route_inspection_notice = None;
                 self.route_measurement_notice = None;
                 if let Some(geometry) = self.project_geometry.as_ref() {
-                    if let Ok(camera) = viewport::CameraState::for_project_geometry(geometry) {
+                    if let Ok(camera) = viewport::CameraState::for_project_layout(
+                        Some(geometry),
+                        &self.terminal_locations,
+                    ) {
                         self.camera.set(camera);
                     }
                 }
@@ -9368,6 +9440,7 @@ fn project_from_workbench_design(
     geometry: Option<ProjectGeometry>,
     component_ids: &ProjectComponentIds,
     route_attachments: &[RouteAttachment],
+    terminal_locations: &[TerminalLocation],
 ) -> Result<Project, electrocad_project::ProjectError> {
     let project = match geometry {
         Some(geometry) => Project::new_with_geometry(name, model.config().clone(), geometry),
@@ -9375,7 +9448,8 @@ fn project_from_workbench_design(
     }?;
     project
         .with_component_ids(component_ids.clone())
-        .with_route_attachments(route_attachments.to_vec())
+        .with_route_attachments(route_attachments.to_vec())?
+        .with_terminal_locations(terminal_locations.to_vec())
 }
 
 fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
@@ -9813,6 +9887,7 @@ impl Render for Workbench {
                 self.magnetic_probe_coordinates_m[2].as_str(),
             ],
             self.project_geometry.as_ref(),
+            &self.terminal_locations,
             self.camera.get(),
             self.viewport_canvas_bounds.get(),
         );
@@ -9822,9 +9897,13 @@ impl Render for Workbench {
             // them as an apparent-diameter reference while it is hidden.
             None
         } else {
-            self.project_geometry.as_ref().and_then(|geometry| {
+            self.project_geometry.as_ref().and_then(|_| {
                 let bounds = self.viewport_canvas_bounds.get()?;
-                self.camera.get().metric_reference_scale(geometry, bounds)
+                self.camera.get().metric_reference_scale_for_layout(
+                    self.project_geometry.as_ref(),
+                    &self.terminal_locations,
+                    bounds,
+                )
             })
         };
         let main_target_plane_pixels_per_meter = main_metric_reference_scale
@@ -9846,6 +9925,7 @@ impl Render for Workbench {
                 camera.clone(),
                 main_metric_reference_scale.clone(),
                 self.project_geometry.clone(),
+                self.terminal_locations.clone(),
                 route_wire_diameters,
                 magnetic_probe_viewport_status.clone(),
                 viewport_pointer_state.clone(),
@@ -9958,6 +10038,8 @@ impl Render for Workbench {
                     self.properties_scroll_down_focus.clone(),
                 ],
                 project_geometry: self.project_geometry.as_ref(),
+                component_ids: &self.component_ids,
+                terminal_locations: &self.terminal_locations,
                 route_inspection_notice: route_inspection_notice_for_point(
                     self.route_inspection_notice.as_ref(),
                     self.project_revision,
@@ -12953,6 +13035,7 @@ fn project_design_is_dirty(
             geometry: baseline_geometry,
             name: baseline_name,
             route_attachments: Some(&[]),
+            terminal_locations: Some(&[]),
         },
         &[],
     )
@@ -12964,14 +13047,34 @@ struct ProjectDesignBaseline<'a> {
     geometry: Option<&'a ProjectGeometry>,
     name: Option<&'a str>,
     route_attachments: Option<&'a [RouteAttachment]>,
+    terminal_locations: Option<&'a [TerminalLocation]>,
 }
 
+#[cfg(test)]
 fn project_design_is_dirty_with_attachments(
     model: Option<&SimulationModel>,
     geometry: Option<&ProjectGeometry>,
     name: &str,
     baseline: ProjectDesignBaseline<'_>,
     route_attachments: &[RouteAttachment],
+) -> bool {
+    project_design_is_dirty_with_design_metadata(
+        model,
+        geometry,
+        name,
+        baseline,
+        route_attachments,
+        &[],
+    )
+}
+
+fn project_design_is_dirty_with_design_metadata(
+    model: Option<&SimulationModel>,
+    geometry: Option<&ProjectGeometry>,
+    name: &str,
+    baseline: ProjectDesignBaseline<'_>,
+    route_attachments: &[RouteAttachment],
+    terminal_locations: &[TerminalLocation],
 ) -> bool {
     let Some(model) = model else {
         return false;
@@ -12986,6 +13089,9 @@ fn project_design_is_dirty_with_attachments(
         || baseline
             .route_attachments
             .is_none_or(|baseline| baseline != route_attachments)
+        || baseline
+            .terminal_locations
+            .is_none_or(|baseline| baseline != terminal_locations)
 }
 
 fn project_open_requires_confirmation(design_dirty: bool, route_draft_dirty: bool) -> bool {
@@ -13048,6 +13154,90 @@ mod project_file_tests {
             ])
             .unwrap(),
         )
+    }
+
+    #[test]
+    fn terminal_location_inspector_uses_round_trip_si_coordinates_and_symbol_limits() {
+        let ids = ProjectComponentIds::fixed_model_defaults();
+        let location = TerminalLocation::new(
+            TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+            Point3::from_meters(0.123_456_789_012_345_66, -1.0e-12, 4.5).unwrap(),
+        );
+        let (title, coordinates, accessible) = terminal_location_description(&location);
+
+        assert_eq!(title, "Battery terminal positive");
+        assert_eq!(
+            coordinates,
+            format!(
+                "x = {} m; y = {} m; z = {} m",
+                location.position().x().get(),
+                location.position().y().get(),
+                location.position().z().get()
+            )
+        );
+        assert!(accessible.contains(ids.battery().as_str()));
+        assert!(accessible.contains(&coordinates));
+        assert!(accessible.contains("no physical size"));
+        assert!(accessible.contains("does not imply contact, connectivity"));
+    }
+
+    #[test]
+    fn partial_terminal_locations_name_each_saved_and_absent_load_terminal() {
+        let ids = ProjectComponentIds::fixed_model_defaults();
+        let saved = TerminalLocation::new(
+            TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadA),
+            Point3::from_meters(1.4, 0.0, 0.35).unwrap(),
+        );
+        let slots = terminal_location_inspector_slots(
+            DischargeRoleId::ResistiveLoad,
+            &ids,
+            std::slice::from_ref(&saved),
+        );
+
+        assert_eq!(slots.len(), 2);
+        assert_eq!(slots[0].terminal_id, ComponentTerminalId::LoadA);
+        assert_eq!(slots[0].title, "Resistive load terminal A");
+        assert!(slots[0].has_location);
+        assert_eq!(slots[0].value, "x = 1.4 m; y = 0 m; z = 0.35 m");
+        assert!(slots[0].accessible_description.contains(&slots[0].value));
+        assert!(slots[0].accessible_description.contains("no physical size"));
+
+        assert_eq!(slots[1].terminal_id, ComponentTerminalId::LoadB);
+        assert_eq!(slots[1].title, "Resistive load terminal B");
+        assert!(!slots[1].has_location);
+        assert_eq!(slots[1].value, "No location saved");
+        assert!(slots[1]
+            .accessible_description
+            .contains("No project-space terminal location is saved for this terminal"));
+        assert!(slots[1]
+            .accessible_description
+            .contains("no position or pose is inferred"));
+    }
+
+    #[test]
+    fn empty_terminal_locations_report_both_battery_terminals_as_absent() {
+        let ids = ProjectComponentIds::fixed_model_defaults();
+        let slots = terminal_location_inspector_slots(DischargeRoleId::Battery, &ids, &[]);
+
+        assert_eq!(slots.len(), 2);
+        assert_eq!(slots[0].terminal_id, ComponentTerminalId::BatteryPositive);
+        assert_eq!(slots[0].title, "Battery terminal positive");
+        assert_eq!(slots[1].terminal_id, ComponentTerminalId::BatteryNegative);
+        assert_eq!(slots[1].title, "Battery terminal negative");
+        assert!(slots.iter().all(|slot| !slot.has_location));
+        assert!(slots.iter().all(|slot| slot.value == "No location saved"));
+        assert!(slots.iter().all(|slot| slot
+            .accessible_description
+            .contains("no position or pose is inferred")));
+    }
+
+    #[test]
+    fn conductor_inspector_has_no_terminal_location_slots() {
+        let ids = ProjectComponentIds::fixed_model_defaults();
+        assert!(
+            terminal_location_inspector_slots(DischargeRoleId::OutboundConductor, &ids, &[])
+                .is_empty()
+        );
     }
 
     fn routed_project_fixture(x_offset_m: f64) -> Project {
@@ -13375,6 +13565,7 @@ mod project_file_tests {
         geometry: Option<ProjectGeometry>,
         component_ids: ProjectComponentIds,
         route_attachments: Vec<RouteAttachment>,
+        terminal_locations: Vec<TerminalLocation>,
         wire_drafts: [WireDraft; 2],
         run: DeliveredRun,
         show_results: bool,
@@ -13386,7 +13577,7 @@ mod project_file_tests {
 
     impl RouteEditHarness {
         fn new(project: &Project) -> Self {
-            let (_, model, geometry, component_ids, route_attachments) =
+            let (_, model, geometry, component_ids, route_attachments, terminal_locations) =
                 project.clone().into_all_parts();
             let wire_drafts = std::array::from_fn(|index| WireDraft {
                 length_input: model.config().conductors[index].length.get().to_string(),
@@ -13397,6 +13588,7 @@ mod project_file_tests {
                 geometry,
                 component_ids,
                 route_attachments,
+                terminal_locations,
                 wire_drafts,
                 run: DeliveredRun::default(),
                 show_results: false,
@@ -13427,6 +13619,7 @@ mod project_file_tests {
                 &mut self.geometry,
                 &self.component_ids,
                 &self.route_attachments,
+                &self.terminal_locations,
                 &mut self.wire_drafts,
                 &mut self.run,
                 &mut self.show_results,
@@ -13455,6 +13648,7 @@ mod project_file_tests {
                 &mut self.geometry,
                 &self.component_ids,
                 &self.route_attachments,
+                &self.terminal_locations,
                 &mut self.wire_drafts,
                 &mut self.run,
                 &mut self.show_results,
@@ -13734,6 +13928,7 @@ mod project_file_tests {
                 geometry: project.geometry(),
                 name: Some(project.name()),
                 route_attachments: Some(&baseline),
+                terminal_locations: Some(&[]),
             },
             &baseline,
         ));
@@ -13746,6 +13941,7 @@ mod project_file_tests {
                 geometry: project.geometry(),
                 name: Some(project.name()),
                 route_attachments: Some(&baseline),
+                terminal_locations: Some(&[]),
             },
             &with_attachment,
         ));
@@ -13758,8 +13954,44 @@ mod project_file_tests {
                 geometry: project.geometry(),
                 name: Some(project.name()),
                 route_attachments: Some(&with_attachment),
+                terminal_locations: Some(&[]),
             },
             &baseline,
+        ));
+    }
+
+    #[test]
+    fn project_dirty_state_compares_terminal_locations_with_saved_baseline() {
+        let project = routed_project_fixture(0.0);
+        let ids = project.component_ids().clone();
+        let baseline_locations = [];
+        let with_location = [TerminalLocation::new(
+            TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+            Point3::from_meters(0.125, -0.25, 0.5).unwrap(),
+        )];
+        let baseline = ProjectDesignBaseline {
+            config: Some(project.model().config()),
+            geometry: project.geometry(),
+            name: Some(project.name()),
+            route_attachments: Some(&[]),
+            terminal_locations: Some(&baseline_locations),
+        };
+
+        assert!(!project_design_is_dirty_with_design_metadata(
+            Some(project.model()),
+            project.geometry(),
+            project.name(),
+            baseline,
+            &[],
+            &baseline_locations,
+        ));
+        assert!(project_design_is_dirty_with_design_metadata(
+            Some(project.model()),
+            project.geometry(),
+            project.name(),
+            baseline,
+            &[],
+            &with_location,
         ));
     }
 
@@ -13827,7 +14059,7 @@ mod project_file_tests {
     #[test]
     fn project_open_confirms_route_drafts_without_marking_saved_design_dirty() {
         let project = routed_project_fixture(0.0);
-        let (_, model, geometry, _, _) = project.clone().into_all_parts();
+        let (_, model, geometry, _, _, _) = project.clone().into_all_parts();
         let mut draft = RoutePointDraft::default();
         draft.load_point(
             geometry.as_ref().unwrap().outbound(),
@@ -13900,7 +14132,7 @@ mod project_file_tests {
     #[test]
     fn keeping_current_project_after_open_prompt_preserves_model_selection_and_route_draft() {
         let project = routed_project_fixture(0.0);
-        let (_, model, geometry, _, _) = project.into_all_parts();
+        let (_, model, geometry, _, _, _) = project.into_all_parts();
         let geometry = geometry.unwrap();
         let model_before = model.config().clone();
         let geometry_before = geometry.clone();
@@ -14103,7 +14335,7 @@ mod project_file_tests {
             &ProjectComponentIds::fixed_model_defaults()
         );
         let json = fs::read_to_string(&path).unwrap();
-        assert!(json.contains("\"schema_version\": 4"));
+        assert!(json.contains("\"schema_version\": 5"));
         assert!(!json.contains("simulation_state"));
         fs::remove_dir_all(directory).unwrap();
     }
@@ -14229,6 +14461,7 @@ mod project_file_tests {
             Some(loaded_geometry.clone()),
             loaded.component_ids(),
             loaded.route_attachments(),
+            loaded.terminal_locations(),
         )
         .unwrap();
         save_project_file(&path, &workbench_design).unwrap();
@@ -14241,7 +14474,7 @@ mod project_file_tests {
             &ProjectComponentIds::fixed_model_defaults()
         );
         let saved_json = fs::read_to_string(&path).unwrap();
-        assert!(saved_json.contains("\"schema_version\": 4"));
+        assert!(saved_json.contains("\"schema_version\": 5"));
         assert!(!saved_json.contains("\"length_m\""));
 
         let v1 = Project::new(
@@ -14380,6 +14613,7 @@ mod project_file_tests {
             harness.geometry.clone(),
             &harness.component_ids,
             &harness.route_attachments,
+            &harness.terminal_locations,
         )
         .unwrap();
         save_project_file(&path, &saved_project).unwrap();
@@ -14400,7 +14634,7 @@ mod project_file_tests {
             expected_length
         );
         let json = fs::read_to_string(&path).unwrap();
-        assert!(json.contains("\"schema_version\": 4"));
+        assert!(json.contains("\"schema_version\": 5"));
         assert!(!json.contains("\"length_m\""));
         fs::remove_dir_all(directory).unwrap();
     }
@@ -14421,6 +14655,7 @@ mod project_file_tests {
             None,
             &ids,
             &[attachment],
+            &[],
         )
         .unwrap_err();
 
@@ -14494,6 +14729,7 @@ mod project_file_tests {
             harness.geometry.clone(),
             &harness.component_ids,
             &harness.route_attachments,
+            &harness.terminal_locations,
         )
         .unwrap();
         let reopened = Project::from_json(&saved.to_json_pretty().unwrap()).unwrap();
@@ -15701,6 +15937,141 @@ fn wire_summary_values(model: &SimulationModel, wire_index: usize) -> Vec<(&'sta
     ]
 }
 
+fn terminal_location_description(location: &TerminalLocation) -> (String, String, String) {
+    let terminal = location.terminal();
+    let (component_role, terminal_name) = match terminal.terminal_id() {
+        ComponentTerminalId::BatteryPositive => ("Battery", "positive"),
+        ComponentTerminalId::BatteryNegative => ("Battery", "negative"),
+        ComponentTerminalId::LoadA => ("Resistive load", "A"),
+        ComponentTerminalId::LoadB => ("Resistive load", "B"),
+    };
+    let position = location.position();
+    let coordinates = format!(
+        "x = {} m; y = {} m; z = {} m",
+        position.x().get(),
+        position.y().get(),
+        position.z().get()
+    );
+    let title = format!("{component_role} terminal {terminal_name}");
+    let accessible = format!(
+        "{title}, instance {}. Explicit project-space terminal location symbol at {coordinates}. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction.",
+        terminal.component_id()
+    );
+    (title, coordinates, accessible)
+}
+
+fn terminal_location_slot_description(
+    component_id: &electrocad_project::ComponentInstanceId,
+    terminal_id: ComponentTerminalId,
+    location: Option<&TerminalLocation>,
+) -> (String, String, String) {
+    if let Some(location) = location {
+        return terminal_location_description(location);
+    }
+    let title = match terminal_id {
+        ComponentTerminalId::BatteryPositive => "Battery terminal positive",
+        ComponentTerminalId::BatteryNegative => "Battery terminal negative",
+        ComponentTerminalId::LoadA => "Resistive load terminal A",
+        ComponentTerminalId::LoadB => "Resistive load terminal B",
+    }
+    .to_owned();
+    let absent = "No location saved".to_owned();
+    let accessible = format!(
+        "{title}, instance {component_id}. No project-space terminal location is saved for this terminal; no position or pose is inferred."
+    );
+    (title, absent, accessible)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct TerminalLocationInspectorSlot {
+    terminal_id: ComponentTerminalId,
+    title: String,
+    value: String,
+    accessible_description: String,
+    has_location: bool,
+}
+
+fn terminal_ids_for_role(selected: DischargeRoleId) -> &'static [ComponentTerminalId] {
+    const BATTERY_TERMINALS: &[ComponentTerminalId] = &[
+        ComponentTerminalId::BatteryPositive,
+        ComponentTerminalId::BatteryNegative,
+    ];
+    const LOAD_TERMINALS: &[ComponentTerminalId] =
+        &[ComponentTerminalId::LoadA, ComponentTerminalId::LoadB];
+    match selected {
+        DischargeRoleId::Battery => BATTERY_TERMINALS,
+        DischargeRoleId::ResistiveLoad => LOAD_TERMINALS,
+        DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => &[],
+    }
+}
+
+fn terminal_location_inspector_slots(
+    selected: DischargeRoleId,
+    component_ids: &ProjectComponentIds,
+    locations: &[TerminalLocation],
+) -> Vec<TerminalLocationInspectorSlot> {
+    let selected_component = match selected {
+        DischargeRoleId::Battery => Some(component_ids.battery()),
+        DischargeRoleId::ResistiveLoad => Some(component_ids.resistive_load()),
+        DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => None,
+    };
+    let Some(selected_component) = selected_component else {
+        return Vec::new();
+    };
+
+    terminal_ids_for_role(selected)
+        .iter()
+        .copied()
+        .map(|terminal_id| {
+            let location = locations.iter().find(|location| {
+                location.terminal().component_id() == selected_component
+                    && location.terminal().terminal_id() == terminal_id
+            });
+            let (title, value, accessible_description) =
+                terminal_location_slot_description(selected_component, terminal_id, location);
+            TerminalLocationInspectorSlot {
+                terminal_id,
+                title,
+                value,
+                accessible_description,
+                has_location: location.is_some(),
+            }
+        })
+        .collect()
+}
+
+fn terminal_location_inspector_rows(
+    selected: DischargeRoleId,
+    component_ids: &ProjectComponentIds,
+    locations: &[TerminalLocation],
+) -> Vec<AnyElement> {
+    terminal_location_inspector_slots(selected, component_ids, locations)
+        .into_iter()
+        .map(|slot| {
+            let selector = format!("terminal-location-{:?}", slot.terminal_id);
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .flex()
+                .flex_col()
+                .gap_1()
+                .id(selector.clone())
+                .debug_selector(move || selector.clone())
+                .role(gpui::accesskit::Role::Group)
+                .aria_label(slot.accessible_description)
+                .child(div().text_xs().text_color(rgb(MUTED)).child(slot.title))
+                .child(
+                    div()
+                        .min_w(px(0.0))
+                        .text_xs()
+                        .text_color(rgb(if slot.has_location { TEXT } else { MUTED }))
+                        .child(slot.value),
+                )
+                .into_any_element()
+        })
+        .collect()
+}
+
 fn inspector_panel(
     cx: &mut Context<Workbench>,
     selected: DischargeRoleId,
@@ -15725,6 +16096,8 @@ fn inspector_panel(
         route_measurement_notice,
         properties_scroll_focus,
         project_geometry,
+        component_ids,
+        terminal_locations,
     } = editors;
     let pinned_route_context_mode = PinnedRouteContextMode::for_pending_navigation(
         route_point_editor_options.pending_navigation,
@@ -16085,6 +16458,27 @@ fn inspector_panel(
         .child(section_label("Parameters"));
     for row in property_rows {
         content = content.child(row);
+    }
+    if matches!(
+        selected,
+        DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad
+    ) {
+        content = content
+            .child(separator())
+            .child(section_label("Terminal locations"))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(MUTED))
+                .child(
+                    "Saved locations are point symbols only; missing positions are not inferred. No terminal size or contact is modeled.",
+                ),
+            )
+            .children(terminal_location_inspector_rows(
+                selected,
+                component_ids,
+                terminal_locations,
+            ));
     }
     if selected == DischargeRoleId::ResistiveLoad {
         content = content.child(load_resistance_editor(cx, load_editor));
@@ -18470,6 +18864,7 @@ fn viewport_panel(
     camera: Rc<Cell<viewport::CameraState>>,
     metric_reference_scale: Option<viewport::MetricReferenceScale>,
     project_geometry: Option<ProjectGeometry>,
+    terminal_locations: Vec<TerminalLocation>,
     route_wire_diameters: Option<[Meters; 2]>,
     probe_overlay_status: Option<MagneticProbeViewportStatus>,
     pointer_state: Rc<RefCell<ViewportPointerState>>,
@@ -18478,20 +18873,38 @@ fn viewport_panel(
     options: ViewportOptions,
 ) -> AnyElement {
     let prepared_route_envelope = project_geometry.as_ref().map(|geometry| {
-        viewport::prepare_route_envelope(geometry, route_wire_diameters, selected.get())
+        viewport::prepare_route_envelope_with_locations(
+            geometry,
+            &terminal_locations,
+            route_wire_diameters,
+            selected.get(),
+        )
     });
     let route_envelope_status = prepared_route_envelope
         .as_ref()
         .map(viewport::PreparedRouteEnvelope::status);
-    let viewport_badge_text = match route_envelope_status {
-        Some(status) => route_envelope_badge_text(status),
-        None if options.compact => "3D PREVIEW · NOT TO SCALE",
-        None => "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA",
+    let viewport_badge_text = if !terminal_locations.is_empty() && project_geometry.is_none() {
+        "PROJECT SPACE · TERMINALS"
+    } else if !terminal_locations.is_empty() {
+        "ROUTES + TERMINAL LOCATIONS"
+    } else {
+        match route_envelope_status {
+            Some(status) => route_envelope_badge_text(status),
+            None if options.compact => "3D PREVIEW · NOT TO SCALE",
+            None => "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA",
+        }
     };
-    let viewport_badge_description = route_envelope_status.map_or(
-        "Illustrative fixed-role layout preview. Geometry is not to scale and contains no field data.",
-        route_envelope_badge_description,
-    );
+    let viewport_badge_description = if !terminal_locations.is_empty() && project_geometry.is_none()
+    {
+        "Project-space terminal location symbols only. The V1 illustrative meshes and their picking are hidden; no routes or component bodies are shown. Symbols have no modeled size and do not imply terminal contact or electrical connectivity."
+    } else if !terminal_locations.is_empty() {
+        "Saved conductor routes and explicit project-space terminal location symbols share one SI-derived display frame. No component bodies, terminal surfaces, or inferred contact or connectivity are shown."
+    } else {
+        route_envelope_status.map_or(
+            "Illustrative fixed-role layout preview. Geometry is not to scale and contains no field data.",
+            route_envelope_badge_description,
+        )
+    };
     let metric_scale_overlay = metric_reference_scale.map(|scale| {
         let accessible_name = format!(
             "Reference scale: {} at the camera target plane. Perspective scale changes with depth.",
@@ -18571,6 +18984,7 @@ fn viewport_panel(
     let selected_for_draw = selected.clone();
     let camera_for_draw = camera.clone();
     let geometry_for_draw = project_geometry.clone();
+    let terminal_locations_for_draw = terminal_locations.clone();
     let envelope_for_draw = prepared_route_envelope;
     let magnetic_probe_for_draw = probe_overlay_status
         .as_ref()
@@ -18633,6 +19047,7 @@ fn viewport_panel(
                 selected_point_index,
                 camera_for_draw.get(),
                 geometry_for_draw.as_ref(),
+                &terminal_locations_for_draw,
                 envelope_for_draw.as_ref(),
                 magnetic_probe_for_draw,
             ) {
@@ -18646,11 +19061,20 @@ fn viewport_panel(
     })
     .size_full()
     .debug_selector(|| "viewport-canvas-input".to_owned());
-
+    let viewport_accessible_description = if !terminal_locations.is_empty()
+        && project_geometry.is_none()
+    {
+        "Project-space terminal locations only. V1 illustrative meshes are hidden. No routes or component bodies are shown; location symbols have no physical size and imply no contact or connectivity.".to_owned()
+    } else if !terminal_locations.is_empty() {
+        "Saved conductor routes plus explicit terminal location symbols. Component bodies are absent; marker symbols have no physical size and do not imply contact, connectivity, or current direction.".to_owned()
+    } else {
+        viewport_badge_description.to_owned()
+    };
     let camera_for_input = camera.clone();
     let selected_for_pick = selected.clone();
     let pending_role_for_pick = pending_role.clone();
     let geometry_for_pick = project_geometry.clone();
+    let terminal_locations_for_pick = terminal_locations.clone();
     let canvas_bounds_for_pick = viewport_canvas_bounds.clone();
     let error_for_pick = viewport_error.clone();
     let pending_ui_update_for_input = pending_ui_update.clone();
@@ -18677,6 +19101,7 @@ fn viewport_panel(
     let release_target_for_input = release_target_is_viewport_for_input.clone();
     let camera_for_reset = camera.clone();
     let geometry_for_reset = project_geometry.clone();
+    let terminal_locations_for_reset = terminal_locations.clone();
     let camera_for_fit = camera.clone();
     let camera_for_gizmo = camera.clone();
     let focus_point_focus_for_click = options.focus_point_focus.clone();
@@ -18802,15 +19227,16 @@ fn viewport_panel(
                             let (window_x, window_y) =
                                 bounds.window_point_from_local(local_x, local_y)?;
                             if let Some(geometry) = geometry_for_pick.as_ref() {
-                                viewport::pick_route_role_at_window_point(
+                                viewport::pick_route_role_at_window_point_in_layout(
                                     camera_for_input.get(),
                                     bounds,
                                     window_x,
                                     window_y,
                                     geometry,
+                                    &terminal_locations_for_pick,
                                     selected_for_pick.get(),
                                 )
-                            } else {
+                            } else if terminal_locations_for_pick.is_empty() {
                                 viewport::pick_role_at_window_point(
                                     camera_for_input.get(),
                                     bounds,
@@ -18818,6 +19244,8 @@ fn viewport_panel(
                                     window_y,
                                     selected_for_pick.get(),
                                 )
+                            } else {
+                                None
                             }
                         });
                         apply_viewport_pick(
@@ -18840,6 +19268,38 @@ fn viewport_panel(
         }
     })
     .into_any_element();
+
+    let canvas = if terminal_locations.is_empty() {
+        canvas
+    } else {
+        let accessible_locations = terminal_locations.clone();
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .bottom_0()
+            .id("terminal-location-accessibility-list")
+            .debug_selector(|| "terminal-location-accessibility-list".to_owned())
+            .role(gpui::accesskit::Role::List)
+            .aria_label("Project-space terminal location symbols")
+            .aria_description(viewport_accessible_description)
+            .a11y_synthetic_children(move |builder| {
+                for (index, location) in accessible_locations.iter().enumerate() {
+                    let (title, _, description) = terminal_location_description(location);
+                    let id = builder.synthetic_node_id(index as u8);
+                    let mut node = gpui::accesskit::Node::new(gpui::accesskit::Role::ListItem);
+                    node.set_label(format!(
+                        "{title}, instance {} location symbol",
+                        location.terminal().component_id()
+                    ));
+                    node.set_description(description);
+                    builder.push_child(id, node);
+                }
+            })
+            .child(canvas)
+            .into_any_element()
+    };
 
     // GPUI's drag continuation only starts for a left-button gesture. Register
     // a window-level move listener so middle/right pan continues on every
@@ -19105,12 +19565,12 @@ fn viewport_panel(
                         .aria_label("Reset camera to default view")
                         .on_click(cx.listener(move |_, _, _, cx| {
                             camera_for_reset.set(
-                                geometry_for_reset
-                                    .as_ref()
-                                    .and_then(|geometry| {
-                                        viewport::CameraState::for_project_geometry(geometry).ok()
-                                    })
-                                    .unwrap_or_default(),
+                                viewport::CameraState::for_project_layout(
+                                    geometry_for_reset.as_ref(),
+                                    &terminal_locations_for_reset,
+                                )
+                                .ok()
+                                .unwrap_or_default(),
                             );
                             cx.notify();
                         }))
@@ -19168,6 +19628,7 @@ fn viewport_panel(
                         .text_color(rgb(MUTED))
                         .child(viewport_header_scale_label(
                             project_geometry.is_some(),
+                            !terminal_locations.is_empty(),
                             options.compact,
                         )),
                 ),
@@ -28104,6 +28565,7 @@ mod magnetic_probe_panel_layout_tests {
                 Some(&preview),
                 coordinates,
                 workbench.project_geometry.as_ref(),
+                &workbench.terminal_locations,
                 workbench.camera.get(),
                 workbench.viewport_canvas_bounds.get(),
             )
@@ -28375,6 +28837,7 @@ mod magnetic_probe_panel_layout_tests {
                     Some(&preview),
                     coordinates,
                     workbench.project_geometry.as_ref(),
+                    &workbench.terminal_locations,
                     workbench.camera.get(),
                     workbench.viewport_canvas_bounds.get(),
                 )
@@ -30404,8 +30867,9 @@ mod viewport_error_overlay_hit_test {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod project_picker_tests {
     use super::{
-        load_project_file, save_picker_location, save_project_file, DischargeRoleId, Point3,
-        Polyline3, Project, ProjectGeometry, Workbench,
+        inspector_reveal_offset, load_project_file, save_picker_location, save_project_file,
+        union_editor_reveal_bounds, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry,
+        TerminalLocation, Workbench,
     };
     use electrocad_project::{ComponentTerminalId, RouteAttachment, RouteEndpoint, TerminalRef};
     use electrocad_simulation::demonstration_model;
@@ -30416,6 +30880,13 @@ mod project_picker_tests {
         cx: &mut TestAppContext,
     ) -> (gpui::Entity<Workbench>, &mut gpui::VisualTestContext) {
         cx.add_window_view(Workbench::new)
+    }
+
+    fn draw_settled(visual: &mut gpui::VisualTestContext) {
+        for _ in 0..3 {
+            visual.update(|window, cx| window.draw(cx).clear(cx));
+            visual.run_until_parked();
+        }
     }
 
     fn temporary_project_path(label: &str) -> PathBuf {
@@ -30438,7 +30909,7 @@ mod project_picker_tests {
             .join("project.json")
     }
 
-    fn attached_v4_project() -> Project {
+    fn attached_v5_project() -> Project {
         let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
         let geometry = ProjectGeometry::new(
             Polyline3::new(vec![
@@ -30451,7 +30922,7 @@ mod project_picker_tests {
         );
         let model = demonstration_model().unwrap();
         let project =
-            Project::new_with_geometry("Attached V4 design", model.config().clone(), geometry)
+            Project::new_with_geometry("Attached V5 design", model.config().clone(), geometry)
                 .unwrap();
         let ids = project.component_ids().clone();
         project
@@ -30461,6 +30932,83 @@ mod project_picker_tests {
                 TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
             )])
             .unwrap()
+            .with_terminal_locations(vec![
+                TerminalLocation::new(
+                    TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+                    point(-0.25, 0.0, 0.0),
+                ),
+                TerminalLocation::new(
+                    TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadB),
+                    point(2.25, 1.0, 0.5),
+                ),
+            ])
+            .unwrap()
+    }
+
+    #[gpui::test]
+    async fn partial_terminal_locations_are_named_and_reachable_at_compact_and_wide_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            draw_settled(visual);
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    let component_id = workbench.component_ids.resistive_load().clone();
+                    workbench.selected.set(DischargeRoleId::ResistiveLoad);
+                    workbench.terminal_locations = vec![TerminalLocation::new(
+                        TerminalRef::new(component_id, ComponentTerminalId::LoadA),
+                        Point3::from_meters(1.4, 0.0, 0.35).unwrap(),
+                    )];
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(tree.contains("Resistive load terminal A"), "{tree}");
+                assert!(tree.contains("x = 1.4 m; y = 0 m; z = 0.35 m"), "{tree}");
+                assert!(tree.contains("Resistive load terminal B"), "{tree}");
+                assert!(tree.contains("No location saved"), "{tree}");
+                assert!(tree.contains("no position or pose is inferred"), "{tree}");
+            }
+
+            let load_a_bounds = visual
+                .debug_bounds("terminal-location-LoadA")
+                .expect("Load A location row is mounted before reveal");
+            let load_b_bounds = visual
+                .debug_bounds("terminal-location-LoadB")
+                .expect("Load B absence row is mounted before reveal");
+            let terminal_rows_bounds = union_editor_reveal_bounds(load_a_bounds, load_b_bounds);
+            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    if let Some(next) = inspector_reveal_offset(
+                        properties_bounds,
+                        terminal_rows_bounds,
+                        workbench.inspector_scroll.offset(),
+                        workbench.inspector_scroll.max_offset(),
+                    ) {
+                        workbench.inspector_scroll.set_offset(next);
+                        cx.notify();
+                    }
+                })
+            });
+            draw_settled(visual);
+
+            let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            for selector in ["terminal-location-LoadA", "terminal-location-LoadB"] {
+                let bounds = visual
+                    .debug_bounds(selector)
+                    .unwrap_or_else(|| panic!("{selector} has painted bounds at {width}px"));
+                assert!(
+                    bounds.top().0 >= properties.top().0 - 1.0
+                        && bounds.bottom().0 <= properties.bottom().0 + 1.0,
+                    "{selector} is readable within Properties at {width}×{height}: {bounds:?} vs {properties:?}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -30472,10 +31020,11 @@ mod project_picker_tests {
     }
 
     #[gpui::test]
-    async fn workbench_open_route_edit_and_save_preserve_v4_attachments() {
-        let path = temporary_project_path("route-attachments-v4");
-        let source = attached_v4_project();
+    async fn workbench_open_route_edit_and_save_preserve_v5_locations_and_attachments() {
+        let path = temporary_project_path("terminal-locations-v5");
+        let source = attached_v5_project();
         let expected_attachments = source.route_attachments().to_vec();
+        let expected_locations = source.terminal_locations().to_vec();
         save_project_file(&path, &source).unwrap();
 
         let mut app = TestAppContext::single();
@@ -30488,20 +31037,32 @@ mod project_picker_tests {
             })
         });
 
-        let (opened_attachments, baseline_attachments, opened_dirty) =
-            visual.read_entity(&view, |workbench, _| {
-                (
-                    workbench.route_attachments.clone(),
-                    workbench.project_baseline_route_attachments.clone(),
-                    workbench.project_is_dirty(),
-                )
-            });
+        let (
+            opened_attachments,
+            baseline_attachments,
+            opened_locations,
+            baseline_locations,
+            opened_dirty,
+        ) = visual.read_entity(&view, |workbench, _| {
+            (
+                workbench.route_attachments.clone(),
+                workbench.project_baseline_route_attachments.clone(),
+                workbench.terminal_locations.clone(),
+                workbench.project_baseline_terminal_locations.clone(),
+                workbench.project_is_dirty(),
+            )
+        });
         assert_eq!(opened_attachments, expected_attachments);
         assert_eq!(
             baseline_attachments.as_deref(),
             Some(expected_attachments.as_slice())
         );
-        assert!(!opened_dirty, "Open installs the attachment save baseline");
+        assert_eq!(opened_locations, expected_locations);
+        assert_eq!(
+            baseline_locations.as_deref(),
+            Some(expected_locations.as_slice())
+        );
+        assert!(!opened_dirty, "Open installs the metadata save baseline");
 
         visual.update(|window, cx| {
             view.update(cx, |workbench, cx| {
@@ -30519,14 +31080,20 @@ mod project_picker_tests {
                 workbench.route_point_draft.coordinates_m = ["1", "0.5", "0"].map(str::to_owned);
                 assert!(workbench.apply_route_point_edit(window, cx));
                 assert_eq!(workbench.route_attachments, expected_attachments);
+                assert_eq!(workbench.terminal_locations, expected_locations);
                 assert!(workbench.project_is_dirty());
 
                 workbench.save_project_at(path.clone(), None);
                 assert!(workbench.project_error.is_none());
                 assert_eq!(workbench.route_attachments, expected_attachments);
+                assert_eq!(workbench.terminal_locations, expected_locations);
                 assert_eq!(
                     workbench.project_baseline_route_attachments.as_deref(),
                     Some(expected_attachments.as_slice())
+                );
+                assert_eq!(
+                    workbench.project_baseline_terminal_locations.as_deref(),
+                    Some(expected_locations.as_slice())
                 );
                 assert!(!workbench.project_is_dirty());
             })
@@ -30534,10 +31101,11 @@ mod project_picker_tests {
 
         let reopened = load_project_file(&path).unwrap();
         assert_eq!(reopened.route_attachments(), expected_attachments);
+        assert_eq!(reopened.terminal_locations(), expected_locations);
         assert_ne!(
             reopened.geometry().unwrap().outbound().points()[1],
             source.geometry().unwrap().outbound().points()[1],
-            "the edited geometry is saved with its still-valid endpoint reference"
+            "the edited geometry is saved with its endpoint reference and independent terminal locations"
         );
         std::fs::remove_file(path).unwrap();
     }

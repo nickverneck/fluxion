@@ -1,0 +1,5 @@
+{
+  "atspi_enabled": "(<true>,)",
+  "toolkit_accessibility": "true",
+  "screen_reader_enabled": "false"
+}

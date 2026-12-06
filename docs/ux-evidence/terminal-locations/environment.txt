@@ -1,0 +1,9 @@
+Date: 2026-12-06
+Compositor: Hyprland 0.57.2
+WAYLAND_DISPLAY=wayland-1
+Focused output: HDMI-A-1, 3840x2160, scale 1, 30 Hz
+Workbench: GPUI + direct-wgpu prototype, PID 341688, workspace 3, native Wayland (xwayland=false)
+Target client sizes: 1000x700 and 1256x756, positioned at (100,100)
+Accessibility: AT-SPI and toolkit accessibility were enabled for the live tree review and restored afterward; screen-reader preference was unchanged.
+Prior session values: AT-SPI false, toolkit accessibility false, screen reader false.
+Restored values: see accessibility-restore.json.

@@ -21,13 +21,15 @@ use serde::{Deserialize, Serialize};
 /// Top-level discriminator for ElectroCAD project files.
 pub const PROJECT_FORMAT: &str = "electrocad-project";
 /// Latest supported serialized document schema version.
-pub const SCHEMA_VERSION: u32 = 4;
+pub const SCHEMA_VERSION: u32 = 5;
 /// Previous document schema retained for length-only projects.
 pub const LEGACY_SCHEMA_VERSION: u32 = 1;
 /// Previous routed document schema.
 pub const ROUTED_SCHEMA_VERSION: u32 = 2;
 /// Previous project schema with persistent component instance IDs.
 pub const COMPONENT_IDS_SCHEMA_VERSION: u32 = 3;
+/// Previous project schema with symbolic route-to-terminal attachments.
+pub const ROUTE_ATTACHMENTS_SCHEMA_VERSION: u32 = 4;
 /// Physics-model identifier supported by this project schema.
 pub const MODEL_KIND: &str = "lumped_resistive_discharge";
 /// Physics assumption revision supported by this project schema.
@@ -41,6 +43,7 @@ pub struct Project {
     geometry: Option<ProjectGeometry>,
     component_ids: ProjectComponentIds,
     route_attachments: Vec<RouteAttachment>,
+    terminal_locations: Vec<TerminalLocation>,
 }
 
 /// One end of a saved conductor route.
@@ -92,6 +95,31 @@ impl TerminalRef {
 
     pub fn terminal_id(&self) -> ComponentTerminalId {
         self.terminal_id
+    }
+}
+
+/// Explicit world-space location for one named battery or load terminal.
+///
+/// The point is expressed in project-global SI meters. It is an authored
+/// anchor only; it has no terminal surface, orientation, size, or contact
+/// semantics and does not affect the lumped simulation model.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TerminalLocation {
+    terminal: TerminalRef,
+    position: Point3,
+}
+
+impl TerminalLocation {
+    pub fn new(terminal: TerminalRef, position: Point3) -> Self {
+        Self { terminal, position }
+    }
+
+    pub fn terminal(&self) -> &TerminalRef {
+        &self.terminal
+    }
+
+    pub fn position(&self) -> Point3 {
+        self.position
     }
 }
 
@@ -315,6 +343,7 @@ impl Project {
             geometry: None,
             component_ids: ProjectComponentIds::fixed_model_defaults(),
             route_attachments: Vec::new(),
+            terminal_locations: Vec::new(),
         })
     }
 
@@ -335,6 +364,7 @@ impl Project {
             geometry: Some(geometry),
             component_ids: ProjectComponentIds::fixed_model_defaults(),
             route_attachments: Vec::new(),
+            terminal_locations: Vec::new(),
         })
     }
 
@@ -374,6 +404,7 @@ impl Project {
                     geometry: None,
                     component_ids: ProjectComponentIds::fixed_model_defaults(),
                     route_attachments: Vec::new(),
+                    terminal_locations: Vec::new(),
                 })
             }
             version if version == u64::from(ROUTED_SCHEMA_VERSION) => {
@@ -393,6 +424,7 @@ impl Project {
                     geometry: Some(geometry),
                     component_ids: ProjectComponentIds::fixed_model_defaults(),
                     route_attachments: Vec::new(),
+                    terminal_locations: Vec::new(),
                 })
             }
             version if version == u64::from(COMPONENT_IDS_SCHEMA_VERSION) => {
@@ -411,9 +443,10 @@ impl Project {
                     geometry,
                     component_ids,
                     route_attachments: Vec::new(),
+                    terminal_locations: Vec::new(),
                 })
             }
-            version if version == u64::from(SCHEMA_VERSION) => {
+            version if version == u64::from(ROUTE_ATTACHMENTS_SCHEMA_VERSION) => {
                 let document: ProjectFileV4 =
                     serde_json::from_str(json).map_err(ProjectError::Json)?;
                 validate_model_identity(
@@ -429,6 +462,7 @@ impl Project {
                     geometry,
                     component_ids,
                     route_attachments: document.project.route_attachments,
+                    terminal_locations: Vec::new(),
                 };
                 validate_route_attachments(
                     &project.route_attachments,
@@ -437,14 +471,46 @@ impl Project {
                 )?;
                 Ok(project)
             }
+            version if version == u64::from(SCHEMA_VERSION) => {
+                let document: ProjectFileV5 =
+                    serde_json::from_str(json).map_err(ProjectError::Json)?;
+                validate_model_identity(
+                    &document.project.model.kind,
+                    document.project.model.revision,
+                )?;
+                let name = validate_name(document.project.name)?;
+                let (config, geometry, component_ids) = document.project.model.into_parts()?;
+                let model = SimulationModel::new(config).map_err(ProjectError::InvalidModel)?;
+                let project = Self {
+                    name,
+                    model,
+                    geometry,
+                    component_ids,
+                    route_attachments: document.project.route_attachments,
+                    terminal_locations: document
+                        .project
+                        .terminal_locations
+                        .into_iter()
+                        .map(TerminalLocationFileV5::into_terminal_location)
+                        .collect::<Result<_, _>>()?,
+                };
+                validate_route_attachments(
+                    &project.route_attachments,
+                    project.geometry.as_ref(),
+                    &project.component_ids,
+                )?;
+                validate_terminal_locations(&project.terminal_locations, &project.component_ids)?;
+                Ok(project)
+            }
             _ => Err(ProjectError::UnsupportedSchemaVersion(schema_version)),
         }
     }
 
-    /// Encodes the current design and its route attachments as V4 JSON.
+    /// Encodes the current design, route attachments, and terminal locations
+    /// as V5 JSON.
     /// Both geometry-free and routed designs use the same deterministic DTO.
     pub fn to_json_pretty(&self) -> Result<String, ProjectError> {
-        serde_json::to_string_pretty(&ProjectFileV4::from_project(self)).map_err(ProjectError::Json)
+        serde_json::to_string_pretty(&ProjectFileV5::from_project(self)).map_err(ProjectError::Json)
     }
 
     pub fn name(&self) -> &str {
@@ -472,6 +538,13 @@ impl Project {
         &self.route_attachments
     }
 
+    /// Explicit project-space SI anchor points for named battery/load
+    /// terminals, in authored order. These do not imply contact or change
+    /// simulation behavior.
+    pub fn terminal_locations(&self) -> &[TerminalLocation] {
+        &self.terminal_locations
+    }
+
     /// Returns a project with an explicit list of route attachments after
     /// validating all references atomically. No connection is inferred from
     /// route order or coincident coordinates.
@@ -485,6 +558,17 @@ impl Project {
             &self.component_ids,
         )?;
         self.route_attachments = route_attachments;
+        Ok(self)
+    }
+
+    /// Replaces the explicit terminal-location list after validating terminal
+    /// references atomically. Locations are allowed without saved routes.
+    pub fn with_terminal_locations(
+        mut self,
+        terminal_locations: Vec<TerminalLocation>,
+    ) -> Result<Self, ProjectError> {
+        validate_terminal_locations(&terminal_locations, &self.component_ids)?;
+        self.terminal_locations = terminal_locations;
         Ok(self)
     }
 
@@ -507,20 +591,27 @@ impl Project {
                 attachment.terminal.component_id = component_ids.resistive_load.clone();
             }
         }
+        for location in &mut self.terminal_locations {
+            if location.terminal.component_id == previous.battery {
+                location.terminal.component_id = component_ids.battery.clone();
+            } else if location.terminal.component_id == previous.resistive_load {
+                location.terminal.component_id = component_ids.resistive_load.clone();
+            }
+        }
         self.component_ids = component_ids;
         self
     }
 
     /// Consumes the project while preserving its optional physical routes.
-    /// Component IDs and route attachments are discarded for compatibility;
-    /// callers preserving a complete V4 design should use
+    /// Component IDs, route attachments, and terminal locations are discarded
+    /// for compatibility; callers preserving a complete V5 design should use
     /// [`Self::into_all_parts`].
     pub fn into_parts(self) -> (String, SimulationModel, Option<ProjectGeometry>) {
         (self.name, self.model, self.geometry)
     }
 
     /// Consumes the project and returns all design data, including persistent
-    /// IDs, physical routes, and route attachments.
+    /// IDs, physical routes, route attachments, and terminal locations.
     pub fn into_all_parts(
         self,
     ) -> (
@@ -529,6 +620,7 @@ impl Project {
         Option<ProjectGeometry>,
         ProjectComponentIds,
         Vec<RouteAttachment>,
+        Vec<TerminalLocation>,
     ) {
         (
             self.name,
@@ -536,14 +628,15 @@ impl Project {
             self.geometry,
             self.component_ids,
             self.route_attachments,
+            self.terminal_locations,
         )
     }
 
     /// Consumes the project and returns its simulation model.
     ///
     /// This legacy convenience method discards optional physical geometry,
-    /// component IDs, and route attachments; callers preserving all project
-    /// data should use [`Self::into_all_parts`].
+    /// component IDs, route attachments, and terminal locations; callers
+    /// preserving all project data should use [`Self::into_all_parts`].
     pub fn into_model(self) -> SimulationModel {
         self.model
     }
@@ -631,6 +724,47 @@ fn validate_route_attachments(
     Ok(())
 }
 
+fn validate_terminal_locations(
+    locations: &[TerminalLocation],
+    component_ids: &ProjectComponentIds,
+) -> Result<(), ProjectError> {
+    let mut terminals = HashSet::with_capacity(locations.len());
+
+    for location in locations {
+        let terminal = &location.terminal;
+        let terminal_role_is_valid = if terminal.component_id == component_ids.battery {
+            matches!(
+                terminal.terminal_id,
+                ComponentTerminalId::BatteryPositive | ComponentTerminalId::BatteryNegative
+            )
+        } else if terminal.component_id == component_ids.resistive_load {
+            matches!(
+                terminal.terminal_id,
+                ComponentTerminalId::LoadA | ComponentTerminalId::LoadB
+            )
+        } else {
+            return Err(ProjectError::UnknownTerminalLocationComponent(
+                terminal.component_id.as_str().to_owned(),
+            ));
+        };
+        if !terminal_role_is_valid {
+            return Err(ProjectError::InvalidTerminalLocationTerminal {
+                component_id: terminal.component_id.as_str().to_owned(),
+                terminal_id: terminal.terminal_id,
+            });
+        }
+
+        if !terminals.insert((terminal.component_id.clone(), terminal.terminal_id)) {
+            return Err(ProjectError::DuplicateTerminalLocation {
+                component_id: terminal.component_id.as_str().to_owned(),
+                terminal_id: terminal.terminal_id,
+            });
+        }
+    }
+
+    Ok(())
+}
+
 /// Errors from parsing, decoding, or validating an ElectroCAD project file.
 #[derive(Debug)]
 pub enum ProjectError {
@@ -656,6 +790,15 @@ pub enum ProjectError {
         endpoint: RouteEndpoint,
     },
     DuplicateAttachmentTerminal {
+        component_id: String,
+        terminal_id: ComponentTerminalId,
+    },
+    UnknownTerminalLocationComponent(String),
+    InvalidTerminalLocationTerminal {
+        component_id: String,
+        terminal_id: ComponentTerminalId,
+    },
+    DuplicateTerminalLocation {
         component_id: String,
         terminal_id: ComponentTerminalId,
     },
@@ -723,6 +866,24 @@ impl fmt::Display for ProjectError {
                 f,
                 "component ID {component_id:?} terminal {terminal_id:?} is attached more than once"
             ),
+            Self::UnknownTerminalLocationComponent(id) => write!(
+                f,
+                "terminal location references unknown component ID {id:?}"
+            ),
+            Self::InvalidTerminalLocationTerminal {
+                component_id,
+                terminal_id,
+            } => write!(
+                f,
+                "terminal {terminal_id:?} is not defined for component ID {component_id:?}"
+            ),
+            Self::DuplicateTerminalLocation {
+                component_id,
+                terminal_id,
+            } => write!(
+                f,
+                "component ID {component_id:?} terminal {terminal_id:?} has more than one location"
+            ),
             Self::InvalidConductorGeometryEncoding => write!(
                 f,
                 "each conductor must contain exactly one of length_m or route"
@@ -784,6 +945,14 @@ struct ProjectFileV4 {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ProjectFileV5 {
+    format: String,
+    schema_version: u32,
+    project: ProjectBodyV5,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ProjectBodyV2 {
     name: String,
     model: ModelV2,
@@ -802,6 +971,45 @@ struct ProjectBodyV4 {
     name: String,
     model: ModelV3,
     route_attachments: Vec<RouteAttachment>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectBodyV5 {
+    name: String,
+    model: ModelV3,
+    route_attachments: Vec<RouteAttachment>,
+    terminal_locations: Vec<TerminalLocationFileV5>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TerminalLocationFileV5 {
+    terminal: TerminalRef,
+    position_m: PointV2,
+}
+
+impl TerminalLocationFileV5 {
+    fn from_terminal_location(location: &TerminalLocation) -> Self {
+        Self {
+            terminal: location.terminal.clone(),
+            position_m: PointV2 {
+                x_m: location.position.x().get(),
+                y_m: location.position.y().get(),
+                z_m: location.position.z().get(),
+            },
+        }
+    }
+
+    fn into_terminal_location(self) -> Result<TerminalLocation, ProjectError> {
+        let position = Point3::from_meters(
+            self.position_m.x_m,
+            self.position_m.y_m,
+            self.position_m.z_m,
+        )
+        .map_err(ProjectError::InvalidGeometry)?;
+        Ok(TerminalLocation::new(self.terminal, position))
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1001,14 +1209,14 @@ impl RouteV2 {
     }
 }
 
-impl ProjectFileV4 {
+impl ProjectFileV5 {
     fn from_project(project: &Project) -> Self {
         let config = project.model.config();
         let geometry = project.geometry.as_ref();
         Self {
             format: PROJECT_FORMAT.to_owned(),
             schema_version: SCHEMA_VERSION,
-            project: ProjectBodyV4 {
+            project: ProjectBodyV5 {
                 name: project.name.clone(),
                 model: ModelV3 {
                     kind: MODEL_KIND.to_owned(),
@@ -1044,6 +1252,11 @@ impl ProjectFileV4 {
                     convection_coefficient_w_m2_k: config.convection_coefficient.get(),
                 },
                 route_attachments: project.route_attachments.clone(),
+                terminal_locations: project
+                    .terminal_locations
+                    .iter()
+                    .map(TerminalLocationFileV5::from_terminal_location)
+                    .collect(),
             },
         }
     }
@@ -1276,6 +1489,19 @@ mod tests {
         TerminalRef::new(component_id.clone(), terminal_id)
     }
 
+    fn location(
+        component_id: &ComponentInstanceId,
+        terminal_id: ComponentTerminalId,
+        x_m: f64,
+        y_m: f64,
+        z_m: f64,
+    ) -> TerminalLocation {
+        TerminalLocation::new(
+            terminal_ref(component_id, terminal_id),
+            point(x_m, y_m, z_m),
+        )
+    }
+
     fn attachment(
         conductor_id: &ComponentInstanceId,
         endpoint: RouteEndpoint,
@@ -1292,6 +1518,10 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .remove("route_attachments");
+        value["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("terminal_locations");
         let model = value["project"]["model"].as_object_mut().unwrap();
         let load_resistance = model["resistive_load"]["resistance_ohm"].clone();
         model.insert("load_resistance_ohm".to_owned(), load_resistance);
@@ -1317,6 +1547,10 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .remove("route_attachments");
+        value["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("terminal_locations");
         let model = value["project"]["model"].as_object_mut().unwrap();
         let load_resistance = model["resistive_load"]["resistance_ohm"].clone();
         model.insert("load_resistance_ohm".to_owned(), load_resistance);
@@ -1342,6 +1576,21 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .remove("route_attachments");
+        value["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("terminal_locations");
+        value
+    }
+
+    fn legacy_v4_value(project: &Project) -> serde_json::Value {
+        let mut value: serde_json::Value =
+            serde_json::from_str(&project.to_json_pretty().unwrap()).unwrap();
+        value["schema_version"] = ROUTE_ATTACHMENTS_SCHEMA_VERSION.into();
+        value["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("terminal_locations");
         value
     }
 
@@ -1411,13 +1660,17 @@ mod tests {
         );
         assert_eq!(value["schema_version"], SCHEMA_VERSION);
         assert_eq!(
+            value["project"]["terminal_locations"],
+            serde_json::json!([])
+        );
+        assert_eq!(
             loaded.component_ids().battery().as_str(),
             "electrocad:fixed:battery:v1"
         );
     }
 
     #[test]
-    fn migrates_v1_named_roles_to_v4_ids_without_fabricating_geometry_or_attachments() {
+    fn migrates_v1_named_roles_to_v5_without_fabricating_geometry_or_metadata() {
         let v1 = serde_json::to_string(&legacy_v1_value()).unwrap();
         let loaded = Project::from_json(&v1).unwrap();
         assert!(loaded.geometry().is_none());
@@ -1427,6 +1680,7 @@ mod tests {
             &ProjectComponentIds::fixed_model_defaults()
         );
         assert!(loaded.route_attachments().is_empty());
+        assert!(loaded.terminal_locations().is_empty());
 
         let migrated: serde_json::Value =
             serde_json::from_str(&loaded.to_json_pretty().unwrap()).unwrap();
@@ -1439,6 +1693,10 @@ mod tests {
             migrated["project"]["route_attachments"],
             serde_json::json!([])
         );
+        assert_eq!(
+            migrated["project"]["terminal_locations"],
+            serde_json::json!([])
+        );
         assert!(migrated["project"]["model"]["conductors"]["outbound"]
             .get("route")
             .is_none());
@@ -1449,7 +1707,7 @@ mod tests {
     }
 
     #[test]
-    fn migrates_v2_named_routes_to_v4_ids_and_preserves_coordinates_without_attachments() {
+    fn migrates_v2_named_routes_to_v5_and_preserves_coordinates_without_metadata() {
         let v2 = serde_json::to_string(&legacy_v2_value()).unwrap();
         let loaded = Project::from_json(&v2).unwrap();
         assert_eq!(loaded.geometry(), Some(&physical_geometry()));
@@ -1458,6 +1716,7 @@ mod tests {
             &ProjectComponentIds::fixed_model_defaults()
         );
         assert!(loaded.route_attachments().is_empty());
+        assert!(loaded.terminal_locations().is_empty());
 
         let migrated: serde_json::Value =
             serde_json::from_str(&loaded.to_json_pretty().unwrap()).unwrap();
@@ -1470,13 +1729,17 @@ mod tests {
             migrated["project"]["route_attachments"],
             serde_json::json!([])
         );
+        assert_eq!(
+            migrated["project"]["terminal_locations"],
+            serde_json::json!([])
+        );
         assert!(migrated["project"]["model"]["conductors"]["outbound"]
             .get("length_m")
             .is_none());
     }
 
     #[test]
-    fn migrates_v3_geometry_free_and_routed_projects_without_inventing_attachments() {
+    fn migrates_v3_geometry_free_and_routed_projects_without_inventing_metadata() {
         let geometry_free = v3_geometry_free_project();
         let geometry_free_v3 = serde_json::to_string(&legacy_v3_value(&geometry_free)).unwrap();
         let migrated_geometry_free = Project::from_json(&geometry_free_v3).unwrap();
@@ -1490,6 +1753,7 @@ mod tests {
             geometry_free.component_ids()
         );
         assert!(migrated_geometry_free.route_attachments().is_empty());
+        assert!(migrated_geometry_free.terminal_locations().is_empty());
 
         let routed = v3_routed_project();
         // The fixture's two route starts are coincident, but V3 contains no
@@ -1504,12 +1768,17 @@ mod tests {
         assert_eq!(migrated_routed.geometry(), routed.geometry());
         assert_eq!(migrated_routed.component_ids(), routed.component_ids());
         assert!(migrated_routed.route_attachments().is_empty());
+        assert!(migrated_routed.terminal_locations().is_empty());
 
         for migrated in [migrated_geometry_free, migrated_routed] {
             let value: serde_json::Value =
                 serde_json::from_str(&migrated.to_json_pretty().unwrap()).unwrap();
             assert_eq!(value["schema_version"], SCHEMA_VERSION);
             assert_eq!(value["project"]["route_attachments"], serde_json::json!([]));
+            assert_eq!(
+                value["project"]["terminal_locations"],
+                serde_json::json!([])
+            );
         }
     }
 
@@ -1588,16 +1857,16 @@ mod tests {
         assert_eq!(first, second);
         assert!(first.contains("\n  \"format\": \"electrocad-project\""));
         assert!(!first.ends_with('\n'));
-        assert!(first.contains("\"schema_version\": 4"));
+        assert!(first.contains("\"schema_version\": 5"));
     }
 
     #[test]
-    fn routed_v4_is_deterministic_and_round_trips_geometry_and_derived_lengths() {
+    fn routed_v5_is_deterministic_and_round_trips_geometry_and_derived_lengths() {
         let original = routed_project();
         let first = original.to_json_pretty().unwrap();
         let second = original.to_json_pretty().unwrap();
         assert_eq!(first, second);
-        assert!(first.contains("\"schema_version\": 4"));
+        assert!(first.contains("\"schema_version\": 5"));
 
         let loaded = Project::from_json(&first).unwrap();
         assert_eq!(loaded.name(), original.name());
@@ -1610,7 +1879,7 @@ mod tests {
     }
 
     #[test]
-    fn v4_round_trips_ordered_explicit_terminal_attachments_with_stable_spellings() {
+    fn v5_round_trips_ordered_explicit_terminal_attachments_with_stable_spellings() {
         let mut original = routed_project();
         let ids = original.component_ids().clone();
         let attachments = vec![
@@ -1672,6 +1941,253 @@ mod tests {
         let loaded = Project::from_json(&json).unwrap();
         assert_eq!(loaded.route_attachments(), attachments);
         assert_eq!(loaded.to_json_pretty().unwrap(), json);
+    }
+
+    #[test]
+    fn v5_round_trips_ordered_terminal_locations_with_exact_f64_si_coordinates() {
+        let mut original = routed_project();
+        let ids = original.component_ids().clone();
+        let attachments = vec![attachment(
+            ids.outbound_conductor(),
+            RouteEndpoint::Start,
+            terminal_ref(ids.battery(), ComponentTerminalId::BatteryPositive),
+        )];
+        let locations = vec![
+            location(
+                ids.battery(),
+                ComponentTerminalId::BatteryPositive,
+                0.123_456_789_012_345_66,
+                -0.234_567_890_123_456_78,
+                1.0e100,
+            ),
+            location(
+                ids.resistive_load(),
+                ComponentTerminalId::LoadB,
+                -4.25,
+                5.5,
+                0.0,
+            ),
+        ];
+        original = original
+            .with_route_attachments(attachments.clone())
+            .unwrap()
+            .with_terminal_locations(locations.clone())
+            .unwrap();
+
+        let json = original.to_json_pretty().unwrap();
+        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(value["schema_version"], SCHEMA_VERSION);
+        assert_eq!(
+            value["project"]["route_attachments"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            value["project"]["terminal_locations"][0],
+            serde_json::json!({
+                "terminal": {
+                    "component_id": "electrocad:fixed:battery:v1",
+                    "terminal_id": "battery_positive"
+                },
+                "position_m": {
+                    "x_m": 0.123_456_789_012_345_66,
+                    "y_m": -0.234_567_890_123_456_78,
+                    "z_m": 1.0e100
+                }
+            })
+        );
+        assert_eq!(
+            value["project"]["terminal_locations"][1]["terminal"]["terminal_id"],
+            "load_b"
+        );
+
+        let loaded = Project::from_json(&json).unwrap();
+        assert_eq!(loaded.terminal_locations(), locations);
+        assert_eq!(loaded.route_attachments(), attachments);
+        assert_eq!(loaded.to_json_pretty().unwrap(), json);
+
+        let geometry_free = project()
+            .with_terminal_locations(vec![location(
+                ids.battery(),
+                ComponentTerminalId::BatteryNegative,
+                0.0,
+                0.0,
+                0.0,
+            )])
+            .unwrap();
+        let loaded_geometry_free =
+            Project::from_json(&geometry_free.to_json_pretty().unwrap()).unwrap();
+        assert!(loaded_geometry_free.geometry().is_none());
+        assert_eq!(
+            loaded_geometry_free.terminal_locations(),
+            geometry_free.terminal_locations()
+        );
+    }
+
+    #[test]
+    fn migrates_v4_attachments_to_v5_without_inventing_terminal_locations() {
+        let mut original = routed_project();
+        let ids = original.component_ids().clone();
+        original = original
+            .with_route_attachments(vec![attachment(
+                ids.outbound_conductor(),
+                RouteEndpoint::Start,
+                terminal_ref(ids.battery(), ComponentTerminalId::BatteryPositive),
+            )])
+            .unwrap();
+        let v4 = serde_json::to_string(&legacy_v4_value(&original)).unwrap();
+        let loaded = Project::from_json(&v4).unwrap();
+        assert_eq!(loaded.route_attachments(), original.route_attachments());
+        assert!(loaded.terminal_locations().is_empty());
+
+        let migrated: serde_json::Value =
+            serde_json::from_str(&loaded.to_json_pretty().unwrap()).unwrap();
+        assert_eq!(migrated["schema_version"], SCHEMA_VERSION);
+        assert_eq!(
+            migrated["project"]["route_attachments"],
+            serde_json::to_value(original.route_attachments()).unwrap()
+        );
+        assert_eq!(
+            migrated["project"]["terminal_locations"],
+            serde_json::json!([])
+        );
+    }
+
+    #[test]
+    fn v5_terminal_location_validation_rejects_unknown_invalid_and_duplicate_targets() {
+        let project = project();
+        let ids = project.component_ids().clone();
+
+        let unknown = location(
+            &ComponentInstanceId::new("unknown-component").unwrap(),
+            ComponentTerminalId::BatteryPositive,
+            0.0,
+            0.0,
+            0.0,
+        );
+        assert!(matches!(
+            project.clone().with_terminal_locations(vec![unknown]),
+            Err(ProjectError::UnknownTerminalLocationComponent(_))
+        ));
+
+        let conductor_target = location(
+            ids.outbound_conductor(),
+            ComponentTerminalId::BatteryPositive,
+            0.0,
+            0.0,
+            0.0,
+        );
+        assert!(matches!(
+            project
+                .clone()
+                .with_terminal_locations(vec![conductor_target]),
+            Err(ProjectError::UnknownTerminalLocationComponent(_))
+        ));
+
+        let invalid_role = location(ids.battery(), ComponentTerminalId::LoadA, 0.0, 0.0, 0.0);
+        assert!(matches!(
+            project.clone().with_terminal_locations(vec![invalid_role]),
+            Err(ProjectError::InvalidTerminalLocationTerminal { .. })
+        ));
+
+        let duplicate = location(
+            ids.battery(),
+            ComponentTerminalId::BatteryPositive,
+            1.0,
+            2.0,
+            3.0,
+        );
+        assert!(matches!(
+            project.clone().with_terminal_locations(vec![
+                duplicate.clone(),
+                location(
+                    ids.battery(),
+                    ComponentTerminalId::BatteryPositive,
+                    4.0,
+                    5.0,
+                    6.0,
+                ),
+            ]),
+            Err(ProjectError::DuplicateTerminalLocation { .. })
+        ));
+
+        let non_finite = project
+            .to_json_pretty()
+            .unwrap()
+            .replace(
+                "\"terminal_locations\": []",
+                "\"terminal_locations\": [{\"terminal\":{\"component_id\":\"electrocad:fixed:battery:v1\",\"terminal_id\":\"battery_positive\"},\"position_m\":{\"x_m\":1e999,\"y_m\":0.0,\"z_m\":0.0}}]",
+            );
+        assert!(matches!(
+            Project::from_json(&non_finite),
+            Err(ProjectError::Json(_)) | Err(ProjectError::InvalidGeometry(_))
+        ));
+    }
+
+    #[test]
+    fn v5_requires_strict_terminal_location_list_and_records() {
+        let mut missing = json_value();
+        missing["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("terminal_locations");
+        assert!(matches!(
+            parse_modified(missing),
+            Err(ProjectError::Json(_))
+        ));
+
+        let mut missing_attachments = json_value();
+        missing_attachments["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("route_attachments");
+        assert!(matches!(
+            parse_modified(missing_attachments),
+            Err(ProjectError::Json(_))
+        ));
+
+        for (record, error) in [
+            (
+                serde_json::json!({
+                    "terminal": {
+                        "component_id": "electrocad:fixed:battery:v1",
+                        "terminal_id": "battery_positive"
+                    },
+                    "position_m": { "x_m": 0.0, "y_m": 0.0, "z_m": 0.0 },
+                    "unexpected": true
+                }),
+                "record field",
+            ),
+            (
+                serde_json::json!({
+                    "terminal": {
+                        "component_id": "electrocad:fixed:battery:v1",
+                        "terminal_id": "battery_positive"
+                    },
+                    "position_m": { "x_m": 0.0, "y_m": 0.0, "z_m": 0.0, "unexpected": 1 }
+                }),
+                "coordinate field",
+            ),
+            (
+                serde_json::json!({
+                    "terminal": {
+                        "component_id": "electrocad:fixed:battery:v1",
+                        "terminal_id": "battery_positive"
+                    },
+                    "position_m": { "x_m": 0.0, "y_m": 0.0 }
+                }),
+                "missing coordinate",
+            ),
+        ] {
+            let mut value = json_value();
+            value["project"]["terminal_locations"] = serde_json::json!([record]);
+            assert!(
+                matches!(parse_modified(value), Err(ProjectError::Json(_))),
+                "unexpected acceptance of {error}"
+            );
+        }
     }
 
     #[test]
@@ -1776,7 +2292,7 @@ mod tests {
 
     #[test]
     fn v4_requires_a_strict_attachment_list_and_strict_attachment_fields() {
-        let mut missing = json_value();
+        let mut missing = legacy_v4_value(&project());
         missing["project"]
             .as_object_mut()
             .unwrap()
@@ -1786,7 +2302,7 @@ mod tests {
             Err(ProjectError::Json(_))
         ));
 
-        let mut unknown_attachment = json_value();
+        let mut unknown_attachment = legacy_v4_value(&project());
         unknown_attachment["project"]["route_attachments"] = serde_json::json!([{
             "conductor_id": "electrocad:fixed:outbound-conductor:v1",
             "endpoint": "start",
@@ -1801,7 +2317,7 @@ mod tests {
             Err(ProjectError::Json(_))
         ));
 
-        let mut invalid_endpoint = json_value();
+        let mut invalid_endpoint = legacy_v4_value(&project());
         invalid_endpoint["project"]["route_attachments"] = serde_json::json!([{
             "conductor_id": "electrocad:fixed:outbound-conductor:v1",
             "endpoint": "middle",
@@ -1815,7 +2331,7 @@ mod tests {
             Err(ProjectError::Json(_))
         ));
 
-        let mut invalid_terminal = json_value();
+        let mut invalid_terminal = legacy_v4_value(&project());
         invalid_terminal["project"]["route_attachments"] = serde_json::json!([{
             "conductor_id": "electrocad:fixed:outbound-conductor:v1",
             "endpoint": "start",
@@ -1831,7 +2347,7 @@ mod tests {
     }
 
     #[test]
-    fn with_component_ids_remaps_existing_attachment_references_by_role() {
+    fn with_component_ids_remaps_existing_terminal_references_by_role() {
         let mut project = routed_project();
         let original_ids = project.component_ids().clone();
         project = project
@@ -1839,6 +2355,14 @@ mod tests {
                 original_ids.outbound_conductor(),
                 RouteEndpoint::Start,
                 terminal_ref(&original_ids.battery, ComponentTerminalId::BatteryPositive),
+            )])
+            .unwrap()
+            .with_terminal_locations(vec![location(
+                &original_ids.battery,
+                ComponentTerminalId::BatteryNegative,
+                0.25,
+                -0.5,
+                0.75,
             )])
             .unwrap();
 
@@ -1853,16 +2377,28 @@ mod tests {
         let attachment = &project.route_attachments()[0];
         assert_eq!(attachment.conductor_id(), new_ids.outbound_conductor());
         assert_eq!(attachment.terminal().component_id(), new_ids.battery());
+        let location = &project.terminal_locations()[0];
+        assert_eq!(location.terminal().component_id(), new_ids.battery());
+        assert_eq!(
+            location.terminal().terminal_id(),
+            ComponentTerminalId::BatteryNegative
+        );
         assert_eq!(
             Project::from_json(&project.to_json_pretty().unwrap())
                 .unwrap()
                 .route_attachments(),
             project.route_attachments()
         );
+        assert_eq!(
+            Project::from_json(&project.to_json_pretty().unwrap())
+                .unwrap()
+                .terminal_locations(),
+            project.terminal_locations()
+        );
     }
 
     #[test]
-    fn passive_attachments_do_not_change_solver_reports_or_energy_ledger() {
+    fn passive_attachments_and_terminal_locations_do_not_change_solver_reports_or_ledger() {
         let unattached = routed_project();
         let ids = unattached.component_ids().clone();
         let attached = unattached
@@ -1871,6 +2407,14 @@ mod tests {
                 ids.outbound_conductor(),
                 RouteEndpoint::Start,
                 terminal_ref(ids.battery(), ComponentTerminalId::BatteryPositive),
+            )])
+            .unwrap()
+            .with_terminal_locations(vec![location(
+                ids.battery(),
+                ComponentTerminalId::BatteryPositive,
+                10.0,
+                -20.0,
+                30.0,
             )])
             .unwrap();
         assert_eq!(attached.model().config(), unattached.model().config());
@@ -1892,10 +2436,19 @@ mod tests {
         )
         .unwrap();
         assert_eq!(attached_run, unattached_run);
+        let reloaded = Project::from_json(&attached.to_json_pretty().unwrap()).unwrap();
+        let reloaded_run = electrocad_simulation::run_until(
+            reloaded.model(),
+            reloaded.model().initial_state(),
+            end_time,
+            max_step,
+        )
+        .unwrap();
+        assert_eq!(reloaded_run, unattached_run);
     }
 
     #[test]
-    fn v4_routed_conductors_have_no_duplicate_scalar_length() {
+    fn v5_routed_conductors_have_no_duplicate_scalar_length() {
         let value: serde_json::Value =
             serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
         for role in ["outbound", "return_conductor"] {
@@ -1911,7 +2464,7 @@ mod tests {
     }
 
     #[test]
-    fn v4_geometry_free_conductors_serialize_only_scalar_length() {
+    fn v5_geometry_free_conductors_serialize_only_scalar_length() {
         let value: serde_json::Value =
             serde_json::from_str(&project().to_json_pretty().unwrap()).unwrap();
         for role in ["outbound", "return_conductor"] {
@@ -1923,7 +2476,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_v4_missing_or_conflicting_conductor_geometry_representations() {
+    fn rejects_v5_missing_or_conflicting_conductor_geometry_representations() {
         let mut value: serde_json::Value =
             serde_json::from_str(&project().to_json_pretty().unwrap()).unwrap();
         value["project"]["model"]["conductors"]["outbound"]
@@ -1955,7 +2508,7 @@ mod tests {
     }
 
     #[test]
-    fn into_all_parts_preserves_component_ids() {
+    fn into_all_parts_preserves_component_ids_attachments_and_terminal_locations() {
         let ids = ProjectComponentIds::new(
             ComponentInstanceId::new("battery-1").unwrap(),
             ComponentInstanceId::new("wire-out-1").unwrap(),
@@ -1970,14 +2523,24 @@ mod tests {
                 RouteEndpoint::Start,
                 terminal_ref(ids.battery(), ComponentTerminalId::BatteryPositive),
             )])
+            .unwrap()
+            .with_terminal_locations(vec![location(
+                ids.battery(),
+                ComponentTerminalId::BatteryPositive,
+                0.1,
+                0.2,
+                0.3,
+            )])
             .unwrap();
-        let (_, _, _, returned_ids, returned_attachments) = project.into_all_parts();
+        let (_, _, _, returned_ids, returned_attachments, returned_locations) =
+            project.into_all_parts();
         assert_eq!(returned_ids, ids);
         assert_eq!(returned_attachments.len(), 1);
+        assert_eq!(returned_locations.len(), 1);
     }
 
     #[test]
-    fn legacy_consuming_accessors_intentionally_drop_v4_attachments() {
+    fn legacy_consuming_accessors_intentionally_drop_v5_optional_design_metadata() {
         let project_with_attachment = || {
             let project = routed_project();
             let ids = project.component_ids().clone();
@@ -2092,8 +2655,8 @@ mod tests {
         ));
 
         let duplicated_header = project().to_json_pretty().unwrap().replacen(
-            "\"schema_version\": 4,",
-            "\"schema_version\": 2,\n  \"schema_version\": 4,",
+            "\"schema_version\": 5,",
+            "\"schema_version\": 2,\n  \"schema_version\": 5,",
             1,
         );
         assert!(matches!(
@@ -2111,7 +2674,7 @@ mod tests {
             Err(ProjectError::Json(_))
         ));
 
-        for version in [0, 5, u64::MAX] {
+        for version in [0, 6, u64::MAX] {
             let mut value = json_value();
             value["schema_version"] = version.into();
             assert!(matches!(
@@ -2253,10 +2816,10 @@ mod tests {
 
         let mut value: serde_json::Value =
             serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
-        value["schema_version"] = 5.into();
+        value["schema_version"] = 6.into();
         assert!(matches!(
             parse_modified(value),
-            Err(ProjectError::UnsupportedSchemaVersion(5))
+            Err(ProjectError::UnsupportedSchemaVersion(6))
         ));
 
         let mut value: serde_json::Value =

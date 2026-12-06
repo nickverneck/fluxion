@@ -585,6 +585,10 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .remove("route_attachments");
+        value["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("terminal_locations");
         serde_json::to_string_pretty(&value).unwrap()
     }
 
@@ -612,6 +616,10 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .remove("route_attachments");
+        value["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("terminal_locations");
         let model = value["project"]["model"].as_object_mut().unwrap();
         let resistance = model["resistive_load"]["resistance_ohm"].clone();
         model.insert("load_resistance_ohm".to_owned(), resistance);

@@ -1,11 +1,12 @@
 //! Depth-tested, same-device wgpu rendering for the workbench viewport.
 //!
 //! V1 draws a fixed illustrative scene whose coordinates are schematic. V2
-//! draws saved route centerlines and nominal AWG-sized bare-metal envelopes
-//! after shared, unitless display normalization. Neither mode represents
-//! insulation, component poses, terminal attachment, or field results. The
-//! centerline remains the measurement/picking guide; envelopes that cannot be
-//! represented at f32 precision are omitted instead of visually exaggerated.
+//! draws saved route centerlines and nominal AWG-sized bare-metal envelopes;
+//! V3 adds only explicitly authored, screen-sized terminal location symbols.
+//! Each project-space layer uses one shared f64-derived, unitless display
+//! transform. None represents insulation, component poses/bodies, terminal
+//! contact, or field results. The centerline remains the measurement/picking
+//! guide; unrepresentable envelopes are omitted instead of exaggerated.
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
@@ -14,8 +15,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result};
 use bytemuck::{Pod, Zeroable};
-use electrocad_geometry::Polyline3;
-use electrocad_project::ProjectGeometry;
+use electrocad_geometry::{Point3, Polyline3};
+use electrocad_project::{ComponentTerminalId, ProjectGeometry, TerminalLocation};
 use electrocad_units::Meters;
 use glam::{Mat4, Quat, Vec3, Vec4};
 use gpui::{Corners, GpuCanvasContext};
@@ -32,12 +33,15 @@ const ROUTE_ENVELOPE_VERTEX_CAPACITY: usize = 65_536;
 const ROUTE_ENVELOPE_MAX_SEGMENTS: usize = 1_024;
 const ROUTE_ENVELOPE_RADIAL_SIDES: usize = 8;
 const SELECTED_MARKER_VERTEX_COUNT: usize = 16;
+const TERMINAL_LOCATION_MARKER_VERTEX_COUNT: usize = 16;
 const MAGNETIC_PROBE_MARKER_VERTEX_COUNT: usize = 16;
 const MAGNETIC_PROBE_ARROW_VERTEX_COUNT: usize = 6;
 const MAGNETIC_PROBE_GLYPH_VERTEX_COUNT: usize =
     MAGNETIC_PROBE_MARKER_VERTEX_COUNT + MAGNETIC_PROBE_ARROW_VERTEX_COUNT;
-const VERTEX_CAPACITY: usize =
-    ROUTE_VERTEX_CAPACITY + SELECTED_MARKER_VERTEX_COUNT + MAGNETIC_PROBE_GLYPH_VERTEX_COUNT;
+const VERTEX_CAPACITY: usize = ROUTE_VERTEX_CAPACITY
+    + SELECTED_MARKER_VERTEX_COUNT
+    + MAGNETIC_PROBE_GLYPH_VERTEX_COUNT
+    + 4 * TERMINAL_LOCATION_MARKER_VERTEX_COUNT;
 const ROUTE_PICK_TOLERANCE_PX: f32 = 8.0;
 const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
 const CAMERA_MIN_ZOOM: f32 = 0.25;
@@ -45,6 +49,7 @@ const CAMERA_MAX_ZOOM: f32 = 3.0;
 const CAMERA_NEAR_PLANE: f32 = 0.05;
 const CAMERA_MIN_NEAR_PLANE: f32 = 1.0e-6;
 const CAMERA_FAR_PLANE: f32 = 100.0;
+const DEGENERATE_ANCHOR_FIT_RADIUS_DISPLAY_UNITS: f32 = 1.0;
 // Opt-in timing samples observe existing draws only; these are not
 // compositor presentation intervals or GPU execution timings.
 #[cfg(debug_assertions)]
@@ -55,6 +60,7 @@ const FRAME_DIAGNOSTICS_BATCH_SIZE: usize = 60;
 // backing pixels at draw time. The shader applies these offsets after world
 // projection, keeping the selected point readable at every camera depth.
 const SELECTED_MARKER_RADIUS_LOGICAL_PX: f32 = 6.0;
+const TERMINAL_LOCATION_MARKER_RADIUS_LOGICAL_PX: f32 = 7.0;
 const MAGNETIC_PROBE_MARKER_RADIUS_LOGICAL_PX: f32 = 7.0;
 /// Fixed view aid in normalized route-display units. It does not encode |B|.
 const MAGNETIC_PROBE_ARROW_LENGTH_DISPLAY_UNITS: f32 = 0.20;
@@ -308,29 +314,64 @@ impl CameraState {
         self.distance = 1.0;
     }
 
-    fn for_route_bounds(bounds: DisplayBounds) -> Self {
+    fn for_project_bounds(bounds: DisplayBounds) -> Self {
+        let radius = bounds.radius();
+        // A lone/coincident authored anchor has no physical extent. This
+        // representable radius belongs to camera framing only; it is not
+        // inserted into scene bounds or marker geometry.
+        let fit_radius = if radius > 0.0 {
+            radius
+        } else {
+            DEGENERATE_ANCHOR_FIT_RADIUS_DISPLAY_UNITS
+        };
         Self {
             target: Vec3::ZERO,
             fit_target: Vec3::ZERO,
-            fit_radius: bounds.radius(),
-            scene_fit_radius: bounds.radius(),
+            fit_radius,
+            scene_fit_radius: fit_radius,
             ..Self::default()
         }
     }
 
+    #[cfg(test)]
     pub fn for_project_geometry(geometry: &ProjectGeometry) -> Result<Self> {
-        let scene = route_display_geometry(geometry)?;
-        Ok(Self::for_route_bounds(scene.bounds))
+        Self::for_project_layout(Some(geometry), &[])
+    }
+
+    /// Fits saved project routes and explicit terminal anchors using one shared
+    /// f64-derived project-space display frame. Empty geometry-free projects
+    /// retain the illustrative scene's default camera.
+    pub(crate) fn for_project_layout(
+        geometry: Option<&ProjectGeometry>,
+        terminal_locations: &[TerminalLocation],
+    ) -> Result<Self> {
+        let Some(scene) = project_display_geometry(geometry, terminal_locations)? else {
+            return Ok(Self::default());
+        };
+        Ok(Self::for_project_bounds(scene.bounds))
     }
 
     /// Returns a metric scale bar for the perspective camera's target plane.
     /// Dimensions are GPUI logical pixels, so display scale is intentionally
     /// absent: GPUI scales the entire overlay to backing pixels itself.
+    #[cfg(test)]
     pub(crate) fn metric_reference_scale(
         self,
         geometry: &ProjectGeometry,
         bounds: CanvasBounds,
     ) -> Option<MetricReferenceScale> {
+        self.metric_reference_scale_for_layout(Some(geometry), &[], bounds)
+    }
+
+    pub(crate) fn metric_reference_scale_for_layout(
+        self,
+        geometry: Option<&ProjectGeometry>,
+        terminal_locations: &[TerminalLocation],
+        bounds: CanvasBounds,
+    ) -> Option<MetricReferenceScale> {
+        // Anchor-only coordinates are inspected in the SI properties. A ruler
+        // could suggest a physical layer that the project has not authored.
+        let geometry = geometry?;
         let width_logical_px = bounds.width;
         let height_logical_px = bounds.height;
         if !width_logical_px.is_finite()
@@ -341,7 +382,10 @@ impl CameraState {
             return None;
         }
 
-        let display = route_display_geometry(geometry).ok()?;
+        let display = project_display_geometry(Some(geometry), terminal_locations).ok()??;
+        if display.degenerate_anchor_only {
+            return None;
+        }
         let aspect = width_logical_px / height_logical_px;
         let fitted_distance =
             f64::from(self.distance) * f64::from(Self::fit_distance(self.fit_radius, aspect));
@@ -382,17 +426,27 @@ impl CameraState {
 
     /// Centers the view on a saved route vertex without changing camera
     /// orientation, zoom, fit bounds, or project geometry.
+    #[cfg(test)]
     pub fn focus_route_point(
         &mut self,
         geometry: &ProjectGeometry,
         role: DischargeRoleId,
         point_index: usize,
     ) -> Result<bool> {
-        let display = route_display_geometry(geometry)?;
-        let route = match role {
-            DischargeRoleId::OutboundConductor => &display.outbound,
-            DischargeRoleId::ReturnConductor => &display.return_conductor,
-            DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => return Ok(false),
+        self.focus_route_point_in_layout(geometry, &[], role, point_index)
+    }
+
+    pub(crate) fn focus_route_point_in_layout(
+        &mut self,
+        geometry: &ProjectGeometry,
+        terminal_locations: &[TerminalLocation],
+        role: DischargeRoleId,
+        point_index: usize,
+    ) -> Result<bool> {
+        let display = project_display_geometry(Some(geometry), terminal_locations)?
+            .context("project layout has no display geometry")?;
+        let Some(route) = display.route(role) else {
+            return Ok(false);
         };
         let Some(point) = route.points.get(point_index).copied() else {
             return Ok(false);
@@ -405,17 +459,27 @@ impl CameraState {
     /// Camera orientation is preserved. The whole-project fit target/radius and
     /// all project geometry remain unchanged, so `fit_scene` restores the full
     /// route after inspection.
+    #[cfg(test)]
     pub fn inspect_route_point(
         &mut self,
         geometry: &ProjectGeometry,
         role: DischargeRoleId,
         point_index: usize,
     ) -> Result<bool> {
-        let display = route_display_geometry(geometry)?;
-        let route = match role {
-            DischargeRoleId::OutboundConductor => &display.outbound,
-            DischargeRoleId::ReturnConductor => &display.return_conductor,
-            DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => return Ok(false),
+        self.inspect_route_point_in_layout(geometry, &[], role, point_index)
+    }
+
+    pub(crate) fn inspect_route_point_in_layout(
+        &mut self,
+        geometry: &ProjectGeometry,
+        terminal_locations: &[TerminalLocation],
+        role: DischargeRoleId,
+        point_index: usize,
+    ) -> Result<bool> {
+        let display = project_display_geometry(Some(geometry), terminal_locations)?
+            .context("project layout has no display geometry")?;
+        let Some(route) = display.route(role) else {
+            return Ok(false);
         };
         let Some(point) = route.points.get(point_index).copied() else {
             return Ok(false);
@@ -1162,6 +1226,7 @@ impl Viewport {
         selected_point_index: Option<usize>,
         camera: CameraState,
         geometry: Option<&ProjectGeometry>,
+        terminal_locations: &[TerminalLocation],
         route_envelope: Option<&PreparedRouteEnvelope>,
         magnetic_probe: Option<MagneticProbeGlyph>,
     ) -> Result<()> {
@@ -1192,10 +1257,12 @@ impl Viewport {
         self.queue
             .write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
 
-        let (mut vertices, route_only) = if let Some(geometry) = geometry {
+        let project_space_scene = geometry.is_some() || !terminal_locations.is_empty();
+        let (mut vertices, is_project_space_scene) = if project_space_scene {
             (
-                route_vertices_with_selected_point(
+                project_layout_vertices(
                     geometry,
+                    terminal_locations,
                     selected,
                     selected_point_index,
                     scale_factor,
@@ -1205,7 +1272,8 @@ impl Viewport {
         } else {
             (scene(selected).vertices, false)
         };
-        if let Some(glyph) = magnetic_probe.filter(|_| route_only) {
+        if let Some(glyph) = magnetic_probe.filter(|_| is_project_space_scene && geometry.is_some())
+        {
             vertices.extend(magnetic_probe_glyph_vertices(glyph, scale_factor));
         }
         let envelope_vertices = route_envelope.map_or(&[][..], |envelope| &envelope.vertices);
@@ -1260,7 +1328,7 @@ impl Viewport {
                 multiview_mask: None,
             });
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
-            if route_only {
+            if project_space_scene {
                 if !envelope_vertices.is_empty() {
                     pass.set_pipeline(&self.route_envelope_pipeline);
                     pass.set_vertex_buffer(0, self.route_envelope_vertices.slice(..));
@@ -1361,17 +1429,50 @@ fn route_vertices(geometry: &ProjectGeometry, selected: DischargeRoleId) -> Resu
     route_vertices_with_selected_point(geometry, selected, None, 1.0)
 }
 
+#[cfg(test)]
 fn route_vertices_with_selected_point(
     geometry: &ProjectGeometry,
     selected: DischargeRoleId,
     selected_point_index: Option<usize>,
     scale_factor: f32,
 ) -> Result<Vec<Vertex>> {
-    let display = route_display_geometry(geometry)?;
-    let segment_count =
-        display.outbound.points.len() - 1 + display.return_conductor.points.len() - 1;
-    let mut vertices = Vec::with_capacity(segment_count * 2);
-    let mut routes = [&display.outbound, &display.return_conductor];
+    project_layout_vertices(
+        Some(geometry),
+        &[],
+        selected,
+        selected_point_index,
+        scale_factor,
+    )
+}
+
+fn project_layout_vertices(
+    geometry: Option<&ProjectGeometry>,
+    terminal_locations: &[TerminalLocation],
+    selected: DischargeRoleId,
+    selected_point_index: Option<usize>,
+    scale_factor: f32,
+) -> Result<Vec<Vertex>> {
+    let Some(display) = project_display_geometry(geometry, terminal_locations)? else {
+        return Ok(Vec::new());
+    };
+    let segment_count = display
+        .outbound
+        .iter()
+        .chain(display.return_conductor.iter())
+        .try_fold(0_usize, |count, route| {
+            count.checked_add(route.points.len().saturating_sub(1))
+        })
+        .context("project route segment count overflowed usize")?;
+    let mut vertices = Vec::with_capacity(
+        segment_count
+            .saturating_mul(2)
+            .saturating_add(terminal_locations.len() * TERMINAL_LOCATION_MARKER_VERTEX_COUNT),
+    );
+    let mut routes = display
+        .outbound
+        .iter()
+        .chain(display.return_conductor.iter())
+        .collect::<Vec<_>>();
     // When routes coincide in depth, drawing the selected role last preserves
     // its highlight through the depth-tested line pass.
     routes.sort_by_key(|route| route.role == selected);
@@ -1381,12 +1482,21 @@ fn route_vertices_with_selected_point(
             vertices.extend([vertex(segment[0], tint), vertex(segment[1], tint)]);
         }
     }
+    for (index, location) in display.terminal_locations.iter().enumerate() {
+        let coordinates = point_coordinates(location.source_point);
+        let same_position_rank = display.terminal_locations[..index]
+            .iter()
+            .filter(|previous| point_coordinates(previous.source_point) == coordinates)
+            .count();
+        vertices.extend(terminal_location_marker_vertices(
+            location.point,
+            location.terminal_id,
+            same_position_rank,
+            scale_factor,
+        ));
+    }
     if let Some(point_index) = selected_point_index {
-        if let Some(route) = match selected {
-            DischargeRoleId::OutboundConductor => Some(&display.outbound),
-            DischargeRoleId::ReturnConductor => Some(&display.return_conductor),
-            DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => None,
-        } {
+        if let Some(route) = display.route(selected) {
             if let Some(center) = route.points.get(point_index).copied() {
                 vertices.extend(selected_vertex_marker_vertices(center, scale_factor));
             }
@@ -1398,6 +1508,45 @@ fn route_vertices_with_selected_point(
         VERTEX_CAPACITY
     );
     Ok(vertices)
+}
+
+/// Emits a screen-sized location symbol. Every vertex keeps the authored
+/// center point; only the pixel offsets change, so this adds no scene radius.
+fn terminal_location_marker_vertices(
+    center: Vec3,
+    terminal_id: ComponentTerminalId,
+    stack_index: usize,
+    scale_factor: f32,
+) -> [Vertex; TERMINAL_LOCATION_MARKER_VERTEX_COUNT] {
+    let radius = TERMINAL_LOCATION_MARKER_RADIUS_LOGICAL_PX * scale_factor
+        + stack_index as f32 * 2.5 * scale_factor;
+    let diamond = |radius: f32, tint: [f32; 4]| -> [Vertex; 8] {
+        let points = [[0.0, -radius], [radius, 0.0], [0.0, radius], [-radius, 0.0]];
+        std::array::from_fn(|vertex_index| {
+            let edge = vertex_index / 2;
+            let point_index = if vertex_index % 2 == 0 {
+                edge
+            } else {
+                (edge + 1) % points.len()
+            };
+            marker_vertex(center, tint, points[point_index])
+        })
+    };
+    let tint = match terminal_id {
+        ComponentTerminalId::BatteryPositive => color(0xff6878),
+        ComponentTerminalId::BatteryNegative => color(0x70b7ff),
+        ComponentTerminalId::LoadA => color(0x7fe0ae),
+        ComponentTerminalId::LoadB => color(0xf0b96a),
+    };
+    let outer = diamond(radius * 1.35, color(0x0d1118));
+    let inner = diamond(radius, tint);
+    std::array::from_fn(|index| {
+        if index < outer.len() {
+            outer[index]
+        } else {
+            inner[index - outer.len()]
+        }
+    })
 }
 
 fn selected_vertex_marker_vertices(
@@ -1476,6 +1625,7 @@ struct DisplayRoute {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+#[cfg(test)]
 struct RouteDisplayGeometry {
     outbound: DisplayRoute,
     return_conductor: DisplayRoute,
@@ -1486,34 +1636,85 @@ struct RouteDisplayGeometry {
     meters_per_display_unit: f64,
 }
 
-/// Converts project-space SI routes into a shared, local, unitless display
-/// frame. Project coordinates remain f64 and are never changed by rendering.
-fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeometry> {
-    let routes = [
-        (DischargeRoleId::OutboundConductor, geometry.outbound()),
-        (
-            DischargeRoleId::ReturnConductor,
-            geometry.return_conductor(),
-        ),
-    ];
-    let segment_count = routes
-        .iter()
-        .try_fold(0_usize, |count, (_, route)| {
-            count.checked_add(route.segment_count())
-        })
-        .context("route segment count overflowed usize")?;
-    validate_route_segment_capacity(segment_count)?;
+#[derive(Clone, Debug, PartialEq)]
+struct DisplayTerminalLocation {
+    terminal_id: ComponentTerminalId,
+    source_point: Point3,
+    point: Vec3,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct ProjectDisplayGeometry {
+    outbound: Option<DisplayRoute>,
+    return_conductor: Option<DisplayRoute>,
+    terminal_locations: Vec<DisplayTerminalLocation>,
+    bounds: DisplayBounds,
+    source_origin_m: [f64; 3],
+    meters_per_display_unit: f64,
+    degenerate_anchor_only: bool,
+}
+
+impl ProjectDisplayGeometry {
+    fn route(&self, role: DischargeRoleId) -> Option<&DisplayRoute> {
+        match role {
+            DischargeRoleId::OutboundConductor => self.outbound.as_ref(),
+            DischargeRoleId::ReturnConductor => self.return_conductor.as_ref(),
+            DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => None,
+        }
+    }
+}
+
+/// Converts optional project routes and explicit terminal anchors into one
+/// local display frame. Source coordinates remain f64 SI and are never edited.
+fn project_display_geometry(
+    geometry: Option<&ProjectGeometry>,
+    terminal_locations: &[TerminalLocation],
+) -> Result<Option<ProjectDisplayGeometry>> {
+    let routes = geometry.map(|geometry| {
+        [
+            (DischargeRoleId::OutboundConductor, geometry.outbound()),
+            (
+                DischargeRoleId::ReturnConductor,
+                geometry.return_conductor(),
+            ),
+        ]
+    });
+    if let Some(routes) = routes {
+        let segment_count = routes
+            .iter()
+            .try_fold(0_usize, |count, (_, route)| {
+                count.checked_add(route.segment_count())
+            })
+            .context("route segment count overflowed usize")?;
+        validate_route_segment_capacity(segment_count)?;
+    }
+
     let mut min = [f64::INFINITY; 3];
     let mut max = [f64::NEG_INFINITY; 3];
-
-    for (_, route) in routes {
-        for point in route.points() {
-            let coordinates = [point.x().get(), point.y().get(), point.z().get()];
-            for axis in 0..3 {
-                min[axis] = min[axis].min(coordinates[axis]);
-                max[axis] = max[axis].max(coordinates[axis]);
+    let mut has_source_point = false;
+    if let Some(routes) = routes {
+        for (_, route) in routes {
+            for point in route.points() {
+                has_source_point = true;
+                let coordinates = point_coordinates(*point);
+                for axis in 0..3 {
+                    min[axis] = min[axis].min(coordinates[axis]);
+                    max[axis] = max[axis].max(coordinates[axis]);
+                }
             }
         }
+    }
+    for location in terminal_locations {
+        let point = location.position();
+        has_source_point = true;
+        let coordinates = point_coordinates(point);
+        for axis in 0..3 {
+            min[axis] = min[axis].min(coordinates[axis]);
+            max[axis] = max[axis].max(coordinates[axis]);
+        }
+    }
+    if !has_source_point {
+        return Ok(None);
     }
 
     let mut extent = 0.0_f64;
@@ -1521,35 +1722,48 @@ fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeom
         let axis_extent = max[axis] - min[axis];
         anyhow::ensure!(
             axis_extent.is_finite(),
-            "route bounds are not representable in f64"
+            "project bounds are not representable in f64"
         );
         extent = extent.max(axis_extent);
     }
-    anyhow::ensure!(extent > 0.0, "project routes have no displayable extent");
+    anyhow::ensure!(
+        geometry.is_none() || extent > 0.0,
+        "project routes have no displayable extent"
+    );
 
+    // A single/coincident anchor set has no geometric extent. This 1 m/unit
+    // scale defines only a finite display transform; it does not add bounds.
+    let degenerate_anchor_only = geometry.is_none() && extent == 0.0;
+    let meters_per_display_unit = if extent > 0.0 { extent } else { 1.0 };
     // Halving before addition avoids overflow for two same-sign large values.
     let origin = std::array::from_fn::<_, 3, _>(|axis| min[axis] * 0.5 + max[axis] * 0.5);
-    let normalize_route = |role: DischargeRoleId, route: &Polyline3| -> Result<DisplayRoute> {
-        let mut points = Vec::with_capacity(route.points().len());
-        for (point_index, point) in route.points().iter().enumerate() {
-            let coordinates = [point.x().get(), point.y().get(), point.z().get()];
-            let normalized =
-                std::array::from_fn::<_, 3, _>(|axis| (coordinates[axis] - origin[axis]) / extent);
-            anyhow::ensure!(
-                normalized.into_iter().all(f64::is_finite),
-                "{role:?} route point {point_index} cannot be normalized in f64"
-            );
-            let display = Vec3::new(
-                normalized[0] as f32,
-                normalized[1] as f32,
-                normalized[2] as f32,
-            );
-            anyhow::ensure!(
-                display.is_finite(),
-                "{role:?} route point {point_index} is outside the f32 display range"
-            );
-            points.push(display);
+    let normalize_point = |point: Point3, description: &dyn Fn() -> String| -> Result<Vec3> {
+        let coordinates = point_coordinates(point);
+        let normalized = std::array::from_fn::<_, 3, _>(|axis| {
+            (coordinates[axis] - origin[axis]) / meters_per_display_unit
+        });
+        if !normalized.into_iter().all(f64::is_finite) {
+            anyhow::bail!("{} cannot be normalized in f64", description());
         }
+        let display = Vec3::new(
+            normalized[0] as f32,
+            normalized[1] as f32,
+            normalized[2] as f32,
+        );
+        if !display.is_finite() {
+            anyhow::bail!("{} is outside the f32 display range", description());
+        }
+        Ok(display)
+    };
+    let normalize_route = |role: DischargeRoleId, route: &Polyline3| -> Result<DisplayRoute> {
+        let points = route
+            .points()
+            .iter()
+            .enumerate()
+            .map(|(point_index, point)| {
+                normalize_point(*point, &|| format!("{role:?} route point {point_index}"))
+            })
+            .collect::<Result<Vec<_>>>()?;
         for (segment_index, pair) in points.windows(2).enumerate() {
             anyhow::ensure!(
                 pair[0] != pair[1],
@@ -1558,31 +1772,106 @@ fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeom
         }
         Ok(DisplayRoute { role, points })
     };
+    let (outbound, return_conductor) = if let Some(routes) = routes {
+        (
+            Some(normalize_route(routes[0].0, routes[0].1)?),
+            Some(normalize_route(routes[1].0, routes[1].1)?),
+        )
+    } else {
+        (None, None)
+    };
+    let terminal_locations = terminal_locations
+        .iter()
+        .map(|location| {
+            Ok(DisplayTerminalLocation {
+                terminal_id: location.terminal().terminal_id(),
+                source_point: location.position(),
+                point: normalize_point(location.position(), &|| {
+                    format!("terminal {:?} location", location.terminal().terminal_id())
+                })?,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
 
-    let outbound = normalize_route(routes[0].0, routes[0].1)?;
-    let return_conductor = normalize_route(routes[1].0, routes[1].1)?;
+    for (index, location) in terminal_locations.iter().enumerate() {
+        let source_coordinates = point_coordinates(location.source_point);
+        for previous in &terminal_locations[..index] {
+            if point_coordinates(previous.source_point) != source_coordinates {
+                anyhow::ensure!(
+                    previous.point != location.point,
+                    "distinct terminal locations collapse to the same f32 display coordinate"
+                );
+            }
+        }
+        if let Some(routes) = routes {
+            for (role, source_route) in routes {
+                let display_route = match role {
+                    DischargeRoleId::OutboundConductor => outbound.as_ref(),
+                    DischargeRoleId::ReturnConductor => return_conductor.as_ref(),
+                    DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => None,
+                }
+                .expect("the project display contains both saved routes");
+                for (point_index, source_point) in source_route.points().iter().enumerate() {
+                    if point_coordinates(*source_point) != source_coordinates {
+                        anyhow::ensure!(
+                            display_route.points[point_index] != location.point,
+                            "terminal {:?} location collapses onto a distinct {role:?} route point in f32 display coordinates",
+                            location.terminal_id
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    let displayed_points = outbound
+        .iter()
+        .chain(return_conductor.iter())
+        .flat_map(|route| route.points.iter().copied())
+        .chain(terminal_locations.iter().map(|location| location.point))
+        .collect::<Vec<_>>();
     let bounds = DisplayBounds {
-        min: outbound
-            .points
+        min: displayed_points
             .iter()
-            .chain(&return_conductor.points)
             .copied()
             .reduce(Vec3::min)
-            .expect("validated routes contain points"),
-        max: outbound
-            .points
+            .expect("project layout has at least one source point"),
+        max: displayed_points
             .iter()
-            .chain(&return_conductor.points)
             .copied()
             .reduce(Vec3::max)
-            .expect("validated routes contain points"),
+            .expect("project layout has at least one source point"),
     };
-    Ok(RouteDisplayGeometry {
+    Ok(Some(ProjectDisplayGeometry {
         outbound,
         return_conductor,
+        terminal_locations,
         bounds,
         source_origin_m: origin,
-        meters_per_display_unit: extent,
+        meters_per_display_unit,
+        degenerate_anchor_only,
+    }))
+}
+
+fn point_coordinates(point: Point3) -> [f64; 3] {
+    [point.x().get(), point.y().get(), point.z().get()]
+}
+
+/// Compatibility helper for route-only consumers and references.
+#[cfg(test)]
+fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeometry> {
+    let display = project_display_geometry(Some(geometry), &[])?
+        .context("project routes have no displayable geometry")?;
+    Ok(RouteDisplayGeometry {
+        outbound: display
+            .outbound
+            .expect("routed project has outbound geometry"),
+        return_conductor: display
+            .return_conductor
+            .expect("routed project has return geometry"),
+        bounds: display.bounds,
+        source_origin_m: display.source_origin_m,
+        meters_per_display_unit: display.meters_per_display_unit,
     })
 }
 
@@ -1590,8 +1879,18 @@ fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeom
 /// retained centerlines remain the interaction and measurement authority. If
 /// the display radius cannot survive f32 vertex placement, the route envelope
 /// is omitted rather than thickened to an arbitrary pixel size.
+#[cfg(test)]
 pub(crate) fn prepare_route_envelope(
     geometry: &ProjectGeometry,
+    diameters: Option<[Meters; 2]>,
+    selected: DischargeRoleId,
+) -> PreparedRouteEnvelope {
+    prepare_route_envelope_with_locations(geometry, &[], diameters, selected)
+}
+
+pub(crate) fn prepare_route_envelope_with_locations(
+    geometry: &ProjectGeometry,
+    terminal_locations: &[TerminalLocation],
     diameters: Option<[Meters; 2]>,
     selected: DischargeRoleId,
 ) -> PreparedRouteEnvelope {
@@ -1601,13 +1900,21 @@ pub(crate) fn prepare_route_envelope(
             status: RouteEnvelopeStatus::WireDiameterUnavailable,
         };
     };
-    let Ok(display) = route_display_geometry(geometry) else {
+    let Ok(Some(display)) = project_display_geometry(Some(geometry), terminal_locations) else {
         return PreparedRouteEnvelope {
             vertices: Vec::new(),
             status: RouteEnvelopeStatus::UnrepresentableGeometry,
         };
     };
-    let routes = [&display.outbound, &display.return_conductor];
+    let (Some(outbound), Some(return_conductor)) =
+        (display.outbound.as_ref(), display.return_conductor.as_ref())
+    else {
+        return PreparedRouteEnvelope {
+            vertices: Vec::new(),
+            status: RouteEnvelopeStatus::UnrepresentableGeometry,
+        };
+    };
+    let routes = [outbound, return_conductor];
     let segment_count = routes.iter().try_fold(0_usize, |count, route| {
         count.checked_add(route.points.len().saturating_sub(1))
     });
@@ -1820,6 +2127,7 @@ fn polyline_envelope_vertices(points: &[Vec3], radius: f32, tint: [f32; 4]) -> O
 /// used only after representability checks. The observation must lie inside the
 /// routed bounds and the whole fixed-length glyph must project into the current
 /// camera frustum. This function never changes camera state.
+#[cfg(test)]
 pub(crate) fn magnetic_probe_glyph(
     geometry: &ProjectGeometry,
     coordinates_m: [f64; 3],
@@ -1827,8 +2135,20 @@ pub(crate) fn magnetic_probe_glyph(
     camera: CameraState,
     canvas: CanvasBounds,
 ) -> Result<MagneticProbeGlyph, MagneticProbeGlyphError> {
-    let display =
-        route_display_geometry(geometry).map_err(|_| MagneticProbeGlyphError::InvalidGeometry)?;
+    magnetic_probe_glyph_in_layout(geometry, &[], coordinates_m, field_t, camera, canvas)
+}
+
+pub(crate) fn magnetic_probe_glyph_in_layout(
+    geometry: &ProjectGeometry,
+    terminal_locations: &[TerminalLocation],
+    coordinates_m: [f64; 3],
+    field_t: [f64; 3],
+    camera: CameraState,
+    canvas: CanvasBounds,
+) -> Result<MagneticProbeGlyph, MagneticProbeGlyphError> {
+    let display = project_display_geometry(Some(geometry), terminal_locations)
+        .map_err(|_| MagneticProbeGlyphError::InvalidGeometry)?
+        .ok_or(MagneticProbeGlyphError::InvalidGeometry)?;
     if !coordinates_m.into_iter().all(f64::is_finite) {
         return Err(MagneticProbeGlyphError::InvalidProbe);
     }
@@ -2219,6 +2539,7 @@ pub fn pick_role_at_window_point(
 /// Picks only a visible outbound or return centerline from the V2 route scene.
 /// The screen-space allowance accommodates a one-pixel line on high-DPI and
 /// compact canvases; it does not add conductor thickness to the model.
+#[cfg(test)]
 pub fn pick_route_role_at_window_point(
     camera: CameraState,
     bounds: CanvasBounds,
@@ -2227,11 +2548,34 @@ pub fn pick_route_role_at_window_point(
     geometry: &ProjectGeometry,
     selected: DischargeRoleId,
 ) -> Option<DischargeRoleId> {
+    pick_route_role_at_window_point_in_layout(
+        camera,
+        bounds,
+        window_x,
+        window_y,
+        geometry,
+        &[],
+        selected,
+    )
+}
+
+pub(crate) fn pick_route_role_at_window_point_in_layout(
+    camera: CameraState,
+    bounds: CanvasBounds,
+    window_x: f32,
+    window_y: f32,
+    geometry: &ProjectGeometry,
+    terminal_locations: &[TerminalLocation],
+    selected: DischargeRoleId,
+) -> Option<DischargeRoleId> {
     let (local_x, local_y) = bounds.local_point(window_x, window_y)?;
-    let display = route_display_geometry(geometry).ok()?;
+    let display = project_display_geometry(Some(geometry), terminal_locations).ok()??;
     let view_projection = camera.view_projection(bounds.width / bounds.height);
     let mut best: Option<(bool, f32, f32, bool, DischargeRoleId)> = None;
-    for route in [&display.outbound, &display.return_conductor] {
+    for route in [
+        display.outbound.as_ref()?,
+        display.return_conductor.as_ref()?,
+    ] {
         for segment in route.points.windows(2) {
             let Some((a, b)) = project_segment_to_canvas(
                 view_projection,
@@ -2498,17 +2842,22 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::{
-        display_radius, glyph_arrow_points, magnetic_probe_glyph, nice_scale_length,
-        pick_role_at_window_point, pick_route_role_at_window_point, polyline_envelope_vertices,
-        prepare_route_envelope, project_segment_to_canvas, route_display_geometry, route_vertices,
+        display_radius, glyph_arrow_points, magnetic_probe_glyph, magnetic_probe_glyph_in_layout,
+        nice_scale_length, pick_role_at_window_point, pick_route_role_at_window_point,
+        pick_route_role_at_window_point_in_layout, polyline_envelope_vertices,
+        prepare_route_envelope, prepare_route_envelope_with_locations, project_display_geometry,
+        project_layout_vertices, project_segment_to_canvas, route_display_geometry, route_vertices,
         route_vertices_with_selected_point, selected_vertex_marker_vertices,
-        validate_route_segment_capacity, AxisDepthCue, AxisSide, CameraState, CanvasBounds,
-        IllustrativeScene, MagneticProbeGlyphError, PickableMesh, Ray, RouteEnvelopeStatus,
+        terminal_location_marker_vertices, validate_route_segment_capacity, AxisDepthCue, AxisSide,
+        CameraState, CanvasBounds, IllustrativeScene, MagneticProbeGlyphError, PickableMesh, Ray,
+        RouteEnvelopeStatus,
     };
     use crate::length_display::format_metric_reference_length;
     use crate::{DischargeRoleId, ACCENT};
     use electrocad_geometry::{Point3, Polyline3};
-    use electrocad_project::ProjectGeometry;
+    use electrocad_project::{
+        ComponentTerminalId, ProjectComponentIds, ProjectGeometry, TerminalLocation, TerminalRef,
+    };
     use electrocad_units::Meters;
     use glam::Vec3;
     #[cfg(debug_assertions)]
@@ -2804,6 +3153,23 @@ mod tests {
         )
     }
 
+    fn terminal_location(
+        terminal_id: ComponentTerminalId,
+        coordinates: [f64; 3],
+    ) -> TerminalLocation {
+        let ids = ProjectComponentIds::fixed_model_defaults();
+        let component_id = match terminal_id {
+            ComponentTerminalId::BatteryPositive | ComponentTerminalId::BatteryNegative => {
+                ids.battery().clone()
+            }
+            ComponentTerminalId::LoadA | ComponentTerminalId::LoadB => ids.resistive_load().clone(),
+        };
+        TerminalLocation::new(
+            TerminalRef::new(component_id, terminal_id),
+            Point3::from_meters(coordinates[0], coordinates[1], coordinates[2]).unwrap(),
+        )
+    }
+
     #[test]
     fn awg_reference_diameters_map_to_f64_meters_before_display_radius_conversion() {
         // AWG equation references already surfaced by the wire inspector:
@@ -2865,6 +3231,27 @@ mod tests {
         );
         assert_eq!(valid_mesh.status, RouteEnvelopeStatus::Ready);
         assert_eq!(valid_mesh.vertices.len(), 2 * (2 * 8 * 6 + 2 * 8 * 3));
+
+        let terminal_locations = [terminal_location(
+            ComponentTerminalId::BatteryPositive,
+            [10.0, 0.0, 0.0],
+        )];
+        let anchor_frame_mesh = prepare_route_envelope_with_locations(
+            &geometry,
+            &terminal_locations,
+            Some([valid, valid]),
+            DischargeRoleId::OutboundConductor,
+        );
+        assert_eq!(anchor_frame_mesh.status, RouteEnvelopeStatus::Ready);
+        assert_eq!(anchor_frame_mesh.vertices.len(), valid_mesh.vertices.len());
+        assert!(
+            anchor_frame_mesh
+                .vertices
+                .iter()
+                .zip(&valid_mesh.vertices)
+                .any(|(anchor, route_only)| anchor.position != route_only.position),
+            "routes and envelopes use the same expanded transform when anchors change the frame"
+        );
 
         let missing = prepare_route_envelope(&geometry, None, DischargeRoleId::OutboundConductor);
         assert_eq!(missing.status, RouteEnvelopeStatus::WireDiameterUnavailable);
@@ -3140,6 +3527,283 @@ mod tests {
         assert_eq!(translated_geometry, translated_before);
         let displayed_extent = origin_display.bounds.max - origin_display.bounds.min;
         assert!((displayed_extent.max_element() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn routes_and_terminal_locations_share_the_f64_frame_and_fit_bounds() {
+        let geometry = project_geometry(0.0);
+        let locations = [terminal_location(
+            ComponentTerminalId::BatteryPositive,
+            [10.0, 3.0, 4.0],
+        )];
+        let display = project_display_geometry(Some(&geometry), &locations)
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(display.source_origin_m, [5.0, 1.0, 1.0]);
+        assert_eq!(display.meters_per_display_unit, 10.0);
+        let expected_route_point = Vec3::new(-0.5, -0.2, 0.1);
+        assert!(
+            display.outbound.as_ref().unwrap().points[0].abs_diff_eq(expected_route_point, 1.0e-6)
+        );
+        assert!(display.terminal_locations[0]
+            .point
+            .abs_diff_eq(Vec3::new(0.5, 0.2, 0.3), 1.0e-6));
+        assert!(display.bounds.max.x >= 0.5);
+        assert_eq!(
+            display.bounds,
+            display
+                .outbound
+                .as_ref()
+                .unwrap()
+                .points
+                .iter()
+                .chain(&display.return_conductor.as_ref().unwrap().points)
+                .chain(
+                    display
+                        .terminal_locations
+                        .iter()
+                        .map(|location| &location.point)
+                )
+                .copied()
+                .fold(
+                    super::DisplayBounds {
+                        min: Vec3::splat(f32::INFINITY),
+                        max: Vec3::splat(f32::NEG_INFINITY),
+                    },
+                    |mut bounds, point| {
+                        bounds.min = bounds.min.min(point);
+                        bounds.max = bounds.max.max(point);
+                        bounds
+                    }
+                )
+        );
+        let camera = CameraState::for_project_layout(Some(&geometry), &locations).unwrap();
+        assert_eq!(camera.fit_radius, display.bounds.radius());
+    }
+
+    #[test]
+    fn translated_routes_and_locations_preserve_relative_display_geometry() {
+        let base_geometry = project_geometry(0.0);
+        let translated_geometry = project_geometry(1.0e12);
+        let base_locations = [terminal_location(
+            ComponentTerminalId::LoadA,
+            [8.0, 0.5, 3.0],
+        )];
+        let translated_locations = [terminal_location(
+            ComponentTerminalId::LoadA,
+            [1.0e12 + 8.0, 1.0e12 + 0.5, 1.0e12 + 3.0],
+        )];
+        let base = project_display_geometry(Some(&base_geometry), &base_locations)
+            .unwrap()
+            .unwrap();
+        let translated =
+            project_display_geometry(Some(&translated_geometry), &translated_locations)
+                .unwrap()
+                .unwrap();
+
+        for (base, translated) in base
+            .outbound
+            .as_ref()
+            .unwrap()
+            .points
+            .iter()
+            .chain(&base.return_conductor.as_ref().unwrap().points)
+            .chain(
+                base.terminal_locations
+                    .iter()
+                    .map(|location| &location.point),
+            )
+            .zip(
+                translated
+                    .outbound
+                    .as_ref()
+                    .unwrap()
+                    .points
+                    .iter()
+                    .chain(&translated.return_conductor.as_ref().unwrap().points)
+                    .chain(
+                        translated
+                            .terminal_locations
+                            .iter()
+                            .map(|location| &location.point),
+                    ),
+            )
+        {
+            assert!(base.abs_diff_eq(*translated, 1.0e-5));
+        }
+    }
+
+    #[test]
+    fn coincident_anchor_only_fit_uses_camera_radius_without_scene_extent() {
+        let location = terminal_location(ComponentTerminalId::BatteryNegative, [-1.0e12, 2.0, 3.0]);
+        let display = project_display_geometry(None, std::slice::from_ref(&location))
+            .unwrap()
+            .unwrap();
+        assert!(display.degenerate_anchor_only);
+        assert_eq!(display.meters_per_display_unit, 1.0);
+        assert_eq!(display.source_origin_m, [-1.0e12, 2.0, 3.0]);
+        assert_eq!(display.terminal_locations[0].point, Vec3::ZERO);
+        assert_eq!(display.bounds.min, Vec3::ZERO);
+        assert_eq!(display.bounds.max, Vec3::ZERO);
+
+        let camera =
+            CameraState::for_project_layout(None, std::slice::from_ref(&location)).unwrap();
+        assert_eq!(camera.target, Vec3::ZERO);
+        assert_eq!(camera.fit_target, Vec3::ZERO);
+        assert_eq!(camera.fit_radius, 1.0);
+        assert_eq!(camera.scene_fit_radius, 1.0);
+        assert!(CameraState::fit_distance(camera.fit_radius, 1.5).is_finite());
+        assert!(CameraState::fit_distance(camera.fit_radius, 1.5) > 0.0);
+        assert!(camera.view_projection(1.5).is_finite());
+        assert!(camera
+            .metric_reference_scale_for_layout(
+                None,
+                std::slice::from_ref(&location),
+                probe_canvas()
+            )
+            .is_none());
+    }
+
+    #[test]
+    fn distinct_terminal_points_that_collapse_after_shared_f32_conversion_error() {
+        let locations = [
+            terminal_location(ComponentTerminalId::BatteryPositive, [0.0, 0.0, 0.0]),
+            terminal_location(ComponentTerminalId::BatteryNegative, [1.0, 0.0, 0.0]),
+            terminal_location(ComponentTerminalId::LoadA, [1.0e40, 0.0, 0.0]),
+        ];
+        let error = project_display_geometry(None, &locations)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("distinct terminal locations collapse"));
+
+        let geometry_error = project_display_geometry(
+            Some(&project_geometry(0.0)),
+            &[terminal_location(
+                ComponentTerminalId::LoadB,
+                [1.0e40, 0.0, 0.0],
+            )],
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(geometry_error.contains("collapses in f32 display coordinates"));
+    }
+
+    #[test]
+    fn no_anchor_geometry_free_layout_keeps_the_existing_illustrative_camera() {
+        assert_eq!(
+            CameraState::for_project_layout(None, &[]).unwrap(),
+            CameraState::default()
+        );
+        assert!(project_display_geometry(None, &[]).unwrap().is_none());
+    }
+
+    #[test]
+    fn coincident_location_markers_keep_the_authored_point_and_separate_by_pixels() {
+        let locations = [
+            terminal_location(ComponentTerminalId::BatteryPositive, [4.0, 5.0, 6.0]),
+            terminal_location(ComponentTerminalId::BatteryNegative, [4.0, 5.0, 6.0]),
+            terminal_location(ComponentTerminalId::LoadA, [4.0, 5.0, 6.0]),
+            terminal_location(ComponentTerminalId::LoadB, [4.0, 5.0, 6.0]),
+        ];
+        let display = project_display_geometry(None, &locations).unwrap().unwrap();
+        let vertices =
+            project_layout_vertices(None, &locations, DischargeRoleId::Battery, None, 1.0).unwrap();
+        assert_eq!(
+            vertices.len(),
+            4 * super::TERMINAL_LOCATION_MARKER_VERTEX_COUNT
+        );
+        assert_eq!(display.bounds.min, Vec3::ZERO);
+        assert_eq!(display.bounds.max, Vec3::ZERO);
+        assert!(vertices
+            .iter()
+            .all(|vertex| Vec3::from_array(vertex.position) == Vec3::ZERO));
+        let rings = vertices
+            .chunks_exact(super::TERMINAL_LOCATION_MARKER_VERTEX_COUNT)
+            .collect::<Vec<_>>();
+        for pair in rings.windows(2) {
+            assert_ne!(
+                pair[0]
+                    .iter()
+                    .map(|vertex| vertex.pixel_offset)
+                    .collect::<Vec<_>>(),
+                pair[1]
+                    .iter()
+                    .map(|vertex| vertex.pixel_offset)
+                    .collect::<Vec<_>>(),
+                "same-position symbols use concentric screen-space outlines without moving their centers"
+            );
+        }
+        assert_eq!(
+            terminal_location_marker_vertices(Vec3::ZERO, ComponentTerminalId::LoadA, 0, 1.0).len(),
+            super::TERMINAL_LOCATION_MARKER_VERTEX_COUNT
+        );
+    }
+
+    #[test]
+    fn terminal_location_marker_size_is_screen_space_across_depth_zoom_and_hidpi() {
+        let geometry = project_geometry(0.0);
+        let location = terminal_location(ComponentTerminalId::LoadA, [1.0, 0.0, 0.0]);
+        let display = project_display_geometry(Some(&geometry), std::slice::from_ref(&location))
+            .unwrap()
+            .unwrap();
+        let center = display.terminal_locations[0].point;
+        let mut camera =
+            CameraState::for_project_layout(Some(&geometry), std::slice::from_ref(&location))
+                .unwrap();
+        let marker_1x =
+            terminal_location_marker_vertices(center, ComponentTerminalId::LoadA, 0, 1.0);
+        let measure_logical_diameter =
+            |camera: CameraState,
+             marker: &[super::Vertex; super::TERMINAL_LOCATION_MARKER_VERTEX_COUNT],
+             scale: f32| {
+                let width = 640.0 * scale;
+                let height = 480.0 * scale;
+                let top = project_marker_vertex(camera, marker[0], width, height).unwrap();
+                let bottom = project_marker_vertex(camera, marker[4], width, height).unwrap();
+                (top.1 - bottom.1).abs() / scale
+            };
+        let baseline = measure_logical_diameter(camera, &marker_1x, 1.0);
+        let marker_2x =
+            terminal_location_marker_vertices(center, ComponentTerminalId::LoadA, 0, 2.0);
+        assert!((measure_logical_diameter(camera, &marker_2x, 2.0) - baseline).abs() < 0.01);
+        camera.zoom(2.0);
+        assert!((measure_logical_diameter(camera, &marker_1x, 1.0) - baseline).abs() < 0.01);
+        camera.pan(0.0, 0.0);
+        camera.orbit(22.0, -12.0);
+        assert!((measure_logical_diameter(camera, &marker_1x, 1.0) - baseline).abs() < 0.01);
+
+        assert!(marker_1x
+            .iter()
+            .all(|vertex| Vec3::from_array(vertex.position) == center));
+    }
+
+    #[test]
+    fn magnetic_probe_uses_the_routes_and_anchor_shared_frame() {
+        let geometry = project_geometry(0.0);
+        let locations = [terminal_location(
+            ComponentTerminalId::LoadB,
+            [10.0, 0.0, 0.0],
+        )];
+        let camera = CameraState::for_project_layout(Some(&geometry), &locations).unwrap();
+        let glyph = magnetic_probe_glyph_in_layout(
+            &geometry,
+            &locations,
+            [1.5, 0.0, 0.0],
+            [0.0, 0.0, 1.0],
+            camera,
+            probe_canvas(),
+        )
+        .unwrap();
+        let display = project_display_geometry(Some(&geometry), &locations)
+            .unwrap()
+            .unwrap();
+        let expected = Vec3::new(
+            ((1.5 - display.source_origin_m[0]) / display.meters_per_display_unit) as f32,
+            ((0.0 - display.source_origin_m[1]) / display.meters_per_display_unit) as f32,
+            ((0.0 - display.source_origin_m[2]) / display.meters_per_display_unit) as f32,
+        );
+        assert!(glyph.point.abs_diff_eq(expected, 1.0e-6));
     }
 
     #[test]
@@ -3826,6 +4490,47 @@ mod tests {
             ),
             None,
             "battery/load roles have no rendered poses in V2 route mode"
+        );
+    }
+
+    #[test]
+    fn route_picking_uses_the_shared_frame_when_anchors_expand_the_bounds() {
+        let geometry = project_geometry(0.0);
+        let locations = [terminal_location(
+            ComponentTerminalId::BatteryPositive,
+            [10.0, 0.0, 0.0],
+        )];
+        let camera = CameraState::for_project_layout(Some(&geometry), &locations).unwrap();
+        let bounds = CanvasBounds::new(20.0, 10.0, 640.0, 480.0);
+        let display = project_display_geometry(Some(&geometry), &locations)
+            .unwrap()
+            .unwrap();
+        let route = display.outbound.as_ref().unwrap();
+        let view_projection = camera.view_projection(bounds.width / bounds.height);
+        let (start, end) = project_segment_to_canvas(
+            view_projection,
+            route.points[0],
+            route.points[1],
+            bounds.width,
+            bounds.height,
+        )
+        .expect("fitted route segment should remain visible");
+        let target = (
+            bounds.origin_x + (start.0 + end.0) * 0.5,
+            bounds.origin_y + (start.1 + end.1) * 0.5,
+        );
+
+        assert_eq!(
+            pick_route_role_at_window_point_in_layout(
+                camera,
+                bounds,
+                target.0,
+                target.1,
+                &geometry,
+                &locations,
+                DischargeRoleId::Battery,
+            ),
+            Some(DischargeRoleId::OutboundConductor)
         );
     }
 

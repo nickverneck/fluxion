@@ -58,6 +58,10 @@ fn fixture_json() -> String {
         .as_object_mut()
         .unwrap()
         .remove("route_attachments");
+    value["project"]
+        .as_object_mut()
+        .unwrap()
+        .remove("terminal_locations");
     serde_json::to_string_pretty(&value).unwrap()
 }
 

@@ -1,0 +1,11 @@
+Date: 2026-12-06 (America/New_York)
+Compositor: Hyprland 0.57.2
+WAYLAND_DISPLAY=wayland-1
+Output: HDMI-A-1, 3840x2160, scale 1, 30 Hz
+Application: GPUI Workbench with direct-wgpu viewport, PID 348334
+Native Wayland client: xwayland=false
+Test sizes: 1000x700 and 1256x756 at (100,100)
+AT-SPI: enabled only for this inspection; restored to false
+GTK toolkit accessibility: enabled only for this inspection; restored to false
+Screen reader setting: false before, during, and after
+Workspace: 1 was the only existing workspace. Test app floated over it; original Ghostty geometry was restored after close.
