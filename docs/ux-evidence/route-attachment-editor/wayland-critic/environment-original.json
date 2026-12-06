@@ -1,0 +1,22 @@
+{
+  "captured_at": "Before the review enabled accessibility",
+  "workspace": "1",
+  "monitor": {
+    "name": "HDMI-A-1",
+    "logical_size": [3840, 2160],
+    "scale": 1
+  },
+  "clients": [
+    {
+      "class": "com.mitchellh.ghostty",
+      "title": "~",
+      "position": [22, 22],
+      "size": [3796, 2116],
+      "floating": false
+    }
+  ],
+  "cursor": [1141, 509],
+  "toolkit_accessibility": false,
+  "screen_reader_enabled": false,
+  "atspi_is_enabled": false
+}

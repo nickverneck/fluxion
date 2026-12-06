@@ -15,7 +15,7 @@ use electrocad_electromagnetics::{
 use electrocad_geometry::{GeometryError, Point3, Polyline3};
 use electrocad_project::{
     ComponentTerminalId, Project, ProjectComponentIds, ProjectGeometry, RouteAttachment,
-    TerminalLocation, TerminalRef,
+    RouteEndpoint, TerminalLocation, TerminalRef,
 };
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
@@ -78,6 +78,10 @@ const TERMINAL_LOCATION_COORDINATE_TAB_INDICES: [isize; 3] = [92, 93, 94];
 const TERMINAL_LOCATION_APPLY_TAB_INDEX: isize = 95;
 const TERMINAL_LOCATION_REMOVE_TAB_INDEX: isize = 96;
 const TERMINAL_LOCATION_CANCEL_TAB_INDEX: isize = 97;
+const ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES: [isize; 2] = [98, 99];
+const ROUTE_ATTACHMENT_TARGET_TAB_INDICES: [isize; 4] = [100, 101, 102, 103];
+const ROUTE_ATTACHMENT_REMOVE_TAB_INDICES: [isize; 2] = [104, 105];
+const ROUTE_ATTACHMENT_CANCEL_TAB_INDEX: isize = 106;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
 const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
@@ -3461,6 +3465,12 @@ struct TerminalLocationDraft {
     navigation_notice: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct RouteAttachmentEditorTarget {
+    role: DischargeRoleId,
+    endpoint: RouteEndpoint,
+}
+
 impl TerminalLocationDraft {
     fn is_open(&self) -> bool {
         self.terminal.is_some()
@@ -4777,6 +4787,8 @@ struct InspectorEditors<'a> {
     component_ids: &'a ProjectComponentIds,
     terminal_locations: &'a [TerminalLocation],
     terminal_location: TerminalLocationEditorOptions<'a>,
+    route_attachments: &'a [RouteAttachment],
+    route_attachment: RouteAttachmentEditorOptions<'a>,
 }
 
 struct TerminalLocationEditorOptions<'a> {
@@ -4789,6 +4801,19 @@ struct TerminalLocationEditorOptions<'a> {
     cancel_focus: FocusHandle,
     scroll_target: WireInspectorScrollTarget,
     action_scroll_target: WireInspectorScrollTarget,
+}
+
+struct RouteAttachmentEditorOptions<'a> {
+    active: Option<RouteAttachmentEditorTarget>,
+    error: Option<&'a str>,
+    notice: Option<&'a str>,
+    enabled: bool,
+    scroll_target: WireInspectorScrollTarget,
+    error_scroll_target: WireInspectorScrollTarget,
+    endpoint_focus: [FocusHandle; 2],
+    target_focus: [FocusHandle; 4],
+    remove_focus: [FocusHandle; 2],
+    cancel_focus: FocusHandle,
 }
 
 const VIEWPORT_CLICK_DRAG_THRESHOLD_PX: f32 = 4.0;
@@ -5161,6 +5186,8 @@ struct Workbench {
     route_draft_action_scroll_target: WireInspectorScrollTarget,
     terminal_location_scroll_target: WireInspectorScrollTarget,
     terminal_location_action_scroll_target: WireInspectorScrollTarget,
+    route_attachment_scroll_target: WireInspectorScrollTarget,
+    route_attachment_error_scroll_target: WireInspectorScrollTarget,
     route_measurement_notice_scroll_target: WireInspectorScrollTarget,
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
@@ -5197,6 +5224,9 @@ struct Workbench {
     route_point_draft: RoutePointDraft,
     route_draft_navigation: RouteDraftNavigationGuard,
     terminal_location_draft: TerminalLocationDraft,
+    route_attachment_editor: Option<RouteAttachmentEditorTarget>,
+    route_attachment_error: Option<String>,
+    route_attachment_notice: Option<String>,
     project_revision: u64,
     geometry_revision: u64,
     route_inspection_notice: Option<RouteInspectionNotice>,
@@ -5277,6 +5307,10 @@ struct Workbench {
     terminal_location_apply_focus: FocusHandle,
     terminal_location_remove_focus: FocusHandle,
     terminal_location_cancel_focus: FocusHandle,
+    route_attachment_endpoint_focus: [FocusHandle; 2],
+    route_attachment_target_focus: [FocusHandle; 4],
+    route_attachment_remove_focus: [FocusHandle; 2],
+    route_attachment_cancel_focus: FocusHandle,
 }
 
 #[cfg(test)]
@@ -5872,6 +5906,191 @@ fn request_inspector_target_reveal(
 }
 
 impl Workbench {
+    fn begin_route_attachment_edit(
+        &mut self,
+        target: RouteAttachmentEditorTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.worker_command.is_some() {
+            self.route_attachment_error = Some(
+                "Route attachment editing is unavailable while simulation is running".to_owned(),
+            );
+            self.reveal_route_attachment_error(window, cx);
+            cx.notify();
+            return;
+        }
+        if self.selected.get() != target.role || target.role.conductor_index().is_none() {
+            self.route_attachment_error =
+                Some("Select the matching outbound or return wire first".to_owned());
+            self.reveal_route_attachment_error(window, cx);
+            cx.notify();
+            return;
+        }
+        if self.project_geometry.is_none() {
+            self.route_attachment_error = Some(
+                "Save a conductor route before editing symbolic endpoint associations".to_owned(),
+            );
+            self.reveal_route_attachment_error(window, cx);
+            cx.notify();
+            return;
+        }
+        self.route_attachment_editor = Some(target);
+        self.route_attachment_error = None;
+        self.route_attachment_notice = None;
+        window.focus(&self.route_attachment_target_focus[0], cx);
+        request_inspector_target_reveal(self.route_attachment_scroll_target.clone(), window, cx);
+        cx.notify();
+    }
+
+    fn choose_route_attachment_target(
+        &mut self,
+        terminal_id: ComponentTerminalId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(target) = self.route_attachment_editor else {
+            return;
+        };
+        if self.selected.get() != target.role {
+            self.route_attachment_error =
+                Some("Select the matching outbound or return wire first".to_owned());
+            self.reveal_route_attachment_error(window, cx);
+            cx.notify();
+            return;
+        }
+        let result = apply_route_attachment_to_design(
+            self.model.as_ref(),
+            self.project_geometry.as_ref(),
+            &self.component_ids,
+            &self.route_attachments,
+            &self.terminal_locations,
+            &self.project_name,
+            target.role,
+            target.endpoint,
+            Some(terminal_id),
+            self.worker_command.is_some(),
+        );
+        match result {
+            Ok((attachments, ModelEditOutcome::Changed)) => {
+                self.route_attachments = attachments;
+                self.route_attachment_editor = None;
+                self.route_attachment_error = None;
+                self.route_attachment_notice = Some(format!(
+                    "Saved symbolic association: {} route {} endpoint → {}",
+                    target.role.title(),
+                    route_endpoint_label(target.endpoint),
+                    route_attachment_terminal_label(&TerminalRef::new(
+                        route_attachment_terminal_component_id(&self.component_ids, terminal_id)
+                            .clone(),
+                        terminal_id,
+                    )),
+                ));
+                window.focus(
+                    &self.route_attachment_endpoint_focus[route_endpoint_index(target.endpoint)],
+                    cx,
+                );
+            }
+            Ok((_, ModelEditOutcome::Unchanged)) => {
+                self.route_attachment_editor = None;
+                self.route_attachment_error = None;
+                self.route_attachment_notice =
+                    Some("That symbolic association is already saved".to_owned());
+                window.focus(
+                    &self.route_attachment_endpoint_focus[route_endpoint_index(target.endpoint)],
+                    cx,
+                );
+            }
+            Err(error) => {
+                self.route_attachment_error = Some(error);
+                window.focus(
+                    &self.route_attachment_target_focus[terminal_id_index(terminal_id)],
+                    cx,
+                );
+                self.reveal_route_attachment_error(window, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    fn remove_route_attachment_editor_target(
+        &mut self,
+        target: RouteAttachmentEditorTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.selected.get() != target.role {
+            self.route_attachment_error =
+                Some("Select the matching outbound or return wire first".to_owned());
+            self.reveal_route_attachment_error(window, cx);
+            cx.notify();
+            return;
+        }
+        let result = apply_route_attachment_to_design(
+            self.model.as_ref(),
+            self.project_geometry.as_ref(),
+            &self.component_ids,
+            &self.route_attachments,
+            &self.terminal_locations,
+            &self.project_name,
+            target.role,
+            target.endpoint,
+            None,
+            self.worker_command.is_some(),
+        );
+        match result {
+            Ok((attachments, ModelEditOutcome::Changed)) => {
+                self.route_attachments = attachments;
+                self.route_attachment_editor = None;
+                self.route_attachment_error = None;
+                self.route_attachment_notice = Some(format!(
+                    "Removed the {} route {} symbolic association",
+                    target.role.title(),
+                    route_endpoint_label(target.endpoint),
+                ));
+            }
+            Ok((_, ModelEditOutcome::Unchanged)) => {
+                self.route_attachment_notice =
+                    Some("No symbolic association was saved for that endpoint".to_owned());
+            }
+            Err(error) => {
+                self.route_attachment_error = Some(error);
+                self.reveal_route_attachment_error(window, cx);
+            }
+        }
+        window.focus(
+            &self.route_attachment_endpoint_focus[route_endpoint_index(target.endpoint)],
+            cx,
+        );
+        cx.notify();
+    }
+
+    fn reveal_route_attachment_error(&self, window: &mut Window, cx: &mut Context<Self>) {
+        request_inspector_target_reveal(
+            self.route_attachment_error_scroll_target.clone(),
+            window,
+            cx,
+        );
+    }
+
+    fn cancel_route_attachment_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let target = self.route_attachment_editor.take();
+        self.route_attachment_error = None;
+        if let Some(target) = target {
+            window.focus(
+                &self.route_attachment_endpoint_focus[route_endpoint_index(target.endpoint)],
+                cx,
+            );
+        }
+        cx.notify();
+    }
+
+    fn clear_route_attachment_context_for_role_change(&mut self) {
+        self.route_attachment_editor = None;
+        self.route_attachment_error = None;
+        self.route_attachment_notice = None;
+    }
+
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hierarchy_scroll = ScrollHandle::new();
         let library_scroll = ScrollHandle::new();
@@ -5915,6 +6134,10 @@ impl Workbench {
         let terminal_location_scroll_target =
             WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
         let terminal_location_action_scroll_target =
+            WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
+        let route_attachment_scroll_target =
+            WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
+        let route_attachment_error_scroll_target =
             WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
         let route_measurement_notice_scroll_target =
             WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
@@ -5987,6 +6210,9 @@ impl Workbench {
                 route_point_draft: RoutePointDraft::default(),
                 route_draft_navigation: RouteDraftNavigationGuard::default(),
                 terminal_location_draft: TerminalLocationDraft::default(),
+                route_attachment_editor: None,
+                route_attachment_error: None,
+                route_attachment_notice: None,
                 project_revision: 0,
                 geometry_revision: 0,
                 route_inspection_notice: None,
@@ -6095,6 +6321,8 @@ impl Workbench {
                 terminal_location_scroll_target: terminal_location_scroll_target.clone(),
                 terminal_location_action_scroll_target: terminal_location_action_scroll_target
                     .clone(),
+                route_attachment_scroll_target: route_attachment_scroll_target.clone(),
+                route_attachment_error_scroll_target: route_attachment_error_scroll_target.clone(),
                 route_measurement_notice_scroll_target: route_measurement_notice_scroll_target
                     .clone(),
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
@@ -6329,6 +6557,25 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(TERMINAL_LOCATION_CANCEL_TAB_INDEX)
                     .tab_stop(true),
+                route_attachment_endpoint_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                route_attachment_target_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ROUTE_ATTACHMENT_TARGET_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                route_attachment_remove_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ROUTE_ATTACHMENT_REMOVE_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                route_attachment_cancel_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_ATTACHMENT_CANCEL_TAB_INDEX)
+                    .tab_stop(true),
             },
             Err(error) => Self {
                 project_name: "Discharge bench".to_owned(),
@@ -6360,6 +6607,9 @@ impl Workbench {
                 route_point_draft: RoutePointDraft::default(),
                 route_draft_navigation: RouteDraftNavigationGuard::default(),
                 terminal_location_draft: TerminalLocationDraft::default(),
+                route_attachment_editor: None,
+                route_attachment_error: None,
+                route_attachment_notice: None,
                 project_revision: 0,
                 geometry_revision: 0,
                 route_inspection_notice: None,
@@ -6465,6 +6715,8 @@ impl Workbench {
                 route_draft_action_scroll_target,
                 terminal_location_scroll_target,
                 terminal_location_action_scroll_target,
+                route_attachment_scroll_target,
+                route_attachment_error_scroll_target,
                 route_measurement_notice_scroll_target,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
@@ -6697,6 +6949,25 @@ impl Workbench {
                 terminal_location_cancel_focus: cx
                     .focus_handle()
                     .tab_index(TERMINAL_LOCATION_CANCEL_TAB_INDEX)
+                    .tab_stop(true),
+                route_attachment_endpoint_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                route_attachment_target_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ROUTE_ATTACHMENT_TARGET_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                route_attachment_remove_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(ROUTE_ATTACHMENT_REMOVE_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                route_attachment_cancel_focus: cx
+                    .focus_handle()
+                    .tab_index(ROUTE_ATTACHMENT_CANCEL_TAB_INDEX)
                     .tab_stop(true),
             },
         };
@@ -7806,6 +8077,9 @@ impl Workbench {
             self.component_ids = component_ids;
             self.route_attachments = route_attachments;
             self.terminal_locations = terminal_locations;
+            self.route_attachment_editor = None;
+            self.route_attachment_error = None;
+            self.route_attachment_notice = None;
             self.project_baseline_config = Some(model.config().clone());
             self.project_baseline_route_attachments = Some(self.route_attachments.clone());
             self.project_baseline_terminal_locations = Some(self.terminal_locations.clone());
@@ -8716,13 +8990,18 @@ impl Workbench {
                 self.terminal_location_draft.reset();
             }
         }
-        request_role_selection_state(
+        let selected_before = self.selected.get();
+        let changed = request_role_selection_state(
             role,
             &self.selected,
             &mut self.route_point_draft,
             self.project_geometry.as_ref(),
             &mut self.route_draft_navigation,
-        )
+        );
+        if changed && self.selected.get() != selected_before {
+            self.clear_route_attachment_context_for_role_change();
+        }
+        changed
     }
 
     fn request_role_selection_from_control(
@@ -8782,12 +9061,16 @@ impl Workbench {
             return;
         };
         if let RouteDraftNavigationResolution::DiscardAndContinue(target) = resolution {
+            let selected_before = self.selected.get();
             apply_route_draft_navigation_target(
                 &mut self.route_point_draft,
                 self.project_geometry.as_ref(),
                 &self.selected,
                 target,
             );
+            if self.selected.get() != selected_before {
+                self.clear_route_attachment_context_for_role_change();
+            }
         }
 
         match reveal_target {
@@ -10462,6 +10745,7 @@ impl Render for Workbench {
                 project_geometry: self.project_geometry.as_ref(),
                 component_ids: &self.component_ids,
                 terminal_locations: &self.terminal_locations,
+                route_attachments: &self.route_attachments,
                 terminal_location: TerminalLocationEditorOptions {
                     draft: &self.terminal_location_draft,
                     enabled: self.worker_command.is_none(),
@@ -10472,6 +10756,18 @@ impl Render for Workbench {
                     cancel_focus: self.terminal_location_cancel_focus.clone(),
                     scroll_target: self.terminal_location_scroll_target.clone(),
                     action_scroll_target: self.terminal_location_action_scroll_target.clone(),
+                },
+                route_attachment: RouteAttachmentEditorOptions {
+                    active: self.route_attachment_editor,
+                    error: self.route_attachment_error.as_deref(),
+                    notice: self.route_attachment_notice.as_deref(),
+                    enabled: self.worker_command.is_none(),
+                    scroll_target: self.route_attachment_scroll_target.clone(),
+                    error_scroll_target: self.route_attachment_error_scroll_target.clone(),
+                    endpoint_focus: self.route_attachment_endpoint_focus.clone(),
+                    target_focus: self.route_attachment_target_focus.clone(),
+                    remove_focus: self.route_attachment_remove_focus.clone(),
+                    cancel_focus: self.route_attachment_cancel_focus.clone(),
                 },
                 route_inspection_notice: route_inspection_notice_for_point(
                     self.route_inspection_notice.as_ref(),
@@ -17099,6 +17395,150 @@ fn apply_terminal_location_to_design(
     ))
 }
 
+fn route_endpoint_label(endpoint: RouteEndpoint) -> &'static str {
+    match endpoint {
+        RouteEndpoint::Start => "Start",
+        RouteEndpoint::End => "End",
+    }
+}
+
+fn route_endpoint_index(endpoint: RouteEndpoint) -> usize {
+    match endpoint {
+        RouteEndpoint::Start => 0,
+        RouteEndpoint::End => 1,
+    }
+}
+
+fn terminal_id_index(terminal_id: ComponentTerminalId) -> usize {
+    match terminal_id {
+        ComponentTerminalId::BatteryPositive => 0,
+        ComponentTerminalId::BatteryNegative => 1,
+        ComponentTerminalId::LoadA => 2,
+        ComponentTerminalId::LoadB => 3,
+    }
+}
+
+fn route_attachment_terminal_label(terminal: &TerminalRef) -> &'static str {
+    match terminal.terminal_id() {
+        ComponentTerminalId::BatteryPositive => "Battery positive",
+        ComponentTerminalId::BatteryNegative => "Battery negative",
+        ComponentTerminalId::LoadA => "Load A",
+        ComponentTerminalId::LoadB => "Load B",
+    }
+}
+
+fn route_attachment_terminal_component_id(
+    component_ids: &ProjectComponentIds,
+    terminal_id: ComponentTerminalId,
+) -> &electrocad_project::ComponentInstanceId {
+    match terminal_id {
+        ComponentTerminalId::BatteryPositive | ComponentTerminalId::BatteryNegative => {
+            component_ids.battery()
+        }
+        ComponentTerminalId::LoadA | ComponentTerminalId::LoadB => component_ids.resistive_load(),
+    }
+}
+
+fn route_attachment_for_endpoint<'a>(
+    attachments: &'a [RouteAttachment],
+    component_ids: &ProjectComponentIds,
+    role: DischargeRoleId,
+    endpoint: RouteEndpoint,
+) -> Option<&'a RouteAttachment> {
+    let conductor_id = match role {
+        DischargeRoleId::OutboundConductor => component_ids.outbound_conductor(),
+        DischargeRoleId::ReturnConductor => component_ids.return_conductor(),
+        DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => return None,
+    };
+    attachments.iter().find(|attachment| {
+        attachment.conductor_id() == conductor_id && attachment.endpoint() == endpoint
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_route_attachment_to_design(
+    model: Option<&SimulationModel>,
+    geometry: Option<&ProjectGeometry>,
+    component_ids: &ProjectComponentIds,
+    route_attachments: &[RouteAttachment],
+    terminal_locations: &[TerminalLocation],
+    project_name: &str,
+    role: DischargeRoleId,
+    endpoint: RouteEndpoint,
+    terminal_id: Option<ComponentTerminalId>,
+    worker_active: bool,
+) -> Result<(Vec<RouteAttachment>, ModelEditOutcome), String> {
+    if worker_active {
+        return Err(
+            "Route attachment editing is unavailable while simulation is running".to_owned(),
+        );
+    }
+    let conductor_id = match role {
+        DischargeRoleId::OutboundConductor => component_ids.outbound_conductor(),
+        DischargeRoleId::ReturnConductor => component_ids.return_conductor(),
+        DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => {
+            return Err("Select an outbound or return wire to edit a route attachment".to_owned());
+        }
+    };
+    let geometry = geometry.ok_or_else(|| {
+        "Save the conductor route before editing symbolic endpoint associations".to_owned()
+    })?;
+    let _route = match role {
+        DischargeRoleId::OutboundConductor => geometry.outbound(),
+        DischargeRoleId::ReturnConductor => geometry.return_conductor(),
+        DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => unreachable!(),
+    };
+    let model = model.ok_or_else(|| "No valid design is available".to_owned())?;
+
+    let existing_index = route_attachments.iter().position(|attachment| {
+        attachment.conductor_id() == conductor_id && attachment.endpoint() == endpoint
+    });
+    let replacement = terminal_id.map(|terminal_id| {
+        RouteAttachment::new(
+            conductor_id.clone(),
+            endpoint,
+            TerminalRef::new(
+                route_attachment_terminal_component_id(component_ids, terminal_id).clone(),
+                terminal_id,
+            ),
+        )
+    });
+    if existing_index.is_some_and(|index| {
+        replacement
+            .as_ref()
+            .is_some_and(|replacement| route_attachments[index].eq(replacement))
+    }) {
+        return Ok((route_attachments.to_vec(), ModelEditOutcome::Unchanged));
+    }
+    if existing_index.is_none() && replacement.is_none() {
+        return Ok((route_attachments.to_vec(), ModelEditOutcome::Unchanged));
+    }
+
+    let mut next_attachments = route_attachments.to_vec();
+    match (existing_index, replacement) {
+        (Some(index), Some(attachment)) => next_attachments[index] = attachment,
+        (Some(index), None) => {
+            next_attachments.remove(index);
+        }
+        (None, Some(attachment)) => next_attachments.push(attachment),
+        (None, None) => unreachable!("no-op removal returned above"),
+    }
+
+    let candidate = project_from_workbench_design(
+        project_name,
+        model,
+        Some(geometry.clone()),
+        component_ids,
+        &next_attachments,
+        terminal_locations,
+    )
+    .map_err(|error| format!("Route attachment is invalid for this project: {error}"))?;
+    Ok((
+        candidate.route_attachments().to_vec(),
+        ModelEditOutcome::Changed,
+    ))
+}
+
 fn inspector_panel(
     cx: &mut Context<Workbench>,
     selected: DischargeRoleId,
@@ -17126,6 +17566,8 @@ fn inspector_panel(
         component_ids,
         terminal_locations,
         terminal_location: terminal_location_editor_options,
+        route_attachments,
+        route_attachment: route_attachment_editor_options,
     } = editors;
     let pinned_route_context_mode = PinnedRouteContextMode::for_pending_navigation(
         route_point_editor_options.pending_navigation,
@@ -17599,6 +18041,14 @@ fn inspector_panel(
             project_geometry,
             route_point_editor_options,
         ));
+        content = content.child(route_attachment_inspector(
+            cx,
+            selected,
+            project_geometry,
+            component_ids,
+            route_attachments,
+            route_attachment_editor_options,
+        ));
     }
     if let Some(route_measurement_result) = route_measurement_result {
         content = content.child(separator()).child(route_measurement_result);
@@ -17628,6 +18078,424 @@ fn inspector_panel(
         scroll_controls,
         pinned_saved_context,
     )
+}
+
+fn route_attachment_inspector(
+    cx: &mut Context<Workbench>,
+    selected: DischargeRoleId,
+    geometry: Option<&ProjectGeometry>,
+    component_ids: &ProjectComponentIds,
+    attachments: &[RouteAttachment],
+    options: RouteAttachmentEditorOptions<'_>,
+) -> AnyElement {
+    let role_name = selected.title();
+    let mut panel = div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .p_2()
+        .bg(rgb(0x101720))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .id("route-attachment-editor")
+        .debug_selector(|| "route-attachment-editor".to_owned())
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(format!("Symbolic route endpoint associations for {role_name}"))
+        .child(
+            div()
+                .text_sm()
+                .text_color(rgb(TEXT))
+                .child("Symbolic route attachments"),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("Metadata only: does not establish physical contact, electrical connectivity, a netlist, or current direction."),
+        );
+
+    if geometry.is_none() {
+        panel = panel.child(
+            div()
+                .text_xs()
+                .text_color(rgb(ORANGE))
+                .id("route-attachment-no-route")
+                .debug_selector(|| "route-attachment-no-route".to_owned())
+                .role(gpui::accesskit::Role::Status)
+                .aria_label(format!("No saved {role_name} route"))
+                .child("Save a conductor route before adding endpoint associations."),
+        );
+        return panel.into_any_element();
+    }
+
+    let endpoints = [RouteEndpoint::Start, RouteEndpoint::End];
+    for (index, endpoint) in endpoints.into_iter().enumerate() {
+        let current = route_attachment_for_endpoint(attachments, component_ids, selected, endpoint);
+        let current_terminal = current.map(|attachment| attachment.terminal().terminal_id());
+        let current_text = current.map_or_else(
+            || "No symbolic association".to_owned(),
+            |attachment| {
+                format!(
+                    "Symbolically associated with {}",
+                    route_attachment_terminal_label(attachment.terminal())
+                )
+            },
+        );
+        let current_accessible_name = current_text.clone();
+        let endpoint_name = route_endpoint_label(endpoint);
+        let value_selector = format!(
+            "route-attachment-value-{}-{endpoint_name}",
+            selected.stable_key().to_lowercase()
+        );
+        let value_selector_for_debug = value_selector.clone();
+        let active = options.active
+            == Some(RouteAttachmentEditorTarget {
+                role: selected,
+                endpoint,
+            });
+        let open_focus = options.endpoint_focus[index].clone();
+        let open_focus_for_a11y = open_focus.clone();
+        let editor_target = RouteAttachmentEditorTarget {
+            role: selected,
+            endpoint,
+        };
+        let open_name = if current.is_some() {
+            format!("Change {role_name} route {endpoint_name} symbolic association")
+        } else {
+            format!("Associate {role_name} route {endpoint_name} endpoint")
+        };
+        let open_description = format!(
+            "Choose a named Battery or Load terminal for the saved {role_name} route {endpoint_name} endpoint. This edits explicit symbolic metadata only; it does not establish physical contact, electrical connectivity, a netlist, or current direction, and does not change simulation results."
+        );
+        let open_entity = cx.entity().downgrade();
+        let open_selector = format!(
+            "route-attachment-open-{}-{endpoint_name}",
+            selected.stable_key().to_lowercase()
+        );
+        let open_selector_for_debug = open_selector.clone();
+        let open_button = div()
+            .px_2()
+            .py_1()
+            .bg(rgb(PANEL_ALT))
+            .border_1()
+            .border_color(rgb(BORDER))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(ACCENT))
+            .id(open_selector)
+            .debug_selector(move || open_selector_for_debug.clone())
+            .tab_index(ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES[index])
+            .track_focus(&open_focus)
+            .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+            .role(gpui::accesskit::Role::Button)
+            .aria_label(open_name.clone())
+            .aria_description(open_description.clone())
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.begin_route_attachment_edit(editor_target, window, cx);
+            }))
+            .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+                let _ = open_entity.update(app, |this, cx| {
+                    window.focus(&open_focus_for_a11y, cx);
+                    this.begin_route_attachment_edit(editor_target, window, cx);
+                });
+            })
+            .child(if current.is_some() {
+                "Change"
+            } else {
+                "Associate"
+            });
+
+        let mut endpoint_row = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .items_stretch()
+            .gap_1()
+            .id(format!(
+                "route-attachment-row-{}-{endpoint_name}",
+                selected.stable_key().to_lowercase()
+            ))
+            .role(gpui::accesskit::Role::Group)
+            .aria_label(format!("{role_name} route {endpoint_name} association"))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(1.0))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(BODY))
+                            .child(format!("{endpoint_name} endpoint")),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .min_w(px(0.0))
+                            .text_xs()
+                            .text_color(rgb(MUTED))
+                            .id(value_selector)
+                            .debug_selector(move || value_selector_for_debug.clone())
+                            .role(gpui::accesskit::Role::Paragraph)
+                            .aria_label(current_accessible_name)
+                            .child(current_text),
+                    ),
+            );
+        if options.enabled {
+            let mut endpoint_actions = div().w_full().flex().gap_1().child(open_button);
+            if current.is_some() {
+                let remove_focus = options.remove_focus[index].clone();
+                let remove_focus_for_a11y = remove_focus.clone();
+                let remove_entity = cx.entity().downgrade();
+                let remove_target = editor_target;
+                let remove_selector = format!(
+                    "route-attachment-remove-{}-{endpoint_name}",
+                    selected.stable_key().to_lowercase()
+                );
+                let remove_selector_for_debug = remove_selector.clone();
+                endpoint_actions = endpoint_actions.child(
+                    div()
+                        .px_2()
+                        .py_1()
+                        .bg(rgb(PANEL_ALT))
+                        .border_1()
+                        .border_color(rgb(BORDER))
+                        .rounded_md()
+                        .text_xs()
+                        .text_color(rgb(BODY))
+                        .id(remove_selector)
+                        .debug_selector(move || remove_selector_for_debug.clone())
+                        .tab_index(ROUTE_ATTACHMENT_REMOVE_TAB_INDICES[index])
+                        .track_focus(&remove_focus)
+                        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                        .role(gpui::accesskit::Role::Button)
+                        .aria_label(format!("Remove {role_name} route {endpoint_name} symbolic association"))
+                        .aria_description("Remove only the explicit symbolic association for this saved route endpoint. No physical contact, electrical connectivity, netlist, or current direction is implied.")
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.remove_route_attachment_editor_target(remove_target, window, cx);
+                        }))
+                        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+                            let _ = remove_entity.update(app, |this, cx| {
+                                window.focus(&remove_focus_for_a11y, cx);
+                                this.remove_route_attachment_editor_target(remove_target, window, cx);
+                            });
+                        })
+                        .child("Remove"),
+                );
+            }
+            endpoint_row = endpoint_row.child(endpoint_actions);
+        }
+        panel = panel.child(endpoint_row);
+
+        if active {
+            let options_row = div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .px_1()
+                .py_1()
+                .bg(rgb(0x111923))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .id("route-attachment-target-choices")
+                .debug_selector(|| "route-attachment-target-choices".to_owned())
+                .role(gpui::accesskit::Role::Group)
+                .aria_label(format!(
+                    "Choose a terminal for the {endpoint_name} symbolic association"
+                ))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(MUTED))
+                        .child("Choose a named terminal to save this metadata association."),
+                );
+            let terminal_ids = [
+                ComponentTerminalId::BatteryPositive,
+                ComponentTerminalId::BatteryNegative,
+                ComponentTerminalId::LoadA,
+                ComponentTerminalId::LoadB,
+            ];
+            let focused_choice_handles = options.target_focus.clone();
+            let choices_scroll_target = options.scroll_target.clone();
+            let mut target_buttons = div()
+                .on_children_prepainted(move |children, window, _| {
+                    let focused_bounds =
+                        focused_choice_handles
+                            .iter()
+                            .enumerate()
+                            .find_map(|(index, focus)| {
+                                focus
+                                    .is_focused(window)
+                                    .then(|| children.get(index).copied())
+                                    .flatten()
+                            });
+                    if let Some(bounds) = focused_bounds {
+                        choices_scroll_target.reveal_if_requested(bounds, window);
+                    }
+                })
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap_1();
+            for (target_index, terminal_id) in terminal_ids.into_iter().enumerate() {
+                let terminal_label = match terminal_id {
+                    ComponentTerminalId::BatteryPositive => "Battery positive",
+                    ComponentTerminalId::BatteryNegative => "Battery negative",
+                    ComponentTerminalId::LoadA => "Load A",
+                    ComponentTerminalId::LoadB => "Load B",
+                };
+                let target_focus = options.target_focus[target_index].clone();
+                let target_focus_for_a11y = target_focus.clone();
+                let target_scroll_for_key = options.scroll_target.clone();
+                let target_entity = cx.entity().downgrade();
+                let target_name = format!("Associate {role_name} route {endpoint_name} endpoint symbolically with {terminal_label} terminal");
+                let target_description = format!("Save an explicit symbolic reference to the named {terminal_label} terminal. This does not establish physical contact or electrical connectivity, does not define a netlist or current direction, and does not affect simulation results.");
+                let selected_target = current_terminal == Some(terminal_id);
+                target_buttons = target_buttons.child(
+                    div()
+                        .w_full()
+                        .min_h(px(28.0))
+                        .px_2()
+                        .py_1()
+                        .bg(rgb(if selected_target { 0x163038 } else { PANEL_ALT }))
+                        .border_1()
+                        .border_color(rgb(if selected_target { ACCENT } else { BORDER }))
+                        .rounded_md()
+                        .text_xs()
+                        .text_color(rgb(if selected_target { ACCENT } else { BODY }))
+                        .id(format!(
+                            "route-attachment-target-{}",
+                            terminal_id_name(terminal_id)
+                        ))
+                        .debug_selector(move || {
+                            format!("route-attachment-target-{}", terminal_id_name(terminal_id))
+                        })
+                        .tab_index(ROUTE_ATTACHMENT_TARGET_TAB_INDICES[target_index])
+                        .track_focus(&target_focus)
+                        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                        .role(gpui::accesskit::Role::Button)
+                        .aria_label(target_name)
+                        .aria_description(target_description)
+                        .aria_selected(selected_target)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.choose_route_attachment_target(terminal_id, window, cx);
+                        }))
+                        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+                            let _ = target_entity.update(app, |this, cx| {
+                                window.focus(&target_focus_for_a11y, cx);
+                                this.choose_route_attachment_target(terminal_id, window, cx);
+                            });
+                        })
+                        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+                            if event.keystroke.key == "tab" {
+                                if event.keystroke.modifiers.shift {
+                                    window.focus_prev(cx);
+                                } else {
+                                    window.focus_next(cx);
+                                }
+                                request_inspector_target_reveal(
+                                    target_scroll_for_key.clone(),
+                                    window,
+                                    cx,
+                                );
+                                window.prevent_default();
+                            }
+                        }))
+                        .child(terminal_label),
+                );
+            }
+            let cancel_focus = options.cancel_focus.clone();
+            let cancel_focus_for_a11y = cancel_focus.clone();
+            let cancel_entity = cx.entity().downgrade();
+            let cancel_button = div()
+                .w_full()
+                .px_2()
+                .py_1()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .id("route-attachment-cancel")
+                .debug_selector(|| "route-attachment-cancel".to_owned())
+                .tab_index(ROUTE_ATTACHMENT_CANCEL_TAB_INDEX)
+                .track_focus(&cancel_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .role(gpui::accesskit::Role::Button)
+                .aria_label("Cancel route attachment selection")
+                .aria_description(
+                    "Close the terminal chooser without changing saved route associations.",
+                )
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.cancel_route_attachment_edit(window, cx);
+                }))
+                .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+                    let _ = cancel_entity.update(app, |this, cx| {
+                        window.focus(&cancel_focus_for_a11y, cx);
+                        this.cancel_route_attachment_edit(window, cx);
+                    });
+                })
+                .child("Cancel");
+            panel = panel.child(options_row.child(target_buttons).child(cancel_button));
+        }
+    }
+
+    if !options.enabled {
+        panel = panel.child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child("Editing is unavailable while simulation is running."),
+        );
+    }
+    if let Some(message) = options.error {
+        let error_scroll_target = options.error_scroll_target.clone();
+        panel = panel.child(
+            div()
+                .on_children_prepainted(move |children, window, _| {
+                    if let Some(bounds) = children.first().copied() {
+                        error_scroll_target.reveal_if_requested(bounds, window);
+                    }
+                })
+                .w_full()
+                .text_xs()
+                .text_color(rgb(ORANGE))
+                .id("route-attachment-editor-error")
+                .debug_selector(|| "route-attachment-editor-error".to_owned())
+                .role(gpui::accesskit::Role::Status)
+                .aria_label(format!("Route attachment validation error: {message}"))
+                .child(message.to_owned()),
+        );
+    }
+    if let Some(message) = options.notice {
+        panel = panel.child(
+            div()
+                .w_full()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .id("route-attachment-editor-notice")
+                .role(gpui::accesskit::Role::Status)
+                .aria_label(format!("Route attachment status: {message}"))
+                .child(message.to_owned()),
+        );
+    }
+    panel.into_any_element()
+}
+
+fn terminal_id_name(terminal_id: ComponentTerminalId) -> &'static str {
+    match terminal_id {
+        ComponentTerminalId::BatteryPositive => "battery-positive",
+        ComponentTerminalId::BatteryNegative => "battery-negative",
+        ComponentTerminalId::LoadA => "load-a",
+        ComponentTerminalId::LoadB => "load-b",
+    }
 }
 
 fn battery_parameter_editor(
@@ -31906,7 +32774,7 @@ mod viewport_error_overlay_hit_test {
 mod project_picker_tests {
     use super::{
         inspector_reveal_offset, load_project_file, project_from_workbench_design,
-        save_picker_location, save_project_file, union_editor_reveal_bounds,
+        save_picker_location, save_project_file, union_editor_reveal_bounds, viewport,
         viewport_header_scale_label, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry,
         TerminalLocation, Workbench,
     };
@@ -31926,6 +32794,18 @@ mod project_picker_tests {
             visual.update(|window, cx| window.draw(cx).clear(cx));
             visual.run_until_parked();
         }
+    }
+
+    fn assert_target_fully_visible(
+        target: gpui::Bounds<gpui::Pixels>,
+        viewport: gpui::Bounds<gpui::Pixels>,
+        label: &str,
+    ) {
+        assert!(
+            target.top().0 >= viewport.top().0 - 1.0
+                && target.bottom().0 <= viewport.bottom().0 + 1.0,
+            "{label} should fit in the Properties scroll viewport: {target:?} vs {viewport:?}"
+        );
     }
 
     fn temporary_project_path(label: &str) -> PathBuf {
@@ -31982,6 +32862,23 @@ mod project_picker_tests {
                 ),
             ])
             .unwrap()
+    }
+
+    fn install_project_in_workbench(workbench: &mut Workbench, project: &Project) {
+        let (name, model, geometry, component_ids, route_attachments, terminal_locations) =
+            project.clone().into_all_parts();
+        workbench.sync_project_model_inputs(&model);
+        workbench.project_name = name.clone();
+        workbench.project_baseline_name = Some(name);
+        workbench.project_baseline_config = Some(model.config().clone());
+        workbench.project_baseline_geometry = geometry.clone();
+        workbench.project_baseline_route_attachments = Some(route_attachments.clone());
+        workbench.project_baseline_terminal_locations = Some(terminal_locations.clone());
+        workbench.project_geometry = geometry;
+        workbench.component_ids = component_ids;
+        workbench.route_attachments = route_attachments;
+        workbench.terminal_locations = terminal_locations;
+        workbench.model = Some(model);
     }
 
     #[test]
@@ -32131,6 +33028,654 @@ mod project_picker_tests {
         assert_eq!(reopened.geometry(), original_geometry.as_ref());
         assert_eq!(reopened.route_attachments(), original_attachments);
         assert_eq!(reopened.terminal_locations(), edited);
+    }
+
+    #[test]
+    fn route_attachment_candidate_add_change_remove_and_round_trip_preserves_design() {
+        let source = attached_v5_project();
+        let ids = source.component_ids().clone();
+        let model = source.model().clone();
+        let geometry = source.geometry().cloned();
+        let original_attachments = source.route_attachments().to_vec();
+        let original_locations = source.terminal_locations().to_vec();
+
+        let (with_end, outcome) = super::apply_route_attachment_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            &original_attachments,
+            &original_locations,
+            source.name(),
+            DischargeRoleId::OutboundConductor,
+            RouteEndpoint::End,
+            Some(ComponentTerminalId::LoadA),
+            false,
+        )
+        .unwrap();
+        assert_eq!(outcome, super::ModelEditOutcome::Changed);
+        assert_eq!(with_end.len(), original_attachments.len() + 1);
+        assert_eq!(with_end[0], original_attachments[0]);
+        assert_eq!(with_end[1].endpoint(), RouteEndpoint::End);
+        assert_eq!(
+            with_end[1].terminal(),
+            &TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadA)
+        );
+
+        let (changed_start, outcome) = super::apply_route_attachment_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            &with_end,
+            &original_locations,
+            source.name(),
+            DischargeRoleId::OutboundConductor,
+            RouteEndpoint::Start,
+            Some(ComponentTerminalId::BatteryNegative),
+            false,
+        )
+        .unwrap();
+        assert_eq!(outcome, super::ModelEditOutcome::Changed);
+        assert_eq!(changed_start.len(), with_end.len());
+        assert_eq!(changed_start[0].endpoint(), RouteEndpoint::Start);
+        assert_eq!(
+            changed_start[0].terminal(),
+            &TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryNegative)
+        );
+        assert_eq!(
+            changed_start[1], with_end[1],
+            "other endpoint remains intact"
+        );
+
+        let duplicate_error = super::apply_route_attachment_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            &with_end,
+            &original_locations,
+            source.name(),
+            DischargeRoleId::OutboundConductor,
+            RouteEndpoint::Start,
+            Some(ComponentTerminalId::LoadA),
+            false,
+        )
+        .unwrap_err();
+        assert!(duplicate_error.contains("terminal"), "{duplicate_error}");
+        assert_eq!(
+            with_end,
+            vec![original_attachments[0].clone(), with_end[1].clone()],
+            "failed candidate leaves the caller's saved list untouched"
+        );
+
+        let (removed, outcome) = super::apply_route_attachment_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            &changed_start,
+            &original_locations,
+            source.name(),
+            DischargeRoleId::OutboundConductor,
+            RouteEndpoint::Start,
+            None,
+            false,
+        )
+        .unwrap();
+        assert_eq!(outcome, super::ModelEditOutcome::Changed);
+        assert_eq!(removed, vec![changed_start[1].clone()]);
+
+        let candidate = project_from_workbench_design(
+            source.name(),
+            &model,
+            geometry.clone(),
+            &ids,
+            &changed_start,
+            &original_locations,
+        )
+        .unwrap();
+        assert_eq!(candidate.component_ids(), &ids);
+        assert_eq!(candidate.geometry(), geometry.as_ref());
+        assert_eq!(candidate.model().config(), model.config());
+        assert_eq!(candidate.terminal_locations(), original_locations);
+        assert_eq!(candidate.route_attachments(), changed_start);
+        let reopened = Project::from_json(&candidate.to_json_pretty().unwrap()).unwrap();
+        assert_eq!(reopened.route_attachments(), changed_start);
+        assert_eq!(reopened.geometry(), geometry.as_ref());
+        assert_eq!(reopened.terminal_locations(), original_locations);
+        assert!(super::project_design_is_dirty_with_design_metadata(
+            Some(source.model()),
+            source.geometry(),
+            source.name(),
+            super::ProjectDesignBaseline {
+                config: Some(source.model().config()),
+                geometry: source.geometry(),
+                name: Some(source.name()),
+                route_attachments: Some(&original_attachments),
+                terminal_locations: Some(&original_locations),
+            },
+            &changed_start,
+            &original_locations,
+        ));
+    }
+
+    #[test]
+    fn route_attachment_candidate_requires_saved_wire_and_rejects_non_wire_roles() {
+        let model = demonstration_model().unwrap();
+        let project = Project::new("No route", model.config().clone()).unwrap();
+        let ids = project.component_ids().clone();
+        let terminal = ComponentTerminalId::BatteryPositive;
+        let error = super::apply_route_attachment_to_design(
+            Some(project.model()),
+            project.geometry(),
+            &ids,
+            project.route_attachments(),
+            project.terminal_locations(),
+            project.name(),
+            DischargeRoleId::OutboundConductor,
+            RouteEndpoint::Start,
+            Some(terminal),
+            false,
+        )
+        .unwrap_err();
+        assert!(error.contains("Save the conductor route"), "{error}");
+
+        let route_project = attached_v5_project();
+        let error = super::apply_route_attachment_to_design(
+            Some(route_project.model()),
+            route_project.geometry(),
+            route_project.component_ids(),
+            route_project.route_attachments(),
+            route_project.terminal_locations(),
+            route_project.name(),
+            DischargeRoleId::Battery,
+            RouteEndpoint::Start,
+            Some(terminal),
+            false,
+        )
+        .unwrap_err();
+        assert!(error.contains("outbound or return wire"), "{error}");
+    }
+
+    #[gpui::test]
+    async fn route_attachment_editor_reports_missing_routes_at_compact_and_wide_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            draw_settled(visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.selected.set(DischargeRoleId::OutboundConductor);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(tree.contains("Symbolic route attachments"), "{tree}");
+                assert!(tree.contains("No saved Outbound wire route"), "{tree}");
+                assert!(
+                    tree.contains("Save a conductor route before adding endpoint associations."),
+                    "{tree}"
+                );
+            }
+            assert!(visual.debug_bounds("route-attachment-no-route").is_some());
+            assert!(
+                visual
+                    .debug_bounds("route-attachment-open-outbound_conductor-Start")
+                    .is_none(),
+                "an unsaved route must not expose an association action"
+            );
+        }
+    }
+
+    #[gpui::test]
+    async fn route_attachment_editor_preserves_run_state_and_round_trips_at_supported_sizes() {
+        let source = attached_v5_project();
+        let result =
+            super::route_inspector_visibility_layout_tests::completed_result_with_three_samples();
+        let mut saved_paths = Vec::new();
+
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            draw_settled(visual);
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    install_project_in_workbench(workbench, &source);
+                    workbench.selected.set(DischargeRoleId::OutboundConductor);
+                    workbench.camera.set(
+                        viewport::CameraState::for_project_layout(
+                            workbench.project_geometry.as_ref(),
+                            &workbench.terminal_locations,
+                        )
+                        .unwrap(),
+                    );
+                    workbench.run = super::DeliveredRun {
+                        result: Some(result.clone()),
+                        status: "Fixture run complete".to_owned(),
+                        ..Default::default()
+                    };
+                    workbench.show_results = true;
+                    workbench.visible_run_id = Some(77);
+                    workbench.begin_route_attachment_edit(
+                        super::RouteAttachmentEditorTarget {
+                            role: DischargeRoleId::OutboundConductor,
+                            endpoint: RouteEndpoint::Start,
+                        },
+                        window,
+                        cx,
+                    );
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains("Choose a terminal for the Start symbolic association"),
+                    "{tree}"
+                );
+                assert!(
+                    tree.contains("does not establish physical contact"),
+                    "{tree}"
+                );
+                assert!(
+                    tree.contains("does not affect simulation results"),
+                    "{tree}"
+                );
+                assert!(tree.contains("Cancel route attachment selection"), "{tree}");
+            }
+            let chooser_bounds = visual
+                .debug_bounds("route-attachment-target-choices")
+                .expect("the explicit terminal chooser is rendered");
+            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            assert!(
+                chooser_bounds.bottom().0 > properties_bounds.top().0
+                    && chooser_bounds.top().0 < properties_bounds.bottom().0,
+                "the chooser remains reachable in the Properties scroll region at {width}×{height}: {chooser_bounds:?} vs {properties_bounds:?}"
+            );
+            let battery_positive_bounds = visual
+                .debug_bounds("route-attachment-target-battery-positive")
+                .expect("the first named terminal choice is rendered");
+            let battery_positive_focused = visual.update(|window, cx| {
+                view.read(cx).route_attachment_target_focus[0].is_focused(window)
+            });
+            assert!(
+                battery_positive_focused,
+                "opening the chooser initially focuses Battery positive at {width}×{height}"
+            );
+            assert_target_fully_visible(
+                battery_positive_bounds,
+                properties_bounds,
+                "initial Battery-positive choice",
+            );
+
+            visual.simulate_keystrokes("tab");
+            draw_settled(visual);
+            let battery_negative_bounds = visual
+                .debug_bounds("route-attachment-target-battery-negative")
+                .expect("the second named terminal choice is rendered");
+            let (battery_negative_focused, properties_bounds) = visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.route_attachment_target_focus[1].is_focused(window),
+                    workbench.inspector_scroll.bounds(),
+                )
+            });
+            assert!(
+                battery_negative_focused,
+                "Tab advances to Battery negative at {width}×{height}"
+            );
+            assert_target_fully_visible(
+                battery_negative_bounds,
+                properties_bounds,
+                "Battery-negative choice after Tab",
+            );
+
+            visual.simulate_keystrokes("shift-tab");
+            draw_settled(visual);
+            let battery_positive_bounds = visual
+                .debug_bounds("route-attachment-target-battery-positive")
+                .expect("Battery positive remains rendered after reverse traversal");
+            let (battery_positive_focused, properties_bounds) = visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.route_attachment_target_focus[0].is_focused(window),
+                    workbench.inspector_scroll.bounds(),
+                )
+            });
+            assert!(
+                battery_positive_focused,
+                "Shift+Tab returns to Battery positive at {width}×{height}"
+            );
+            assert_target_fully_visible(
+                battery_positive_bounds,
+                properties_bounds,
+                "Battery-positive choice after Shift+Tab",
+            );
+
+            let pre_apply = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.project_geometry.clone(),
+                    workbench.terminal_locations.clone(),
+                    workbench.camera.get(),
+                    workbench.run.result.as_ref().unwrap().ledger,
+                    workbench.run.result.as_ref().unwrap().reports.len(),
+                    workbench.run.status.clone(),
+                    workbench.show_results,
+                    workbench.visible_run_id,
+                    workbench.project_revision,
+                )
+            });
+
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.choose_route_attachment_target(
+                        ComponentTerminalId::LoadA,
+                        window,
+                        cx,
+                    );
+                })
+            });
+            draw_settled(visual);
+
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.begin_route_attachment_edit(
+                        super::RouteAttachmentEditorTarget {
+                            role: DischargeRoleId::OutboundConductor,
+                            endpoint: RouteEndpoint::End,
+                        },
+                        window,
+                        cx,
+                    );
+                })
+            });
+            draw_settled(visual);
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.choose_route_attachment_target(
+                        ComponentTerminalId::LoadB,
+                        window,
+                        cx,
+                    );
+                })
+            });
+            draw_settled(visual);
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    let maximum = workbench.inspector_scroll.max_offset().y;
+                    let reveal_distance = gpui::px(maximum.0.min(160.0));
+                    workbench
+                        .inspector_scroll
+                        .set_offset(gpui::point(gpui::px(0.0), -maximum + reveal_distance));
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let saved_end_value_bounds = visual
+                .debug_bounds("route-attachment-value-outbound_conductor-End")
+                .expect("the saved End association value has layout bounds");
+            assert!(
+                saved_end_value_bounds.size.width.0 >= 140.0,
+                "the symbolic association value has room for words at {width}×{height}: {saved_end_value_bounds:?}"
+            );
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains("Symbolically associated with Load B"),
+                    "{tree}"
+                );
+            }
+
+            let after_apply = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.route_attachments.clone(),
+                    workbench.project_geometry.clone(),
+                    workbench.terminal_locations.clone(),
+                    workbench.camera.get(),
+                    workbench.run.result.as_ref().unwrap().ledger,
+                    workbench.run.result.as_ref().unwrap().reports.len(),
+                    workbench.run.status.clone(),
+                    workbench.show_results,
+                    workbench.visible_run_id,
+                    workbench.project_revision,
+                    workbench.project_is_dirty(),
+                )
+            });
+            assert_eq!(after_apply.0.len(), source.route_attachments().len() + 1);
+            assert_eq!(after_apply.1, pre_apply.0);
+            assert_eq!(after_apply.2, pre_apply.1);
+            assert_eq!(after_apply.3, pre_apply.2);
+            assert_eq!(after_apply.4, pre_apply.3);
+            assert_eq!(after_apply.5, pre_apply.4);
+            assert_eq!(after_apply.6, pre_apply.5);
+            assert_eq!(after_apply.7, pre_apply.6);
+            assert_eq!(after_apply.8, pre_apply.7);
+            assert_eq!(after_apply.9, pre_apply.8);
+            assert!(
+                after_apply.10,
+                "saved design metadata changes mark the project dirty"
+            );
+
+            let before = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.route_attachments.clone(),
+                    workbench.project_geometry.clone(),
+                    workbench.terminal_locations.clone(),
+                    workbench.camera.get(),
+                    workbench.run.result.as_ref().unwrap().ledger,
+                    workbench.run.result.as_ref().unwrap().reports.len(),
+                    workbench.run.status.clone(),
+                    workbench.show_results,
+                    workbench.visible_run_id,
+                    workbench.project_revision,
+                    workbench.project_is_dirty(),
+                )
+            });
+
+            let duplicate_result = visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_attachment_editor = Some(super::RouteAttachmentEditorTarget {
+                        role: DischargeRoleId::OutboundConductor,
+                        endpoint: RouteEndpoint::End,
+                    });
+                    workbench.choose_route_attachment_target(
+                        ComponentTerminalId::LoadA,
+                        window,
+                        cx,
+                    );
+                    let duplicate = (
+                        workbench.route_attachments.clone(),
+                        workbench.route_attachment_editor,
+                        workbench.route_attachment_error.clone(),
+                        workbench.run.result.as_ref().unwrap().ledger,
+                        workbench.run.result.as_ref().unwrap().reports.len(),
+                    );
+                    assert_eq!(workbench.selected.get(), DischargeRoleId::OutboundConductor);
+                    duplicate
+                })
+            });
+            let (
+                duplicate_attachments,
+                editor_after_duplicate,
+                duplicate_error,
+                duplicate_ledger,
+                duplicate_reports,
+            ) = duplicate_result;
+            assert_eq!(
+                duplicate_attachments, before.0,
+                "invalid duplicate assignment rolls back atomically"
+            );
+            assert!(
+                editor_after_duplicate.is_some(),
+                "validation leaves the chooser open for correction"
+            );
+            assert!(duplicate_error.as_deref().unwrap().contains("terminal"));
+            assert_eq!(duplicate_ledger, before.4);
+            assert_eq!(duplicate_reports, before.5);
+            draw_settled(visual);
+            let error_bounds = visual
+                .debug_bounds("route-attachment-editor-error")
+                .expect("duplicate validation error is rendered");
+            let error_viewport = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            assert!(
+                error_bounds.top().0 < error_viewport.bottom().0
+                    && error_bounds.bottom().0 > error_viewport.top().0,
+                "duplicate error remains visible at {width}×{height}: {error_bounds:?} vs {error_viewport:?}"
+            );
+
+            let (
+                attachments_after_switch,
+                editor_after_switch,
+                error_after_switch,
+                notice_after_switch,
+            ) = visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_attachment_editor = Some(super::RouteAttachmentEditorTarget {
+                        role: DischargeRoleId::OutboundConductor,
+                        endpoint: RouteEndpoint::Start,
+                    });
+                    workbench.route_attachment_error =
+                        Some("stale duplicate-terminal validation".to_owned());
+                    workbench.route_attachment_notice =
+                        Some("stale outbound success notice".to_owned());
+                    let saved_attachments = workbench.route_attachments.clone();
+                    assert!(workbench.request_role_selection(DischargeRoleId::ReturnConductor));
+                    assert_eq!(workbench.selected.get(), DischargeRoleId::ReturnConductor);
+                    let after_return = (
+                        workbench.route_attachments.clone(),
+                        workbench.route_attachment_editor,
+                        workbench.route_attachment_error.clone(),
+                        workbench.route_attachment_notice.clone(),
+                    );
+                    assert!(workbench.request_role_selection(DischargeRoleId::OutboundConductor));
+                    assert_eq!(workbench.selected.get(), DischargeRoleId::OutboundConductor);
+                    assert_eq!(workbench.route_attachments, saved_attachments);
+                    cx.notify();
+                    after_return
+                })
+            });
+            assert_eq!(attachments_after_switch, before.0);
+            assert!(editor_after_switch.is_none());
+            assert!(error_after_switch.is_none());
+            assert!(notice_after_switch.is_none());
+            draw_settled(visual);
+
+            let after = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.route_attachments.clone(),
+                    workbench.project_geometry.clone(),
+                    workbench.terminal_locations.clone(),
+                    workbench.camera.get(),
+                    workbench.run.result.as_ref().unwrap().ledger,
+                    workbench.run.result.as_ref().unwrap().reports.len(),
+                    workbench.run.status.clone(),
+                    workbench.show_results,
+                    workbench.visible_run_id,
+                    workbench.project_revision,
+                    workbench.project_is_dirty(),
+                )
+            });
+            assert_eq!(after.0, before.0);
+            assert_eq!(after.1, before.1);
+            assert_eq!(after.2, before.2);
+            assert_eq!(after.3, before.3);
+            assert_eq!(after.4, before.4);
+            assert_eq!(after.5, before.5);
+            assert_eq!(after.6, before.6);
+            assert_eq!(after.7, before.7);
+            assert_eq!(after.8, before.8);
+            assert_eq!(after.9, before.9);
+            assert_eq!(after.10, before.10);
+
+            let edited = visual.read_entity(&view, |workbench, _| {
+                super::project_from_workbench_design(
+                    workbench.project_name.clone(),
+                    workbench.model.as_ref().unwrap(),
+                    workbench.project_geometry.clone(),
+                    &workbench.component_ids,
+                    &workbench.route_attachments,
+                    &workbench.terminal_locations,
+                )
+                .unwrap()
+            });
+            assert_eq!(edited.route_attachments(), before.0);
+            let path = temporary_project_path("route-attachment-editor");
+            save_project_file(&path, &edited).unwrap();
+            let reopened = load_project_file(&path).unwrap();
+            assert_eq!(reopened.route_attachments(), edited.route_attachments());
+            assert_eq!(reopened.geometry(), edited.geometry());
+            assert_eq!(reopened.terminal_locations(), edited.terminal_locations());
+            saved_paths.push(path);
+
+            let (attachments_after_end_remove, dirty_after_end_remove) =
+                visual.update(|window, cx| {
+                    view.update(cx, |workbench, cx| {
+                        workbench.remove_route_attachment_editor_target(
+                            super::RouteAttachmentEditorTarget {
+                                role: DischargeRoleId::OutboundConductor,
+                                endpoint: RouteEndpoint::End,
+                            },
+                            window,
+                            cx,
+                        );
+                        (
+                            workbench.route_attachments.clone(),
+                            workbench.project_is_dirty(),
+                        )
+                    })
+                });
+            assert_eq!(
+                attachments_after_end_remove.len(),
+                source.route_attachments().len()
+            );
+            assert!(
+                dirty_after_end_remove,
+                "removing End leaves the edited Start association dirty"
+            );
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.begin_route_attachment_edit(
+                        super::RouteAttachmentEditorTarget {
+                            role: DischargeRoleId::OutboundConductor,
+                            endpoint: RouteEndpoint::Start,
+                        },
+                        window,
+                        cx,
+                    );
+                    workbench.choose_route_attachment_target(
+                        ComponentTerminalId::BatteryPositive,
+                        window,
+                        cx,
+                    );
+                })
+            });
+            let (
+                attachments_after_start_remove,
+                dirty_after_start_remove,
+                ledger_after_remove,
+                status_after_remove,
+            ) = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.route_attachments.clone(),
+                    workbench.project_is_dirty(),
+                    workbench.run.result.as_ref().unwrap().ledger,
+                    workbench.run.status.clone(),
+                )
+            });
+            assert_eq!(attachments_after_start_remove, source.route_attachments());
+            assert!(
+                !dirty_after_start_remove,
+                "removing both authored edits restores the saved baseline"
+            );
+            assert_eq!(ledger_after_remove, before.4);
+            assert_eq!(status_after_remove, before.6);
+        }
+
+        for path in saved_paths {
+            std::fs::remove_file(path).unwrap();
+        }
     }
 
     #[gpui::test]
