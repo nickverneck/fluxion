@@ -1,0 +1,1 @@
+prototypes/workbench-ui/target/debug/electrocad-workbench-prototype 103141192 bytes 2026-12-06 00:12:51.571686245 -0500

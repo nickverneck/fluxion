@@ -1,0 +1,7 @@
+{
+  "pid": 305768,
+  "argv": [
+    "./prototypes/workbench-ui/run.sh"
+  ],
+  "project_to_open": "/home/nick/dev/fluxion/docs/ux-evidence/route-bare-conductor-envelope/wayland-critic/fixture-v3.json"
+}

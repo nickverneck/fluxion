@@ -78,10 +78,16 @@ const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 42;
 const ENERGY_DISPLAY_UNIT_TAB_INDEX: isize = 43;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
-    "METRIC ROUTE CENTERLINES\nNO COMPONENT POSES, TERMINAL LOCATIONS, OR CONDUCTOR SOLIDS";
-const ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION: &str = "Length from route · centerlines only";
+    "BARE-METAL ENVELOPES · TRUE SCALE\nCENTERLINES ARE VIEW GUIDES · NO INSULATION/TERMINALS/POSES";
+const ROUTE_ENVELOPE_NO_DIAMETER_BADGE: &str =
+    "ENVELOPES OMITTED · WIRE DIAMETER UNAVAILABLE\nCENTERLINES ARE VIEW GUIDES";
+const ROUTE_ENVELOPE_COMPLEXITY_BADGE: &str =
+    "ENVELOPES OMITTED · SCENE EXCEEDS MESH LIMIT\nCENTERLINES ARE VIEW GUIDES";
+const ROUTE_ENVELOPE_UNREPRESENTABLE_BADGE: &str =
+    "ENVELOPES OMITTED · GEOMETRY NOT REPRESENTABLE AT THIS SCALE\nCENTERLINES ARE VIEW GUIDES";
+const ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION: &str = "Length from route · true-scale bare envelope";
 const ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION: &str =
-    "Material, conductor size, initial temperature, shared ambient temperature, and convection are editable. Conductor length is derived from route geometry. The viewport displays centerlines only; component and terminal poses and conductor solids are not rendered.";
+    "Material, conductor size, initial temperature, shared ambient temperature, and convection are editable. Conductor length is derived from authoritative route geometry. The viewport renders a nominal bare-metal envelope at the AWG-derived SI diameter when f32 display geometry can represent it. The centerline remains a view, measurement, and selection guide; at full-scene scale common wire diameters may be subpixel. Insulation, terminal attachments, and component poses are not rendered.";
 const ROUTE_OVERLAP_SELECTION_HINT: &str =
     "At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.";
 const ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX: f32 = 84.0;
@@ -748,9 +754,11 @@ mod viewport_fault_injection_tests {
 #[cfg(test)]
 mod route_viewport_copy_tests {
     use super::{
+        route_envelope_badge_description, route_envelope_badge_text,
         viewport_gesture_hint_bottom_px, viewport_header_scale_label, ROUTE_ONLY_VIEWPORT_BADGE,
         ROUTE_VIEW_GESTURE_HINT_BOTTOM_PX,
     };
+    use crate::viewport::RouteEnvelopeStatus;
 
     #[test]
     fn route_badge_keeps_scope_and_scale_caveats_on_separate_lines() {
@@ -758,11 +766,33 @@ mod route_viewport_copy_tests {
             .split_once('\n')
             .expect("the route badge needs an explicit line break");
 
-        assert_eq!(title, "METRIC ROUTE CENTERLINES");
-        assert!(caveat.contains("NO COMPONENT POSES"));
-        assert!(caveat.contains("TERMINAL LOCATIONS"));
-        assert!(caveat.contains("CONDUCTOR SOLIDS"));
-        assert!(!caveat.contains("DIAMETER"));
+        assert_eq!(title, "BARE-METAL ENVELOPES · TRUE SCALE");
+        assert!(caveat.contains("CENTERLINES ARE VIEW GUIDES"));
+        assert!(caveat.contains("NO INSULATION/TERMINALS/POSES"));
+    }
+
+    #[test]
+    fn omitted_envelope_badges_explain_centerline_fallback() {
+        assert!(
+            route_envelope_badge_text(RouteEnvelopeStatus::WireDiameterUnavailable)
+                .contains("WIRE DIAMETER UNAVAILABLE")
+        );
+        assert!(
+            route_envelope_badge_text(RouteEnvelopeStatus::SceneTooComplex)
+                .contains("SCENE EXCEEDS MESH LIMIT")
+        );
+        assert!(
+            route_envelope_badge_text(RouteEnvelopeStatus::UnrepresentableGeometry)
+                .contains("GEOMETRY NOT REPRESENTABLE")
+        );
+        for status in [
+            RouteEnvelopeStatus::WireDiameterUnavailable,
+            RouteEnvelopeStatus::SceneTooComplex,
+            RouteEnvelopeStatus::UnrepresentableGeometry,
+        ] {
+            assert!(route_envelope_badge_text(status).contains("CENTERLINES ARE VIEW GUIDES"));
+            assert!(route_envelope_badge_description(status).contains("remain as view guides"));
+        }
     }
 
     #[test]
@@ -9533,6 +9563,10 @@ impl Render for Workbench {
             self.camera.get(),
             self.viewport_canvas_bounds.get(),
         );
+        let route_wire_diameters = self.model.as_ref().and_then(|model| {
+            let wires = model.config().conductors;
+            Some([wires[0].diameter().ok()?, wires[1].diameter().ok()?])
+        });
         let mut viewport_content = || {
             viewport_panel(
                 cx,
@@ -9544,6 +9578,7 @@ impl Render for Workbench {
                 selected_point_for_viewport,
                 camera.clone(),
                 self.project_geometry.clone(),
+                route_wire_diameters,
                 magnetic_probe_viewport_status.clone(),
                 viewport_pointer_state.clone(),
                 viewport_pending_ui_update.clone(),
@@ -17992,6 +18027,34 @@ fn viewport_error_overlay(message: &str) -> AnyElement {
         .into_any_element()
 }
 
+fn route_envelope_badge_text(status: viewport::RouteEnvelopeStatus) -> &'static str {
+    match status {
+        viewport::RouteEnvelopeStatus::Ready => ROUTE_ONLY_VIEWPORT_BADGE,
+        viewport::RouteEnvelopeStatus::WireDiameterUnavailable => ROUTE_ENVELOPE_NO_DIAMETER_BADGE,
+        viewport::RouteEnvelopeStatus::SceneTooComplex => ROUTE_ENVELOPE_COMPLEXITY_BADGE,
+        viewport::RouteEnvelopeStatus::UnrepresentableGeometry => {
+            ROUTE_ENVELOPE_UNREPRESENTABLE_BADGE
+        }
+    }
+}
+
+fn route_envelope_badge_description(status: viewport::RouteEnvelopeStatus) -> &'static str {
+    match status {
+        viewport::RouteEnvelopeStatus::Ready => {
+            "Wire surface meshes use the AWG-derived nominal bare diameter at the SI route scale. The f32 viewport may not resolve thin radii and does not exaggerate them. The always-visible centerlines are view guides for measurement and selection; they are not conductor surfaces. Insulation, terminal attachments, and component poses are not rendered."
+        }
+        viewport::RouteEnvelopeStatus::WireDiameterUnavailable => {
+            "A bare-conductor envelope cannot be built because a wire diameter is unavailable. Saved route centerlines remain as view guides; no thickness is fabricated."
+        }
+        viewport::RouteEnvelopeStatus::SceneTooComplex => {
+            "Bare-conductor envelope meshes are omitted because the scene exceeds the bounded viewport mesh limit. Saved route centerlines remain as view guides."
+        }
+        viewport::RouteEnvelopeStatus::UnrepresentableGeometry => {
+            "At least one bare-conductor envelope is omitted because its radius or corner geometry cannot be represented by the f32 viewport. Saved route centerlines remain as view guides; no minimum-pixel thickness is fabricated."
+        }
+    }
+}
+
 #[allow(unused_variables)]
 #[allow(clippy::too_many_arguments)] // These are independent GPUI handles/state slots used by this panel.
 fn viewport_panel(
@@ -18004,12 +18067,28 @@ fn viewport_panel(
     selected_point_index: Option<usize>,
     camera: Rc<Cell<viewport::CameraState>>,
     project_geometry: Option<ProjectGeometry>,
+    route_wire_diameters: Option<[Meters; 2]>,
     probe_overlay_status: Option<MagneticProbeViewportStatus>,
     pointer_state: Rc<RefCell<ViewportPointerState>>,
     pending_ui_update: Rc<Cell<bool>>,
     viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
     options: ViewportOptions,
 ) -> AnyElement {
+    let prepared_route_envelope = project_geometry.as_ref().map(|geometry| {
+        viewport::prepare_route_envelope(geometry, route_wire_diameters, selected.get())
+    });
+    let route_envelope_status = prepared_route_envelope
+        .as_ref()
+        .map(viewport::PreparedRouteEnvelope::status);
+    let viewport_badge_text = match route_envelope_status {
+        Some(status) => route_envelope_badge_text(status),
+        None if options.compact => "3D PREVIEW · NOT TO SCALE",
+        None => "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA",
+    };
+    let viewport_badge_description = route_envelope_status.map_or(
+        "Illustrative fixed-role layout preview. Geometry is not to scale and contains no field data.",
+        route_envelope_badge_description,
+    );
     let metric_scale_overlay = project_geometry
         .as_ref()
         .and_then(|geometry| {
@@ -18037,6 +18116,7 @@ fn viewport_panel(
                 .text_xs()
                 .text_color(rgb(TEXT))
                 .id("metric-reference-scale")
+                .debug_selector(|| "metric-reference-scale".to_owned())
                 .role(gpui::accesskit::Role::Group)
                 .aria_label(accessible_name)
                 .occlude()
@@ -18099,6 +18179,7 @@ fn viewport_panel(
     let selected_for_draw = selected.clone();
     let camera_for_draw = camera.clone();
     let geometry_for_draw = project_geometry.clone();
+    let envelope_for_draw = prepared_route_envelope;
     let magnetic_probe_for_draw = probe_overlay_status
         .as_ref()
         .and_then(MagneticProbeViewportStatus::glyph);
@@ -18160,6 +18241,7 @@ fn viewport_panel(
                 selected_point_index,
                 camera_for_draw.get(),
                 geometry_for_draw.as_ref(),
+                envelope_for_draw.as_ref(),
                 magnetic_probe_for_draw,
             ) {
                 *error_slot.lock().unwrap() = Some(format!(
@@ -18519,9 +18601,12 @@ fn viewport_panel(
                 .right(px(if focus_point_button.is_some() {
                     250.0
                 } else {
-                    176.0
+                    210.0
                 }))
-                .max_w(px(500.0))
+                // Keep the wide badge's accessible bounds clear of the Fit
+                // scene button, whose left edge can be closer than the
+                // camera-control group's outer bounds suggest.
+                .max_w(px(420.0))
                 .px_2()
                 .py_1()
                 .bg(rgb(0x17202a))
@@ -18530,15 +18615,13 @@ fn viewport_panel(
                 .rounded_md()
                 .text_xs()
                 .text_color(rgb(ACCENT))
+                .id("viewport-status-badge")
                 .debug_selector(|| "viewport-status-badge".to_owned())
+                .role(gpui::accesskit::Role::Group)
+                .aria_label(viewport_badge_text)
+                .aria_description(viewport_badge_description)
                 .occlude()
-                .child(if project_geometry.is_some() {
-                    ROUTE_ONLY_VIEWPORT_BADGE
-                } else if options.compact {
-                    "3D PREVIEW · NOT TO SCALE"
-                } else {
-                    "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA"
-                }),
+                .child(viewport_badge_text),
         )
         .child(
             div()
@@ -24529,10 +24612,13 @@ mod bare_conductor_diameter_presentation_tests {
     #[test]
     fn routed_wire_caption_distinguishes_rendered_solids_from_derived_diameter() {
         assert!(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("Length from route"));
-        assert!(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("centerlines only"));
+        assert!(ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("true-scale bare envelope"));
+        assert!(
+            ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION.contains("AWG-derived SI diameter")
+        );
+        assert!(ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION.contains("may be subpixel"));
         assert!(ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION
-            .contains("component and terminal poses and conductor solids are not rendered"));
-        assert!(!ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION.contains("diameter are absent"));
+            .contains("Insulation, terminal attachments, and component poses are not rendered"));
     }
 }
 
@@ -27127,10 +27213,12 @@ mod magnetic_probe_panel_layout_tests {
     use super::{
         activate_magnetic_probe_direction_for_a11y, focus_magnetic_probe_coordinate_for_a11y,
         magnetic_probe_direction_accessible_description, magnetic_probe_preview_status,
-        magnetic_probe_viewport_status, viewport, DeliveredRun, EnergyDisplayUnit,
+        magnetic_probe_viewport_status, route_envelope_badge_description,
+        route_envelope_badge_text, viewport, DeliveredRun, EnergyDisplayUnit,
         MagneticProbeViewportStatus, Project, ProjectGeometry, StoredRouteCurrentDirection,
-        Workbench,
+        Workbench, ROUTE_ONLY_VIEWPORT_BADGE,
     };
+    use crate::viewport::RouteEnvelopeStatus;
     use electrocad_geometry::{Point3, Polyline3};
     use electrocad_units::Amps;
     use gpui::{
@@ -27285,6 +27373,145 @@ mod magnetic_probe_panel_layout_tests {
                 Some(StoredRouteCurrentDirection::AgainstVertices),
             ],
         );
+    }
+
+    #[gpui::test]
+    fn bare_conductor_envelope_badge_is_visible_accessible_and_view_only() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            install_result(&view, visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    let geometry = geometry();
+                    workbench.project_geometry = Some(geometry.clone());
+                    workbench.geometry_revision = workbench.geometry_revision.wrapping_add(1);
+                    workbench.show_results = false;
+                    workbench
+                        .camera
+                        .set(viewport::CameraState::for_project_geometry(&geometry).unwrap());
+                    workbench
+                        .viewport_canvas_bounds
+                        .set(Some(viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0)));
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let badge = visual
+                .debug_bounds("viewport-status-badge")
+                .expect("bare-envelope status badge is visible");
+            let panel = visual
+                .debug_bounds("viewport-panel")
+                .expect("routed viewport is visible");
+            let controls = visual
+                .debug_bounds("viewport-camera-controls")
+                .expect("viewport camera controls are visible");
+            let fit_scene = visual
+                .debug_bounds("fit-camera")
+                .expect("routed geometry exposes the Fit scene control");
+            let probe_status = visual
+                .debug_bounds("magnetic-probe-viewport-status-ready")
+                .expect("the completed run provides an accessible probe status");
+            let scale = visual
+                .debug_bounds("metric-reference-scale")
+                .expect("routed viewport includes its metric reference scale");
+            let panel_right = panel.origin.x.0 + panel.size.width.0;
+            let panel_bottom = panel.origin.y.0 + panel.size.height.0;
+            let badge_right = badge.origin.x.0 + badge.size.width.0;
+            let badge_bottom = badge.origin.y.0 + badge.size.height.0;
+            assert!(badge.origin.x.0 >= panel.origin.x.0 - 1.0);
+            assert!(badge.origin.y.0 >= panel.origin.y.0 - 1.0);
+            assert!(badge_right <= panel_right + 1.0);
+            assert!(badge_bottom <= panel_bottom + 1.0);
+            let controls_right = controls.origin.x.0 + controls.size.width.0;
+            let probe_status_right = probe_status.origin.x.0 + probe_status.size.width.0;
+            let probe_status_bottom = probe_status.origin.y.0 + probe_status.size.height.0;
+            assert!(
+                badge_bottom + 8.0 <= probe_status.origin.y.0,
+                "route badge clears the magnetic-probe status card at {width}×{height}: badge={badge:?}, status={probe_status:?}"
+            );
+            assert!(
+                badge_right <= controls.origin.x.0 || badge.origin.x.0 >= controls_right,
+                "route badge does not overlap camera controls at {width}×{height}: badge={badge:?}, controls={controls:?}"
+            );
+            let fit_scene_right = fit_scene.origin.x.0 + fit_scene.size.width.0;
+            let fit_scene_bottom = fit_scene.origin.y.0 + fit_scene.size.height.0;
+            let overlaps_fit_scene = badge.origin.x.0 < fit_scene_right
+                && badge_right > fit_scene.origin.x.0
+                && badge.origin.y.0 < fit_scene_bottom
+                && badge_bottom > fit_scene.origin.y.0;
+            if badge.origin.y.0 < fit_scene_bottom && badge_bottom > fit_scene.origin.y.0 {
+                assert!(
+                    !overlaps_fit_scene
+                        && (badge_right + 8.0 <= fit_scene.origin.x.0
+                            || fit_scene_right + 8.0 <= badge.origin.x.0),
+                    "route badge clears Fit scene by at least 8 px when their vertical bounds overlap at {width}×{height}: badge={badge:?}, fit={fit_scene:?}"
+                );
+            }
+            let scale_right = scale.origin.x.0 + scale.size.width.0;
+            let scale_bottom = scale.origin.y.0 + scale.size.height.0;
+            let badge_overlaps_scale = badge.origin.x.0 < scale_right
+                && badge_right > scale.origin.x.0
+                && badge.origin.y.0 < scale_bottom
+                && badge_bottom > scale.origin.y.0;
+            assert!(
+                !badge_overlaps_scale,
+                "route badge does not cover the metric reference scale at {width}×{height}: badge={badge:?}, scale={scale:?}"
+            );
+            assert!(probe_status_bottom <= panel_bottom + 1.0);
+            assert!(probe_status_right <= panel_right + 1.0);
+
+            let before = overlay_invariant(&view, visual);
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(tree.contains(ROUTE_ONLY_VIEWPORT_BADGE), "{tree}");
+                assert!(
+                    tree.contains(route_envelope_badge_description(RouteEnvelopeStatus::Ready)),
+                    "the accessible badge explains true-scale radii and centerline guides: {tree}"
+                );
+            }
+            draw_settled(visual);
+            assert_eq!(
+                overlay_invariant(&view, visual),
+                before,
+                "preparing the envelope leaves saved routes, model, reports, ledger, sample, selection, and camera unchanged at {width}×{height}"
+            );
+        }
+
+        // A loaded project can retain valid routed geometry while its wire
+        // model is unavailable. The UI must explain the centerline fallback.
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_000.0), px(700.0)));
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.project_geometry = Some(geometry());
+                workbench.model = None;
+                workbench.model_error = Some("test missing wire model".to_owned());
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        let badge = visual
+            .debug_bounds("viewport-status-badge")
+            .expect("fallback badge remains visible without a wire model");
+        assert!(badge.size.height.0 > 0.0);
+        if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+            assert!(
+                tree.contains(route_envelope_badge_text(
+                    RouteEnvelopeStatus::WireDiameterUnavailable
+                )),
+                "the accessible badge identifies why only centerline guides remain: {tree}"
+            );
+            assert!(
+                tree.contains(route_envelope_badge_description(
+                    RouteEnvelopeStatus::WireDiameterUnavailable
+                )),
+                "the accessible badge explicitly says no thickness is fabricated: {tree}"
+            );
+        }
     }
 
     #[gpui::test]

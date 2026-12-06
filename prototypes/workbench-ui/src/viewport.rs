@@ -1,10 +1,11 @@
 //! Depth-tested, same-device wgpu rendering for the workbench viewport.
 //!
 //! V1 draws a fixed illustrative scene whose coordinates are schematic. V2
-//! draws project route centerlines after shared, unitless display normalization;
-//! neither mode represents component poses, rendered conductor solids, or field
-//! results. The wire inspector separately derives a nominal bare-conductor
-//! diameter from AWG, without modeling insulation.
+//! draws saved route centerlines and nominal AWG-sized bare-metal envelopes
+//! after shared, unitless display normalization. Neither mode represents
+//! insulation, component poses, terminal attachment, or field results. The
+//! centerline remains the measurement/picking guide; envelopes that cannot be
+//! represented at f32 precision are omitted instead of visually exaggerated.
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
@@ -15,7 +16,8 @@ use anyhow::{Context as _, Result};
 use bytemuck::{Pod, Zeroable};
 use electrocad_geometry::Polyline3;
 use electrocad_project::ProjectGeometry;
-use glam::{Mat4, Vec3, Vec4};
+use electrocad_units::Meters;
+use glam::{Mat4, Quat, Vec3, Vec4};
 use gpui::{Corners, GpuCanvasContext};
 use gpui_interop::{attach, WgpuSurface};
 use gpui_wgpu::{ImportedTextureExt as _, WgpuRenderer};
@@ -26,6 +28,9 @@ use crate::{DischargeRoleId, ACCENT};
 const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const ROUTE_VERTEX_CAPACITY: usize = 16_384;
+const ROUTE_ENVELOPE_VERTEX_CAPACITY: usize = 65_536;
+const ROUTE_ENVELOPE_MAX_SEGMENTS: usize = 1_024;
+const ROUTE_ENVELOPE_RADIAL_SIDES: usize = 8;
 const SELECTED_MARKER_VERTEX_COUNT: usize = 16;
 const MAGNETIC_PROBE_MARKER_VERTEX_COUNT: usize = 16;
 const MAGNETIC_PROBE_ARROW_VERTEX_COUNT: usize = 6;
@@ -120,6 +125,14 @@ pub struct CameraState {
 pub(crate) struct MagneticProbeGlyph {
     pub(crate) point: Vec3,
     pub(crate) direction: Vec3,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RouteEnvelopeStatus {
+    Ready,
+    WireDiameterUnavailable,
+    SceneTooComplex,
+    UnrepresentableGeometry,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -755,6 +768,17 @@ struct Vertex {
     pixel_offset: [f32; 2],
 }
 
+pub(crate) struct PreparedRouteEnvelope {
+    vertices: Vec<Vertex>,
+    status: RouteEnvelopeStatus,
+}
+
+impl PreparedRouteEnvelope {
+    pub(crate) fn status(&self) -> RouteEnvelopeStatus {
+        self.status
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct CameraUniform {
@@ -770,9 +794,11 @@ pub struct Viewport {
     depth_view: wgpu::TextureView,
     pipeline: wgpu::RenderPipeline,
     route_pipeline: wgpu::RenderPipeline,
+    route_envelope_pipeline: wgpu::RenderPipeline,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
     vertices: wgpu::Buffer,
+    route_envelope_vertices: wgpu::Buffer,
     size: (u32, u32),
     #[cfg(debug_assertions)]
     frame_diagnostics: Option<FrameDiagnostics>,
@@ -1056,6 +1082,8 @@ impl Viewport {
             &shader,
             wgpu::PrimitiveTopology::TriangleList,
             "electrocad-3d-layout-pipeline",
+            wgpu::CompareFunction::LessEqual,
+            true,
         );
         let route_pipeline = create_pipeline(
             &device,
@@ -1063,6 +1091,17 @@ impl Viewport {
             &shader,
             wgpu::PrimitiveTopology::LineList,
             "electrocad-route-centerline-pipeline",
+            wgpu::CompareFunction::Always,
+            false,
+        );
+        let route_envelope_pipeline = create_pipeline(
+            &device,
+            &pipeline_layout,
+            &shader,
+            wgpu::PrimitiveTopology::TriangleList,
+            "electrocad-bare-conductor-envelope-pipeline",
+            wgpu::CompareFunction::LessEqual,
+            true,
         );
         let camera_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("electrocad-camera-uniform"),
@@ -1084,6 +1123,12 @@ impl Viewport {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        let route_envelope_vertices = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("electrocad-bare-conductor-envelope-vertices"),
+            size: (ROUTE_ENVELOPE_VERTEX_CAPACITY * std::mem::size_of::<Vertex>()) as u64,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
 
         #[cfg(debug_assertions)]
         let frame_diagnostics = FrameDiagnostics::from_environment();
@@ -1096,9 +1141,11 @@ impl Viewport {
             depth_view,
             pipeline,
             route_pipeline,
+            route_envelope_pipeline,
             camera_buffer,
             camera_bind_group,
             vertices,
+            route_envelope_vertices,
             size,
             #[cfg(debug_assertions)]
             frame_diagnostics,
@@ -1106,7 +1153,7 @@ impl Viewport {
     }
 
     #[allow(clippy::too_many_arguments)] // Viewport dimensions and view-only selection are independent draw inputs.
-    pub fn draw(
+    pub(crate) fn draw(
         &mut self,
         gpu: &mut GpuCanvasContext,
         width: u32,
@@ -1115,6 +1162,7 @@ impl Viewport {
         selected_point_index: Option<usize>,
         camera: CameraState,
         geometry: Option<&ProjectGeometry>,
+        route_envelope: Option<&PreparedRouteEnvelope>,
         magnetic_probe: Option<MagneticProbeGlyph>,
     ) -> Result<()> {
         #[cfg(debug_assertions)]
@@ -1160,6 +1208,7 @@ impl Viewport {
         if let Some(glyph) = magnetic_probe.filter(|_| route_only) {
             vertices.extend(magnetic_probe_glyph_vertices(glyph, scale_factor));
         }
+        let envelope_vertices = route_envelope.map_or(&[][..], |envelope| &envelope.vertices);
         anyhow::ensure!(
             vertices.len() <= VERTEX_CAPACITY,
             "3D viewport vertex buffer capacity exceeded ({} vertices; maximum {})",
@@ -1168,6 +1217,13 @@ impl Viewport {
         );
         self.queue
             .write_buffer(&self.vertices, 0, bytemuck::cast_slice(&vertices));
+        if !envelope_vertices.is_empty() {
+            self.queue.write_buffer(
+                &self.route_envelope_vertices,
+                0,
+                bytemuck::cast_slice(envelope_vertices),
+            );
+        }
 
         let mut encoder = self
             .device
@@ -1203,12 +1259,20 @@ impl Viewport {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(if route_only {
-                &self.route_pipeline
-            } else {
-                &self.pipeline
-            });
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
+            if route_only {
+                if !envelope_vertices.is_empty() {
+                    pass.set_pipeline(&self.route_envelope_pipeline);
+                    pass.set_vertex_buffer(0, self.route_envelope_vertices.slice(..));
+                    pass.draw(0..envelope_vertices.len() as u32, 0..1);
+                }
+                // Route lines stay visible as measurement and selection guides
+                // over the true-scale metal envelope. The route scene has no
+                // other opaque geometry for these lines to pass through.
+                pass.set_pipeline(&self.route_pipeline);
+            } else {
+                pass.set_pipeline(&self.pipeline);
+            }
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(0..vertices.len() as u32, 0..1);
         }
@@ -1248,6 +1312,8 @@ fn create_pipeline(
     shader: &wgpu::ShaderModule,
     topology: wgpu::PrimitiveTopology,
     label: &'static str,
+    depth_compare: wgpu::CompareFunction,
+    depth_write_enabled: bool,
 ) -> wgpu::RenderPipeline {
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(label),
@@ -1269,8 +1335,8 @@ fn create_pipeline(
         },
         depth_stencil: Some(wgpu::DepthStencilState {
             format: DEPTH_FORMAT,
-            depth_write_enabled: Some(true),
-            depth_compare: Some(wgpu::CompareFunction::LessEqual),
+            depth_write_enabled: Some(depth_write_enabled),
+            depth_compare: Some(depth_compare),
             stencil: Default::default(),
             bias: Default::default(),
         }),
@@ -1310,15 +1376,7 @@ fn route_vertices_with_selected_point(
     // its highlight through the depth-tested line pass.
     routes.sort_by_key(|route| route.role == selected);
     for route in routes {
-        let tint = if route.role == selected {
-            color(ACCENT)
-        } else {
-            match route.role {
-                DischargeRoleId::OutboundConductor => color(0x55b9ea),
-                DischargeRoleId::ReturnConductor => color(0xf0a365),
-                _ => unreachable!("route conversion contains only conductor roles"),
-            }
-        };
+        let tint = route_color(route.role, selected);
         for segment in route.points.windows(2) {
             vertices.extend([vertex(segment[0], tint), vertex(segment[1], tint)]);
         }
@@ -1526,6 +1584,235 @@ fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeom
         source_origin_m: origin,
         meters_per_display_unit: extent,
     })
+}
+
+/// Builds true-scale, eight-sided bare-metal envelopes in route order. The
+/// retained centerlines remain the interaction and measurement authority. If
+/// the display radius cannot survive f32 vertex placement, the route envelope
+/// is omitted rather than thickened to an arbitrary pixel size.
+pub(crate) fn prepare_route_envelope(
+    geometry: &ProjectGeometry,
+    diameters: Option<[Meters; 2]>,
+    selected: DischargeRoleId,
+) -> PreparedRouteEnvelope {
+    let Some(diameters) = diameters else {
+        return PreparedRouteEnvelope {
+            vertices: Vec::new(),
+            status: RouteEnvelopeStatus::WireDiameterUnavailable,
+        };
+    };
+    let Ok(display) = route_display_geometry(geometry) else {
+        return PreparedRouteEnvelope {
+            vertices: Vec::new(),
+            status: RouteEnvelopeStatus::UnrepresentableGeometry,
+        };
+    };
+    let routes = [&display.outbound, &display.return_conductor];
+    let segment_count = routes.iter().try_fold(0_usize, |count, route| {
+        count.checked_add(route.points.len().saturating_sub(1))
+    });
+    let Some(segment_count) = segment_count else {
+        return PreparedRouteEnvelope {
+            vertices: Vec::new(),
+            status: RouteEnvelopeStatus::SceneTooComplex,
+        };
+    };
+    let Some(max_vertices) = segment_count
+        .checked_mul(ROUTE_ENVELOPE_RADIAL_SIDES * 6)
+        .and_then(|count| count.checked_add(routes.len() * ROUTE_ENVELOPE_RADIAL_SIDES * 6))
+    else {
+        return PreparedRouteEnvelope {
+            vertices: Vec::new(),
+            status: RouteEnvelopeStatus::SceneTooComplex,
+        };
+    };
+    if segment_count > ROUTE_ENVELOPE_MAX_SEGMENTS || max_vertices > ROUTE_ENVELOPE_VERTEX_CAPACITY
+    {
+        return PreparedRouteEnvelope {
+            vertices: Vec::new(),
+            status: RouteEnvelopeStatus::SceneTooComplex,
+        };
+    }
+
+    let mut vertices = Vec::with_capacity(max_vertices);
+    let mut status = RouteEnvelopeStatus::Ready;
+    for (route, diameter) in routes.into_iter().zip(diameters) {
+        let Some(radius) = display_radius(diameter, display.meters_per_display_unit) else {
+            // A bad or unrepresentable cross-section must not invalidate the
+            // saved route or hide its centerline representation.
+            status = RouteEnvelopeStatus::UnrepresentableGeometry;
+            continue;
+        };
+        let tint = route_color(route.role, selected);
+        if let Some(mut route_vertices) = polyline_envelope_vertices(&route.points, radius, tint) {
+            if vertices.len().saturating_add(route_vertices.len()) > ROUTE_ENVELOPE_VERTEX_CAPACITY
+            {
+                // Preserve the centerline fallback when a mesh exceeds the
+                // bounded viewport allocation.
+                return PreparedRouteEnvelope {
+                    vertices: Vec::new(),
+                    status: RouteEnvelopeStatus::SceneTooComplex,
+                };
+            }
+            vertices.append(&mut route_vertices);
+        } else {
+            status = RouteEnvelopeStatus::UnrepresentableGeometry;
+        }
+    }
+    PreparedRouteEnvelope { vertices, status }
+}
+
+fn route_color(role: DischargeRoleId, selected: DischargeRoleId) -> [f32; 4] {
+    if role == selected {
+        color(ACCENT)
+    } else {
+        match role {
+            DischargeRoleId::OutboundConductor => color(0x55b9ea),
+            DischargeRoleId::ReturnConductor => color(0xf0a365),
+            DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => {
+                unreachable!("route conversion contains only conductor roles")
+            }
+        }
+    }
+}
+
+fn display_radius(diameter: Meters, meters_per_display_unit: f64) -> Option<f32> {
+    let diameter_m = diameter.get();
+    if !diameter_m.is_finite()
+        || diameter_m <= 0.0
+        || !meters_per_display_unit.is_finite()
+        || meters_per_display_unit <= 0.0
+    {
+        return None;
+    }
+    let radius_display_f64 = (diameter_m * 0.5) / meters_per_display_unit;
+    if !radius_display_f64.is_finite() || radius_display_f64 <= 0.0 {
+        return None;
+    }
+    let radius_display_f32 = radius_display_f64 as f32;
+    (radius_display_f32.is_finite() && radius_display_f32 > 0.0).then_some(radius_display_f32)
+}
+
+fn polyline_envelope_vertices(points: &[Vec3], radius: f32, tint: [f32; 4]) -> Option<Vec<Vertex>> {
+    if points.len() < 2 || !radius.is_finite() || radius <= 0.0 {
+        return None;
+    }
+    if !points.iter().all(|point| point.is_finite()) {
+        return None;
+    }
+
+    let mut tangents = Vec::with_capacity(points.len());
+    for point_index in 0..points.len() {
+        let tangent = if point_index == 0 {
+            (points[1] - points[0]).try_normalize()?
+        } else if point_index + 1 == points.len() {
+            (points[point_index] - points[point_index - 1]).try_normalize()?
+        } else {
+            let incoming = (points[point_index] - points[point_index - 1]).try_normalize()?;
+            let outgoing = (points[point_index + 1] - points[point_index]).try_normalize()?;
+            // A 180-degree reversal has no unique bisector frame. Leave that
+            // route as a centerline instead of creating a folded surface.
+            (incoming + outgoing).try_normalize()?
+        };
+        tangents.push(tangent);
+    }
+
+    let mut frames = Vec::with_capacity(points.len());
+    let mut previous_tangent: Option<Vec3> = None;
+    let mut previous_u: Option<Vec3> = None;
+    for tangent in tangents {
+        let u = if let (Some(previous_tangent), Some(previous_u)) = (previous_tangent, previous_u) {
+            let dot = previous_tangent.dot(tangent).clamp(-1.0, 1.0);
+            if dot <= -1.0 + 16.0 * f32::EPSILON {
+                return None;
+            }
+            let axis = previous_tangent.cross(tangent);
+            let transported = if axis.length_squared() > f32::EPSILON * f32::EPSILON {
+                let axis_length = axis.length();
+                let angle = axis_length.atan2(dot);
+                Quat::from_axis_angle(axis / axis_length, angle) * previous_u
+            } else {
+                previous_u
+            };
+            (transported - tangent * transported.dot(tangent)).try_normalize()?
+        } else {
+            let reference =
+                if tangent.x.abs() <= tangent.y.abs() && tangent.x.abs() <= tangent.z.abs() {
+                    Vec3::X
+                } else if tangent.y.abs() <= tangent.z.abs() {
+                    Vec3::Y
+                } else {
+                    Vec3::Z
+                };
+            tangent.cross(reference).try_normalize()?
+        };
+        let v = tangent.cross(u).try_normalize()?;
+        frames.push((u, v));
+        previous_tangent = Some(tangent);
+        previous_u = Some(u);
+    }
+
+    let mut rings = Vec::with_capacity(points.len());
+    for (center, (u, v)) in points.iter().copied().zip(frames) {
+        let mut ring = Vec::with_capacity(ROUTE_ENVELOPE_RADIAL_SIDES);
+        for side in 0..ROUTE_ENVELOPE_RADIAL_SIDES {
+            let angle = std::f32::consts::TAU * side as f32 / ROUTE_ENVELOPE_RADIAL_SIDES as f32;
+            let offset = (u * angle.cos() + v * angle.sin()) * radius;
+            let position = center + offset;
+            let represented_radius = stable_distance(center, position);
+            if !position.is_finite()
+                || position == center
+                || !represented_radius.is_finite()
+                || represented_radius <= 0.0
+                || (represented_radius - radius).abs() > radius * 0.05
+            {
+                // Detect offsets erased or badly distorted by f32 addition at
+                // this route's normalized coordinate scale.
+                return None;
+            }
+            ring.push(position);
+        }
+        rings.push(ring);
+    }
+
+    let segment_count = points.len() - 1;
+    let capacity = segment_count
+        .checked_mul(ROUTE_ENVELOPE_RADIAL_SIDES * 6)?
+        .checked_add(ROUTE_ENVELOPE_RADIAL_SIDES * 6)?;
+    let mut vertices = Vec::with_capacity(capacity);
+    for rings_pair in rings.windows(2) {
+        let [start, end] = rings_pair else {
+            unreachable!("ring windows contain two entries")
+        };
+        for side in 0..ROUTE_ENVELOPE_RADIAL_SIDES {
+            let next = (side + 1) % ROUTE_ENVELOPE_RADIAL_SIDES;
+            let a = start[side];
+            let b = start[next];
+            let c = end[next];
+            let d = end[side];
+            triangle(&mut vertices, a, b, c, tint);
+            triangle(&mut vertices, a, c, d, tint);
+        }
+    }
+    for side in 0..ROUTE_ENVELOPE_RADIAL_SIDES {
+        let next = (side + 1) % ROUTE_ENVELOPE_RADIAL_SIDES;
+        triangle(
+            &mut vertices,
+            points[0],
+            rings[0][next],
+            rings[0][side],
+            tint,
+        );
+        let end = points.len() - 1;
+        triangle(
+            &mut vertices,
+            points[end],
+            rings[end][side],
+            rings[end][next],
+            tint,
+        );
+    }
+    Some(vertices)
 }
 
 /// Converts a sampled SI probe and magnetic field into a view-only routed-scene
@@ -2211,16 +2498,18 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::{
-        glyph_arrow_points, magnetic_probe_glyph, nice_scale_length, pick_role_at_window_point,
-        pick_route_role_at_window_point, project_segment_to_canvas, route_display_geometry,
-        route_vertices, route_vertices_with_selected_point, selected_vertex_marker_vertices,
+        display_radius, glyph_arrow_points, magnetic_probe_glyph, nice_scale_length,
+        pick_role_at_window_point, pick_route_role_at_window_point, polyline_envelope_vertices,
+        prepare_route_envelope, project_segment_to_canvas, route_display_geometry, route_vertices,
+        route_vertices_with_selected_point, selected_vertex_marker_vertices,
         validate_route_segment_capacity, AxisDepthCue, AxisSide, CameraState, CanvasBounds,
-        IllustrativeScene, MagneticProbeGlyphError, PickableMesh, Ray,
+        IllustrativeScene, MagneticProbeGlyphError, PickableMesh, Ray, RouteEnvelopeStatus,
     };
     use crate::length_display::format_metric_reference_length;
     use crate::{DischargeRoleId, ACCENT};
     use electrocad_geometry::{Point3, Polyline3};
     use electrocad_project::ProjectGeometry;
+    use electrocad_units::Meters;
     use glam::Vec3;
     #[cfg(debug_assertions)]
     use std::time::{Duration, Instant};
@@ -2513,6 +2802,112 @@ mod tests {
                 [offset, offset - 1.0, offset - 2.0],
             ]),
         )
+    }
+
+    #[test]
+    fn awg_reference_diameters_map_to_f64_meters_before_display_radius_conversion() {
+        // AWG equation references already surfaced by the wire inspector:
+        // AWG 0 = 8.25146 mm and AWG 40 = 79.8711 µm (nominal bare metal).
+        let awg0_diameter = Meters::new(8.251_46e-3).unwrap();
+        let awg40_diameter = Meters::new(79.871_1e-6).unwrap();
+        let scale_m = 3.0_f64;
+        let awg0_radius = display_radius(awg0_diameter, scale_m).unwrap();
+        let awg40_radius = display_radius(awg40_diameter, scale_m).unwrap();
+
+        assert!((f64::from(awg0_radius) - 8.251_46e-3 / 6.0).abs() < 1.0e-10);
+        assert!((f64::from(awg40_radius) - 79.871_1e-6 / 6.0).abs() < 1.0e-10);
+        let diameter_ratio = awg0_diameter.get() / awg40_diameter.get();
+        let radius_ratio = f64::from(awg0_radius) / f64::from(awg40_radius);
+        assert!((radius_ratio / diameter_ratio - 1.0).abs() < 1.0e-6);
+    }
+
+    #[test]
+    fn rounded_polyline_envelope_has_constant_bare_radius_and_closes_each_end() {
+        let points = [
+            Vec3::new(-0.5, -0.25, 0.0),
+            Vec3::new(0.25, -0.25, 0.0),
+            Vec3::new(0.25, 0.5, 0.0),
+        ];
+        let radius = 0.01;
+        let vertices = polyline_envelope_vertices(&points, radius, [0.2, 0.4, 0.6, 1.0])
+            .expect("the saved right-angle route has a representable tube frame");
+
+        // Two eight-sided swept segments (48 vertices each) and two polygon
+        // caps (24 vertices each). Every emitted f32 position is finite.
+        assert_eq!(vertices.len(), 2 * 8 * 6 + 2 * 8 * 3);
+        assert!(vertices.iter().all(|vertex| {
+            vertex.position.into_iter().all(f32::is_finite) && vertex.color == [0.2, 0.4, 0.6, 1.0]
+        }));
+        let start_cap_centers = vertices
+            .iter()
+            .filter(|vertex| vertex.position == points[0].to_array());
+        assert_eq!(start_cap_centers.count(), 8);
+        let end_cap_centers = vertices
+            .iter()
+            .filter(|vertex| vertex.position == points[2].to_array());
+        assert_eq!(end_cap_centers.count(), 8);
+        let max_y = vertices
+            .iter()
+            .map(|vertex| vertex.position[1])
+            .fold(f32::NEG_INFINITY, f32::max);
+        assert!(max_y > points[1].y + radius * 0.5);
+        assert!(max_y <= points[2].y + radius + 1.0e-6);
+    }
+
+    #[test]
+    fn envelope_preparation_reports_fallbacks_without_discarding_route_geometry() {
+        let geometry = project_geometry(0.0);
+        let valid = Meters::new(1.0e-3).unwrap();
+        let valid_mesh = prepare_route_envelope(
+            &geometry,
+            Some([valid, valid]),
+            DischargeRoleId::OutboundConductor,
+        );
+        assert_eq!(valid_mesh.status, RouteEnvelopeStatus::Ready);
+        assert_eq!(valid_mesh.vertices.len(), 2 * (2 * 8 * 6 + 2 * 8 * 3));
+
+        let missing = prepare_route_envelope(&geometry, None, DischargeRoleId::OutboundConductor);
+        assert_eq!(missing.status, RouteEnvelopeStatus::WireDiameterUnavailable);
+        assert!(missing.vertices.is_empty());
+
+        let zero_diameter = prepare_route_envelope(
+            &geometry,
+            Some([Meters::new(0.0).unwrap(), valid]),
+            DischargeRoleId::OutboundConductor,
+        );
+        assert_eq!(
+            zero_diameter.status,
+            RouteEnvelopeStatus::UnrepresentableGeometry
+        );
+        assert!(!zero_diameter.vertices.is_empty());
+        // The unrepresentable outbound envelope is omitted, but the valid
+        // return route is still a real mesh and both saved centerlines persist.
+        assert_eq!(zero_diameter.vertices.len(), 2 * 8 * 6 + 2 * 8 * 3);
+    }
+
+    #[test]
+    fn envelope_omission_is_reported_for_f32_precision_cusps_and_mesh_capacity() {
+        let small_radius_route = [Vec3::new(0.5, -0.5, 0.5), Vec3::new(0.5, 0.5, 0.5)];
+        assert!(polyline_envelope_vertices(&small_radius_route, 1.0e-8, [1.0; 4]).is_none());
+        let reversing_route = [Vec3::ZERO, Vec3::X, Vec3::ZERO];
+        assert!(polyline_envelope_vertices(&reversing_route, 0.01, [1.0; 4]).is_none());
+
+        let long_route = (0..=1_025)
+            .map(|index| [f64::from(index), 0.0, 0.0])
+            .collect::<Vec<_>>();
+        let geometry = ProjectGeometry::new(
+            route(&long_route),
+            route(&[[0.0, 2.0, 0.0], [1_025.0, 2.0, 0.0]]),
+        );
+        let diameter = Meters::new(1.0e-3).unwrap();
+        let prepared = prepare_route_envelope(
+            &geometry,
+            Some([diameter, diameter]),
+            DischargeRoleId::OutboundConductor,
+        );
+        assert_eq!(prepared.status, RouteEnvelopeStatus::SceneTooComplex);
+        assert!(prepared.vertices.is_empty());
+        assert!(route_display_geometry(&geometry).is_ok());
     }
 
     fn project_point(
