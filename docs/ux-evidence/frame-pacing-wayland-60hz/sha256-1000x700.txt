@@ -1,0 +1,2 @@
+20ba219a02f8dc26713a9dd227510c536da77b704dfe85df9b4b1a33e3625946  docs/ux-evidence/frame-pacing-wayland-60hz/idle-1000x700.png
+60d17899a6d767d9cd226523ab1f047bfe4be5f9c86b00f1ff840883f22dc915  docs/ux-evidence/frame-pacing-wayland-60hz/after-orbit-1000x700.png
