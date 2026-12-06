@@ -1,0 +1,6 @@
+prototypes/workbench-ui/src/main.rs: OK
+prototypes/workbench-ui/src/viewport.rs: OK
+prototypes/workbench-ui/Cargo.toml: OK
+Cargo.lock: OK
+/tmp/electrocad-magnetic-probe-review/electrocad.json: OK
+target/workbench-ui/debug/electrocad-workbench-prototype: OK

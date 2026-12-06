@@ -1,0 +1,9 @@
+Review start: 2026-12-05T21:57:45-05:00
+Review wrap: 2026-12-05T22:35:50-05:00
+Session: native Wayland under Hyprland 0.57.2
+WAYLAND_DISPLAY=wayland-1
+DISPLAY=:0 (XWayland compatibility display; Workbench itself reported xwayland=false)
+Monitor: HDMI-A-1, 3840x2160, scale 1, 30 Hz
+Workbench window: 1000x700 and 1256x756
+Fixture: /tmp/electrocad-magnetic-probe-review/electrocad.json
+Run duration: 5 s

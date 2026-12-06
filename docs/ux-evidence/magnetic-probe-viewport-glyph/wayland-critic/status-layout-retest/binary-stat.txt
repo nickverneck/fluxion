@@ -1,0 +1,1 @@
+path=target/workbench-ui/debug/electrocad-workbench-prototype size=103082568 bytes mtime=2026-12-05 22:53:46.839440162 -0500

@@ -1055,6 +1055,244 @@ enum MagneticProbePreviewStatus {
     Sample(Result<MagneticField, FieldError>),
 }
 
+#[derive(Clone, Debug, PartialEq)]
+enum MagneticProbeViewportStatus {
+    Ready(viewport::MagneticProbeGlyph),
+    NoGeometry,
+    NoReport,
+    DirectionsRequired,
+    InvalidProbe(String),
+    SampleError(String),
+    InvalidField,
+    ZeroField,
+    OutsideFraming,
+    FramingUnavailable,
+}
+
+impl MagneticProbeViewportStatus {
+    fn selector_key(&self) -> &'static str {
+        match self {
+            Self::Ready(_) => "ready",
+            Self::NoGeometry => "no-geometry",
+            Self::NoReport => "no-report",
+            Self::DirectionsRequired => "directions-required",
+            Self::InvalidProbe(_) => "invalid-probe",
+            Self::SampleError(_) => "sample-error",
+            Self::InvalidField => "invalid-field",
+            Self::ZeroField => "zero-field",
+            Self::OutsideFraming => "outside-framing",
+            Self::FramingUnavailable => "framing-unavailable",
+        }
+    }
+
+    fn message(&self) -> String {
+        match self {
+            Self::Ready(_) => "B direction · fixed-length view aid; it does not encode |B|. Results shows |B| in teslas.".to_owned(),
+            Self::NoGeometry => "Routed geometry is unavailable; no magnetic probe glyph is shown.".to_owned(),
+            Self::NoReport => "No retained report is available; no magnetic probe glyph is shown.".to_owned(),
+            Self::DirectionsRequired => "Choose Along or Against for both routes; current direction is not inferred. No glyph is shown.".to_owned(),
+            Self::InvalidProbe(error) => format!("{error} No magnetic probe glyph is shown."),
+            Self::SampleError(error) => format!("Field unavailable at this probe: {error}. No magnetic probe glyph is shown."),
+            Self::InvalidField => "Field magnitude is not representable; no direction glyph is shown.".to_owned(),
+            Self::ZeroField => "Field is zero at this probe; no direction glyph is shown.".to_owned(),
+            Self::OutsideFraming => "Probe point or direction arrow is outside the routed viewport framing; no glyph is shown.".to_owned(),
+            Self::FramingUnavailable => "Viewport framing is not ready; no magnetic probe glyph is shown.".to_owned(),
+        }
+    }
+
+    fn glyph(&self) -> Option<viewport::MagneticProbeGlyph> {
+        match self {
+            Self::Ready(glyph) => Some(*glyph),
+            Self::NoGeometry
+            | Self::NoReport
+            | Self::DirectionsRequired
+            | Self::InvalidProbe(_)
+            | Self::SampleError(_)
+            | Self::InvalidField
+            | Self::ZeroField
+            | Self::OutsideFraming
+            | Self::FramingUnavailable => None,
+        }
+    }
+}
+
+fn parse_magnetic_probe_coordinates_m(coordinates_m: [&str; 3]) -> Result<[f64; 3], String> {
+    let parse_coordinate = |axis: &str, input: &str| -> Result<f64, String> {
+        input
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())
+            .ok_or_else(|| format!("Probe {axis} must be a finite SI coordinate in meters."))
+    };
+    Ok([
+        parse_coordinate("X", coordinates_m[0])?,
+        parse_coordinate("Y", coordinates_m[1])?,
+        parse_coordinate("Z", coordinates_m[2])?,
+    ])
+}
+
+fn magnetic_probe_viewport_status(
+    preview: Option<&MagneticProbePreviewStatus>,
+    coordinates_m: [&str; 3],
+    geometry: Option<&ProjectGeometry>,
+    camera: viewport::CameraState,
+    canvas: Option<viewport::CanvasBounds>,
+) -> Option<MagneticProbeViewportStatus> {
+    let preview = preview?;
+    let status = match preview {
+        MagneticProbePreviewStatus::NoGeometry => MagneticProbeViewportStatus::NoGeometry,
+        MagneticProbePreviewStatus::NoReport => MagneticProbeViewportStatus::NoReport,
+        MagneticProbePreviewStatus::DirectionsRequired => {
+            MagneticProbeViewportStatus::DirectionsRequired
+        }
+        MagneticProbePreviewStatus::InvalidProbe(error) => {
+            MagneticProbeViewportStatus::InvalidProbe(error.clone())
+        }
+        MagneticProbePreviewStatus::Sample(Err(error)) => {
+            MagneticProbeViewportStatus::SampleError(error.to_string())
+        }
+        MagneticProbePreviewStatus::Sample(Ok(field)) => {
+            let field_t = [field.x.get(), field.y.get(), field.z.get()];
+            let magnitude = field_t[0].hypot(field_t[1]).hypot(field_t[2]);
+            if !magnitude.is_finite() {
+                return Some(MagneticProbeViewportStatus::InvalidField);
+            }
+            if magnitude == 0.0 {
+                return Some(MagneticProbeViewportStatus::ZeroField);
+            }
+            let Some(geometry) = geometry else {
+                return Some(MagneticProbeViewportStatus::NoGeometry);
+            };
+            let coordinates_m = match parse_magnetic_probe_coordinates_m(coordinates_m) {
+                Ok(coordinates) => coordinates,
+                Err(error) => return Some(MagneticProbeViewportStatus::InvalidProbe(error)),
+            };
+            let Some(canvas) = canvas else {
+                return Some(MagneticProbeViewportStatus::FramingUnavailable);
+            };
+            match viewport::magnetic_probe_glyph(geometry, coordinates_m, field_t, camera, canvas) {
+                Ok(glyph) => MagneticProbeViewportStatus::Ready(glyph),
+                Err(viewport::MagneticProbeGlyphError::InvalidGeometry) => {
+                    MagneticProbeViewportStatus::NoGeometry
+                }
+                Err(viewport::MagneticProbeGlyphError::InvalidProbe) => {
+                    MagneticProbeViewportStatus::InvalidProbe(
+                        "Probe coordinates cannot be represented in the routed display frame."
+                            .to_owned(),
+                    )
+                }
+                Err(viewport::MagneticProbeGlyphError::InvalidField) => {
+                    MagneticProbeViewportStatus::InvalidField
+                }
+                Err(viewport::MagneticProbeGlyphError::ZeroField) => {
+                    MagneticProbeViewportStatus::ZeroField
+                }
+                Err(viewport::MagneticProbeGlyphError::OutsideFraming) => {
+                    MagneticProbeViewportStatus::OutsideFraming
+                }
+            }
+        }
+    };
+    Some(status)
+}
+
+/// Stores the dimensions observed by the GPU paint callback and reports whether
+/// they changed, so the caller can defer one Workbench refresh for new framing.
+fn observe_viewport_canvas_bounds(
+    stored_bounds: &Cell<Option<viewport::CanvasBounds>>,
+    bounds: viewport::CanvasBounds,
+) -> bool {
+    if stored_bounds.get() == Some(bounds) {
+        return false;
+    }
+    stored_bounds.set(Some(bounds));
+    true
+}
+
+#[cfg(test)]
+mod magnetic_probe_canvas_bounds_tests {
+    use super::{
+        magnetic_probe_viewport_status, observe_viewport_canvas_bounds, MagneticField,
+        MagneticProbePreviewStatus, MagneticProbeViewportStatus, ProjectGeometry,
+    };
+    use crate::viewport::{self, CanvasBounds};
+    use electrocad_geometry::{Point3, Polyline3};
+    use electrocad_units::Teslas;
+    use std::cell::Cell;
+
+    fn review_geometry() -> ProjectGeometry {
+        let route = |points: &[[f64; 3]]| {
+            Polyline3::new(
+                points
+                    .iter()
+                    .map(|point| Point3::from_meters(point[0], point[1], point[2]).unwrap())
+                    .collect::<Vec<_>>(),
+            )
+            .unwrap()
+        };
+        ProjectGeometry::new(
+            route(&[[0.0, -1.0, 2.0], [3.0, -1.0, 2.0], [3.0, 1.0, 2.0]]),
+            route(&[[3.0, 1.0, -2.0], [0.0, 1.0, -2.0], [0.0, -1.0, -2.0]]),
+        )
+    }
+
+    #[test]
+    fn changed_canvas_bounds_schedule_one_refresh_and_recompute_probe_framing() {
+        let wide = CanvasBounds::new(0.0, 0.0, 1_256.0, 756.0);
+        let compact = CanvasBounds::new(0.0, 0.0, 1_000.0, 700.0);
+        let geometry = review_geometry();
+        let mut camera = viewport::CameraState::for_project_geometry(&geometry).unwrap();
+        camera.pan(79.0, 0.0);
+        let preview = MagneticProbePreviewStatus::Sample(Ok(MagneticField {
+            x: Teslas::new(1.0).unwrap(),
+            y: Teslas::ZERO,
+            z: Teslas::ZERO,
+        }));
+        let stored_bounds = Cell::new(None);
+        let mut deferred_notifications_scheduled = 0;
+
+        // The paint callback uses this change result to enqueue its deferred
+        // WeakEntity notification. Repeated stable frames must not enqueue again.
+        for (bounds, expected_changed, expected_notifications, expected_status) in [
+            (wide, true, 1, "ready"),
+            (wide, false, 1, "ready"),
+            (compact, true, 2, "outside-framing"),
+            (compact, false, 2, "outside-framing"),
+            (wide, true, 3, "ready"),
+        ] {
+            let changed = observe_viewport_canvas_bounds(&stored_bounds, bounds);
+            assert_eq!(changed, expected_changed);
+            if changed {
+                deferred_notifications_scheduled += 1;
+            }
+            assert_eq!(
+                deferred_notifications_scheduled, expected_notifications,
+                "only a changed canvas bounds value schedules a refresh"
+            );
+
+            let status = magnetic_probe_viewport_status(
+                Some(&preview),
+                ["1.5", "0", "0"],
+                Some(&geometry),
+                camera,
+                stored_bounds.get(),
+            )
+            .unwrap();
+            assert_eq!(status.selector_key(), expected_status);
+            match expected_status {
+                "ready" => assert!(matches!(status, MagneticProbeViewportStatus::Ready(_))),
+                "outside-framing" => {
+                    assert!(matches!(
+                        status,
+                        MagneticProbeViewportStatus::OutsideFraming
+                    ))
+                }
+                _ => unreachable!("test case has a known expected status"),
+            }
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct MagneticProbePreviewCacheKey {
     project_revision: u64,
@@ -1088,26 +1326,11 @@ fn magnetic_probe_preview_status(
         return MagneticProbePreviewStatus::NoReport;
     };
     let report = &reports[sample_index];
-    let parse_coordinate = |axis: &str, input: &str| -> Result<f64, String> {
-        input
-            .parse::<f64>()
-            .ok()
-            .filter(|value| value.is_finite())
-            .ok_or_else(|| format!("Probe {axis} must be a finite SI coordinate in meters."))
-    };
-    let x = match parse_coordinate("X", coordinates_m[0]) {
-        Ok(value) => value,
+    let coordinates = match parse_magnetic_probe_coordinates_m(coordinates_m) {
+        Ok(coordinates) => coordinates,
         Err(error) => return MagneticProbePreviewStatus::InvalidProbe(error),
     };
-    let y = match parse_coordinate("Y", coordinates_m[1]) {
-        Ok(value) => value,
-        Err(error) => return MagneticProbePreviewStatus::InvalidProbe(error),
-    };
-    let z = match parse_coordinate("Z", coordinates_m[2]) {
-        Ok(value) => value,
-        Err(error) => return MagneticProbePreviewStatus::InvalidProbe(error),
-    };
-    let observation = match Point3::from_meters(x, y, z) {
+    let observation = match Point3::from_meters(coordinates[0], coordinates[1], coordinates[2]) {
         Ok(point) => point,
         Err(_) => {
             return MagneticProbePreviewStatus::InvalidProbe(
@@ -9294,11 +9517,22 @@ impl Render for Workbench {
             })
             .child(sidebar_content_panel);
 
-        let magnetic_probe_preview = if self.show_results && self.run.result.is_some() {
+        let magnetic_probe_preview = if self.run.result.is_some() {
             Some(self.magnetic_probe_preview_for_display())
         } else {
             None
         };
+        let magnetic_probe_viewport_status = magnetic_probe_viewport_status(
+            magnetic_probe_preview.as_ref(),
+            [
+                self.magnetic_probe_coordinates_m[0].as_str(),
+                self.magnetic_probe_coordinates_m[1].as_str(),
+                self.magnetic_probe_coordinates_m[2].as_str(),
+            ],
+            self.project_geometry.as_ref(),
+            self.camera.get(),
+            self.viewport_canvas_bounds.get(),
+        );
         let mut viewport_content = || {
             viewport_panel(
                 cx,
@@ -9310,6 +9544,7 @@ impl Render for Workbench {
                 selected_point_for_viewport,
                 camera.clone(),
                 self.project_geometry.clone(),
+                magnetic_probe_viewport_status.clone(),
                 viewport_pointer_state.clone(),
                 viewport_pending_ui_update.clone(),
                 self.viewport_canvas_bounds.clone(),
@@ -17769,6 +18004,7 @@ fn viewport_panel(
     selected_point_index: Option<usize>,
     camera: Rc<Cell<viewport::CameraState>>,
     project_geometry: Option<ProjectGeometry>,
+    probe_overlay_status: Option<MagneticProbeViewportStatus>,
     pointer_state: Rc<RefCell<ViewportPointerState>>,
     pending_ui_update: Rc<Cell<bool>>,
     viewport_canvas_bounds: Rc<Cell<Option<viewport::CanvasBounds>>>,
@@ -17863,15 +18099,25 @@ fn viewport_panel(
     let selected_for_draw = selected.clone();
     let camera_for_draw = camera.clone();
     let geometry_for_draw = project_geometry.clone();
+    let magnetic_probe_for_draw = probe_overlay_status
+        .as_ref()
+        .and_then(MagneticProbeViewportStatus::glyph);
     let canvas_bounds_for_draw = viewport_canvas_bounds.clone();
+    let workbench_for_canvas_bounds_update: WeakEntity<Workbench> = cx.weak_entity();
     let canvas = gpu_canvas(move |gpu| {
         let bounds = gpu.bounds();
-        canvas_bounds_for_draw.set(Some(viewport::CanvasBounds::new(
+        let observed_bounds = viewport::CanvasBounds::new(
             bounds.origin.x.0,
             bounds.origin.y.0,
             bounds.size.width.0,
             bounds.size.height.0,
-        )));
+        );
+        if observe_viewport_canvas_bounds(&canvas_bounds_for_draw, observed_bounds) {
+            let workbench = workbench_for_canvas_bounds_update.clone();
+            gpu.cx().defer(move |cx| {
+                let _ = workbench.update(cx, |_, cx| cx.notify());
+            });
+        }
         let scale = gpu.scale_factor();
         let width = (bounds.size.width.0 * scale).round().max(1.0) as u32;
         let height = (bounds.size.height.0 * scale).round().max(1.0) as u32;
@@ -17914,6 +18160,7 @@ fn viewport_panel(
                 selected_point_index,
                 camera_for_draw.get(),
                 geometry_for_draw.as_ref(),
+                magnetic_probe_for_draw,
             ) {
                 *error_slot.lock().unwrap() = Some(format!(
                     "Viewport draw failed at {width}×{height} px: {error:#}"
@@ -18210,6 +18457,48 @@ fn viewport_panel(
         .child(pan_event_bridge);
 
     let viewport = viewport.when_some(metric_scale_overlay, |viewport, overlay| {
+        viewport.child(overlay)
+    });
+
+    let magnetic_probe_overlay = probe_overlay_status.as_ref().map(|status| {
+        let message = status.message();
+        let selector_key = status.selector_key().to_owned();
+        div()
+            .absolute()
+            .left(px(16.0))
+            // The route disclaimer can wrap to three lines at compact width.
+            // Keep a 9 px minimum gap below it at the supported compact size.
+            .top(px(90.0))
+            .max_w(px(360.0))
+            .px_2()
+            .py_1()
+            .bg(rgb(0x17202a))
+            .border_1()
+            .border_color(rgb(BORDER))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(
+                if matches!(status, MagneticProbeViewportStatus::Ready(_)) {
+                    ACCENT
+                } else {
+                    ORANGE
+                },
+            ))
+            .id("magnetic-probe-viewport-status")
+            .debug_selector(move || format!("magnetic-probe-viewport-status-{selector_key}"))
+            .role(gpui::accesskit::Role::Status)
+            .aria_label(format!("Magnetic probe viewport: {message}"))
+            .child(if matches!(status, MagneticProbeViewportStatus::Ready(_)) {
+                "OBSERVATION POINT · B DIRECTION"
+            } else {
+                "MAGNETIC PROBE · NO GLYPH"
+            })
+            .child(div().text_color(rgb(TEXT)).child(message))
+            // This status card is visual only. It must not occlude the viewport
+            // input surface or turn the view-only glyph into a picking target.
+            .into_any_element()
+    });
+    let viewport = viewport.when_some(magnetic_probe_overlay, |viewport, overlay| {
         viewport.child(overlay)
     });
 
@@ -26837,8 +27126,10 @@ mod results_disclosure_focus_layout_tests {
 mod magnetic_probe_panel_layout_tests {
     use super::{
         activate_magnetic_probe_direction_for_a11y, focus_magnetic_probe_coordinate_for_a11y,
-        magnetic_probe_direction_accessible_description, DeliveredRun, EnergyDisplayUnit, Project,
-        ProjectGeometry, StoredRouteCurrentDirection, Workbench,
+        magnetic_probe_direction_accessible_description, magnetic_probe_preview_status,
+        magnetic_probe_viewport_status, viewport, DeliveredRun, EnergyDisplayUnit,
+        MagneticProbeViewportStatus, Project, ProjectGeometry, StoredRouteCurrentDirection,
+        Workbench,
     };
     use electrocad_geometry::{Point3, Polyline3};
     use electrocad_units::Amps;
@@ -26856,6 +27147,88 @@ mod magnetic_probe_panel_layout_tests {
         for _ in 0..3 {
             draw(visual);
         }
+    }
+
+    fn overlay_invariant(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) -> String {
+        visual.read_entity(view, |workbench, _| {
+            format!(
+                "{:?}",
+                (
+                    workbench.project_revision,
+                    workbench.geometry_revision,
+                    workbench.project_name.clone(),
+                    workbench.model.as_ref().map(|model| model.config().clone()),
+                    workbench.project_geometry.clone(),
+                    workbench.visible_run_id,
+                    workbench.run.status.clone(),
+                    workbench.run.result.as_ref().map(|result| (
+                        result.time_s,
+                        result.current_a,
+                        result.ledger,
+                        result.residual_j,
+                        result.reports.clone(),
+                    )),
+                    workbench.selected_result_sample,
+                    workbench.selected.get(),
+                    workbench.camera.get(),
+                )
+            )
+        })
+    }
+
+    fn assert_no_probe_glyph(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut VisualTestContext,
+        selector_key: &str,
+    ) {
+        let before = overlay_invariant(view, visual);
+        let status = visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            let Some(result) = workbench.run.result.as_ref() else {
+                panic!("test installs a retained result")
+            };
+            let coordinates = [
+                workbench.magnetic_probe_coordinates_m[0].as_str(),
+                workbench.magnetic_probe_coordinates_m[1].as_str(),
+                workbench.magnetic_probe_coordinates_m[2].as_str(),
+            ];
+            let preview = magnetic_probe_preview_status(
+                workbench.project_geometry.as_ref(),
+                &result.reports,
+                workbench.selected_result_sample,
+                coordinates,
+                workbench.magnetic_probe_directions,
+            );
+            magnetic_probe_viewport_status(
+                Some(&preview),
+                coordinates,
+                workbench.project_geometry.as_ref(),
+                workbench.camera.get(),
+                workbench.viewport_canvas_bounds.get(),
+            )
+            .expect("the retained result always supplies a viewport status")
+        });
+        assert_eq!(status.selector_key(), selector_key);
+        assert!(
+            status.glyph().is_none(),
+            "{status:?} must not produce an arrow"
+        );
+        draw_settled(visual);
+        assert_eq!(
+            overlay_invariant(view, visual),
+            before,
+            "rendering a missing or invalid probe must leave project, run, sample, energy, selection, and camera state unchanged"
+        );
+        let selector = match selector_key {
+            "directions-required" => "magnetic-probe-viewport-status-directions-required",
+            "sample-error" => "magnetic-probe-viewport-status-sample-error",
+            "invalid-probe" => "magnetic-probe-viewport-status-invalid-probe",
+            _ => panic!("unexpected no-glyph status selector: {selector_key}"),
+        };
+        assert!(
+            visual.debug_bounds(selector).is_some(),
+            "the {selector_key} no-glyph status is visible in TestPlatform"
+        );
     }
 
     fn geometry() -> ProjectGeometry {
@@ -26912,6 +27285,141 @@ mod magnetic_probe_panel_layout_tests {
                 Some(StoredRouteCurrentDirection::AgainstVertices),
             ],
         );
+    }
+
+    #[gpui::test]
+    fn viewport_magnetic_probe_gate_is_accessible_and_view_only() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            install_result(&view, visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    let geometry = geometry();
+                    workbench.project_geometry = Some(geometry.clone());
+                    workbench.geometry_revision = workbench.geometry_revision.wrapping_add(1);
+                    workbench
+                        .camera
+                        .set(viewport::CameraState::for_project_geometry(&geometry).unwrap());
+                    // TestPlatform does not initialize wgpu. Supply logical canvas
+                    // bounds to exercise the same pure frustum gate used by draw.
+                    workbench
+                        .viewport_canvas_bounds
+                        .set(Some(viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0)));
+                    workbench.selected_result_sample = 1;
+                    workbench.show_results = false;
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let before = overlay_invariant(&view, visual);
+            let ready_status = visual.update(|_, cx| {
+                let workbench = view.read(cx);
+                let result = workbench.run.result.as_ref().unwrap();
+                let coordinates = [
+                    workbench.magnetic_probe_coordinates_m[0].as_str(),
+                    workbench.magnetic_probe_coordinates_m[1].as_str(),
+                    workbench.magnetic_probe_coordinates_m[2].as_str(),
+                ];
+                let preview = magnetic_probe_preview_status(
+                    workbench.project_geometry.as_ref(),
+                    &result.reports,
+                    workbench.selected_result_sample,
+                    coordinates,
+                    workbench.magnetic_probe_directions,
+                );
+                magnetic_probe_viewport_status(
+                    Some(&preview),
+                    coordinates,
+                    workbench.project_geometry.as_ref(),
+                    workbench.camera.get(),
+                    workbench.viewport_canvas_bounds.get(),
+                )
+                .unwrap()
+            });
+            assert!(matches!(
+                ready_status,
+                MagneticProbeViewportStatus::Ready(_)
+            ));
+            assert!(ready_status.glyph().is_some());
+            assert!(ready_status.message().contains("fixed-length view aid"));
+            assert!(ready_status.message().contains("teslas"));
+            let status_bounds = visual
+                .debug_bounds("magnetic-probe-viewport-status-ready")
+                .expect("valid probe has a visible status card");
+            let badge_bounds = visual
+                .debug_bounds("viewport-status-badge")
+                .expect("the routed-geometry status badge is visible");
+            let controls_bounds = visual
+                .debug_bounds("viewport-camera-controls")
+                .expect("camera controls have painted bounds");
+            let badge_bottom = badge_bounds.origin.y.0 + badge_bounds.size.height.0;
+            let status_gap = status_bounds.origin.y.0 - badge_bottom;
+            assert!(
+            status_gap >= 8.0,
+            "magnetic-probe status has visible spacing below the route badge at {width}×{height}: status={status_bounds:?}, badge={badge_bounds:?}, gap={status_gap}px"
+        );
+            let status_right = status_bounds.origin.x.0 + status_bounds.size.width.0;
+            let status_bottom = status_bounds.origin.y.0 + status_bounds.size.height.0;
+            let controls_right = controls_bounds.origin.x.0 + controls_bounds.size.width.0;
+            let controls_bottom = controls_bounds.origin.y.0 + controls_bounds.size.height.0;
+            let overlaps_camera_controls = status_bounds.origin.x.0 < controls_right
+                && status_right > controls_bounds.origin.x.0
+                && status_bounds.origin.y.0 < controls_bottom
+                && status_bottom > controls_bounds.origin.y.0;
+            assert!(
+            !overlaps_camera_controls,
+            "magnetic-probe status does not cover camera controls at {width}×{height}: status={status_bounds:?}, controls={controls_bounds:?}"
+        );
+            let accessible_name = format!("Magnetic probe viewport: {}", ready_status.message());
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                tree.contains(&accessible_name),
+                "ready magnetic-probe status keeps its accessible name and explanation at {width}×{height}: {tree}"
+            );
+            }
+            draw_settled(visual);
+            assert_eq!(
+            overlay_invariant(&view, visual),
+            before,
+            "a valid overlay leaves project/model/run/report/ledger/sample/selection/camera state unchanged"
+        );
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.magnetic_probe_directions = [None, None];
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            assert_no_probe_glyph(&view, visual, "directions-required");
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.magnetic_probe_directions = [
+                        Some(StoredRouteCurrentDirection::AlongVertices),
+                        Some(StoredRouteCurrentDirection::AgainstVertices),
+                    ];
+                    workbench.magnetic_probe_coordinates_m =
+                        ["-0.05".to_owned(), "0".to_owned(), "0".to_owned()];
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            assert_no_probe_glyph(&view, visual, "sample-error");
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.magnetic_probe_coordinates_m[0] = "NaN".to_owned();
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            assert_no_probe_glyph(&view, visual, "invalid-probe");
+        }
     }
 
     fn reveal_probe_panel(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) {

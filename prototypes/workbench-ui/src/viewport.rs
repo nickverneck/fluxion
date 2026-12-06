@@ -27,7 +27,12 @@ const COLOR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const ROUTE_VERTEX_CAPACITY: usize = 16_384;
 const SELECTED_MARKER_VERTEX_COUNT: usize = 16;
-const VERTEX_CAPACITY: usize = ROUTE_VERTEX_CAPACITY + SELECTED_MARKER_VERTEX_COUNT;
+const MAGNETIC_PROBE_MARKER_VERTEX_COUNT: usize = 16;
+const MAGNETIC_PROBE_ARROW_VERTEX_COUNT: usize = 6;
+const MAGNETIC_PROBE_GLYPH_VERTEX_COUNT: usize =
+    MAGNETIC_PROBE_MARKER_VERTEX_COUNT + MAGNETIC_PROBE_ARROW_VERTEX_COUNT;
+const VERTEX_CAPACITY: usize =
+    ROUTE_VERTEX_CAPACITY + SELECTED_MARKER_VERTEX_COUNT + MAGNETIC_PROBE_GLYPH_VERTEX_COUNT;
 const ROUTE_PICK_TOLERANCE_PX: f32 = 8.0;
 const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
 const CAMERA_MIN_ZOOM: f32 = 0.25;
@@ -45,6 +50,13 @@ const FRAME_DIAGNOSTICS_BATCH_SIZE: usize = 60;
 // backing pixels at draw time. The shader applies these offsets after world
 // projection, keeping the selected point readable at every camera depth.
 const SELECTED_MARKER_RADIUS_LOGICAL_PX: f32 = 6.0;
+const MAGNETIC_PROBE_MARKER_RADIUS_LOGICAL_PX: f32 = 7.0;
+/// Fixed view aid in normalized route-display units. It does not encode |B|.
+const MAGNETIC_PROBE_ARROW_LENGTH_DISPLAY_UNITS: f32 = 0.20;
+const MAGNETIC_PROBE_ARROW_HEAD_LENGTH_FRACTION: f32 = 0.22;
+const MAGNETIC_PROBE_ARROW_HEAD_HALF_WIDTH_FRACTION: f32 = 0.12;
+const MAGNETIC_PROBE_ARROW_COLOR: u32 = 0x8de1ff;
+const MAGNETIC_PROBE_MARKER_COLOR: u32 = 0xf3c969;
 const METRIC_SCALE_TARGET_LOGICAL_PX: f64 = 120.0;
 const METRIC_SCALE_MIN_LOGICAL_PX: f64 = 64.0;
 const METRIC_SCALE_MAX_LOGICAL_PX: f64 = 160.0;
@@ -100,6 +112,23 @@ pub struct CameraState {
     fit_radius: f32,
     /// Whole-project radius retained so Fit scene exits a local inspection.
     scene_fit_radius: f32,
+}
+
+/// A view-only magnetic-probe glyph in the normalized routed display frame.
+/// `direction` is the normalized sampled XYZ field vector, including its sign.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct MagneticProbeGlyph {
+    pub(crate) point: Vec3,
+    pub(crate) direction: Vec3,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MagneticProbeGlyphError {
+    InvalidGeometry,
+    InvalidProbe,
+    InvalidField,
+    ZeroField,
+    OutsideFraming,
 }
 
 /// A view-only metric ruler measured on the camera target plane.
@@ -1086,6 +1115,7 @@ impl Viewport {
         selected_point_index: Option<usize>,
         camera: CameraState,
         geometry: Option<&ProjectGeometry>,
+        magnetic_probe: Option<MagneticProbeGlyph>,
     ) -> Result<()> {
         #[cfg(debug_assertions)]
         let mut timing = self
@@ -1114,7 +1144,7 @@ impl Viewport {
         self.queue
             .write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
 
-        let (vertices, route_only) = if let Some(geometry) = geometry {
+        let (mut vertices, route_only) = if let Some(geometry) = geometry {
             (
                 route_vertices_with_selected_point(
                     geometry,
@@ -1127,6 +1157,9 @@ impl Viewport {
         } else {
             (scene(selected).vertices, false)
         };
+        if let Some(glyph) = magnetic_probe.filter(|_| route_only) {
+            vertices.extend(magnetic_probe_glyph_vertices(glyph, scale_factor));
+        }
         anyhow::ensure!(
             vertices.len() <= VERTEX_CAPACITY,
             "3D viewport vertex buffer capacity exceeded ({} vertices; maximum {})",
@@ -1389,6 +1422,7 @@ struct RouteDisplayGeometry {
     outbound: DisplayRoute,
     return_conductor: DisplayRoute,
     bounds: DisplayBounds,
+    source_origin_m: [f64; 3],
     /// The source SI distance represented by one unit in the shared normalized
     /// display frame. Retained separately so overlays can report metric scale.
     meters_per_display_unit: f64,
@@ -1489,8 +1523,165 @@ fn route_display_geometry(geometry: &ProjectGeometry) -> Result<RouteDisplayGeom
         outbound,
         return_conductor,
         bounds,
+        source_origin_m: origin,
         meters_per_display_unit: extent,
     })
+}
+
+/// Converts a sampled SI probe and magnetic field into a view-only routed-scene
+/// glyph. Both inputs stay f64 through translation and normalization; f32 is
+/// used only after representability checks. The observation must lie inside the
+/// routed bounds and the whole fixed-length glyph must project into the current
+/// camera frustum. This function never changes camera state.
+pub(crate) fn magnetic_probe_glyph(
+    geometry: &ProjectGeometry,
+    coordinates_m: [f64; 3],
+    field_t: [f64; 3],
+    camera: CameraState,
+    canvas: CanvasBounds,
+) -> Result<MagneticProbeGlyph, MagneticProbeGlyphError> {
+    let display =
+        route_display_geometry(geometry).map_err(|_| MagneticProbeGlyphError::InvalidGeometry)?;
+    if !coordinates_m.into_iter().all(f64::is_finite) {
+        return Err(MagneticProbeGlyphError::InvalidProbe);
+    }
+    let extent = display.meters_per_display_unit;
+    let normalized = std::array::from_fn::<_, 3, _>(|axis| {
+        (coordinates_m[axis] - display.source_origin_m[axis]) / extent
+    });
+    if !normalized.into_iter().all(f64::is_finite) {
+        return Err(MagneticProbeGlyphError::InvalidProbe);
+    }
+    if normalized
+        .into_iter()
+        .any(|coordinate| coordinate.abs() > f64::from(f32::MAX))
+    {
+        return Err(MagneticProbeGlyphError::InvalidProbe);
+    }
+    let point = Vec3::new(
+        normalized[0] as f32,
+        normalized[1] as f32,
+        normalized[2] as f32,
+    );
+    if !point.is_finite() {
+        return Err(MagneticProbeGlyphError::InvalidProbe);
+    }
+    if point.x < display.bounds.min.x
+        || point.x > display.bounds.max.x
+        || point.y < display.bounds.min.y
+        || point.y > display.bounds.max.y
+        || point.z < display.bounds.min.z
+        || point.z > display.bounds.max.z
+    {
+        return Err(MagneticProbeGlyphError::OutsideFraming);
+    }
+
+    if !field_t.into_iter().all(f64::is_finite) {
+        return Err(MagneticProbeGlyphError::InvalidField);
+    }
+    let magnitude = field_t[0].hypot(field_t[1]).hypot(field_t[2]);
+    if !magnitude.is_finite() {
+        return Err(MagneticProbeGlyphError::InvalidField);
+    }
+    if magnitude == 0.0 {
+        return Err(MagneticProbeGlyphError::ZeroField);
+    }
+    let direction_f64 = field_t.map(|component| component / magnitude);
+    if !direction_f64.into_iter().all(f64::is_finite) {
+        return Err(MagneticProbeGlyphError::InvalidField);
+    }
+    let direction = Vec3::new(
+        direction_f64[0] as f32,
+        direction_f64[1] as f32,
+        direction_f64[2] as f32,
+    );
+    if !direction.is_finite() || direction.length_squared() <= 0.0 {
+        return Err(MagneticProbeGlyphError::InvalidField);
+    }
+    let glyph = MagneticProbeGlyph { point, direction };
+    if !glyph_fits_camera(glyph, camera, canvas) {
+        return Err(MagneticProbeGlyphError::OutsideFraming);
+    }
+    Ok(glyph)
+}
+
+fn glyph_arrow_points(glyph: MagneticProbeGlyph) -> [Vec3; MAGNETIC_PROBE_ARROW_VERTEX_COUNT] {
+    let direction = glyph.direction.normalize();
+    let length = MAGNETIC_PROBE_ARROW_LENGTH_DISPLAY_UNITS;
+    let tip = glyph.point + direction * length;
+    let reference =
+        if direction.x.abs() <= direction.y.abs() && direction.x.abs() <= direction.z.abs() {
+            Vec3::X
+        } else if direction.y.abs() <= direction.z.abs() {
+            Vec3::Y
+        } else {
+            Vec3::Z
+        };
+    let side = direction.cross(reference).normalize();
+    let head_length = length * MAGNETIC_PROBE_ARROW_HEAD_LENGTH_FRACTION;
+    let head_half_width = length * MAGNETIC_PROBE_ARROW_HEAD_HALF_WIDTH_FRACTION;
+    let base = tip - direction * head_length;
+    [
+        glyph.point,
+        tip,
+        tip,
+        base + side * head_half_width,
+        tip,
+        base - side * head_half_width,
+    ]
+}
+
+fn glyph_fits_camera(glyph: MagneticProbeGlyph, camera: CameraState, canvas: CanvasBounds) -> bool {
+    if ![canvas.width, canvas.height]
+        .into_iter()
+        .all(f32::is_finite)
+        || canvas.width <= 0.0
+        || canvas.height <= 0.0
+    {
+        return false;
+    }
+    let view_projection = camera.view_projection(canvas.width / canvas.height);
+    glyph_arrow_points(glyph).into_iter().all(|point| {
+        let clip = view_projection * point.extend(1.0);
+        clip.is_finite()
+            && clip.w > f32::EPSILON
+            && clip.x >= -clip.w
+            && clip.x <= clip.w
+            && clip.y >= -clip.w
+            && clip.y <= clip.w
+            && clip.z >= 0.0
+            && clip.z <= clip.w
+    })
+}
+
+fn magnetic_probe_glyph_vertices(
+    glyph: MagneticProbeGlyph,
+    scale_factor: f32,
+) -> [Vertex; MAGNETIC_PROBE_GLYPH_VERTEX_COUNT] {
+    let points = glyph_arrow_points(glyph);
+    let arrow = points.map(|point| vertex(point, color(MAGNETIC_PROBE_ARROW_COLOR)));
+    let radius = MAGNETIC_PROBE_MARKER_RADIUS_LOGICAL_PX * scale_factor;
+    let diamond =
+        |radius: f32, tint: [f32; 4]| -> [Vertex; MAGNETIC_PROBE_MARKER_VERTEX_COUNT / 2] {
+            let points = [[0.0, -radius], [radius, 0.0], [0.0, radius], [-radius, 0.0]];
+            std::array::from_fn(|vertex_index| {
+                let edge = vertex_index / 2;
+                let point_index = if vertex_index % 2 == 0 {
+                    edge
+                } else {
+                    (edge + 1) % points.len()
+                };
+                marker_vertex(glyph.point, tint, points[point_index])
+            })
+        };
+    let outer = diamond(radius * 1.45, color(0x0d1118));
+    let inner = diamond(radius, color(MAGNETIC_PROBE_MARKER_COLOR));
+    let mut vertices = [Vertex::zeroed(); MAGNETIC_PROBE_GLYPH_VERTEX_COUNT];
+    vertices[..MAGNETIC_PROBE_ARROW_VERTEX_COUNT].copy_from_slice(&arrow);
+    vertices[MAGNETIC_PROBE_ARROW_VERTEX_COUNT..MAGNETIC_PROBE_ARROW_VERTEX_COUNT + outer.len()]
+        .copy_from_slice(&outer);
+    vertices[MAGNETIC_PROBE_ARROW_VERTEX_COUNT + outer.len()..].copy_from_slice(&inner);
+    vertices
 }
 
 fn nice_scale_length(target_meters: f64, logical_pixels_per_meter: f64) -> Option<f64> {
@@ -2020,11 +2211,11 @@ fn shade_color(mut color: [f32; 4], factor: f32) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::{
-        nice_scale_length, pick_role_at_window_point, pick_route_role_at_window_point,
-        project_segment_to_canvas, route_display_geometry, route_vertices,
-        route_vertices_with_selected_point, selected_vertex_marker_vertices,
+        glyph_arrow_points, magnetic_probe_glyph, nice_scale_length, pick_role_at_window_point,
+        pick_route_role_at_window_point, project_segment_to_canvas, route_display_geometry,
+        route_vertices, route_vertices_with_selected_point, selected_vertex_marker_vertices,
         validate_route_segment_capacity, AxisDepthCue, AxisSide, CameraState, CanvasBounds,
-        IllustrativeScene, PickableMesh, Ray,
+        IllustrativeScene, MagneticProbeGlyphError, PickableMesh, Ray,
     };
     use crate::length_display::format_metric_reference_length;
     use crate::{DischargeRoleId, ACCENT};
@@ -2339,6 +2530,147 @@ mod tests {
             return None;
         }
         Some(((ndc.x + 1.0) * 0.5 * width, (1.0 - ndc.y) * 0.5 * height))
+    }
+
+    fn probe_canvas() -> CanvasBounds {
+        CanvasBounds::new(0.0, 0.0, 1_200.0, 700.0)
+    }
+
+    fn probe_glyph(
+        geometry: &ProjectGeometry,
+        point_m: [f64; 3],
+        field_t: [f64; 3],
+        camera: CameraState,
+    ) -> Result<super::MagneticProbeGlyph, MagneticProbeGlyphError> {
+        magnetic_probe_glyph(geometry, point_m, field_t, camera, probe_canvas())
+    }
+
+    #[test]
+    fn magnetic_probe_si_point_uses_the_same_translation_invariant_route_transform() {
+        let origin_geometry = project_geometry(0.0);
+        let translated_geometry = project_geometry(1.0e12);
+        let camera = CameraState::for_project_geometry(&origin_geometry).unwrap();
+        let origin_glyph =
+            probe_glyph(&origin_geometry, [1.5, 0.0, 0.0], [0.0, 0.0, 1.0], camera).unwrap();
+        let translated_glyph = probe_glyph(
+            &translated_geometry,
+            [1.0e12 + 1.5, 1.0e12, 1.0e12],
+            [0.0, 0.0, 1.0],
+            CameraState::for_project_geometry(&translated_geometry).unwrap(),
+        )
+        .unwrap();
+
+        // The probe is the source-bounds center, so both transforms target
+        // display origin. 1e-6 display units allows f32 conversion rounding.
+        assert!(origin_glyph.point.abs_diff_eq(Vec3::ZERO, 1.0e-6));
+        assert!(translated_glyph.point.abs_diff_eq(Vec3::ZERO, 1.0e-6));
+        assert!(origin_glyph
+            .point
+            .abs_diff_eq(translated_glyph.point, 1.0e-6));
+    }
+
+    #[test]
+    fn magnetic_probe_rejects_nonfinite_and_f32_unrepresentable_si_transforms() {
+        let geometry = project_geometry(0.0);
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        assert_eq!(
+            probe_glyph(
+                &geometry,
+                [f64::INFINITY, 0.0, 0.0],
+                [0.0, 0.0, 1.0],
+                camera
+            ),
+            Err(MagneticProbeGlyphError::InvalidProbe)
+        );
+        assert_eq!(
+            probe_glyph(&geometry, [f64::MAX, 0.0, 0.0], [0.0, 0.0, 1.0], camera),
+            Err(MagneticProbeGlyphError::InvalidProbe)
+        );
+        assert_eq!(
+            probe_glyph(&geometry, [1.5, 0.0, 0.0], [f64::NAN, 0.0, 1.0], camera),
+            Err(MagneticProbeGlyphError::InvalidField)
+        );
+        assert_eq!(
+            probe_glyph(&geometry, [1.5, 0.0, 0.0], [f64::MAX; 3], camera),
+            Err(MagneticProbeGlyphError::InvalidField)
+        );
+    }
+
+    #[test]
+    fn magnetic_probe_zero_and_cardinal_or_noncardinal_directions_are_explicit() {
+        let geometry = project_geometry(0.0);
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        assert_eq!(
+            probe_glyph(&geometry, [1.5, 0.0, 0.0], [0.0; 3], camera),
+            Err(MagneticProbeGlyphError::ZeroField)
+        );
+
+        for side in AxisSide::ALL {
+            let expected = side.vector();
+            let field = expected.to_array().map(f64::from);
+            let glyph = probe_glyph(&geometry, [1.5, 0.0, 0.0], field, camera).unwrap();
+            assert!(glyph.direction.abs_diff_eq(expected, 1.0e-6));
+            let arrow = glyph_arrow_points(glyph);
+            let actual = (arrow[1] - arrow[0]).normalize();
+            assert!(actual.abs_diff_eq(expected, 1.0e-6));
+        }
+
+        let diagonal = probe_glyph(&geometry, [1.5, 0.0, 0.0], [1.0, 2.0, -2.0], camera).unwrap();
+        let expected = Vec3::new(1.0 / 3.0, 2.0 / 3.0, -2.0 / 3.0);
+        assert!(diagonal.direction.abs_diff_eq(expected, 1.0e-6));
+        assert!((diagonal.direction.length() - 1.0).abs() <= 1.0e-6);
+    }
+
+    #[test]
+    fn magnetic_probe_sign_reversal_and_camera_rotation_preserve_world_xyz_arrow_direction() {
+        let geometry = project_geometry(0.0);
+        let expected = Vec3::new(1.0 / 3.0, 2.0 / 3.0, -2.0 / 3.0);
+        let field = [1.0, 2.0, -2.0];
+        let cameras = [
+            CameraState::for_project_geometry(&geometry).unwrap(),
+            {
+                let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+                camera.snap_to_axis(AxisSide::PositiveY);
+                camera
+            },
+            {
+                let mut camera = CameraState::for_project_geometry(&geometry).unwrap();
+                camera.orbit(31.0, -18.0);
+                camera
+            },
+        ];
+        for camera in cameras {
+            let forward = probe_glyph(&geometry, [1.5, 0.0, 0.0], field, camera).unwrap();
+            let reversed = probe_glyph(
+                &geometry,
+                [1.5, 0.0, 0.0],
+                field.map(|component| -component),
+                camera,
+            )
+            .unwrap();
+            assert!(forward.direction.abs_diff_eq(expected, 1.0e-6));
+            assert!(reversed.direction.abs_diff_eq(-expected, 1.0e-6));
+            let forward_tip = glyph_arrow_points(forward)[1] - forward.point;
+            let reversed_tip = glyph_arrow_points(reversed)[1] - reversed.point;
+            assert!(forward_tip.abs_diff_eq(-reversed_tip, 1.0e-6));
+        }
+    }
+
+    #[test]
+    fn magnetic_probe_outside_routed_scene_or_camera_framing_has_no_glyph() {
+        let geometry = project_geometry(0.0);
+        let camera = CameraState::for_project_geometry(&geometry).unwrap();
+        assert_eq!(
+            probe_glyph(&geometry, [1.5, 0.0, 100.0], [0.0, 0.0, 1.0], camera),
+            Err(MagneticProbeGlyphError::OutsideFraming)
+        );
+
+        let mut panned_camera = camera;
+        panned_camera.pan(100_000.0, 0.0);
+        assert_eq!(
+            probe_glyph(&geometry, [1.5, 0.0, 0.0], [0.0, 0.0, 1.0], panned_camera),
+            Err(MagneticProbeGlyphError::OutsideFraming)
+        );
     }
 
     /// CPU equivalent of the marker part of the vertex shader. Offsets are

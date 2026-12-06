@@ -1,0 +1,15 @@
+Hyprland clients: restored
+Hyprland monitors: restored
+Hyprland workspaces: restored
+active workspace: restored
+border size: restored
+inner gaps: restored
+outer gaps: restored
+follow-mouse: restored
+cursor position: restored
+toolkit accessibility: restored
+screen reader: restored
+AT-SPI enabled state: restored
+GNOME a11y settings: restored
+GNOME a11y applications settings: restored
+GNOME interface settings: restored

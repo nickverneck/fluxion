@@ -1,0 +1,9 @@
+Prior native result (from ../report.md and prior-overlap JSON/screenshots)
+1000x700: status [193,202,360,67]; badge/status overlap approximately 13 px; heading partly obscured.
+1256x756: status [261,202,360,67]; badge/status overlap approximately 13 px; heading partly obscured.
+
+Fresh native result (AT-SPI status extents; current screenshots)
+1000x700: status [193,226,360,67]; badge ends about y=215; visible clearance about 11 px.
+1256x756: status [261,226,360,67]; badge ends about y=215; visible clearance about 11 px.
+
+The full heading/body are visible at both sizes. Reference-scale bounds: compact [193,401,229,63], wide [261,453,229,63]. Camera controls are above/outside the status bounds; the compact popover screenshot also confirms separation.
