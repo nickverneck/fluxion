@@ -3898,6 +3898,233 @@ fn bare_conductor_diameter_summary_element(
         .into_any_element()
 }
 
+const WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX: f32 = 32.0;
+
+#[derive(Clone, Debug, PartialEq)]
+struct WireCrossSectionDetailPresentation {
+    diameter_m: Option<f64>,
+    target_plane_apparent_diameter_logical_px: Option<f64>,
+    magnification: Option<f64>,
+    accessible_name: String,
+    accessible_description: String,
+}
+
+fn target_plane_logical_pixels_per_meter(scale: viewport::MetricReferenceScale) -> Option<f64> {
+    let pixels_per_meter = f64::from(scale.width_logical_px) / scale.length_meters;
+    (pixels_per_meter.is_finite() && pixels_per_meter > 0.0).then_some(pixels_per_meter)
+}
+
+fn wire_cross_section_detail_presentation(
+    part: DischargeRoleId,
+    wire: electrocad_simulation::WireConfig,
+    main_target_plane_pixels_per_meter: Option<f64>,
+) -> WireCrossSectionDetailPresentation {
+    let diameter_m = wire
+        .diameter()
+        .ok()
+        .map(|diameter| diameter.get())
+        .filter(|diameter_m| diameter_m.is_finite() && *diameter_m > 0.0);
+    let target_plane_apparent_diameter_logical_px = diameter_m
+        .zip(main_target_plane_pixels_per_meter)
+        .map(|(diameter_m, pixels_per_meter)| diameter_m * pixels_per_meter)
+        .filter(|apparent_diameter| apparent_diameter.is_finite() && *apparent_diameter > 0.0);
+    let magnification = target_plane_apparent_diameter_logical_px
+        .map(|apparent_diameter| {
+            f64::from(WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX) / apparent_diameter
+        })
+        .filter(|magnification| magnification.is_finite() && *magnification > 0.0);
+
+    let unavailable_reason = match (
+        diameter_m,
+        target_plane_apparent_diameter_logical_px,
+        magnification,
+    ) {
+        (Some(_), Some(_), Some(_)) => None,
+        (Some(_), Some(_), None) => Some(
+            "The target-plane scale and apparent diameter are valid, but the magnification factor is outside the representable numeric range; no factor was reported.",
+        ),
+        (Some(_), None, _) => Some(
+            "Main viewport target-plane scale or apparent diameter was unavailable or invalid; magnification was not computed.",
+        ),
+        (None, _, _) => Some(
+            "AWG-derived nominal conductor diameter is unavailable or invalid; no diagram or magnification was produced.",
+        ),
+    };
+    let exact_diameter = diameter_m.map_or_else(
+        || "unavailable".to_owned(),
+        |diameter_m| format!("{diameter_m:.16e} m"),
+    );
+    let apparent_diameter = target_plane_apparent_diameter_logical_px.map_or_else(
+        || "unavailable".to_owned(),
+        |apparent| format!("{apparent:.16e} logical px"),
+    );
+    let exact_magnification = magnification.map_or_else(
+        || "unavailable".to_owned(),
+        |value| format!("{value:.16e}×"),
+    );
+    let mut accessible_description = format!(
+        "View-only 2D cross-section diagram of the nominal solid round bare conductor, derived from AWG {}. Exact SI diameter: {exact_diameter}. The fixed diagram circle diameter is {WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX:.0} logical px. Main camera target-plane apparent diameter: {apparent_diameter}. Computed display magnification relative to that target-plane diameter: {exact_magnification}. Insulation and stranded-wire construction are excluded. The main 3D route remains at true SI scale, and its centerline remains the pick and measurement guide.",
+        wire.awg
+    );
+    if let Some(reason) = unavailable_reason {
+        accessible_description.push(' ');
+        accessible_description.push_str(reason);
+    }
+
+    WireCrossSectionDetailPresentation {
+        diameter_m,
+        target_plane_apparent_diameter_logical_px,
+        magnification,
+        accessible_name: format!("{} 2D conductor cross-section diagram", part.title()),
+        accessible_description,
+    }
+}
+
+fn wire_cross_section_magnification_unavailable_label(
+    presentation: &WireCrossSectionDetailPresentation,
+) -> &'static str {
+    if presentation.diameter_m.is_none() {
+        "Magnification unavailable (diameter unavailable)"
+    } else if presentation
+        .target_plane_apparent_diameter_logical_px
+        .is_some()
+    {
+        "Magnification outside numeric range"
+    } else {
+        "Magnification unavailable (target-plane scale unavailable)"
+    }
+}
+
+fn wire_cross_section_detail_element(
+    part: DischargeRoleId,
+    wire: electrocad_simulation::WireConfig,
+    main_target_plane_pixels_per_meter: Option<f64>,
+) -> AnyElement {
+    let presentation =
+        wire_cross_section_detail_presentation(part, wire, main_target_plane_pixels_per_meter);
+    let valid_diameter = presentation.diameter_m.is_some();
+    let diameter_text = presentation.diameter_m.map_or_else(
+        || "Nominal diameter unavailable".to_owned(),
+        |diameter_m| {
+            format!(
+                "Ø {}",
+                length_display::format_approximate_metric_length(diameter_m)
+                    .unwrap_or_else(|| "unavailable".to_owned())
+            )
+        },
+    );
+    let apparent_text = presentation
+        .target_plane_apparent_diameter_logical_px
+        .map_or_else(
+            || "Main view unavailable".to_owned(),
+            |apparent_diameter| {
+                format!(
+                    "{apparent_diameter:.2}px → {WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX:.0}px"
+                )
+            },
+        );
+    let magnification_text = presentation.magnification.map_or_else(
+        || wire_cross_section_magnification_unavailable_label(&presentation).to_owned(),
+        |magnification| format!("Mag ≈{magnification:.2}×"),
+    );
+    div()
+        .w_full()
+        .max_w(px(184.0))
+        .min_w(px(0.0))
+        .flex()
+        .flex_col()
+        .gap_1()
+        .px_1()
+        .py(px(0.0))
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .id("wire-cross-section-detail")
+        .debug_selector(|| "wire-cross-section-detail".to_owned())
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(presentation.accessible_name)
+        .aria_description(presentation.accessible_description)
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .id("wire-cross-section-heading")
+                .debug_selector(|| "wire-cross-section-heading".to_owned())
+                .child("2D · target-plane ref."),
+        )
+        .child(
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .flex()
+                .flex_row()
+                .items_start()
+                .gap_1()
+                .id("wire-cross-section-circle-row")
+                .debug_selector(|| "wire-cross-section-circle-row".to_owned())
+                .child(if valid_diameter {
+                    div()
+                        .flex_none()
+                        .w(px(WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX))
+                        .h(px(WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX))
+                        .rounded_full()
+                        .border_2()
+                        .border_color(rgb(0x8e969e))
+                        .bg(rgb(0x4b5660))
+                        .id("wire-cross-section-circle")
+                        .debug_selector(|| "wire-cross-section-circle".to_owned())
+                        .into_any_element()
+                } else {
+                    div()
+                        .flex_none()
+                        .w(px(WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX))
+                        .h(px(WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX))
+                        .border_1()
+                        .border_color(rgb(BORDER))
+                        .rounded_md()
+                        .into_any_element()
+                })
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(rgb(TEXT))
+                                .id("wire-cross-section-diameter")
+                                .debug_selector(|| "wire-cross-section-diameter".to_owned())
+                                .child(diameter_text),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(rgb(MUTED))
+                                .id("wire-cross-section-apparent-size")
+                                .debug_selector(|| "wire-cross-section-apparent-size".to_owned())
+                                .child(apparent_text),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(rgb(if presentation.magnification.is_some() {
+                                    ACCENT
+                                } else {
+                                    ORANGE
+                                }))
+                                .id("wire-cross-section-magnification")
+                                .debug_selector(|| "wire-cross-section-magnification".to_owned())
+                                .child(magnification_text),
+                        ),
+                ),
+        )
+        .into_any_element()
+}
+
 fn route_point_focus_after_navigation(
     activated_stop: RoutePointFocusStop,
     selected_index: usize,
@@ -4274,6 +4501,7 @@ struct WireEditorOptions<'a> {
     convection_value: &'a str,
     convection_error: Option<&'a str>,
     enabled: bool,
+    main_target_plane_pixels_per_meter: Option<f64>,
     copper_focus: FocusHandle,
     aluminum_focus: FocusHandle,
     awg_focus: FocusHandle,
@@ -9563,6 +9791,20 @@ impl Render for Workbench {
             self.camera.get(),
             self.viewport_canvas_bounds.get(),
         );
+        let main_metric_reference_scale = if self.show_results {
+            // Results replaces the main viewport canvas. Its last bounds are
+            // stale with respect to the current central panel, so do not use
+            // them as an apparent-diameter reference while it is hidden.
+            None
+        } else {
+            self.project_geometry.as_ref().and_then(|geometry| {
+                let bounds = self.viewport_canvas_bounds.get()?;
+                self.camera.get().metric_reference_scale(geometry, bounds)
+            })
+        };
+        let main_target_plane_pixels_per_meter = main_metric_reference_scale
+            .clone()
+            .and_then(target_plane_logical_pixels_per_meter);
         let route_wire_diameters = self.model.as_ref().and_then(|model| {
             let wires = model.config().conductors;
             Some([wires[0].diameter().ok()?, wires[1].diameter().ok()?])
@@ -9577,6 +9819,7 @@ impl Render for Workbench {
                 self.viewport_pending_role.clone(),
                 selected_point_for_viewport,
                 camera.clone(),
+                main_metric_reference_scale.clone(),
                 self.project_geometry.clone(),
                 route_wire_diameters,
                 magnetic_probe_viewport_status.clone(),
@@ -9733,6 +9976,7 @@ impl Render for Workbench {
                     convection_value: &self.convection_input,
                     convection_error: self.convection_error.as_deref(),
                     enabled: self.worker_command.is_none(),
+                    main_target_plane_pixels_per_meter,
                     copper_focus: self.wire_copper_focus.clone(),
                     aluminum_focus: self.wire_aluminum_focus.clone(),
                     awg_focus: self.wire_awg_focus.clone(),
@@ -16171,6 +16415,11 @@ fn wire_parameter_editor(
             },
         ))
         .child(bare_conductor_diameter_summary_element(part, wire))
+        .child(wire_cross_section_detail_element(
+            part,
+            wire,
+            options.main_target_plane_pixels_per_meter,
+        ))
         .child(wire_numeric_editor(
             cx,
             WireNumericEditorOptions {
@@ -18066,6 +18315,7 @@ fn viewport_panel(
     pending_role: Rc<Cell<Option<DischargeRoleId>>>,
     selected_point_index: Option<usize>,
     camera: Rc<Cell<viewport::CameraState>>,
+    metric_reference_scale: Option<viewport::MetricReferenceScale>,
     project_geometry: Option<ProjectGeometry>,
     route_wire_diameters: Option<[Meters; 2]>,
     probe_overlay_status: Option<MagneticProbeViewportStatus>,
@@ -18089,84 +18339,73 @@ fn viewport_panel(
         "Illustrative fixed-role layout preview. Geometry is not to scale and contains no field data.",
         route_envelope_badge_description,
     );
-    let metric_scale_overlay = project_geometry
-        .as_ref()
-        .and_then(|geometry| {
-            let bounds = viewport_canvas_bounds.get()?;
-            camera.get().metric_reference_scale(geometry, bounds)
-        })
-        .map(|scale| {
-            let accessible_name = format!(
-                "Reference scale: {} at the camera target plane. Perspective scale changes with depth.",
-                scale.label
-            );
-            div()
-                .absolute()
-                .left(px(16.0))
-                .bottom(px(16.0))
-                .flex()
-                .flex_col()
-                .gap_1()
-                .px_2()
-                .py_1()
-                .bg(rgb(0x17202a))
-                .border_1()
-                .border_color(rgb(BORDER))
-                .rounded_md()
-                .text_xs()
-                .text_color(rgb(TEXT))
-                .id("metric-reference-scale")
-                .debug_selector(|| "metric-reference-scale".to_owned())
-                .role(gpui::accesskit::Role::Group)
-                .aria_label(accessible_name)
-                .occlude()
-                .child(
+    let metric_scale_overlay = metric_reference_scale.map(|scale| {
+        let accessible_name = format!(
+            "Reference scale: {} at the camera target plane. Perspective scale changes with depth.",
+            scale.label
+        );
+        div()
+            .absolute()
+            .left(px(16.0))
+            .bottom(px(16.0))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .px_2()
+            .py_1()
+            .bg(rgb(0x17202a))
+            .border_1()
+            .border_color(rgb(BORDER))
+            .rounded_md()
+            .text_xs()
+            .text_color(rgb(TEXT))
+            .id("metric-reference-scale")
+            .debug_selector(|| "metric-reference-scale".to_owned())
+            .role(gpui::accesskit::Role::Group)
+            .aria_label(accessible_name)
+            .occlude()
+            .child(
+                div()
+                    .text_color(rgb(MUTED))
+                    .child("REFERENCE SCALE · TARGET PLANE"),
+            )
+            .child(
+                div().flex().flex_col().gap_1().child(scale.label).child(
                     div()
-                        .text_color(rgb(MUTED))
-                        .child("REFERENCE SCALE · TARGET PLANE"),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_1()
-                        .child(scale.label)
+                        .relative()
+                        .w(px(scale.width_logical_px))
+                        .h(px(7.0))
                         .child(
                             div()
-                                .relative()
-                                .w(px(scale.width_logical_px))
+                                .absolute()
+                                .left_0()
+                                .right_0()
+                                .top(px(3.0))
+                                .h(px(1.5))
+                                .bg(rgb(TEXT)),
+                        )
+                        .child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .top_0()
+                                .w(px(1.5))
                                 .h(px(7.0))
-                                .child(
-                                    div()
-                                        .absolute()
-                                        .left_0()
-                                        .right_0()
-                                        .top(px(3.0))
-                                        .h(px(1.5))
-                                        .bg(rgb(TEXT)),
-                                )
-                                .child(
-                                    div()
-                                        .absolute()
-                                        .left_0()
-                                        .top_0()
-                                        .w(px(1.5))
-                                        .h(px(7.0))
-                                        .bg(rgb(TEXT)),
-                                )
-                                .child(
-                                    div()
-                                        .absolute()
-                                        .right_0()
-                                        .top_0()
-                                        .w(px(1.5))
-                                        .h(px(7.0))
-                                        .bg(rgb(TEXT)),
-                                ),
+                                .bg(rgb(TEXT)),
+                        )
+                        .child(
+                            div()
+                                .absolute()
+                                .right_0()
+                                .top_0()
+                                .w(px(1.5))
+                                .h(px(7.0))
+                                .bg(rgb(TEXT)),
                         ),
-                )
-                .into_any_element()
-        });
+                ),
+            )
+            .into_any_element()
+    });
 
     let focus_point_index = selected_point_index.filter(|point_index| {
         project_geometry
@@ -24620,6 +24859,166 @@ mod bare_conductor_diameter_presentation_tests {
         assert!(ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION
             .contains("Insulation, terminal attachments, and component poses are not rendered"));
     }
+
+    #[test]
+    fn cross_section_magnification_uses_awg_diameter_and_target_plane_reference_scale() {
+        let wire = wire(14);
+        let presentation = wire_cross_section_detail_presentation(
+            DischargeRoleId::OutboundConductor,
+            wire,
+            Some(600.0),
+        );
+        // AWG 14 nominal solid-round bare conductor reference, from
+        // d = 0.005 × 92^((36-AWG)/39) inches and 0.0254 m/in.
+        let reference_diameter_m = 0.005 * 92.0_f64.powf(22.0 / 39.0) * 0.0254;
+        let expected_apparent_diameter_px = reference_diameter_m * 600.0;
+        let expected_magnification = f64::from(WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX)
+            / expected_apparent_diameter_px;
+        let actual_diameter_m = wire.diameter().unwrap().get();
+        assert!(
+            (actual_diameter_m - reference_diameter_m).abs() <= 1.0e-15 * reference_diameter_m,
+            "AWG 14 reference is {:.16e} m, implementation is {:.16e} m",
+            reference_diameter_m,
+            actual_diameter_m
+        );
+        assert_eq!(presentation.diameter_m, Some(actual_diameter_m));
+        assert_eq!(
+            presentation.target_plane_apparent_diameter_logical_px,
+            Some(actual_diameter_m * 600.0)
+        );
+        assert!(
+            (presentation.magnification.unwrap() - expected_magnification).abs() < 1.0e-12,
+            "expected 32 px / {:.16e} px = {:.16e}×, got {:?}",
+            expected_apparent_diameter_px,
+            expected_magnification,
+            presentation.magnification
+        );
+        assert!(presentation
+            .accessible_description
+            .contains("View-only 2D cross-section diagram"));
+        assert!(presentation
+            .accessible_description
+            .contains("Insulation and stranded-wire construction are excluded"));
+        assert!(presentation
+            .accessible_description
+            .contains("centerline remains the pick and measurement guide"));
+        assert!(presentation
+            .accessible_description
+            .contains(&format!("{actual_diameter_m:.16e} m")));
+        assert!(presentation
+            .accessible_description
+            .contains(&format!("{expected_magnification:.16e}×")));
+    }
+
+    #[test]
+    fn cross_section_reports_unavailable_instead_of_inventing_scale_or_diameter() {
+        let valid_wire = wire(14);
+        for invalid_scale in [
+            Some(0.0),
+            Some(-1.0),
+            Some(f64::NAN),
+            Some(f64::INFINITY),
+            None,
+        ] {
+            let presentation = wire_cross_section_detail_presentation(
+                DischargeRoleId::ReturnConductor,
+                valid_wire,
+                invalid_scale,
+            );
+            assert!(presentation.diameter_m.is_some());
+            assert!(presentation
+                .target_plane_apparent_diameter_logical_px
+                .is_none());
+            assert!(presentation.magnification.is_none());
+            assert!(presentation
+                .accessible_description
+                .contains("magnification was not computed"));
+        }
+
+        let overflowed_factor = wire_cross_section_detail_presentation(
+            DischargeRoleId::ReturnConductor,
+            valid_wire,
+            Some(f64::MIN_POSITIVE),
+        );
+        assert!(overflowed_factor
+            .target_plane_apparent_diameter_logical_px
+            .is_some());
+        assert_eq!(overflowed_factor.magnification, None);
+        assert!(overflowed_factor
+            .accessible_description
+            .contains("factor is outside the representable numeric range"));
+        assert!(!overflowed_factor
+            .accessible_description
+            .contains("scale or apparent diameter was unavailable or invalid"));
+        assert_eq!(
+            wire_cross_section_magnification_unavailable_label(&overflowed_factor),
+            "Magnification outside numeric range"
+        );
+
+        let invalid_awg = wire_cross_section_detail_presentation(
+            DischargeRoleId::ReturnConductor,
+            wire(41),
+            Some(600.0),
+        );
+        assert_eq!(invalid_awg.diameter_m, None);
+        assert_eq!(invalid_awg.target_plane_apparent_diameter_logical_px, None);
+        assert_eq!(invalid_awg.magnification, None);
+        assert!(invalid_awg
+            .accessible_description
+            .contains("no diagram or magnification was produced"));
+    }
+
+    #[test]
+    fn cross_section_factor_tracks_changes_in_target_plane_pixels_per_meter() {
+        let wire = wire(14);
+        let factor_at_600_ppm = wire_cross_section_detail_presentation(
+            DischargeRoleId::OutboundConductor,
+            wire,
+            Some(600.0),
+        )
+        .magnification
+        .unwrap();
+        let factor_at_1_200_ppm = wire_cross_section_detail_presentation(
+            DischargeRoleId::OutboundConductor,
+            wire,
+            Some(1_200.0),
+        )
+        .magnification
+        .unwrap();
+        assert!(
+            (factor_at_600_ppm / 2.0 - factor_at_1_200_ppm).abs() < 1.0e-12,
+            "doubling target-plane scale doubles apparent diameter and halves magnification: {factor_at_600_ppm:.16e}× vs {factor_at_1_200_ppm:.16e}×"
+        );
+    }
+
+    #[test]
+    fn metric_reference_scale_yields_only_positive_finite_logical_pixels_per_meter() {
+        let metric_scale = |width_logical_px, length_meters| viewport::MetricReferenceScale {
+            width_logical_px,
+            length_meters,
+            label: "reference".to_owned(),
+        };
+        assert_eq!(
+            target_plane_logical_pixels_per_meter(metric_scale(120.0, 0.2)),
+            Some(600.0)
+        );
+        assert_eq!(
+            target_plane_logical_pixels_per_meter(metric_scale(0.0, 0.2)),
+            None
+        );
+        assert_eq!(
+            target_plane_logical_pixels_per_meter(metric_scale(120.0, 0.0)),
+            None
+        );
+        assert_eq!(
+            target_plane_logical_pixels_per_meter(metric_scale(f32::INFINITY, 1.0)),
+            None
+        );
+        assert_eq!(
+            target_plane_logical_pixels_per_meter(metric_scale(120.0, f64::NAN)),
+            None
+        );
+    }
 }
 
 #[cfg(all(test, feature = "gpui-test-support"))]
@@ -24835,6 +25234,40 @@ mod route_inspector_visibility_layout_tests {
                 cx.notify();
             })
         });
+    }
+
+    fn selected_wire_cross_section_presentation(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+    ) -> super::WireCrossSectionDetailPresentation {
+        visual.read_entity(view, |workbench, _| {
+            let role = workbench.selected.get();
+            let wire_index = role
+                .conductor_index()
+                .expect("the selected detail fixture is a conductor");
+            let wire = workbench
+                .model
+                .as_ref()
+                .expect("the selected conductor has a model")
+                .config()
+                .conductors[wire_index];
+            let pixels_per_meter = if workbench.show_results {
+                None
+            } else {
+                workbench
+                    .project_geometry
+                    .as_ref()
+                    .and_then(|geometry| {
+                        let bounds = workbench.viewport_canvas_bounds.get()?;
+                        workbench
+                            .camera
+                            .get()
+                            .metric_reference_scale(geometry, bounds)
+                    })
+                    .and_then(super::target_plane_logical_pixels_per_meter)
+            };
+            super::wire_cross_section_detail_presentation(role, wire, pixels_per_meter)
+        })
     }
 
     fn go_to_point(
@@ -26314,12 +26747,19 @@ mod route_inspector_visibility_layout_tests {
 
     #[gpui::test]
     fn bare_conductor_diameter_is_visible_accessible_and_tab_neutral_at_both_sizes() {
+        let mut compact_card_height: Option<f32> = None;
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             let mut app = TestAppContext::single();
             let (view, visual) = app.add_window_view(Workbench::new);
             visual.simulate_resize(size(px(width), px(height)));
             draw(visual);
             prepare_route_inspector(visual, &view);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.show_results = false;
+                    cx.notify();
+                })
+            });
             draw_settled(visual);
 
             let caption_bounds = visual
@@ -26375,6 +26815,123 @@ mod route_inspector_visibility_layout_tests {
                 .visible_label
                 .starts_with("Bare conductor diameter: ≈"));
             assert!(presentation.visible_note.contains("insulation excluded"));
+
+            let cross_section = visual.read_entity(&view, |workbench, _| {
+                let wire = workbench
+                    .model
+                    .as_ref()
+                    .expect("wire inspector has a validated model")
+                    .config()
+                    .conductors[0];
+                let target_plane_pixels_per_meter = workbench
+                    .project_geometry
+                    .as_ref()
+                    .and_then(|geometry| {
+                        let bounds = workbench.viewport_canvas_bounds.get()?;
+                        workbench
+                            .camera
+                            .get()
+                            .metric_reference_scale(geometry, bounds)
+                    })
+                    .and_then(super::target_plane_logical_pixels_per_meter);
+                super::wire_cross_section_detail_presentation(
+                    DischargeRoleId::OutboundConductor,
+                    wire,
+                    target_plane_pixels_per_meter,
+                )
+            });
+            assert!(
+                cross_section.diameter_m.is_some(),
+                "the selected valid wire has a nominal AWG diameter"
+            );
+            assert!(
+                cross_section.magnification.is_some(),
+                "a painted main viewport supplies the current target-plane scale"
+            );
+            assert!(cross_section
+                .accessible_description
+                .contains("Insulation and stranded-wire construction are excluded"));
+            assert!(cross_section
+                .accessible_description
+                .contains("main 3D route remains at true SI scale"));
+
+            let cross_section_bounds = visual
+                .debug_bounds("wire-cross-section-detail")
+                .expect("the selected wire cross-section detail is mounted");
+            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    if let Some(next) = inspector_reveal_offset(
+                        properties_bounds,
+                        cross_section_bounds,
+                        workbench.inspector_scroll.offset(),
+                        workbench.inspector_scroll.max_offset(),
+                    ) {
+                        workbench.inspector_scroll.set_offset(next);
+                        cx.notify();
+                    }
+                })
+            });
+            draw_settled(visual);
+            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            assert_visible_in_properties(visual, "wire-cross-section-detail", properties_bounds);
+            let card_bounds = visual
+                .debug_bounds("wire-cross-section-detail")
+                .expect("the detail remains visible after revealing it");
+            let circle_bounds = visual
+                .debug_bounds("wire-cross-section-circle")
+                .expect("valid AWG diameter draws the nominal circular section");
+            assert_eq!(
+                circle_bounds.size.width.0,
+                super::WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX,
+                "the diagram uses a documented fixed logical-pixel diameter"
+            );
+            assert_eq!(
+                circle_bounds.size.height.0,
+                super::WIRE_CROSS_SECTION_DIAGRAM_DIAMETER_LOGICAL_PX
+            );
+            assert!(
+                card_bounds.size.width.0 <= properties_bounds.size.width.0 + 1.0,
+                "the compact/wide card stays within Properties width: {card_bounds:?} vs {properties_bounds:?}"
+            );
+            assert!(
+                card_bounds.size.height.0 <= 190.0,
+                "the cross-section detail remains compact at {width}×{height}: {card_bounds:?}"
+            );
+            if let Some(compact_height) = compact_card_height {
+                assert!(
+                    (card_bounds.size.height.0 - compact_height).abs() <= 1.0,
+                    "the compact-width cap keeps detail height stable across window sizes: {card_bounds:?} vs {compact_height:.1}px"
+                );
+            } else {
+                compact_card_height = Some(card_bounds.size.height.0);
+            }
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                let name = format!("\"label\": \"{}\"", cross_section.accessible_name);
+                assert_eq!(
+                    tree.matches(&name).count(),
+                    1,
+                    "the detail is exposed once as a named accessibility group: {tree}"
+                );
+                let label_index = tree
+                    .find(&name)
+                    .expect("the cross-section group label appears in the accessibility tree");
+                let aria_start = tree[..label_index]
+                    .rfind("\"aria\": {")
+                    .expect("the cross-section label appears in its own accessibility node");
+                let node_end = tree[label_index..]
+                    .find("\n    }")
+                    .map(|offset| label_index + offset)
+                    .expect("the cross-section accessibility node is closed");
+                let cross_section_node = &tree[aria_start..node_end];
+                assert!(cross_section_node.contains("\"role\": \"Group\""));
+                assert!(cross_section_node.contains("\"focusable\": false"));
+                assert!(tree.contains(&cross_section.accessible_description));
+                assert!(tree.contains("2D · target-plane ref."));
+                assert!(tree.contains("logical px"));
+                assert!(tree.contains("Mag ≈"));
+            }
 
             let diameter_bounds = visual
                 .debug_bounds("wire-bare-conductor-diameter")
@@ -26493,6 +27050,109 @@ mod route_inspector_visibility_layout_tests {
                 "read-only display preserves plot data"
             );
         }
+    }
+
+    #[gpui::test]
+    fn cross_section_detail_recomputes_for_camera_canvas_and_selected_wire_changes() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_000.0), px(700.0)));
+        draw(visual);
+        prepare_route_inspector(visual, &view);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.show_results = false;
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+
+        let initial = selected_wire_cross_section_presentation(visual, &view);
+        let initial_factor = initial
+            .magnification
+            .expect("the painted viewport supplies a target-plane scale");
+        let initial_state = visual.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_revision,
+                workbench.model.as_ref().unwrap().config().clone(),
+                workbench.project_geometry.clone(),
+                workbench.visible_run_id,
+                workbench.run.result.as_ref().map(|result| result.ledger),
+            )
+        });
+
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                let mut camera = workbench.camera.get();
+                camera.zoom(1.25);
+                workbench.camera.set(camera);
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        let zoomed = selected_wire_cross_section_presentation(visual, &view);
+        let zoomed_factor = zoomed
+            .magnification
+            .expect("camera zoom preserves the valid target-plane scale");
+        assert_ne!(
+            zoomed_factor, initial_factor,
+            "the computed factor follows the main camera target-plane scale"
+        );
+        let after_zoom = visual.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_revision,
+                workbench.model.as_ref().unwrap().config().clone(),
+                workbench.project_geometry.clone(),
+                workbench.visible_run_id,
+                workbench.run.result.as_ref().map(|result| result.ledger),
+            )
+        });
+        assert_eq!(
+            after_zoom, initial_state,
+            "camera-only refresh preserves design and results"
+        );
+        visual.simulate_resize(size(px(1_256.0), px(756.0)));
+        draw_settled(visual);
+        let resized_canvas_bounds = viewport::CanvasBounds::new(0.0, 0.0, 800.0, 520.0);
+        // TestPlatform resizes the GPUI window but leaves its fake GPU canvas
+        // bounds fixed. Publish the resized logical canvas measurement through
+        // the same Workbench slot updated by the real canvas observer.
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench
+                    .viewport_canvas_bounds
+                    .set(Some(resized_canvas_bounds));
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        let resized = selected_wire_cross_section_presentation(visual, &view);
+        let resized_factor = resized
+            .magnification
+            .expect("the resized main viewport supplies a target-plane scale");
+        assert_ne!(
+            resized_factor, zoomed_factor,
+            "the computed factor follows the resized viewport canvas scale"
+        );
+
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                let mut config = workbench.model.as_ref().unwrap().config().clone();
+                config.conductors[1].awg = 0;
+                workbench.model = Some(
+                    electrocad_simulation::SimulationModel::new(config)
+                        .expect("the selected AWG change remains a valid model"),
+                );
+                workbench.selected.set(DischargeRoleId::ReturnConductor);
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        let selected_return = selected_wire_cross_section_presentation(visual, &view);
+        assert!(selected_return.accessible_name.contains("Return wire"));
+        assert_ne!(selected_return.diameter_m, resized.diameter_m);
+        assert_ne!(selected_return.magnification, resized.magnification);
+        assert!(selected_return.accessible_description.contains("AWG 0"));
     }
 
     fn check_wrapped_route_point_navigation_reveals_updated_group(width: f32, height: f32) {
