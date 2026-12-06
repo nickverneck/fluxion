@@ -5,16 +5,16 @@
 `electrocad-project` owns a versioned JSON DTO for the current lumped
 battery/two-conductor/resistive-load design. The DTO is intentionally separate
 from `SimulationConfig`; `electrocad-simulation` and `electrocad-units` remain
-Serde-free and usable without desktop or renderer dependencies. V1, V2, and V3
+Serde-free and usable without desktop or renderer dependencies. V1 through V4
 record design inputs only. They do not store simulation state, run history,
-checkpoints, reports, or cached results. Readers accept all three versions;
-the writer emits V3 for both geometry-free and routed projects.
+checkpoints, reports, or cached results. Readers accept all four versions;
+the writer emits V4 for both geometry-free and routed projects.
 
 The document has two version identifiers with different meanings:
 
 - `schema_version` describes the JSON document structure.
 - `model.kind` and `model.revision` identify the physics model and its
-  assumptions. V1, V2, and V3 accept `lumped_resistive_discharge`, revision `1`.
+  assumptions. V1 through V4 accept `lumped_resistive_discharge`, revision `1`.
 
 Unknown fields are rejected in each version. A reader rejects other schema
 versions, model kinds/revisions, and material profile IDs instead of guessing
@@ -23,8 +23,9 @@ quantity; state of charge remains dimensionless and AWG remains a discrete
 gauge value. The complete configuration is passed through
 `SimulationModel::new` before a `Project` is returned. JSON object field order
 is fixed by the DTO, making `Project::to_json_pretty` deterministic for a given
-project. Saving a V1 or V2 project upgrades its document to V3 while preserving
-its length-only or routed geometry representation.
+project. Saving a V1, V2, or V3 project upgrades its document to V4 while
+preserving its length-only or routed geometry representation and adding no
+inferred route attachments.
 
 ## Fields
 
@@ -212,7 +213,44 @@ the earlier versions. A routed V3 project has this structure:
 V1 and V2 readers assign deterministic IDs to their existing named roles when
 loading. That migration preserves routed V2 geometry and does not invent route
 coordinates for length-only V1 files. Saving the migrated project writes those
-IDs in V3.
+IDs in V4.
+
+## V4 symbolic route attachments
+
+V4 adds the ordered `project.route_attachments` list. It associates an explicit
+saved conductor route endpoint with one named terminal on the project's fixed
+battery or resistive load. The list can be empty or partial; an empty list is
+valid even when routes have coincident coordinates. Endpoint order and point
+coordinates do not imply connectivity or current direction.
+
+```json
+"route_attachments": [
+  {
+    "conductor_id": "electrocad:fixed:outbound-conductor:v1",
+    "endpoint": "start",
+    "terminal": {
+      "component_id": "electrocad:fixed:battery:v1",
+      "terminal_id": "battery_positive"
+    }
+  }
+]
+```
+
+The stable endpoint strings are `start` and `end`. Stable terminal strings are
+`battery_positive`, `battery_negative`, `load_a`, and `load_b`; battery
+terminals can refer only to the battery role and load terminals only to the
+resistive-load role. Conductor IDs must identify the outbound or return role,
+and the conductor must have a saved route. A route endpoint and a component
+terminal can each appear in at most one attachment. Unknown IDs, invalid
+role/terminal pairs, duplicates, and references without routed geometry are
+rejected. V4 rejects unknown fields at every DTO level.
+
+V1, V2, and V3 DTOs remain strict and unchanged. Their migrations assign or
+preserve project-local component IDs according to their version and always set
+`route_attachments` to an empty list; no connectivity is inferred. V4
+serialization emits the list even when empty and preserves attachment order
+for deterministic serialization. These references do not define terminal
+poses, contact, a netlist, or physics behavior.
 
 ## Fixed-model role IDs and legacy compatibility
 
@@ -244,22 +282,27 @@ and exposed by the built-in profile.
 ## API and boundaries
 
 The crate exposes `Project::new`, `Project::new_with_geometry`,
-`Project::with_component_ids`, `Project::from_json`, `Project::to_json_pretty`,
-access to optional geometry and component IDs, and `Project::into_all_parts`
-for consuming a project without dropping its name, model, geometry, or IDs.
-New projects use deterministic named-role IDs by default; callers that already
-own validated custom IDs can apply them with `with_component_ids`.
-`Project::into_parts` remains for compatibility and drops IDs;
-`Project::into_model` also drops optional geometry and IDs.
+`Project::with_component_ids`, `Project::with_route_attachments`,
+`Project::from_json`, `Project::to_json_pretty`, access to optional geometry,
+component IDs, and attachments, and `Project::into_all_parts` for consuming a
+project without dropping its name, model, geometry, IDs, or attachments. New
+projects use deterministic named-role IDs by default; callers that already own
+validated custom IDs can apply them with `with_component_ids`, which remaps any
+existing attachments by fixed semantic role. `with_route_attachments`
+validates all candidate references before returning an updated project.
+`Project::into_parts`
+remains for compatibility and drops geometry, IDs, and attachments;
+`Project::into_model` also drops optional geometry, IDs, and attachments.
 The crate itself does not provide filesystem APIs, a file chooser, or a
 project library. The
 separate GPUI prototype uses this codec for typed-path Save/Open; native file
 selection and the project library remain open under P1 #5. Keep a typed-path
 fallback while Linux Wayland/XDG portal behavior is evaluated. This codec is a
 headless persistence boundary, not part of the UI layer. The workbench loads
-V1/V2/V3 and writes V3; it preserves component IDs through project load, route
-point edits, and save. It includes route geometry in its dirty-state comparison.
-Conductor length is read-only when a route is present because the solver length
-is derived from that route. The viewport renders normalized route centerlines
-and does not imply physical conductor solids, terminal placement, or dimensional
-scale.
+V1–V4 and writes V4; it preserves component IDs and symbolic attachments through
+project load, candidate validation, route-point edits, and save. Attachments
+participate in the saved-design dirty-state comparison. Conductor length is
+read-only when a route is present because the solver length is derived from that
+route. The viewport renders normalized route centerlines and does not consume
+attachments or imply physical conductor solids, terminal placement, or
+dimensional scale.

@@ -575,10 +575,17 @@ mod tests {
         config.load_resistance = Ohms::new(18.0).unwrap();
         config.ambient_temperature = Celsius::new(22.0).unwrap();
         config.initial_wire_temperatures = [Celsius::new(22.0).unwrap(); 2];
-        Project::new("CLI non-default fixture", config)
+        let json = Project::new("CLI non-default fixture", config)
             .unwrap()
             .to_json_pretty()
+            .unwrap();
+        let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        value["schema_version"] = 3.into();
+        value["project"]
+            .as_object_mut()
             .unwrap()
+            .remove("route_attachments");
+        serde_json::to_string_pretty(&value).unwrap()
     }
 
     fn routed_project_json() -> String {
@@ -601,6 +608,10 @@ mod tests {
     fn routed_v2_project_json() -> String {
         let mut value: serde_json::Value = serde_json::from_str(&routed_project_json()).unwrap();
         value["schema_version"] = 2.into();
+        value["project"]
+            .as_object_mut()
+            .unwrap()
+            .remove("route_attachments");
         let model = value["project"]["model"].as_object_mut().unwrap();
         let resistance = model["resistive_load"]["resistance_ohm"].clone();
         model.insert("load_resistance_ohm".to_owned(), resistance);

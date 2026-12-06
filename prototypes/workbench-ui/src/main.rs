@@ -13,7 +13,7 @@ use electrocad_electromagnetics::{
     sample_polyline_contributions_field, FieldError, MagneticField, StoredRouteCurrentDirection,
 };
 use electrocad_geometry::{GeometryError, Point3, Polyline3};
-use electrocad_project::{Project, ProjectComponentIds, ProjectGeometry};
+use electrocad_project::{Project, ProjectComponentIds, ProjectGeometry, RouteAttachment};
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
     EnergyAssessment, EnergyLedger, EnergyTolerance, Material, MaterialProfile, SimError,
@@ -4238,6 +4238,7 @@ fn apply_route_point_edit_to_design(
     model: &mut Option<SimulationModel>,
     geometry: &mut Option<ProjectGeometry>,
     component_ids: &ProjectComponentIds,
+    route_attachments: &[RouteAttachment],
     wire_drafts: &mut [WireDraft; 2],
     run: &mut DeliveredRun,
     show_results: &mut bool,
@@ -4301,14 +4302,15 @@ fn apply_route_point_edit_to_design(
             return Err("Select an outbound or return conductor route to edit".to_owned());
         }
     };
-    let candidate = Project::new_with_geometry(
+    let candidate = project_from_workbench_design(
         project_name,
-        current_model.config().clone(),
-        candidate_geometry,
+        current_model,
+        Some(candidate_geometry),
+        component_ids,
+        route_attachments,
     )
-    .map_err(|error| format!("Edited route is invalid for this design: {error}"))?
-    .with_component_ids(component_ids.clone());
-    let (_, candidate_model, candidate_geometry, _) = candidate.into_all_parts();
+    .map_err(|error| format!("Edited route is invalid for this design: {error}"))?;
+    let (_, candidate_model, candidate_geometry, _, _) = candidate.into_all_parts();
     let candidate_geometry = candidate_geometry.expect("geometry constructor preserves V2 routes");
     if candidate_geometry == *current_geometry && candidate_model.config() == current_model.config()
     {
@@ -4378,6 +4380,7 @@ fn edit_route_topology_to_design(
     model: &mut Option<SimulationModel>,
     geometry: &mut Option<ProjectGeometry>,
     component_ids: &ProjectComponentIds,
+    route_attachments: &[RouteAttachment],
     wire_drafts: &mut [WireDraft; 2],
     run: &mut DeliveredRun,
     show_results: &mut bool,
@@ -4451,14 +4454,15 @@ fn edit_route_topology_to_design(
             return Err("Select an outbound or return conductor route to edit".to_owned());
         }
     };
-    let candidate = Project::new_with_geometry(
+    let candidate = project_from_workbench_design(
         project_name,
-        current_model.config().clone(),
-        candidate_geometry,
+        current_model,
+        Some(candidate_geometry),
+        component_ids,
+        route_attachments,
     )
-    .map_err(|error| format!("Edited route is invalid for this design: {error}"))?
-    .with_component_ids(component_ids.clone());
-    let (_, candidate_model, candidate_geometry, _) = candidate.into_all_parts();
+    .map_err(|error| format!("Edited route is invalid for this design: {error}"))?;
+    let (_, candidate_model, candidate_geometry, _, _) = candidate.into_all_parts();
     let candidate_geometry = candidate_geometry.expect("geometry constructor preserves V2 routes");
     if candidate_geometry == *current_geometry && candidate_model.config() == current_model.config()
     {
@@ -4986,12 +4990,14 @@ struct Workbench {
     model: Option<SimulationModel>,
     project_geometry: Option<ProjectGeometry>,
     component_ids: ProjectComponentIds,
+    route_attachments: Vec<RouteAttachment>,
     model_error: Option<String>,
     project_name: String,
     project_path_input: String,
     project_saved_path: Option<PathBuf>,
     project_baseline_config: Option<electrocad_simulation::SimulationConfig>,
     project_baseline_geometry: Option<ProjectGeometry>,
+    project_baseline_route_attachments: Option<Vec<RouteAttachment>>,
     project_baseline_name: Option<String>,
     project_error: Option<String>,
     project_notice: Option<String>,
@@ -5814,6 +5820,7 @@ impl Workbench {
                 project_saved_path: None,
                 project_baseline_config: Some(model.config().clone()),
                 project_baseline_geometry: None,
+                project_baseline_route_attachments: Some(Vec::new()),
                 project_baseline_name: Some(project_name(Some(&model))),
                 project_error: None,
                 project_notice: None,
@@ -5869,6 +5876,7 @@ impl Workbench {
                 model: Some(model),
                 project_geometry: None,
                 component_ids: ProjectComponentIds::fixed_model_defaults(),
+                route_attachments: Vec::new(),
                 model_error: None,
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 viewport_pending_role: Rc::new(Cell::new(None)),
@@ -6179,6 +6187,8 @@ impl Workbench {
                 project_saved_path: None,
                 project_baseline_config: None,
                 project_baseline_geometry: None,
+                project_baseline_route_attachments: None,
+                route_attachments: Vec::new(),
                 project_baseline_name: None,
                 project_error: None,
                 project_notice: None,
@@ -6612,13 +6622,17 @@ impl Workbench {
     }
 
     fn project_is_dirty(&self) -> bool {
-        project_design_is_dirty(
+        project_design_is_dirty_with_attachments(
             self.model.as_ref(),
             self.project_geometry.as_ref(),
             &self.project_name,
-            self.project_baseline_config.as_ref(),
-            self.project_baseline_geometry.as_ref(),
-            self.project_baseline_name.as_deref(),
+            ProjectDesignBaseline {
+                config: self.project_baseline_config.as_ref(),
+                geometry: self.project_baseline_geometry.as_ref(),
+                name: self.project_baseline_name.as_deref(),
+                route_attachments: self.project_baseline_route_attachments.as_deref(),
+            },
+            &self.route_attachments,
         )
     }
 
@@ -7368,6 +7382,7 @@ impl Workbench {
             model,
             self.project_geometry.clone(),
             &self.component_ids,
+            &self.route_attachments,
         ) {
             Ok(project) => project,
             Err(error) => {
@@ -7389,6 +7404,8 @@ impl Workbench {
         self.project_baseline_config = Some(project.model().config().clone());
         self.project_geometry = project.geometry().cloned();
         self.project_baseline_geometry = self.project_geometry.clone();
+        self.route_attachments = project.route_attachments().to_vec();
+        self.project_baseline_route_attachments = Some(self.route_attachments.clone());
         self.project_baseline_name = Some(self.project_name.clone());
         self.project_saved_path = Some(path.clone());
         self.project_error = None;
@@ -7556,7 +7573,8 @@ impl Workbench {
             // The loader completes parsing and physical validation before this
             // closure is called, so failed reads leave every active design view
             // and simulation result untouched.
-            let (project_name, model, geometry, component_ids) = project.into_all_parts();
+            let (project_name, model, geometry, component_ids, route_attachments) =
+                project.into_all_parts();
             self.sync_project_model_inputs(&model);
             self.project_revision = self.project_revision.wrapping_add(1);
             self.geometry_revision = self.geometry_revision.wrapping_add(1);
@@ -7566,7 +7584,9 @@ impl Workbench {
             self.route_measurement_notice = None;
             self.project_name = project_name;
             self.component_ids = component_ids;
+            self.route_attachments = route_attachments;
             self.project_baseline_config = Some(model.config().clone());
+            self.project_baseline_route_attachments = Some(self.route_attachments.clone());
             self.project_geometry = geometry.clone();
             self.route_point_draft.reset();
             self.route_draft_navigation.pending = None;
@@ -8611,6 +8631,7 @@ impl Workbench {
             &mut self.model,
             &mut self.project_geometry,
             &self.component_ids,
+            &self.route_attachments,
             &mut self.wire_drafts,
             &mut self.run,
             &mut self.show_results,
@@ -8717,6 +8738,7 @@ impl Workbench {
             &mut self.model,
             &mut self.project_geometry,
             &self.component_ids,
+            &self.route_attachments,
             &mut self.wire_drafts,
             &mut self.run,
             &mut self.show_results,
@@ -9345,12 +9367,15 @@ fn project_from_workbench_design(
     model: &SimulationModel,
     geometry: Option<ProjectGeometry>,
     component_ids: &ProjectComponentIds,
+    route_attachments: &[RouteAttachment],
 ) -> Result<Project, electrocad_project::ProjectError> {
     let project = match geometry {
         Some(geometry) => Project::new_with_geometry(name, model.config().clone(), geometry),
         None => Project::new(name, model.config().clone()),
     }?;
-    Ok(project.with_component_ids(component_ids.clone()))
+    project
+        .with_component_ids(component_ids.clone())
+        .with_route_attachments(route_attachments.to_vec())
 }
 
 fn save_project_file(path: &FsPath, project: &Project) -> Result<(), String> {
@@ -12910,6 +12935,7 @@ fn native_window_title(project_name: &str) -> String {
     }
 }
 
+#[cfg(test)]
 fn project_design_is_dirty(
     model: Option<&SimulationModel>,
     geometry: Option<&ProjectGeometry>,
@@ -12918,17 +12944,48 @@ fn project_design_is_dirty(
     baseline_geometry: Option<&ProjectGeometry>,
     baseline_name: Option<&str>,
 ) -> bool {
+    project_design_is_dirty_with_attachments(
+        model,
+        geometry,
+        name,
+        ProjectDesignBaseline {
+            config: baseline_config,
+            geometry: baseline_geometry,
+            name: baseline_name,
+            route_attachments: Some(&[]),
+        },
+        &[],
+    )
+}
+
+#[derive(Clone, Copy)]
+struct ProjectDesignBaseline<'a> {
+    config: Option<&'a electrocad_simulation::SimulationConfig>,
+    geometry: Option<&'a ProjectGeometry>,
+    name: Option<&'a str>,
+    route_attachments: Option<&'a [RouteAttachment]>,
+}
+
+fn project_design_is_dirty_with_attachments(
+    model: Option<&SimulationModel>,
+    geometry: Option<&ProjectGeometry>,
+    name: &str,
+    baseline: ProjectDesignBaseline<'_>,
+    route_attachments: &[RouteAttachment],
+) -> bool {
     let Some(model) = model else {
         return false;
     };
-    match (baseline_config, baseline_name) {
-        (Some(baseline_config), Some(baseline_name)) => {
-            baseline_config != model.config()
-                || geometry != baseline_geometry
-                || baseline_name != name
-        }
-        _ => true,
-    }
+    baseline
+        .config
+        .is_none_or(|config| config != model.config())
+        || geometry != baseline.geometry
+        || baseline
+            .name
+            .is_none_or(|baseline_name| baseline_name != name)
+        || baseline
+            .route_attachments
+            .is_none_or(|baseline| baseline != route_attachments)
 }
 
 fn project_open_requires_confirmation(design_dirty: bool, route_draft_dirty: bool) -> bool {
@@ -12972,7 +13029,9 @@ fn keep_current_project_after_open_prompt(confirmation: &mut bool, open_canceled
 #[cfg(test)]
 mod project_file_tests {
     use super::*;
-    use electrocad_project::ComponentInstanceId;
+    use electrocad_project::{
+        ComponentInstanceId, ComponentTerminalId, RouteEndpoint, TerminalRef,
+    };
 
     fn geometry_fixture(x_offset_m: f64) -> ProjectGeometry {
         let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
@@ -13315,6 +13374,7 @@ mod project_file_tests {
         model: Option<SimulationModel>,
         geometry: Option<ProjectGeometry>,
         component_ids: ProjectComponentIds,
+        route_attachments: Vec<RouteAttachment>,
         wire_drafts: [WireDraft; 2],
         run: DeliveredRun,
         show_results: bool,
@@ -13326,7 +13386,8 @@ mod project_file_tests {
 
     impl RouteEditHarness {
         fn new(project: &Project) -> Self {
-            let (_, model, geometry, component_ids) = project.clone().into_all_parts();
+            let (_, model, geometry, component_ids, route_attachments) =
+                project.clone().into_all_parts();
             let wire_drafts = std::array::from_fn(|index| WireDraft {
                 length_input: model.config().conductors[index].length.get().to_string(),
                 ..Default::default()
@@ -13335,6 +13396,7 @@ mod project_file_tests {
                 model: Some(model),
                 geometry,
                 component_ids,
+                route_attachments,
                 wire_drafts,
                 run: DeliveredRun::default(),
                 show_results: false,
@@ -13364,6 +13426,7 @@ mod project_file_tests {
                 &mut self.model,
                 &mut self.geometry,
                 &self.component_ids,
+                &self.route_attachments,
                 &mut self.wire_drafts,
                 &mut self.run,
                 &mut self.show_results,
@@ -13391,6 +13454,7 @@ mod project_file_tests {
                 &mut self.model,
                 &mut self.geometry,
                 &self.component_ids,
+                &self.route_attachments,
                 &mut self.wire_drafts,
                 &mut self.run,
                 &mut self.show_results,
@@ -13650,6 +13714,56 @@ mod project_file_tests {
     }
 
     #[test]
+    fn project_dirty_state_compares_route_attachment_metadata_with_saved_baseline() {
+        let project = routed_project_fixture(0.0);
+        let ids = project.component_ids().clone();
+        let attachment = RouteAttachment::new(
+            ids.outbound_conductor().clone(),
+            RouteEndpoint::Start,
+            TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+        );
+        let baseline = [];
+        let with_attachment = [attachment];
+
+        assert!(!project_design_is_dirty_with_attachments(
+            Some(project.model()),
+            project.geometry(),
+            project.name(),
+            ProjectDesignBaseline {
+                config: Some(project.model().config()),
+                geometry: project.geometry(),
+                name: Some(project.name()),
+                route_attachments: Some(&baseline),
+            },
+            &baseline,
+        ));
+        assert!(project_design_is_dirty_with_attachments(
+            Some(project.model()),
+            project.geometry(),
+            project.name(),
+            ProjectDesignBaseline {
+                config: Some(project.model().config()),
+                geometry: project.geometry(),
+                name: Some(project.name()),
+                route_attachments: Some(&baseline),
+            },
+            &with_attachment,
+        ));
+        assert!(project_design_is_dirty_with_attachments(
+            Some(project.model()),
+            project.geometry(),
+            project.name(),
+            ProjectDesignBaseline {
+                config: Some(project.model().config()),
+                geometry: project.geometry(),
+                name: Some(project.name()),
+                route_attachments: Some(&with_attachment),
+            },
+            &baseline,
+        ));
+    }
+
+    #[test]
     fn project_status_reports_no_project_when_the_model_is_unavailable() {
         assert_eq!(
             project_header_state_label(false, false, false),
@@ -13713,7 +13827,7 @@ mod project_file_tests {
     #[test]
     fn project_open_confirms_route_drafts_without_marking_saved_design_dirty() {
         let project = routed_project_fixture(0.0);
-        let (_, model, geometry, _) = project.clone().into_all_parts();
+        let (_, model, geometry, _, _) = project.clone().into_all_parts();
         let mut draft = RoutePointDraft::default();
         draft.load_point(
             geometry.as_ref().unwrap().outbound(),
@@ -13786,7 +13900,7 @@ mod project_file_tests {
     #[test]
     fn keeping_current_project_after_open_prompt_preserves_model_selection_and_route_draft() {
         let project = routed_project_fixture(0.0);
-        let (_, model, geometry, _) = project.into_all_parts();
+        let (_, model, geometry, _, _) = project.into_all_parts();
         let geometry = geometry.unwrap();
         let model_before = model.config().clone();
         let geometry_before = geometry.clone();
@@ -13989,7 +14103,7 @@ mod project_file_tests {
             &ProjectComponentIds::fixed_model_defaults()
         );
         let json = fs::read_to_string(&path).unwrap();
-        assert!(json.contains("\"schema_version\": 3"));
+        assert!(json.contains("\"schema_version\": 4"));
         assert!(!json.contains("simulation_state"));
         fs::remove_dir_all(directory).unwrap();
     }
@@ -14114,6 +14228,7 @@ mod project_file_tests {
             &edited_model,
             Some(loaded_geometry.clone()),
             loaded.component_ids(),
+            loaded.route_attachments(),
         )
         .unwrap();
         save_project_file(&path, &workbench_design).unwrap();
@@ -14126,7 +14241,7 @@ mod project_file_tests {
             &ProjectComponentIds::fixed_model_defaults()
         );
         let saved_json = fs::read_to_string(&path).unwrap();
-        assert!(saved_json.contains("\"schema_version\": 3"));
+        assert!(saved_json.contains("\"schema_version\": 4"));
         assert!(!saved_json.contains("\"length_m\""));
 
         let v1 = Project::new(
@@ -14181,9 +14296,18 @@ mod project_file_tests {
     }
 
     #[test]
-    fn route_point_edit_updates_geometry_and_derived_length_then_round_trips_v3() {
+    fn route_point_edit_preserves_v4_attachments_and_derived_length_on_round_trip() {
         let (path, directory) = temporary_project_path();
-        let project = routed_project_fixture(0.0).with_component_ids(custom_component_ids());
+        let ids = custom_component_ids();
+        let attachment = RouteAttachment::new(
+            ids.outbound_conductor().clone(),
+            RouteEndpoint::Start,
+            TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+        );
+        let project = routed_project_fixture(0.0)
+            .with_component_ids(ids)
+            .with_route_attachments(vec![attachment])
+            .unwrap();
         save_project_file(&path, &project).unwrap();
         let project = load_workbench_project_file(&path).unwrap();
         let baseline_config = project.model().config().clone();
@@ -14255,6 +14379,7 @@ mod project_file_tests {
             harness.model.as_ref().unwrap(),
             harness.geometry.clone(),
             &harness.component_ids,
+            &harness.route_attachments,
         )
         .unwrap();
         save_project_file(&path, &saved_project).unwrap();
@@ -14263,16 +14388,43 @@ mod project_file_tests {
         assert_eq!(
             reopened.component_ids(),
             &custom_component_ids(),
-            "V3 IDs survive load, route editing, and workbench reconstruction/save"
+            "persistent IDs survive load, route editing, and workbench reconstruction/save"
+        );
+        assert_eq!(
+            reopened.route_attachments(),
+            project.route_attachments(),
+            "V4 endpoint metadata survives project open, route edit, reconstruction and save"
         );
         assert_eq!(
             reopened.model().config().conductors[0].length.get(),
             expected_length
         );
         let json = fs::read_to_string(&path).unwrap();
-        assert!(json.contains("\"schema_version\": 3"));
+        assert!(json.contains("\"schema_version\": 4"));
         assert!(!json.contains("\"length_m\""));
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn workbench_candidate_rejects_attachments_when_a_route_is_removed() {
+        let model = demonstration_model().unwrap();
+        let ids = ProjectComponentIds::fixed_model_defaults();
+        let attachment = RouteAttachment::new(
+            ids.outbound_conductor().clone(),
+            RouteEndpoint::Start,
+            TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+        );
+
+        let error = project_from_workbench_design(
+            "Geometry-free candidate",
+            &model,
+            None,
+            &ids,
+            &[attachment],
+        )
+        .unwrap_err();
+
+        assert!(error.to_string().contains("requires saved route geometry"));
     }
 
     #[test]
@@ -14341,6 +14493,7 @@ mod project_file_tests {
             harness.model.as_ref().unwrap(),
             harness.geometry.clone(),
             &harness.component_ids,
+            &harness.route_attachments,
         )
         .unwrap();
         let reopened = Project::from_json(&saved.to_json_pretty().unwrap()).unwrap();
@@ -30250,7 +30403,12 @@ mod viewport_error_overlay_hit_test {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod project_picker_tests {
-    use super::{load_project_file, save_picker_location, Workbench};
+    use super::{
+        load_project_file, save_picker_location, save_project_file, DischargeRoleId, Point3,
+        Polyline3, Project, ProjectGeometry, Workbench,
+    };
+    use electrocad_project::{ComponentTerminalId, RouteAttachment, RouteEndpoint, TerminalRef};
+    use electrocad_simulation::demonstration_model;
     use gpui::{AppContext, TestAppContext};
     use std::path::PathBuf;
 
@@ -30280,12 +30438,108 @@ mod project_picker_tests {
             .join("project.json")
     }
 
+    fn attached_v4_project() -> Project {
+        let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
+        let geometry = ProjectGeometry::new(
+            Polyline3::new(vec![
+                point(0.0, 0.0, 0.0),
+                point(1.0, 0.0, 0.0),
+                point(2.0, 0.0, 0.0),
+            ])
+            .unwrap(),
+            Polyline3::new(vec![point(0.0, 1.0, 0.0), point(2.0, 1.0, 0.0)]).unwrap(),
+        );
+        let model = demonstration_model().unwrap();
+        let project =
+            Project::new_with_geometry("Attached V4 design", model.config().clone(), geometry)
+                .unwrap();
+        let ids = project.component_ids().clone();
+        project
+            .with_route_attachments(vec![RouteAttachment::new(
+                ids.outbound_conductor().clone(),
+                RouteEndpoint::Start,
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+            )])
+            .unwrap()
+    }
+
     #[test]
     fn save_picker_suggests_current_filename_and_uses_a_valid_starting_directory() {
         let current_directory = std::env::current_dir().unwrap();
         let (directory, suggested_name) = save_picker_location("electrocad.json");
         assert_eq!(directory, current_directory);
         assert_eq!(suggested_name, "electrocad.json");
+    }
+
+    #[gpui::test]
+    async fn workbench_open_route_edit_and_save_preserve_v4_attachments() {
+        let path = temporary_project_path("route-attachments-v4");
+        let source = attached_v4_project();
+        let expected_attachments = source.route_attachments().to_vec();
+        save_project_file(&path, &source).unwrap();
+
+        let mut app = TestAppContext::single();
+        let (view, visual) = workbench(&mut app);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.project_path_input = path.display().to_string();
+                workbench.open_project_file();
+                cx.notify();
+            })
+        });
+
+        let (opened_attachments, baseline_attachments, opened_dirty) =
+            visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.route_attachments.clone(),
+                    workbench.project_baseline_route_attachments.clone(),
+                    workbench.project_is_dirty(),
+                )
+            });
+        assert_eq!(opened_attachments, expected_attachments);
+        assert_eq!(
+            baseline_attachments.as_deref(),
+            Some(expected_attachments.as_slice())
+        );
+        assert!(!opened_dirty, "Open installs the attachment save baseline");
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                let route = workbench
+                    .project_geometry
+                    .as_ref()
+                    .unwrap()
+                    .outbound()
+                    .clone();
+                workbench.route_point_draft.load_point(
+                    &route,
+                    DischargeRoleId::OutboundConductor,
+                    1,
+                );
+                workbench.route_point_draft.coordinates_m = ["1", "0.5", "0"].map(str::to_owned);
+                assert!(workbench.apply_route_point_edit(window, cx));
+                assert_eq!(workbench.route_attachments, expected_attachments);
+                assert!(workbench.project_is_dirty());
+
+                workbench.save_project_at(path.clone(), None);
+                assert!(workbench.project_error.is_none());
+                assert_eq!(workbench.route_attachments, expected_attachments);
+                assert_eq!(
+                    workbench.project_baseline_route_attachments.as_deref(),
+                    Some(expected_attachments.as_slice())
+                );
+                assert!(!workbench.project_is_dirty());
+            })
+        });
+
+        let reopened = load_project_file(&path).unwrap();
+        assert_eq!(reopened.route_attachments(), expected_attachments);
+        assert_ne!(
+            reopened.geometry().unwrap().outbound().points()[1],
+            source.geometry().unwrap().outbound().points()[1],
+            "the edited geometry is saved with its still-valid endpoint reference"
+        );
+        std::fs::remove_file(path).unwrap();
     }
 
     #[gpui::test]

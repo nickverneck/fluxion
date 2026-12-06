@@ -48,10 +48,17 @@ fn fixture_json() -> String {
     config.load_resistance = Ohms::new(18.0).unwrap();
     config.ambient_temperature = Celsius::new(22.0).unwrap();
     config.initial_wire_temperatures = [Celsius::new(22.0).unwrap(); 2];
-    Project::new("CLI process fixture", config)
+    let json = Project::new("CLI process fixture", config)
         .unwrap()
         .to_json_pretty()
+        .unwrap();
+    let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    value["schema_version"] = 3.into();
+    value["project"]
+        .as_object_mut()
         .unwrap()
+        .remove("route_attachments");
+    serde_json::to_string_pretty(&value).unwrap()
 }
 
 fn command(project_path: &std::path::Path) -> Command {
