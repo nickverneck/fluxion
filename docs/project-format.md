@@ -7,14 +7,15 @@ battery/two-conductor/resistive-load design. The DTO is intentionally separate
 from `SimulationConfig`; `electrocad-simulation` and `electrocad-units` remain
 Serde-free and usable without desktop or renderer dependencies. Every supported
 version records design inputs only. They do not store simulation state, run
-history, checkpoints, reports, or cached results. Readers accept V1 through V5; the
-writer emits V5 for both geometry-free and routed projects.
+history, checkpoints, reports, or cached results. Readers accept V1 through V6;
+the writer emits V6 for both geometry-free and routed projects.
 
 The document has two version identifiers with different meanings:
 
 - `schema_version` describes the JSON document structure.
 - `model.kind` and `model.revision` identify the physics model and its
-  assumptions. V1 through V5 accept `lumped_resistive_discharge`, revision `1`.
+  assumptions. V1 through V5 accept `lumped_resistive_discharge`, revision `1`;
+  V6 writes revision `2` for the optional battery polarization branch.
 
 Unknown fields are rejected in each version. A reader rejects other schema
 versions, model kinds/revisions, and material profile IDs instead of guessing
@@ -23,9 +24,9 @@ quantity; state of charge remains dimensionless and AWG remains a discrete
 gauge value. The complete configuration is passed through
 `SimulationModel::new` before a `Project` is returned. JSON object field order
 is fixed by the DTO, making `Project::to_json_pretty` deterministic for a given
-project. Saving a V1 through V4 project upgrades its document to V5 while
-preserving its length-only or routed geometry representation and adding no
-inferred route attachments or terminal locations.
+project. Saving a V1 through V5 project upgrades its document to V6 while
+preserving its length-only or routed geometry representation, disabling
+polarization, and adding no inferred route attachments or terminal locations.
 
 ## Fields
 
@@ -293,6 +294,42 @@ Unknown fields, malformed references, duplicate terminal locations, invalid
 terminal-role pairs, and non-finite coordinates are rejected. V5 validation
 does not compare location points with route endpoints or infer contact from
 coordinate coincidence.
+
+## V6 optional battery polarization branch
+
+V6 retains the V5 route, component-ID, attachment, and terminal-location
+fields, and adds the required `battery.polarization_branch` field. It is `null`
+when disabled, or contains one series Thevenin `Rp || Cp` model when enabled:
+
+```json
+"battery": {
+  "instance_id": "electrocad:fixed:battery:v1",
+  "nominal_voltage_v": 48.0,
+  "capacity_ah": 20.0,
+  "internal_resistance_ohm": 0.08,
+  "cutoff_voltage_v": 40.0,
+  "cutoff_soc": 0.05,
+  "initial_soc": 1.0,
+  "polarization_branch": {
+    "resistance_ohm": 0.075,
+    "capacitance_f": 8000.0
+  }
+}
+```
+
+Both parameters must be finite and positive. A `null` branch preserves the
+revision-1 flat-OCV circuit model and its existing calculation path. With a
+branch enabled, V6 requires model revision `2`; the branch is one discharge-only
+element with constant nominal OCV. It does not add electrochemistry, charging,
+or SOC-dependent OCV. Parameter values are authored design inputs, not a claim
+that they match a specific cell.
+
+V6 is strict, including the branch object. The branch field is required even
+when null, and unknown branch fields are rejected. V1–V5 keep their original
+strict DTOs and revision-1 identity. Loading any of them initializes
+`polarization_branch` to disabled; saving writes V6 with a null branch. Existing
+routes, IDs, attachments, and terminal locations are preserved by these
+migrations without inferring geometry or electrical connectivity.
 
 ## Fixed-model role IDs and legacy compatibility
 

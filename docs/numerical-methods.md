@@ -51,6 +51,84 @@ their sum matches `I²R*100 s`.
 
 Battery SOC update under positive discharge is `SOC_next = SOC - I*dt/(3600*capacity_Ah)`, bounded to physical limits. A constant-voltage / nominal-energy model is an explicit simplification; report how stored chemical energy is defined. Cutoff is an event, not a post-step display clamp. Detect a crossing and return the event time/state without integrating past the cutoff.
 
+### Optional first-order battery polarization branch
+
+The V6 battery configuration can enable one Thevenin polarization branch, a
+parallel `Rp || Cp` element in series with the existing `R0` internal
+resistance. `None` retains the original solver path. The branch is a
+discharge-only reduced model with constant nominal OCV `U`, positive discharge
+current `I`, and nonnegative polarization drop `Vp`:
+
+```text
+Vterminal = U - R0 I - Vp
+Cp dVp/dt = I - Vp/Rp
+Vp(0) = 0
+```
+
+For each step, `Rs = R0 + Rload + Rwire1(Tavg1) + Rwire2(Tavg2)` is frozen
+at the existing analytic lumped-wire time-average temperatures. With
+`tau = Cp (Rp || Rs)`, `Vp_inf = U Rp/(Rp + Rs)`,
+`I_inf = U/(Rp + Rs)`, and `I0 = (U - Vp0)/Rs`, the branch is evolved by its
+closed-form exponential. Stable `expm1` expressions and small-argument series
+evaluate the step integrals `∫I dt`, `∫I² dt`, and `∫Vp² dt`; no explicit
+time-integration approximation is used for the frozen-resistance RC state.
+Non-finite derived resistances, time constants, ratios, moments, and results
+are rejected.
+
+The coupled wire iteration uses exact `∫I² dt / dt` as constant average Joule
+power over each existing analytic lumped-wire thermal step. It re-solves the
+electrical branch against wire resistance evaluated at each candidate
+time-average wire temperature. Thus RC voltage/current evolution is exact for
+the frozen sampled resistance, while the resistance/thermal feedback within a
+step remains the current lumped sampling approximation; it is not a distributed
+or fully coupled electrothermal solution.
+
+SOC loss uses integrated charge, `∫I dt / (3600 capacity_Ah)`. The enabled
+branch voltage-event search samples candidate elapsed times in ascending order
+and refines sampled interior terminal-voltage minima before concluding that a
+step has no cutoff. Its uniform sample gap is at most one sixteenth of the
+smallest of: the fastest polarization RC time constant over the selected
+materials' valid wire-resistance ranges, a conservative one-kelvin wire
+Joule-heating time, and each finite wire-cooling time constant. This includes
+both RC and slower wire thermal evolution without tying event detection to the
+rendering rate.
+
+The search has a 65,536 candidate-evaluation budget. If the requested step
+cannot be covered at that gap, or minimum refinement exhausts the budget, the
+step returns `VoltageEventSearchUnresolved` before changing simulation state.
+Once an above-to-below bracket is found, bisection re-solves each candidate
+from the original step temperatures and `Vp0`; it returns a localized crossing
+from the earliest bracket found by the ascending scan, not a shortened
+integration of an already advanced state. This gives a sampling guarantee:
+any below-cutoff interval wider than the maximum sample gap contains at least
+one sample. It is not a mathematical guarantee for narrower excursions,
+tangent touches, or multiple extrema that fit inside one scan gap; in those
+cases it cannot certify that a bracket is the globally earliest crossing.
+Local-minimum refinement catches valleys represented by scan samples but does
+not remove that documented limit. Users should reduce the requested step when
+a model needs finer event-time resolution.
+
+SOC event candidates also re-solve from the original step state. The report's
+`current`, terminal voltage, `Vp`, power, and temperatures are endpoint or
+explicitly named time-average observables; ledger energy values are interval
+integrals over `[time-elapsed, time]`. CSV includes both time conventions
+explicitly. The branch-disabled solver and its legacy endpoint/event path are
+unchanged.
+
+For the polarized model, the step balance uses
+`U∫I dt = R0∫I² dt + Rload∫I² dt + ΣRwire∫I² dt + (1/Rp)∫Vp² dt + Δ(0.5 Cp Vp²)`.
+Wire Joule input is split between wire stored heat and signed convection by
+the existing analytic thermal solve; it is not also counted as outward heat.
+Battery internal-resistance and polarization-resistor heat leave the declared
+boundary because battery thermal nodes are not modeled. The capacitor's signed
+stored-energy change is inside the boundary. Energy residual and relative
+tolerance scale include both branch terms.
+
+This branch does not support charging/current reversal, SOC-dependent OCV,
+multiple RC branches, fitting, diffusion, degradation, or electrochemical
+state. Its parameters are user-supplied model inputs, not claims of a
+manufacturer-validated battery representation.
+
 Simulation time and requested elapsed intervals are binary64 seconds. Before
 committing a step, the engine compares the represented clock increment with the
 requested interval. The rounding allowance is the smaller of

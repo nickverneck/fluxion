@@ -1,0 +1,2 @@
+274c585594757550b895451e796eee6dcb00e502bde3c90d8310705963617c42  /tmp/electrocad-a11y-review/active.json
+411fe717bf793472bb4991586df8527fc93a9e93a3c0ea7dba7dd8ea25ee71ed  /tmp/electrocad-a11y-review/disabled.json

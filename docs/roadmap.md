@@ -17,7 +17,13 @@ Build a deterministic headless model with configurable 48 V battery, capacity/in
 
 Acceptance requires unit/integration tests against analytical calculations, a clear event result at battery cutoff, a visible numeric energy residual, and repeatable results. State model assumptions; do not imply general SPICE/field accuracy.
 
-The reduced-order slice is implemented and tested. Copper IACS and Aluminum 1350 EC H1x profile inputs are now source-linked and bounded, while the aluminum coefficient remains provisional. This does not validate lot-specific properties or engineering-grade system predictions.
+The reduced-order slice is implemented and tested. Project V6 can optionally
+enable the first-order, discharge-only Thevenin `Rp || Cp` battery polarization
+branch with exact frozen-resistance RC integration and explicit capacitor
+energy accounting. The branch has flat nominal OCV and is not electrochemical.
+Copper IACS and Aluminum 1350 EC H1x profile inputs are source-linked and
+bounded, while the aluminum coefficient remains provisional. This does not
+validate lot-specific properties or engineering-grade system predictions.
 
 ## Phase 2 — first desktop workflow
 
@@ -37,4 +43,4 @@ Consider 3D FEM, advanced battery models, optimization, GPU compute, history/rep
 
 ## Current boundaries
 
-Phase 0 and Phase 1 are delivered; Phase 2 is active as an isolated workbench prototype. Project JSON V1/V2/V3 is available as a headless library boundary. The writer emits V3 with persistent IDs for the four fixed named roles; the workbench preserves these through typed-path Open, route edits, and Save. Do not scaffold all future crates. Direct wgpu is the selected initial viewport renderer; GPUI distribution and production integration remain contingent on license, Wayland, and device validation. Bevy is deferred and is not a simulation dependency.
+Phase 0 and Phase 1 are delivered; Phase 2 is active as an isolated workbench prototype. The headless project library strictly reads V1–V6 and writes V6, preserving routes, persistent IDs, route attachments, terminal locations, and the optional battery polarization design input. V1–V5 migrate with the branch disabled. The workbench displays the branch settings and flat-OCV/discharge-only assumptions without editing them. Do not scaffold all future crates. Direct wgpu is the selected initial viewport renderer; GPUI distribution and production integration remain contingent on license, Wayland, and device validation. Bevy is deferred and is not a simulation dependency.

@@ -1,0 +1,55 @@
+# Supported physics and model limits
+
+ElectroCAD's current headless vertical slice is a reduced-order battery,
+resistive circuit, and lumped wire-thermal model. Its values use SI units and
+binary64 arithmetic. It is not SPICE, an electrochemical battery solver, an
+electromagnetic field solve, or a spatial thermal analysis.
+
+## Discharge circuit
+
+The design contains a battery with flat nominal open-circuit voltage, series
+internal resistance `R0`, two physical conductors in series, and a resistive
+load. Positive current means battery discharge. Without polarization,
+`I = U/(R0 + Rload + Rwire1 + Rwire2)` at the wire-temperature sample.
+Voltage, current, and power reported for each step are operating observables at
+the report endpoint; wire resistance is evaluated at each wire's analytic
+time-average temperature over that step.
+
+Project V6 optionally enables a single Thevenin polarization `Rp || Cp`
+branch in series with `R0`. Its polarization drop begins at zero and follows
+`Cp dVp/dt = I - Vp/Rp`; terminal voltage is `U - R0 I - Vp`. For each step,
+the engine analytically evolves this state with the sampled total loop
+resistance and integrates charge, squared current, and squared polarization
+voltage. The branch supports positive discharge only. It has constant nominal
+OCV and does not model charging, SOC-dependent OCV, multiple branches,
+electrochemical state, cell balancing, aging, or manufacturer curve fitting.
+The optional branch's `Rp` and `Cp` are explicit inputs and have no built-in
+default or implied provenance.
+
+## Wire temperature
+
+Each conductor is a lumped thermal node with temperature-dependent resistance,
+thermal mass, Joule heating, and convection to a fixed ambient. The optional
+polarization model supplies exact interval-mean-square current as constant
+Joule power to the existing analytic thermal step. Wire resistances use the
+resulting average temperatures, iterated with the electrical solve. This is a
+within-step sampling approximation; conductor routing is not a spatial
+electrical or thermal mesh. Radiation, contact conduction, skin and proximity
+effects, and temperature variation along a conductor are excluded.
+
+## Energy boundary
+
+The ledger includes battery chemical-reservoir decrease, external load energy,
+battery internal-resistance heat, optional polarization-resistor heat,
+polarization-capacitor stored-energy change when enabled, wire thermal-store
+change, and signed wire-to-ambient heat. The polarization capacitor joins the
+stored-energy boundary when its branch is enabled. Resistor and load heat leave
+the boundary because their thermal stores are not represented. Wire Joule
+heating is retained in wire storage or transferred to ambient and is not
+counted a second time as an external loss.
+
+The ledger residual checks arithmetic closure for this declared lumped model.
+It does not validate material data, model fidelity, battery electrochemistry,
+or spatial physics. The exact step equation and numerical conventions are in
+[numerical methods](numerical-methods.md); source-backed material property
+limits and provenance are in [material data research](material-data-research.md).

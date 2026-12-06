@@ -1,6 +1,6 @@
 # Headless project CLI
 
-The `electrocad` binary runs a saved V1, V2, or V3 project with the existing
+The `electrocad` binary runs a saved V1–V6 project with the existing
 lumped resistive-discharge model and writes its time history as CSV.
 
 ```sh
@@ -26,7 +26,17 @@ resistive load; it does not solve project geometry, electromagnetic fields, or
 spatial thermal distributions. `electrocad-sim` remains the built-in demo and
 parameter-override command.
 
-For routed V2/V3 projects, the CLI can additionally export quasistatic
+The battery may enable one Thevenin polarization branch in V6. Standard error
+reports whether the branch is disabled or prints its `Rp` and `Cp` values. The
+simulation CSV includes endpoint polarization voltage and branch parameters,
+separate branch heat and stored-energy ledger terms, and explicit columns for
+endpoint observables versus interval energy integrals. The branch assumes flat
+nominal OCV and supports discharge only; it does not model charging or
+electrochemical cell state. Wire Joule heating uses the exact interval
+mean-square current as constant average power in the existing lumped thermal
+step, with wire resistance sampled at average wire temperature.
+
+For routed V2–V6 projects, the CLI can additionally export quasistatic
 magnetic-field samples along the simulation reports. Supply one or more probe
 points in SI meters and explicitly state how each route's positive current
 maps to its stored vertex order:

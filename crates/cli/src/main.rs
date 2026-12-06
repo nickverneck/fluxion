@@ -226,7 +226,7 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
     let project = Project::from_json(&project_json)?;
     let geometry = if options.magnetic_field_output.is_some() {
         Some(project.geometry().ok_or(
-            "magnetic-field export requires routed V2/V3 geometry; V1 and length-only projects do not contain routes",
+            "magnetic-field export requires routed geometry; length-only projects do not contain routes",
         )?)
     } else {
         None
@@ -309,6 +309,19 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
     let state = &summary.final_state;
     let residual = state.energy().residual()?;
     writeln!(stderr, "project: {}", project.name())?;
+    match model.config().battery.polarization {
+        Some(branch) => writeln!(
+            stderr,
+            "battery_polarization_branch: active; resistance_ohm={:.17e}; capacitance_f={:.17e}",
+            branch.resistance.get(),
+            branch.capacitance.get()
+        )?,
+        None => writeln!(stderr, "battery_polarization_branch: disabled")?,
+    }
+    writeln!(
+        stderr,
+        "battery_model_limits: flat nominal OCV; discharge-only; no electrochemical state"
+    )?;
     writeln!(stderr, "final_time_s: {:.17}", state.time().get())?;
     writeln!(stderr, "energy_residual_j: {:.17e}", residual.get())?;
     match state.stop_event() {
@@ -482,7 +495,7 @@ fn print_help(mut output: impl Write) -> io::Result<()> {
     writeln!(output, "Usage: electrocad --project PATH [options]")?;
     writeln!(
         output,
-        "  --project PATH             validated ElectroCAD V1/V2/V3 project"
+        "  --project PATH             validated ElectroCAD V1–V6 project"
     )?;
     writeln!(
         output,
@@ -517,7 +530,11 @@ fn print_help(mut output: impl Write) -> io::Result<()> {
     )?;
     writeln!(
         output,
-        "Field export requires routed V2/V3 paths and uses quasistatic zero-radius filaments in vacuum; route connectivity and induction are not modeled."
+        "V6 can enable one discharge-only Thevenin Rp||Cp battery branch with flat nominal OCV; no charging or electrochemical cell state is modeled."
+    )?;
+    writeln!(
+        output,
+        "Field export requires routed V2–V6 paths and uses quasistatic zero-radius filaments in vacuum; route connectivity and induction are not modeled."
     )
 }
 
@@ -529,8 +546,10 @@ mod tests {
     use electrocad_electromagnetics::VACUUM_PERMEABILITY_HENRY_PER_METER;
     use electrocad_geometry::{Point3, Polyline3};
     use electrocad_project::Project;
-    use electrocad_simulation::{demonstration_model, run_until, write_csv};
-    use electrocad_units::{AmpHours, Celsius, Meters, Ohms, Seconds, Volts};
+    use electrocad_simulation::{
+        demonstration_model, run_until, write_csv, BatteryPolarizationConfig,
+    };
+    use electrocad_units::{AmpHours, Celsius, Farads, Meters, Ohms, Seconds, Volts};
     use std::fs;
     use std::io::Cursor;
     use std::path::PathBuf;
@@ -581,6 +600,11 @@ mod tests {
             .unwrap();
         let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
         value["schema_version"] = 3.into();
+        value["project"]["model"]["revision"] = 1.into();
+        value["project"]["model"]["battery"]
+            .as_object_mut()
+            .unwrap()
+            .remove("polarization_branch");
         value["project"]
             .as_object_mut()
             .unwrap()
@@ -612,6 +636,7 @@ mod tests {
     fn routed_v2_project_json() -> String {
         let mut value: serde_json::Value = serde_json::from_str(&routed_project_json()).unwrap();
         value["schema_version"] = 2.into();
+        value["project"]["model"]["revision"] = 1.into();
         value["project"]
             .as_object_mut()
             .unwrap()
@@ -628,6 +653,10 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .remove("instance_id");
+        model["battery"]
+            .as_object_mut()
+            .unwrap()
+            .remove("polarization_branch");
         for role in ["outbound", "return_conductor"] {
             model["conductors"][role]
                 .as_object_mut()
@@ -728,6 +757,38 @@ mod tests {
         let mut repeated_stdout = Cursor::new(Vec::new());
         execute(options, &mut repeated_stdout, &mut Cursor::new(Vec::new())).unwrap();
         assert_eq!(repeated_stdout.into_inner(), expected_csv);
+    }
+
+    #[test]
+    fn execute_reports_active_polarization_settings_and_exports_them_in_csv() {
+        let directory = TempDir::new();
+        let project_path = directory.path().join("polarized.json");
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::new(0.075).unwrap(),
+            capacitance: Farads::new(8_000.0).unwrap(),
+        });
+        let project = Project::new("Polarized CLI fixture", config).unwrap();
+        fs::write(&project_path, project.to_json_pretty().unwrap()).unwrap();
+
+        let options = match parse_args(args(&project_path, "-")).unwrap() {
+            ParseResult::Run(options) => options,
+            ParseResult::Help => panic!("expected run options"),
+        };
+        let mut stdout = Cursor::new(Vec::new());
+        let mut stderr = Cursor::new(Vec::new());
+        execute(options, &mut stdout, &mut stderr).unwrap();
+
+        let csv = String::from_utf8(stdout.into_inner()).unwrap();
+        assert!(csv.starts_with("time_s,elapsed_s,soc,"));
+        assert!(csv.contains("battery_polarization_stored_energy_change_j"));
+        assert!(csv.contains(",0.075,8000,"));
+        assert!(csv.contains("endpoint_instantaneous,interval_integrals"));
+        let summary = String::from_utf8(stderr.into_inner()).unwrap();
+        assert!(summary.contains("battery_polarization_branch: active"));
+        assert!(summary.contains("resistance_ohm="));
+        assert!(summary.contains("capacitance_f="));
+        assert!(summary.contains("battery_model_limits: flat nominal OCV; discharge-only"));
     }
 
     #[test]
@@ -1136,7 +1197,7 @@ mod tests {
         };
 
         let error = execute(options, &mut Vec::new(), &mut Vec::new()).unwrap_err();
-        assert!(error.to_string().contains("requires routed V2/V3 geometry"));
+        assert!(error.to_string().contains("requires routed geometry"));
         assert_eq!(fs::read(simulation_path).unwrap(), b"keep simulation");
         assert_eq!(fs::read(field_path).unwrap(), b"keep field");
     }

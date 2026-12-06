@@ -12064,8 +12064,39 @@ fn tree_row(cx: &mut Context<Workbench>, row: HierarchyRowOptions<'_>) -> AnyEle
 
 fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)> {
     let battery = &model.config().battery;
-    vec![("SOC cutoff", format!("{:.0}%", battery.cutoff_soc * 100.0))]
+    let polarization = battery.polarization.map_or_else(
+        || "Disabled".to_owned(),
+        |branch| {
+            format!(
+                "Active · Vp(0) = 0 V · Rp = {:.6e} Ω · Cp = {:.6e} F",
+                branch.resistance.get(),
+                branch.capacitance.get()
+            )
+        },
+    );
+    vec![
+        ("SOC cutoff", format!("{:.0}%", battery.cutoff_soc * 100.0)),
+        ("Polarization RC", polarization),
+        (
+            "Battery model limits",
+            "Flat OCV · discharge-only · one optional RC branch".to_owned(),
+        ),
+    ]
 }
+
+fn battery_polarization_accessible_description(model: &SimulationModel) -> String {
+    match model.config().battery.polarization {
+        Some(branch) => format!(
+            "Active. Polarization resistance Rp = {} ohms; polarization capacitance Cp = {} farads. Initial polarization voltage Vp(0) = 0 volts. The battery uses flat nominal open-circuit voltage and discharge-only operation with one optional RC branch.",
+            format_retained_sample_value(branch.resistance.get()),
+            format_retained_sample_value(branch.capacitance.get())
+        ),
+        None => "Disabled; no polarization branch is included. If enabled, its initial polarization voltage is Vp(0) = 0 volts. The battery model uses flat nominal open-circuit voltage and discharge-only operation with one optional RC branch.".to_owned(),
+    }
+}
+
+const BATTERY_MODEL_LIMITS_ACCESSIBLE_DESCRIPTION: &str =
+    "Flat nominal open-circuit voltage; discharge-only operation; one optional Thevenin polarization RC branch. Charging, current reversal, SOC-dependent open-circuit voltage, and electrochemical cell behavior are not modeled.";
 
 struct ProjectPanelOptions<'a> {
     compact: bool,
@@ -15096,7 +15127,7 @@ mod project_file_tests {
             &ProjectComponentIds::fixed_model_defaults()
         );
         let json = fs::read_to_string(&path).unwrap();
-        assert!(json.contains("\"schema_version\": 5"));
+        assert!(json.contains("\"schema_version\": 6"));
         assert!(!json.contains("simulation_state"));
         fs::remove_dir_all(directory).unwrap();
     }
@@ -15235,7 +15266,7 @@ mod project_file_tests {
             &ProjectComponentIds::fixed_model_defaults()
         );
         let saved_json = fs::read_to_string(&path).unwrap();
-        assert!(saved_json.contains("\"schema_version\": 5"));
+        assert!(saved_json.contains("\"schema_version\": 6"));
         assert!(!saved_json.contains("\"length_m\""));
 
         let v1 = Project::new(
@@ -15395,7 +15426,7 @@ mod project_file_tests {
             expected_length
         );
         let json = fs::read_to_string(&path).unwrap();
-        assert!(json.contains("\"schema_version\": 5"));
+        assert!(json.contains("\"schema_version\": 6"));
         assert!(!json.contains("\"length_m\""));
         fs::remove_dir_all(directory).unwrap();
     }
@@ -17861,9 +17892,18 @@ fn inspector_panel(
         }
         DischargeRoleId::ResistiveLoad => vec![("Load type", "Resistive".to_owned())],
     };
-    let property_rows = values
-        .into_iter()
-        .map(|(label, value)| property_row(label, value));
+    let polarization_accessible_description = battery_polarization_accessible_description(model);
+    let property_rows = values.into_iter().map(|(label, value)| match label {
+        "Polarization RC" if selected == DischargeRoleId::Battery => {
+            property_row_accessible(label, value, polarization_accessible_description.clone())
+        }
+        "Battery model limits" if selected == DischargeRoleId::Battery => property_row_accessible(
+            label,
+            value,
+            BATTERY_MODEL_LIMITS_ACCESSIBLE_DESCRIPTION.to_owned(),
+        ),
+        _ => property_row(label, value),
+    });
 
     let selected_title = selected.title();
     let panel_heading = div()
@@ -20681,12 +20721,29 @@ fn side_panel(
 }
 
 fn property_row(label: &'static str, value: String) -> AnyElement {
-    div()
+    property_row_inner(label, value, None)
+}
+
+fn property_row_accessible(
+    label: &'static str,
+    value: String,
+    accessible_description: String,
+) -> AnyElement {
+    property_row_inner(label, value, Some(accessible_description))
+}
+
+fn property_row_inner(
+    label: &'static str,
+    value: String,
+    accessible_description: Option<String>,
+) -> AnyElement {
+    let mut row = div()
         .flex()
         .w_full()
         .min_w(px(0.0))
         .flex_col()
         .gap_1()
+        .id(format!("inspector-property-row-{label}"))
         .child(div().text_xs().text_color(rgb(MUTED)).child(label))
         .child(
             div()
@@ -20695,8 +20752,14 @@ fn property_row(label: &'static str, value: String) -> AnyElement {
                 .text_sm()
                 .text_color(rgb(TEXT))
                 .child(value),
-        )
-        .into_any_element()
+        );
+    if let Some(description) = accessible_description {
+        row = row
+            .role(gpui::accesskit::Role::Group)
+            .aria_label(label)
+            .aria_description(description);
+    }
+    row.into_any_element()
 }
 
 fn viewport_error_overlay(message: &str) -> AnyElement {
@@ -23472,8 +23535,27 @@ fn result_sample_exact_details_label(details_open: bool, exact_details: &str) ->
 struct ResultSampleCopy {
     position: String,
     electrical_values: String,
+    polarization_voltage: String,
     conductor_temperatures: String,
     accessible_summary: String,
+}
+
+fn result_sample_polarization_voltage(report: &StepReport, exact: bool) -> String {
+    match (
+        report.battery_polarization_resistance,
+        report.battery_polarization_capacitance,
+    ) {
+        (Some(_), Some(_)) => format!(
+            "Polarization voltage Vp: {} V (endpoint)",
+            if exact {
+                format_retained_sample_value(report.battery_polarization_voltage.get())
+            } else {
+                format_compact_sample_value(report.battery_polarization_voltage.get())
+            }
+        ),
+        (None, None) => "Polarization voltage: disabled (no branch)".to_owned(),
+        _ => "Polarization voltage: unavailable (incomplete branch metadata)".to_owned(),
+    }
 }
 
 fn result_sample_copy(
@@ -23490,6 +23572,7 @@ fn result_sample_copy(
         format_retained_sample_value(report.battery_terminal_voltage.get()),
         format_retained_sample_value(report.load_voltage.get())
     );
+    let exact_polarization_voltage = result_sample_polarization_voltage(report, true);
     let exact_conductor_temperatures = format!(
         "{}: {} °C (end-of-step) · {}: {} °C (end-of-step)",
         conductor_labels[0],
@@ -23498,7 +23581,7 @@ fn result_sample_copy(
         format_retained_sample_value(report.conductor_temperatures[1].get())
     );
     let accessible_summary = format!(
-        "{position}. {exact_electrical_values}. End-of-step conductor temperatures: {exact_conductor_temperatures}."
+        "{position}. {exact_electrical_values}. {exact_polarization_voltage}. End-of-step conductor temperatures: {exact_conductor_temperatures}. Interval energy totals are reported separately."
     );
     let electrical_values = format!(
         "Circuit current: {} A · Battery terminal voltage: {} V · Load voltage: {} V",
@@ -23506,6 +23589,7 @@ fn result_sample_copy(
         format_compact_sample_value(report.battery_terminal_voltage.get()),
         format_compact_sample_value(report.load_voltage.get())
     );
+    let polarization_voltage = result_sample_polarization_voltage(report, false);
     let conductor_temperatures = format!(
         "{}: {} °C (end-of-step) · {}: {} °C (end-of-step)",
         conductor_labels[0],
@@ -23516,6 +23600,7 @@ fn result_sample_copy(
     Some(ResultSampleCopy {
         position,
         electrical_values,
+        polarization_voltage,
         conductor_temperatures,
         accessible_summary,
     })
@@ -23810,9 +23895,13 @@ fn result_sample_inspector(
         || "No conductor temperatures".to_owned(),
         |copy| copy.conductor_temperatures.clone(),
     );
+    let polarization_voltage = copy.as_ref().map_or_else(
+        || "No polarization voltage state".to_owned(),
+        |copy| copy.polarization_voltage.clone(),
+    );
     let details_enabled = copy.is_some();
     let details_description = if details_enabled {
-        "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, and end-of-step conductor temperatures from this retained sample."
+        "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, endpoint polarization voltage or disabled-branch state, and end-of-step conductor temperatures from this retained sample. Interval energy totals remain separate."
     } else {
         "No retained report sample is available to inspect."
     };
@@ -23900,7 +23989,7 @@ fn result_sample_inspector(
         .role(gpui::accesskit::Role::Paragraph)
         .aria_label(exact_details_label)
         .aria_description(if details_open {
-            "Exact shortest round-trip f64 values from the selected retained StepReport; conductor temperatures are end-of-step."
+            "Exact shortest round-trip f64 values from the selected retained StepReport, including endpoint polarization voltage or the disabled-branch state; conductor temperatures are end-of-step and interval energy totals are separate."
         } else {
             ""
         })
@@ -23927,8 +24016,19 @@ fn result_sample_inspector(
         .anchor_scroll(Some(scroll_anchor.clone()))
         .role(gpui::accesskit::Role::Group)
         .aria_label("Selected sample values")
-        .aria_description("Compact rounded electrical values and end-of-step conductor temperatures for the sample selected in the pinned Results navigation row.")
+        .aria_description("Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, and end-of-step conductor temperatures for the sample selected in the pinned Results navigation row. Interval energy totals are reported separately.")
         .child(div().w_full().text_xs().text_color(rgb(BODY)).child(values))
+        .child(
+            div()
+                .w_full()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .id("results-sample-polarization-voltage")
+                .debug_selector(|| "results-sample-polarization-voltage".to_owned())
+                .role(gpui::accesskit::Role::Paragraph)
+                .aria_label(polarization_voltage.clone())
+                .child(polarization_voltage),
+        )
         .child(
             div()
                 .w_full()
@@ -24669,6 +24769,9 @@ mod results_accessibility_tests {
             state_of_charge: 0.9,
             battery_open_circuit_voltage: Volts::new(48.0).unwrap(),
             battery_terminal_voltage: Volts::new(terminal_v).unwrap(),
+            battery_polarization_voltage: Volts::ZERO,
+            battery_polarization_resistance: None,
+            battery_polarization_capacitance: None,
             current: Amps::new(current_a).unwrap(),
             load_voltage: Volts::new(load_v).unwrap(),
             load_power: Watts::new(current_a * load_v).unwrap(),
@@ -25268,9 +25371,54 @@ mod results_accessibility_tests {
         assert!(copy
             .accessible_summary
             .contains("End-of-step conductor temperatures"));
+        assert_eq!(
+            copy.polarization_voltage,
+            "Polarization voltage: disabled (no branch)"
+        );
+        assert!(copy.accessible_summary.contains("disabled (no branch)"));
+        assert!(copy
+            .accessible_summary
+            .contains("Interval energy totals are reported separately"));
 
         let stale = result_sample_copy(usize::MAX, &reports, ["Outbound", "Return"]).unwrap();
         assert_eq!(stale.position, "Sample 2 of 2 · t = 1 s");
+    }
+
+    #[test]
+    fn selected_sample_polarization_voltage_uses_the_selected_report_endpoint() {
+        let mut first = report(1.0, 1.0, 47.0, 46.0);
+        first.battery_polarization_voltage = Volts::new(0.123_456_789).unwrap();
+        first.battery_polarization_resistance = Some(Ohms::new(0.2).unwrap());
+        first.battery_polarization_capacitance = Some(electrocad_units::Farads::new(50.0).unwrap());
+        let mut second = report(2.0, 2.0, 45.0, 44.0);
+        second.battery_polarization_voltage = Volts::new(0.234_567_891).unwrap();
+        second.battery_polarization_resistance = Some(Ohms::new(0.2).unwrap());
+        second.battery_polarization_capacitance =
+            Some(electrocad_units::Farads::new(50.0).unwrap());
+        let reports = vec![first, second];
+
+        let first_copy = result_sample_copy(0, &reports, ["Outbound", "Return"]).unwrap();
+        assert_eq!(first_copy.position, "Sample 1 of 2 · t = 1 s");
+        assert_eq!(
+            first_copy.polarization_voltage,
+            "Polarization voltage Vp: 0.12345679 V (endpoint)"
+        );
+
+        let selected_copy = result_sample_copy(1, &reports, ["Outbound", "Return"]).unwrap();
+        assert_eq!(selected_copy.position, "Sample 2 of 2 · t = 2 s");
+        assert_eq!(
+            selected_copy.polarization_voltage,
+            "Polarization voltage Vp: 0.23456789 V (endpoint)"
+        );
+        assert!(selected_copy
+            .accessible_summary
+            .contains("Polarization voltage Vp: 0.234567891 V (endpoint)"));
+        assert!(selected_copy
+            .accessible_summary
+            .contains("Sample 2 of 2 · t = 2 s"));
+        assert!(selected_copy
+            .accessible_summary
+            .contains("Interval energy totals are reported separately"));
     }
 
     #[test]
@@ -25622,7 +25770,7 @@ struct EnergyLedgerAccessibleTerm {
     value_j: f64,
 }
 
-fn energy_ledger_accessible_terms(ledger: EnergyLedger) -> [EnergyLedgerAccessibleTerm; 5] {
+fn energy_ledger_accessible_terms(ledger: EnergyLedger) -> [EnergyLedgerAccessibleTerm; 7] {
     [
         EnergyLedgerAccessibleTerm {
             id: "energy-ledger-battery-chemical",
@@ -25637,6 +25785,20 @@ fn energy_ledger_accessible_terms(ledger: EnergyLedger) -> [EnergyLedgerAccessib
             description:
                 "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
             value_j: ledger.battery_internal_heat.get(),
+        },
+        EnergyLedgerAccessibleTerm {
+            id: "energy-ledger-battery-polarization-heat",
+            label: "Battery polarization-resistor heat",
+            description:
+                "Positive means heat generated in the optional polarization resistor leaves the accounting boundary; battery thermal storage is not modeled.",
+            value_j: ledger.battery_polarization_heat.get(),
+        },
+        EnergyLedgerAccessibleTerm {
+            id: "energy-ledger-battery-polarization-storage",
+            label: "Polarization-capacitor stored energy change",
+            description:
+                "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+            value_j: ledger.battery_polarization_stored_energy_change.get(),
         },
         EnergyLedgerAccessibleTerm {
             id: "energy-ledger-load",
@@ -25662,12 +25824,13 @@ fn energy_ledger_accessible_terms(ledger: EnergyLedger) -> [EnergyLedgerAccessib
     ]
 }
 
-const ENERGY_LEDGER_RESIDUAL_DESCRIPTION: &str = "Residual equals battery chemical decrease minus battery internal-resistance heat, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.";
+const ENERGY_LEDGER_RESIDUAL_DESCRIPTION: &str = "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.";
 const ENERGY_TOLERANCE_UNIT_DESCRIPTION: &str = "Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.";
 
 fn energy_ledger_scope_accessible_description(scope: EnergyAccountingScope, time_s: f64) -> String {
     let scope = match scope {
         EnergyAccountingScope::BatteryReservoirAndConductors => "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient.",
+        EnergyAccountingScope::BatteryReservoirPolarizationStoreAndConductors => "Stores inside the boundary: battery chemical reservoir, polarization capacitor, and both wire thermal nodes. Load energy, battery internal-resistance heat, and polarization-resistor heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient.",
     };
     format!(
         "{scope} These are cumulative run totals at simulation time {time_s:.17e} seconds. Selecting a different retained report sample does not change this ledger."
@@ -25824,6 +25987,9 @@ fn energy_ledger_panel(result: &ResultSnapshot, energy_unit: EnergyDisplayUnit) 
     let scope = match result.scope {
         EnergyAccountingScope::BatteryReservoirAndConductors => {
             "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient."
+        }
+        EnergyAccountingScope::BatteryReservoirPolarizationStoreAndConductors => {
+            "Stores inside the boundary: battery chemical reservoir, polarization capacitor, and both wire thermal nodes. Load energy, battery internal-resistance heat, and polarization-resistor heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient."
         }
     };
     div()
@@ -27204,6 +27370,8 @@ mod simulation_summary_layout_tests {
 #[cfg(test)]
 mod battery_summary_values_tests {
     use super::*;
+    use electrocad_simulation::BatteryPolarizationConfig;
+    use electrocad_units::Farads;
 
     #[test]
     fn editable_battery_parameters_are_not_duplicated_as_summary_rows() {
@@ -27211,11 +27379,36 @@ mod battery_summary_values_tests {
         let values = battery_summary_values(&model);
         let labels: Vec<_> = values.iter().map(|(label, _)| *label).collect();
 
-        assert_eq!(labels, ["SOC cutoff"]);
+        assert_eq!(
+            labels,
+            ["SOC cutoff", "Polarization RC", "Battery model limits"]
+        );
         assert!(!labels.contains(&"Open-circuit voltage"));
         assert!(!labels.contains(&"Voltage cutoff"));
         assert!(!labels.contains(&"Capacity"));
         assert!(!labels.contains(&"Internal resistance"));
+        assert_eq!(values[1].1, "Disabled");
+        assert!(values[2].1.contains("Flat OCV"));
+        assert!(values[2].1.contains("discharge-only"));
+    }
+
+    #[test]
+    fn active_polarization_parameters_are_visible_as_read_only_summary() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::new(0.075).unwrap(),
+            capacitance: Farads::new(8_000.0).unwrap(),
+        });
+        let model = SimulationModel::new(config).unwrap();
+        let values = battery_summary_values(&model);
+        assert_eq!(
+            values[1],
+            (
+                "Polarization RC",
+                "Active · Vp(0) = 0 V · Rp = 7.500000e-2 Ω · Cp = 8.000000e3 F".to_owned()
+            )
+        );
+        assert!(values[2].1.contains("one optional RC branch"));
     }
 
     #[test]
@@ -27229,6 +27422,119 @@ mod battery_summary_values_tests {
             DischargeRoleId::Battery.subtitle(Some(&model)),
             "51.2 V · 20 Ah"
         );
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod battery_polarization_accessibility_tests {
+    use super::{
+        battery_polarization_accessible_description, demonstration_model, DischargeRoleId,
+        Workbench, BATTERY_MODEL_LIMITS_ACCESSIBLE_DESCRIPTION,
+    };
+    use electrocad_simulation::{BatteryPolarizationConfig, SimulationModel};
+    use electrocad_units::{Farads, Ohms};
+    use gpui::{px, size, TestAppContext, VisualTestContext};
+
+    fn draw(visual: &mut VisualTestContext) {
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        visual.run_until_parked();
+    }
+
+    fn draw_settled(visual: &mut VisualTestContext) {
+        for _ in 0..3 {
+            draw(visual);
+        }
+    }
+
+    #[gpui::test]
+    fn polarization_branch_and_limits_are_accessible_and_nonfocusable_at_both_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+
+            for enabled in [false, true] {
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        let mut config = demonstration_model().unwrap().config().clone();
+                        config.battery.polarization =
+                            enabled.then_some(BatteryPolarizationConfig {
+                                resistance: Ohms::new(0.075).unwrap(),
+                                capacitance: Farads::new(8_000.0).unwrap(),
+                            });
+                        workbench.model = Some(SimulationModel::new(config).unwrap());
+                        workbench.selected.set(DischargeRoleId::Battery);
+                        workbench.show_results = false;
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
+
+                let (tree, branch_description, polarization) = visual.update(|window, cx| {
+                    let workbench = view.read(cx);
+                    let model = workbench.model.as_ref().unwrap();
+                    (
+                        window.debug_a11y_tree_json(),
+                        battery_polarization_accessible_description(model),
+                        model.config().battery.polarization,
+                    )
+                });
+                assert_eq!(polarization.is_some(), enabled);
+                if let Some(tree) = tree {
+                    for (label, description) in [
+                        ("Polarization RC", branch_description.as_str()),
+                        (
+                            "Battery model limits",
+                            BATTERY_MODEL_LIMITS_ACCESSIBLE_DESCRIPTION,
+                        ),
+                    ] {
+                        let label_markup = format!("\"label\": \"{label}\"");
+                        assert_eq!(
+                            tree.matches(&label_markup).count(),
+                            1,
+                            "{label} is a named accessible row at {width}×{height}: {tree}"
+                        );
+                        assert!(
+                            tree.contains(description),
+                            "{label} exposes branch state/model assumptions at {width}×{height}: {tree}"
+                        );
+                        let label_index = tree
+                            .find(&label_markup)
+                            .expect("the accessible label appears in the tree");
+                        let aria_start = tree[..label_index]
+                            .rfind("\"aria\": {")
+                            .expect("the row label belongs to an accessibility node");
+                        let node_end = tree[label_index..]
+                            .find("\n    }")
+                            .map(|offset| label_index + offset)
+                            .expect("the accessibility node closes");
+                        let node = &tree[aria_start..node_end];
+                        assert!(node.contains("\"role\": \"Group\""));
+                        assert!(node.contains("\"focusable\": false"));
+                    }
+                    if enabled {
+                        assert!(tree.contains("7.500000e-2 Ω"));
+                        assert!(tree.contains("8.000000e3 F"));
+                    } else {
+                        assert!(tree.contains("Disabled"));
+                    }
+                } else {
+                    // This TestPlatform build does not initialize AccessKit.
+                    // Still verify the exact copy that is attached to the
+                    // Battery inspector's named static groups at runtime.
+                    assert!(branch_description.contains("Vp(0) = 0 volts"));
+                    assert!(branch_description.contains("discharge-only"));
+                    assert!(BATTERY_MODEL_LIMITS_ACCESSIBLE_DESCRIPTION.contains("Flat nominal"));
+                    if enabled {
+                        assert!(branch_description.contains("Rp = 0.075"));
+                        assert!(branch_description.contains("Cp = 8000"));
+                    } else {
+                        assert!(branch_description.contains("Disabled"));
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -27607,8 +27913,20 @@ mod route_inspector_visibility_layout_tests {
             .expect("the fixture retains one report")
     }
 
+    pub(super) fn polarized_demonstration_model() -> super::SimulationModel {
+        let mut config = demonstration_model()
+            .expect("built-in model is valid")
+            .config()
+            .clone();
+        config.battery.polarization = Some(electrocad_simulation::BatteryPolarizationConfig {
+            resistance: super::Ohms::new(0.075).unwrap(),
+            capacitance: electrocad_units::Farads::new(8_000.0).unwrap(),
+        });
+        super::SimulationModel::new(config).expect("polarized test model is valid")
+    }
+
     pub(super) fn completed_result_with_three_samples() -> ResultSnapshot {
-        let model = demonstration_model().expect("built-in model is valid");
+        let model = polarized_demonstration_model();
         let mut state = model.initial_state();
         let mut reports = Vec::new();
         for _ in 0..3 {
@@ -31522,9 +31840,10 @@ mod magnetic_probe_panel_layout_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod results_sample_navigation_pinned_tests {
     use super::{
-        result_sample_navigation_accessible_name, result_sample_navigation_tab_stops,
-        results_sample_focus_cue, DeliveredRun, ResultSampleDirection, ResultsSampleFocusCue,
-        ResultsScrollEdge, Workbench, ACCENT, PANEL_ALT, RESULTS_SAMPLE_FOCUS_BACKGROUND,
+        result_sample_copy, result_sample_navigation_accessible_name,
+        result_sample_navigation_tab_stops, results_sample_focus_cue, DeliveredRun,
+        ResultSampleDirection, ResultsSampleFocusCue, ResultsScrollEdge, Workbench, ACCENT,
+        PANEL_ALT, RESULTS_SAMPLE_FOCUS_BACKGROUND,
     };
     use gpui::{
         point, px, size, AppContext, Bounds, FocusHandle, Modifiers, Pixels, TestAppContext,
@@ -31545,8 +31864,10 @@ mod results_sample_navigation_pinned_tests {
     fn install_three_sample_result(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) {
         let result =
             super::route_inspector_visibility_layout_tests::completed_result_with_three_samples();
+        let model = super::route_inspector_visibility_layout_tests::polarized_demonstration_model();
         visual.update(|_, cx| {
             view.update(cx, |workbench, cx| {
+                workbench.model = Some(model);
                 workbench.run = DeliveredRun {
                     result: Some(result),
                     status: "Complete · reached t = 3.000 s".to_owned(),
@@ -31917,15 +32238,40 @@ mod results_sample_navigation_pinned_tests {
                 workbench.results_next_sample_focus.clone(),
             )
         });
-        let (initial_ledger, initial_time) = visual.read_entity(&view, |workbench, _| {
-            let result = workbench.run.result.as_ref().expect("fixture installed");
-            (result.ledger, result.time_s)
-        });
+        let (initial_ledger, initial_time, initial_config, initial_dirty, initial_run_id) = visual
+            .read_entity(&view, |workbench, _| {
+                let result = workbench.run.result.as_ref().expect("fixture installed");
+                (
+                    result.ledger,
+                    result.time_s,
+                    workbench.model.as_ref().unwrap().config().clone(),
+                    workbench.project_is_dirty(),
+                    workbench.visible_run_id,
+                )
+            });
         assert_eq!(initial_time, 3.0, "fixture's cumulative endpoint is 3 s");
         assert_eq!(
             visual.read_entity(&view, |workbench, _| workbench.selected_result_sample),
             0
         );
+        let first_polarization_value = visual.read_entity(&view, |workbench, _| {
+            let result = workbench.run.result.as_ref().expect("fixture installed");
+            result_sample_copy(
+                workbench.selected_result_sample,
+                &result.reports,
+                ["Outbound", "Return"],
+            )
+            .expect("selected report has a sample copy")
+        });
+        assert!(first_polarization_value
+            .polarization_voltage
+            .starts_with("Polarization voltage Vp: "));
+        assert!(first_polarization_value
+            .accessible_summary
+            .contains("Sample 1 of 3 · t = 1 s"));
+        assert!(visual
+            .debug_bounds("results-sample-polarization-voltage")
+            .is_some());
 
         let mut pinned_bounds = None;
         let max_offset = visual.read_entity(&view, |workbench, _| {
@@ -32013,25 +32359,45 @@ mod results_sample_navigation_pinned_tests {
             "focusing pinned navigation leaves the plots at the current scroll offset"
         );
         click_control(visual, "results-sample-next");
-        let (selected_index, selected_time, ledger_after_one, scroll_offset_after_navigation) =
-            visual.read_entity(&view, |workbench, _| {
-                let result = workbench
-                    .run
-                    .result
-                    .as_ref()
-                    .expect("completed result retained");
-                (
-                    workbench.selected_result_sample,
-                    result.reports[workbench.selected_result_sample].time.get(),
-                    (result.time_s, result.ledger),
-                    workbench.results_scroll.offset().y,
-                )
-            });
+        let (
+            selected_index,
+            selected_time,
+            ledger_after_one,
+            selected_polarization_value,
+            selected_accessible_summary,
+            scroll_offset_after_navigation,
+        ) = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("completed result retained");
+            let copy = result_sample_copy(
+                workbench.selected_result_sample,
+                &result.reports,
+                ["Outbound", "Return"],
+            )
+            .expect("selected report has a sample copy");
+            (
+                workbench.selected_result_sample,
+                result.reports[workbench.selected_result_sample].time.get(),
+                (result.time_s, result.ledger),
+                copy.polarization_voltage,
+                copy.accessible_summary,
+                workbench.results_scroll.offset().y,
+            )
+        });
         assert_eq!(
             selected_index, 1,
             "one Next activation moves exactly one report"
         );
         assert_eq!(selected_time, 2.0, "the selected report time is 2 s");
+        assert_ne!(
+            selected_polarization_value, first_polarization_value.polarization_voltage,
+            "the selected report sample changes the displayed endpoint Vp"
+        );
+        assert!(selected_polarization_value.contains("(endpoint)"));
+        assert!(selected_accessible_summary.contains("Sample 2 of 3 · t = 2 s"));
         assert_eq!(ledger_after_one, (initial_time, initial_ledger));
         assert_eq!(
             scroll_offset_after_navigation, scroll_offset_before_navigation,
@@ -32066,22 +32432,43 @@ mod results_sample_navigation_pinned_tests {
         assert!(visual.update(|window, _| previous_focus.is_focused(window)));
         assert_navigation_a11y(visual, 2);
 
-        let (final_time, final_ledger, final_selected_time) =
-            visual.read_entity(&view, |workbench, _| {
-                let result = workbench
-                    .run
-                    .result
-                    .as_ref()
-                    .expect("completed result retained");
-                (
-                    result.time_s,
-                    result.ledger,
-                    result.reports[workbench.selected_result_sample].time.get(),
-                )
-            });
+        let (
+            final_time,
+            final_ledger,
+            final_selected_time,
+            final_config,
+            final_dirty,
+            final_run_id,
+        ) = visual.read_entity(&view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("completed result retained");
+            (
+                result.time_s,
+                result.ledger,
+                result.reports[workbench.selected_result_sample].time.get(),
+                workbench.model.as_ref().unwrap().config().clone(),
+                workbench.project_is_dirty(),
+                workbench.visible_run_id,
+            )
+        });
         assert_eq!(final_selected_time, 3.0);
         assert_eq!(final_time, initial_time);
         assert_eq!(final_ledger, initial_ledger);
+        assert_eq!(
+            final_config, initial_config,
+            "sample navigation preserves project inputs"
+        );
+        assert_eq!(
+            final_dirty, initial_dirty,
+            "sample navigation preserves dirty state"
+        );
+        assert_eq!(
+            final_run_id, initial_run_id,
+            "sample navigation preserves run identity"
+        );
         if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
             assert!(tree.contains("Sample 3 of 3 · t = 3 s"));
             assert!(tree.contains(
@@ -37109,8 +37496,10 @@ mod result_view_tests {
 
     fn ledger_with_one_joule_residual() -> EnergyLedger {
         EnergyLedger {
-            battery_chemical_decrease: Joules::new(100.0).unwrap(),
+            battery_chemical_decrease: Joules::new(103.0).unwrap(),
             battery_internal_heat: Joules::new(10.0).unwrap(),
+            battery_polarization_heat: Joules::new(2.0).unwrap(),
+            battery_polarization_stored_energy_change: Joules::new(1.0).unwrap(),
             load_energy: Joules::new(80.0).unwrap(),
             wire_stored_heat: Joules::new(5.0).unwrap(),
             wire_heat_to_ambient: Joules::new(4.0).unwrap(),
@@ -37125,6 +37514,8 @@ mod result_view_tests {
             [
                 "Battery chemical decrease",
                 "Battery internal-resistance heat",
+                "Battery polarization-resistor heat",
+                "Polarization-capacitor stored energy change",
                 "Load energy",
                 "Wire stored heat · aggregate",
                 "Net wire-to-ambient convection · aggregate",
@@ -37132,15 +37523,20 @@ mod result_view_tests {
         );
         assert_eq!(
             terms.map(|term| term.value_j),
-            [100.0, 10.0, 80.0, 5.0, 4.0]
+            [103.0, 10.0, 2.0, 1.0, 80.0, 5.0, 4.0]
         );
         assert!(terms[0].description.contains("enters the boundary balance"));
         assert!(terms[1]
             .description
             .contains("battery thermal storage is outside this model"));
-        assert!(terms[2].description.contains("external resistive load"));
+        assert!(terms[2].description.contains("polarization resistor"));
+        assert!(terms[3]
+            .description
+            .contains("inside the accounting boundary"));
         assert!(terms[3].description.contains("negative means it decreased"));
-        assert!(terms[4]
+        assert!(terms[4].description.contains("external resistive load"));
+        assert!(terms[5].description.contains("negative means it decreased"));
+        assert!(terms[6]
             .description
             .contains("negative means ambient adds heat to them"));
         for term in terms {
@@ -37156,7 +37552,7 @@ mod result_view_tests {
             assert!(!term.description.contains(&exact_value));
         }
         assert!(ENERGY_LEDGER_RESIDUAL_DESCRIPTION.contains(
-            "battery chemical decrease minus battery internal-resistance heat, load energy"
+            "battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat"
         ));
         assert!(ENERGY_LEDGER_RESIDUAL_DESCRIPTION
             .contains("numerical imbalance, not a physical energy transfer"));
@@ -37296,6 +37692,13 @@ mod result_view_tests {
             .contains("cumulative run totals at simulation time 3.00000000000000000e0 seconds"));
         assert!(scope
             .contains("Selecting a different retained report sample does not change this ledger."));
+
+        let polarized_scope = energy_ledger_scope_accessible_description(
+            EnergyAccountingScope::BatteryReservoirPolarizationStoreAndConductors,
+            3.0,
+        );
+        assert!(polarized_scope.contains("polarization capacitor"));
+        assert!(polarized_scope.contains("polarization-resistor heat leave"));
 
         let (status, _) = energy_tolerance_status(&ToleranceDisplay::NoLimit);
         assert_eq!(status, "NO LIMIT · choose and apply both tolerances");
@@ -37621,6 +38024,9 @@ mod result_view_tests {
             state_of_charge: 1.0,
             battery_open_circuit_voltage: electrocad_units::Volts::new(48.0).unwrap(),
             battery_terminal_voltage: electrocad_units::Volts::new(47.0).unwrap(),
+            battery_polarization_voltage: electrocad_units::Volts::ZERO,
+            battery_polarization_resistance: None,
+            battery_polarization_capacitance: None,
             current: electrocad_units::Amps::new(1.0).unwrap(),
             load_voltage: electrocad_units::Volts::new(24.0).unwrap(),
             load_power: electrocad_units::Watts::new(24.0).unwrap(),
@@ -37862,15 +38268,15 @@ mod result_view_tests {
             panic!("valid tolerance should return an assessment");
         };
         assert_eq!(assessment.residual.get(), 1.0);
-        assert_eq!(assessment.scale.get(), 199.0);
-        assert_eq!(assessment.allowed_residual.get(), 1.097);
+        assert_eq!(assessment.scale.get(), 205.0);
+        assert_eq!(assessment.allowed_residual.get(), 1.115);
         assert!(assessment.within_tolerance);
 
         let ToleranceDisplay::Assessed(exceeded) = assess_energy_tolerance(ledger, "0.5", "0.002")
         else {
             panic!("valid tolerance should return an assessment");
         };
-        assert_eq!(exceeded.allowed_residual.get(), 0.898);
+        assert_eq!(exceeded.allowed_residual.get(), 0.91);
         assert!(!exceeded.within_tolerance);
     }
 }

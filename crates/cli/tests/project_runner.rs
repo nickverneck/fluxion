@@ -54,6 +54,11 @@ fn fixture_json() -> String {
         .unwrap();
     let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
     value["schema_version"] = 3.into();
+    value["project"]["model"]["revision"] = 1.into();
+    value["project"]["model"]["battery"]
+        .as_object_mut()
+        .unwrap()
+        .remove("polarization_branch");
     value["project"]
         .as_object_mut()
         .unwrap()

@@ -4,21 +4,24 @@
 //! voltage, a series internal resistance, a DC load, a linear wire-resistance
 //! approximation around 20 °C, and one lumped thermal node per wire. Wire cooling
 //! is represented by constant-coefficient convection to a fixed ambient.
-//! Radiation, battery heating/polarization, wire insulation, and spatial
-//! gradients are omitted. These assumptions are visible in [`SimulationConfig`]
-//! and [`MaterialProfile`].
+//! Radiation, battery heating, wire insulation, and spatial gradients are
+//! omitted. A battery may optionally use one first-order, discharge-only
+//! Thevenin polarization branch; it is not an electrochemical model. These
+//! assumptions are visible in [`SimulationConfig`] and [`MaterialProfile`].
 
 use std::fmt;
 use std::io::{self, Write};
 
 use electrocad_units::{
-    AmpHours, Celsius, Joules, Meters, Ohms, Seconds, SquareMeters, Volts, Watts,
+    AmpHours, Celsius, Farads, Joules, Meters, Ohms, Seconds, SquareMeters, Volts, Watts,
     WattsPerSquareMeterKelvin,
 };
 
 const NEWTON_MAX_ITERATIONS: usize = 64;
 const NEWTON_RELATIVE_TOLERANCE: f64 = 1.0e-12;
 const EVENT_RELATIVE_TIME_TOLERANCE: f64 = 1.0e-12;
+const POLARIZATION_EVENT_SCALE_DIVISOR: f64 = 16.0;
+const POLARIZATION_EVENT_MAX_EVALUATIONS: usize = 65_536;
 
 /// Stable semantic ID for the built-in Copper IACS annealed profile.
 /// Changing the profile data or interpretation requires a new ID.
@@ -177,6 +180,18 @@ pub struct BatteryConfig {
     pub cutoff_soc: f64,
     /// Initial state of charge from 0 to 1.
     pub initial_soc: f64,
+    /// Optional first-order Thevenin polarization branch. Disabled preserves
+    /// the original flat-OCV plus series-resistance model exactly.
+    pub polarization: Option<BatteryPolarizationConfig>,
+}
+
+/// One discharge-only parallel RC polarization branch in series with battery
+/// internal resistance. The polarization voltage starts at zero and opposes
+/// positive discharge current. Charging and current reversal are unsupported.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BatteryPolarizationConfig {
+    pub resistance: Ohms,
+    pub capacitance: Farads,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -286,6 +301,7 @@ pub struct SimulationModel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EnergyAccountingScope {
     BatteryReservoirAndConductors,
+    BatteryReservoirPolarizationStoreAndConductors,
 }
 
 impl EnergyAccountingScope {
@@ -293,6 +309,9 @@ impl EnergyAccountingScope {
         match self {
             Self::BatteryReservoirAndConductors => {
                 "battery_chemical_store_and_wire_thermal_nodes;load_and_battery_heat_sinks_external"
+            }
+            Self::BatteryReservoirPolarizationStoreAndConductors => {
+                "battery_chemical_store_and_polarization_capacitor_and_wire_thermal_nodes;load_and_battery_heat_sinks_external"
             }
         }
     }
@@ -309,7 +328,11 @@ impl SimulationModel {
     }
 
     pub fn energy_accounting_scope(&self) -> EnergyAccountingScope {
-        EnergyAccountingScope::BatteryReservoirAndConductors
+        if self.config.battery.polarization.is_some() {
+            EnergyAccountingScope::BatteryReservoirPolarizationStoreAndConductors
+        } else {
+            EnergyAccountingScope::BatteryReservoirAndConductors
+        }
     }
 
     pub fn initial_state(&self) -> SimulationState {
@@ -317,6 +340,7 @@ impl SimulationModel {
             time: Seconds::ZERO,
             state_of_charge: self.config.battery.initial_soc,
             wire_temperatures: self.config.initial_wire_temperatures,
+            battery_polarization_voltage: Volts::ZERO,
             energy: EnergyLedger::default(),
             stopped: None,
         }
@@ -328,6 +352,7 @@ pub struct SimulationState {
     time: Seconds,
     state_of_charge: f64,
     wire_temperatures: [Celsius; 2],
+    battery_polarization_voltage: Volts,
     energy: EnergyLedger,
     stopped: Option<StopEvent>,
 }
@@ -343,6 +368,12 @@ impl SimulationState {
 
     pub fn wire_temperatures(&self) -> [Celsius; 2] {
         self.wire_temperatures
+    }
+
+    /// End-of-step voltage across the optional polarization capacitor. Zero
+    /// for the legacy model without a polarization branch.
+    pub fn battery_polarization_voltage(&self) -> Volts {
+        self.battery_polarization_voltage
     }
 
     pub fn energy(&self) -> &EnergyLedger {
@@ -361,6 +392,11 @@ pub struct EnergyLedger {
     /// Heat generated in battery internal resistance, counted as an outward flow
     /// because battery thermal storage is outside this model's energy boundary.
     pub battery_internal_heat: Joules,
+    /// Heat dissipated in the optional battery polarization resistor, counted
+    /// as an outward flow because battery thermal storage is not modeled.
+    pub battery_polarization_heat: Joules,
+    /// Signed change in the optional polarization capacitor's stored energy.
+    pub battery_polarization_stored_energy_change: Joules,
     /// Energy delivered across the boundary to the external lumped resistive load.
     pub load_energy: Joules,
     /// Net change in the two wire thermal stores relative to their initial temperatures.
@@ -374,6 +410,8 @@ impl EnergyLedger {
         Joules::new(
             self.battery_chemical_decrease.get()
                 - self.battery_internal_heat.get()
+                - self.battery_polarization_heat.get()
+                - self.battery_polarization_stored_energy_change.get()
                 - self.load_energy.get()
                 - self.wire_stored_heat.get()
                 - self.wire_heat_to_ambient.get(),
@@ -391,6 +429,8 @@ impl EnergyLedger {
         let energy_scale_j = [
             self.battery_chemical_decrease.get(),
             self.battery_internal_heat.get(),
+            self.battery_polarization_heat.get(),
+            self.battery_polarization_stored_energy_change.get(),
             self.load_energy.get(),
             self.wire_stored_heat.get(),
             self.wire_heat_to_ambient.get(),
@@ -487,9 +527,19 @@ pub struct StepReport {
     pub elapsed: Seconds,
     pub state_of_charge: f64,
     pub battery_open_circuit_voltage: Volts,
+    /// End-of-step instantaneous terminal voltage. The zero-duration initial
+    /// operating point is also instantaneous.
     pub battery_terminal_voltage: Volts,
-    /// Electrical observables below use resistance evaluated at these time-average temperatures.
+    /// End-of-step instantaneous discharge current. Energy ledger terms use
+    /// interval integrals when the optional polarization branch is active.
     pub current: electrocad_units::Amps,
+    /// End-of-step voltage across the optional polarization capacitor; zero
+    /// for the legacy no-branch model.
+    pub battery_polarization_voltage: Volts,
+    /// Active branch design inputs, repeated so structured results retain the
+    /// assumptions used to produce them.
+    pub battery_polarization_resistance: Option<Ohms>,
+    pub battery_polarization_capacitance: Option<Farads>,
     pub load_voltage: Volts,
     pub load_power: Watts,
     /// Temperatures used to evaluate conductor resistance and step electrical observables.
@@ -521,6 +571,12 @@ pub enum SimError {
         current_time: Seconds,
         step: Seconds,
     },
+    VoltageEventSearchUnresolved {
+        requested_dt: f64,
+        required_evaluations: usize,
+        max_evaluations: usize,
+        maximum_gap_seconds: f64,
+    },
     AlreadyStopped(StopEvent),
     InvalidEnergyTolerance {
         absolute_j: f64,
@@ -548,6 +604,15 @@ impl fmt::Display for SimError {
             Self::TimeStepBelowClockResolution { current_time, step } => write!(
                 f,
                 "time step of {step} cannot be represented accurately by the simulation clock at {current_time}"
+            ),
+            Self::VoltageEventSearchUnresolved {
+                requested_dt,
+                required_evaluations,
+                max_evaluations,
+                maximum_gap_seconds,
+            } => write!(
+                f,
+                "cannot resolve polarization voltage events over {requested_dt} s: the characteristic-scale scan needs more than {max_evaluations} evaluations (at least {required_evaluations}) at a maximum gap of {maximum_gap_seconds} s"
             ),
             Self::AlreadyStopped(event) => write!(f, "simulation already stopped: {event:?}"),
             Self::InvalidEnergyTolerance {
@@ -601,6 +666,10 @@ pub fn step(
     }
     if let Some(event) = state.stopped {
         return Err(SimError::AlreadyStopped(event));
+    }
+
+    if model.config.battery.polarization.is_some() {
+        return step_with_polarization(model, state, requested_dt);
     }
 
     let config = &model.config;
@@ -678,6 +747,8 @@ pub fn step(
     let delta_energy = EnergyLedger {
         battery_chemical_decrease: Joules::new(battery_chemical)?,
         battery_internal_heat: Joules::new(battery_heat)?,
+        battery_polarization_heat: Joules::ZERO,
+        battery_polarization_stored_energy_change: Joules::ZERO,
         load_energy: Joules::new(load_energy)?,
         wire_stored_heat: Joules::new(wire_heat_change)?,
         wire_heat_to_ambient: Joules::new(wire_heat_ambient)?,
@@ -687,6 +758,126 @@ pub fn step(
     next_state.time = next_time;
     next_state.state_of_charge = new_soc;
     next_state.wire_temperatures = final_solve.wire_end_temperatures;
+    next_state.energy = add_ledgers(state.energy, delta_energy)?;
+
+    let event = match event_kind {
+        Some(true) => Some(StopEvent::StateOfChargeCutoff {
+            time: next_state.time,
+            state_of_charge: new_soc,
+        }),
+        Some(false) => Some(StopEvent::VoltageCutoff {
+            time: next_state.time,
+            terminal_voltage: final_solve.terminal_voltage,
+        }),
+        None => None,
+    };
+    next_state.stopped = event;
+    let report = report_from_solve(&next_state, final_solve, elapsed, event)?;
+    *state = next_state;
+    Ok(report)
+}
+
+fn step_with_polarization(
+    model: &SimulationModel,
+    state: &mut SimulationState,
+    requested_dt: f64,
+) -> Result<StepReport, SimError> {
+    let config = &model.config;
+    let instant = solve_coupled_step_with_polarization(
+        model,
+        state.wire_temperatures,
+        state.battery_polarization_voltage,
+        0.0,
+    )?;
+    if instant.terminal_voltage.get() <= config.battery.cutoff_voltage.get() {
+        let event = StopEvent::VoltageCutoff {
+            time: state.time,
+            terminal_voltage: instant.terminal_voltage,
+        };
+        let mut next_state = state.clone();
+        next_state.stopped = Some(event);
+        let report = report_from_solve(&next_state, instant, Seconds::ZERO, Some(event))?;
+        *state = next_state;
+        return Ok(report);
+    }
+
+    let event_scan = polarization_event_scan_resolution(model, requested_dt)?;
+    let full_step = solve_coupled_step_with_polarization(
+        model,
+        state.wire_temperatures,
+        state.battery_polarization_voltage,
+        requested_dt,
+    )?;
+    let capacity_coulombs = config.battery.capacity.get() * 3_600.0;
+    let available_coulombs =
+        (state.state_of_charge - config.battery.cutoff_soc) * capacity_coulombs;
+    let soc_event = locate_polarization_soc_cutoff(
+        model,
+        state.wire_temperatures,
+        state.battery_polarization_voltage,
+        requested_dt,
+        available_coulombs,
+        full_step,
+    )?;
+    let voltage_event = PolarizationVoltageEventSearch::new(
+        model,
+        state.wire_temperatures,
+        state.battery_polarization_voltage,
+        config.battery.cutoff_voltage.get(),
+        event_scan,
+    )
+    .locate(instant, full_step)?;
+    let (elapsed_seconds, final_solve, event_kind) = match (soc_event, voltage_event) {
+        (Some((soc_time, _)), Some((voltage_time, voltage_solve))) if voltage_time < soc_time => {
+            (voltage_time, voltage_solve, Some(false))
+        }
+        (Some((soc_time, soc_solve)), Some((_voltage_time, _))) => {
+            (soc_time, soc_solve, Some(true))
+        }
+        (Some((soc_time, soc_solve)), None) => (soc_time, soc_solve, Some(true)),
+        (None, Some((voltage_time, voltage_solve))) => (voltage_time, voltage_solve, Some(false)),
+        (None, None) => (requested_dt, full_step, None),
+    };
+    let elapsed = Seconds::new(elapsed_seconds)?;
+    let soc_loss = final_solve.charge_coulombs / capacity_coulombs;
+    let new_soc = if event_kind == Some(true) {
+        config.battery.cutoff_soc
+    } else {
+        (state.state_of_charge - soc_loss).max(config.battery.cutoff_soc)
+    };
+    let next_time = advance_simulation_clock(state.time, elapsed)?;
+
+    let wire_heat_change = final_solve.wire_thermal_energy_change.iter().sum::<f64>();
+    let wire_heat_ambient = final_solve.wire_heat_to_ambient.iter().sum::<f64>();
+    let polarization = config
+        .battery
+        .polarization
+        .expect("polarization step dispatch requires a configured branch");
+    let delta_energy = EnergyLedger {
+        battery_chemical_decrease: Joules::new(
+            config.battery.nominal_voltage.get() * final_solve.charge_coulombs,
+        )?,
+        battery_internal_heat: Joules::new(
+            config.battery.internal_resistance.get() * final_solve.current_squared_integral,
+        )?,
+        battery_polarization_heat: Joules::new(
+            final_solve.polarization_voltage_squared_integral / polarization.resistance.get(),
+        )?,
+        battery_polarization_stored_energy_change: Joules::new(
+            final_solve.polarization_capacitor_energy_change,
+        )?,
+        load_energy: Joules::new(
+            config.load_resistance.get() * final_solve.current_squared_integral,
+        )?,
+        wire_stored_heat: Joules::new(wire_heat_change)?,
+        wire_heat_to_ambient: Joules::new(wire_heat_ambient)?,
+    };
+
+    let mut next_state = state.clone();
+    next_state.time = next_time;
+    next_state.state_of_charge = new_soc;
+    next_state.wire_temperatures = final_solve.wire_end_temperatures;
+    next_state.battery_polarization_voltage = final_solve.polarization_voltage;
     next_state.energy = add_ledgers(state.energy, delta_energy)?;
 
     let event = match event_kind {
@@ -818,7 +1009,7 @@ pub fn run_until(
 
 /// Writes each step as a CSV row, including cumulative energy and conservation residual.
 pub fn write_csv<W: Write>(reports: &[StepReport], mut writer: W) -> Result<(), SimError> {
-    writeln!(writer, "time_s,elapsed_s,soc,current_a,battery_ocv_v,battery_terminal_v,load_voltage_v,load_power_w,wire1_average_temperature_c,wire2_average_temperature_c,wire1_resistance_ohm,wire2_resistance_ohm,wire1_drop_v,wire2_drop_v,wire1_temperature_c,wire2_temperature_c,wire1_power_w,wire2_power_w,chemical_decrease_j,battery_internal_heat_j,load_energy_j,wire_stored_heat_j,wire_heat_to_ambient_j,energy_residual_j,stop_event,energy_accounting_scope")?;
+    writeln!(writer, "time_s,elapsed_s,soc,current_a,battery_ocv_v,battery_terminal_v,battery_polarization_voltage_v,battery_polarization_resistance_ohm,battery_polarization_capacitance_f,load_voltage_v,load_power_w,wire1_average_temperature_c,wire2_average_temperature_c,wire1_resistance_ohm,wire2_resistance_ohm,wire1_drop_v,wire2_drop_v,wire1_temperature_c,wire2_temperature_c,wire1_power_w,wire2_power_w,chemical_decrease_j,battery_internal_heat_j,battery_polarization_heat_j,battery_polarization_stored_energy_change_j,load_energy_j,wire_stored_heat_j,wire_heat_to_ambient_j,energy_residual_j,stop_event,energy_accounting_scope,observable_time_convention,energy_time_convention")?;
     for report in reports {
         let stop = match report.stop_event {
             Some(StopEvent::VoltageCutoff { .. }) => "voltage_cutoff",
@@ -827,13 +1018,22 @@ pub fn write_csv<W: Write>(reports: &[StepReport], mut writer: W) -> Result<(), 
         };
         writeln!(
             writer,
-            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},endpoint_instantaneous,interval_integrals",
             report.time.get(),
             report.elapsed.get(),
             report.state_of_charge,
             report.current.get(),
             report.battery_open_circuit_voltage.get(),
             report.battery_terminal_voltage.get(),
+            report.battery_polarization_voltage.get(),
+            report
+                .battery_polarization_resistance
+                .map(|value| value.get().to_string())
+                .unwrap_or_default(),
+            report
+                .battery_polarization_capacitance
+                .map(|value| value.get().to_string())
+                .unwrap_or_default(),
             report.load_voltage.get(),
             report.load_power.get(),
             report.conductor_average_temperatures[0].get(),
@@ -848,6 +1048,11 @@ pub fn write_csv<W: Write>(reports: &[StepReport], mut writer: W) -> Result<(), 
             report.conductor_powers[1].get(),
             report.energy.battery_chemical_decrease.get(),
             report.energy.battery_internal_heat.get(),
+            report.energy.battery_polarization_heat.get(),
+            report
+                .energy
+                .battery_polarization_stored_energy_change
+                .get(),
             report.energy.load_energy.get(),
             report.energy.wire_stored_heat.get(),
             report.energy.wire_heat_to_ambient.get(),
@@ -864,6 +1069,14 @@ struct CoupledSolve {
     open_circuit_voltage: Volts,
     current: electrocad_units::Amps,
     terminal_voltage: Volts,
+    polarization_voltage: Volts,
+    polarization_resistance: Option<Ohms>,
+    polarization_capacitance: Option<Farads>,
+    energy_accounting_scope: EnergyAccountingScope,
+    charge_coulombs: f64,
+    current_squared_integral: f64,
+    polarization_voltage_squared_integral: f64,
+    polarization_capacitor_energy_change: f64,
     load_voltage: Volts,
     wire_average_temperatures: [Celsius; 2],
     wire_resistances: [Ohms; 2],
@@ -872,6 +1085,175 @@ struct CoupledSolve {
     wire_powers: [Watts; 2],
     wire_thermal_energy_change: [f64; 2],
     wire_heat_to_ambient: [f64; 2],
+}
+
+#[derive(Clone, Copy)]
+struct PolarizationStep {
+    voltage_end: Volts,
+    current_end_a: f64,
+    charge_coulombs: f64,
+    current_squared_integral_a2_s: f64,
+    voltage_squared_integral_v2_s: f64,
+    capacitor_energy_change_j: f64,
+}
+
+/// Advances one linear Thevenin polarization branch exactly while total
+/// resistance and flat OCV are fixed over the step. Positive current means
+/// discharge; the polarization voltage is a positive drop from OCV.
+fn advance_battery_polarization(
+    branch: BatteryPolarizationConfig,
+    open_circuit_voltage: Volts,
+    total_series_resistance: f64,
+    initial_voltage: Volts,
+    dt: f64,
+) -> Result<PolarizationStep, SimError> {
+    validate_nonnegative("polarization step duration", dt)?;
+    validate_positive(
+        "polarization total series resistance",
+        total_series_resistance,
+    )?;
+    validate_positive("battery polarization resistance", branch.resistance.get())?;
+    validate_positive("battery polarization capacitance", branch.capacitance.get())?;
+    validate_nonnegative("initial polarization voltage", initial_voltage.get())?;
+
+    let rp = branch.resistance.get();
+    let cp = branch.capacitance.get();
+    let rs = total_series_resistance;
+    let resistance_sum = rp + rs;
+    validate_positive("derived polarization resistance sum", resistance_sum)?;
+    let parallel = parallel_resistance(rp, rs)?;
+    let time_constant = cp * parallel;
+    validate_positive("derived battery polarization time constant", time_constant)?;
+
+    let g = dt / time_constant;
+    if !g.is_finite() {
+        return Err(SimError::InvalidConfiguration(
+            "derived battery polarization step ratio must be finite",
+        ));
+    }
+    let (decay, mean_rise, mean_rise_squared) = exponential_rise_moments(g)?;
+    let rise_at_end = -(-g).exp_m1();
+
+    let u = open_circuit_voltage.get();
+    let vp0 = initial_voltage.get();
+    if vp0 > u {
+        return Err(SimError::InvalidConfiguration(
+            "polarization voltage cannot exceed open-circuit voltage in discharge-only mode",
+        ));
+    }
+    let vp_inf = u * (rp / resistance_sum);
+    let i_inf = u / resistance_sum;
+    let i0 = (u - vp0) / rs;
+    let delta_i = i_inf - i0;
+    let delta_v = vp_inf - vp0;
+
+    let current_end = i_inf + (i0 - i_inf) * decay;
+    let voltage_end = vp0 + delta_v * rise_at_end;
+    let current_average = i0 + delta_i * mean_rise;
+    let current_squared_average =
+        i0 * i0 + 2.0 * i0 * delta_i * mean_rise + delta_i * delta_i * mean_rise_squared;
+    let voltage_squared_average =
+        vp0 * vp0 + 2.0 * vp0 * delta_v * mean_rise + delta_v * delta_v * mean_rise_squared;
+
+    validate_positive("calculated polarization discharge current", current_end)?;
+    validate_positive(
+        "calculated average polarization discharge current",
+        current_average,
+    )?;
+    validate_nonnegative(
+        "calculated mean-square battery current",
+        current_squared_average,
+    )?;
+    validate_nonnegative(
+        "calculated mean-square polarization voltage",
+        voltage_squared_average,
+    )?;
+    validate_nonnegative("calculated end polarization voltage", voltage_end)?;
+
+    let charge_coulombs = current_average * dt;
+    let current_squared_integral = current_squared_average * dt;
+    let voltage_squared_integral = voltage_squared_average * dt;
+    let capacitor_energy_change = 0.5 * cp * (voltage_end * voltage_end - vp0 * vp0);
+    for (name, value) in [
+        ("integrated polarization charge", charge_coulombs),
+        (
+            "integrated squared battery current",
+            current_squared_integral,
+        ),
+        (
+            "integrated squared polarization voltage",
+            voltage_squared_integral,
+        ),
+        (
+            "polarization capacitor energy change",
+            capacitor_energy_change,
+        ),
+    ] {
+        if !value.is_finite() {
+            return Err(SimError::InvalidConfiguration(name));
+        }
+    }
+
+    Ok(PolarizationStep {
+        voltage_end: Volts::new(voltage_end)?,
+        current_end_a: current_end,
+        charge_coulombs,
+        current_squared_integral_a2_s: current_squared_integral,
+        voltage_squared_integral_v2_s: voltage_squared_integral,
+        capacitor_energy_change_j: capacitor_energy_change,
+    })
+}
+
+/// Returns the decay, average rise `1 - average(exp(-g t))`, and average
+/// squared rise `average((1 - exp(-g t))^2)` over normalized `t ∈ [0,1]`.
+/// Series expansions avoid cancellation in the two rise moments for small g.
+fn exponential_rise_moments(g: f64) -> Result<(f64, f64, f64), SimError> {
+    validate_nonnegative("polarization integration ratio", g)?;
+    if g == 0.0 {
+        return Ok((1.0, 0.0, 0.0));
+    }
+    let decay = (-g).exp();
+    let (mean_rise, mean_rise_squared) = if g < 1.0e-2 {
+        let g2 = g * g;
+        let g3 = g2 * g;
+        let g4 = g3 * g;
+        let g5 = g4 * g;
+        let g6 = g5 * g;
+        (
+            g / 2.0 - g2 / 6.0 + g3 / 24.0 - g4 / 120.0 + g5 / 720.0 - g6 / 5_040.0,
+            g2 / 3.0 - g3 / 4.0 + 7.0 * g4 / 60.0 - g5 / 24.0 + 31.0 * g6 / 2_520.0,
+        )
+    } else {
+        let twice_g = 2.0 * g;
+        if !twice_g.is_finite() {
+            return Err(SimError::InvalidConfiguration(
+                "derived polarization integration ratio must be finite",
+            ));
+        }
+        let phi1 = -(-g).exp_m1() / g;
+        let phi2 = -(-twice_g).exp_m1() / twice_g;
+        (1.0 - phi1, 1.0 - 2.0 * phi1 + phi2)
+    };
+    if !decay.is_finite()
+        || !mean_rise.is_finite()
+        || !mean_rise_squared.is_finite()
+        || !(0.0..=1.0).contains(&mean_rise)
+        || !(0.0..=1.0).contains(&mean_rise_squared)
+    {
+        return Err(SimError::InvalidConfiguration(
+            "derived polarization exponential moments are invalid",
+        ));
+    }
+    Ok((decay, mean_rise, mean_rise_squared))
+}
+
+fn parallel_resistance(a: f64, b: f64) -> Result<f64, SimError> {
+    validate_positive("parallel resistance input", a)?;
+    validate_positive("parallel resistance input", b)?;
+    let (small, large) = if a <= b { (a, b) } else { (b, a) };
+    let parallel = small / (1.0 + small / large);
+    validate_positive("derived parallel resistance", parallel)?;
+    Ok(parallel)
 }
 
 fn solve_coupled_step(
@@ -960,6 +1342,14 @@ fn solve_coupled_step(
                 open_circuit_voltage: config.battery.nominal_voltage,
                 current: electrocad_units::Amps::new(current)?,
                 terminal_voltage,
+                polarization_voltage: Volts::ZERO,
+                polarization_resistance: None,
+                polarization_capacitance: None,
+                energy_accounting_scope: EnergyAccountingScope::BatteryReservoirAndConductors,
+                charge_coulombs: current * dt,
+                current_squared_integral: current * current * dt,
+                polarization_voltage_squared_integral: 0.0,
+                polarization_capacitor_energy_change: 0.0,
                 load_voltage,
                 wire_average_temperatures: [
                     thermal[0].average_temperature,
@@ -976,6 +1366,183 @@ fn solve_coupled_step(
                 wire_heat_to_ambient: [thermal[0].ambient_heat, thermal[1].ambient_heat],
             });
         }
+    }
+    Err(SimError::ThermalSolveDidNotConverge)
+}
+
+fn solve_coupled_step_with_polarization(
+    model: &SimulationModel,
+    initial_temperatures: [Celsius; 2],
+    initial_polarization_voltage: Volts,
+    dt: f64,
+) -> Result<CoupledSolve, SimError> {
+    let config = &model.config;
+    let branch = config
+        .battery
+        .polarization
+        .ok_or(SimError::InvalidConfiguration(
+            "polarization solve requires an enabled battery branch",
+        ))?;
+    let initial_wire_resistances = [
+        config.conductors[0]
+            .resistance_at(initial_temperatures[0])?
+            .get(),
+        config.conductors[1]
+            .resistance_at(initial_temperatures[1])?
+            .get(),
+    ];
+    let mut wire_resistance = initial_wire_resistances;
+
+    for _ in 0..NEWTON_MAX_ITERATIONS {
+        let total_series_resistance = config.battery.internal_resistance.get()
+            + config.load_resistance.get()
+            + wire_resistance[0]
+            + wire_resistance[1];
+        validate_positive(
+            "derived polarized circuit resistance",
+            total_series_resistance,
+        )?;
+        let branch_step = advance_battery_polarization(
+            branch,
+            config.battery.nominal_voltage,
+            total_series_resistance,
+            initial_polarization_voltage,
+            dt,
+        )?;
+        let mean_square_current = if dt > 0.0 {
+            branch_step.current_squared_integral_a2_s / dt
+        } else {
+            branch_step.current_end_a * branch_step.current_end_a
+        };
+        validate_nonnegative("mean-square polarized circuit current", mean_square_current)?;
+        let thermal = [
+            advance_wire_thermal_with_mean_square_current(
+                config.conductors[0],
+                initial_temperatures[0],
+                config.ambient_temperature,
+                config.convection_coefficient,
+                mean_square_current,
+                dt,
+            )?,
+            advance_wire_thermal_with_mean_square_current(
+                config.conductors[1],
+                initial_temperatures[1],
+                config.ambient_temperature,
+                config.convection_coefficient,
+                mean_square_current,
+                dt,
+            )?,
+        ];
+        let updated_resistance = [
+            config.conductors[0]
+                .resistance_at(thermal[0].average_temperature)?
+                .get(),
+            config.conductors[1]
+                .resistance_at(thermal[1].average_temperature)?
+                .get(),
+        ];
+        let resistance_error = (0..2)
+            .map(|i| (updated_resistance[i] - wire_resistance[i]).abs())
+            .fold(0.0_f64, f64::max);
+        let resistance_scale = updated_resistance[0].max(updated_resistance[1]).max(1.0);
+        if resistance_error <= NEWTON_RELATIVE_TOLERANCE * resistance_scale {
+            // Re-evaluate once using the time-average-temperature resistance
+            // selected by the just-converged thermal solve.
+            let total_series_resistance = config.battery.internal_resistance.get()
+                + config.load_resistance.get()
+                + updated_resistance[0]
+                + updated_resistance[1];
+            validate_positive(
+                "derived polarized circuit resistance",
+                total_series_resistance,
+            )?;
+            let branch_step = advance_battery_polarization(
+                branch,
+                config.battery.nominal_voltage,
+                total_series_resistance,
+                initial_polarization_voltage,
+                dt,
+            )?;
+            let mean_square_current = if dt > 0.0 {
+                branch_step.current_squared_integral_a2_s / dt
+            } else {
+                branch_step.current_end_a * branch_step.current_end_a
+            };
+            let thermal = [
+                advance_wire_thermal_with_mean_square_current(
+                    config.conductors[0],
+                    initial_temperatures[0],
+                    config.ambient_temperature,
+                    config.convection_coefficient,
+                    mean_square_current,
+                    dt,
+                )?,
+                advance_wire_thermal_with_mean_square_current(
+                    config.conductors[1],
+                    initial_temperatures[1],
+                    config.ambient_temperature,
+                    config.convection_coefficient,
+                    mean_square_current,
+                    dt,
+                )?,
+            ];
+            let resistances = [
+                config.conductors[0].resistance_at(thermal[0].average_temperature)?,
+                config.conductors[1].resistance_at(thermal[1].average_temperature)?,
+            ];
+            let wire_drops = [
+                Volts::new(branch_step.current_end_a * resistances[0].get())?,
+                Volts::new(branch_step.current_end_a * resistances[1].get())?,
+            ];
+            let terminal_voltage = Volts::new(
+                config.battery.nominal_voltage.get()
+                    - branch_step.current_end_a * config.battery.internal_resistance.get()
+                    - branch_step.voltage_end.get(),
+            )?;
+            let load_voltage =
+                Volts::new(branch_step.current_end_a * config.load_resistance.get())?;
+            let wire_powers = [
+                Watts::new(branch_step.current_end_a * wire_drops[0].get())?,
+                Watts::new(branch_step.current_end_a * wire_drops[1].get())?,
+            ];
+            let updated_temperatures = [
+                thermal[0].average_temperature,
+                thermal[1].average_temperature,
+            ];
+            let consistency_error = (0..2)
+                .map(|i| (resistances[i].get() - updated_resistance[i]).abs())
+                .fold(0.0_f64, f64::max);
+            if consistency_error > 10.0 * NEWTON_RELATIVE_TOLERANCE * resistance_scale {
+                wire_resistance = [resistances[0].get(), resistances[1].get()];
+                continue;
+            }
+            return Ok(CoupledSolve {
+                open_circuit_voltage: config.battery.nominal_voltage,
+                current: electrocad_units::Amps::new(branch_step.current_end_a)?,
+                terminal_voltage,
+                polarization_voltage: branch_step.voltage_end,
+                polarization_resistance: Some(branch.resistance),
+                polarization_capacitance: Some(branch.capacitance),
+                energy_accounting_scope:
+                    EnergyAccountingScope::BatteryReservoirPolarizationStoreAndConductors,
+                charge_coulombs: branch_step.charge_coulombs,
+                current_squared_integral: branch_step.current_squared_integral_a2_s,
+                polarization_voltage_squared_integral: branch_step.voltage_squared_integral_v2_s,
+                polarization_capacitor_energy_change: branch_step.capacitor_energy_change_j,
+                load_voltage,
+                wire_average_temperatures: updated_temperatures,
+                wire_resistances: resistances,
+                wire_drops,
+                wire_end_temperatures: [thermal[0].end_temperature, thermal[1].end_temperature],
+                wire_powers,
+                wire_thermal_energy_change: [
+                    thermal[0].stored_energy_change,
+                    thermal[1].stored_energy_change,
+                ],
+                wire_heat_to_ambient: [thermal[0].ambient_heat, thermal[1].ambient_heat],
+            });
+        }
+        wire_resistance = updated_resistance;
     }
     Err(SimError::ThermalSolveDidNotConverge)
 }
@@ -1037,6 +1604,337 @@ fn locate_voltage_cutoff(
     Ok((high, high_solve))
 }
 
+fn locate_polarization_soc_cutoff(
+    model: &SimulationModel,
+    initial_temperatures: [Celsius; 2],
+    initial_polarization_voltage: Volts,
+    max_dt: f64,
+    available_coulombs: f64,
+    full_step: CoupledSolve,
+) -> Result<Option<(f64, CoupledSolve)>, SimError> {
+    if full_step.charge_coulombs < available_coulombs {
+        return Ok(None);
+    }
+    let mut low = 0.0;
+    let mut high = max_dt;
+    let mut high_solve = full_step;
+    let tolerance = EVENT_RELATIVE_TIME_TOLERANCE * max_dt.max(1.0);
+    for _ in 0..NEWTON_MAX_ITERATIONS {
+        if high - low <= tolerance {
+            break;
+        }
+        let middle = (low + high) / 2.0;
+        let candidate = solve_coupled_step_with_polarization(
+            model,
+            initial_temperatures,
+            initial_polarization_voltage,
+            middle,
+        )?;
+        if candidate.charge_coulombs >= available_coulombs {
+            high = middle;
+            high_solve = candidate;
+        } else {
+            low = middle;
+        }
+    }
+    Ok(Some((high, high_solve)))
+}
+
+#[derive(Clone, Copy)]
+struct PolarizationEventScanResolution {
+    requested_dt: f64,
+    intervals: usize,
+    maximum_gap_seconds: f64,
+}
+
+#[derive(Clone, Copy)]
+struct VoltageSample {
+    time_seconds: f64,
+    solve: CoupledSolve,
+}
+
+fn polarization_event_scan_resolution(
+    model: &SimulationModel,
+    requested_dt: f64,
+) -> Result<PolarizationEventScanResolution, SimError> {
+    let config = &model.config;
+    let branch = config
+        .battery
+        .polarization
+        .ok_or(SimError::InvalidConfiguration(
+            "polarization event scan requires an enabled battery branch",
+        ))?;
+
+    let mut minimum_loop_resistance =
+        config.battery.internal_resistance.get() + config.load_resistance.get();
+    let mut maximum_wire_resistance = [0.0; 2];
+    for (index, wire) in config.conductors.iter().copied().enumerate() {
+        let (minimum_temperature, maximum_temperature) = wire.material.valid_temperature_range_c();
+        minimum_loop_resistance += wire
+            .resistance_at(Celsius::new(minimum_temperature)?)?
+            .get();
+        maximum_wire_resistance[index] = wire
+            .resistance_at(Celsius::new(maximum_temperature)?)?
+            .get();
+    }
+    validate_positive(
+        "minimum valid-range loop resistance for polarization event scan",
+        minimum_loop_resistance,
+    )?;
+
+    // With 0 <= Vp <= U, the largest possible discharge current is U/Rs.
+    // The fastest branch pole occurs at the minimum loop resistance because
+    // (Rp || Rs) increases monotonically with Rs.
+    let maximum_current = config.battery.nominal_voltage.get() / minimum_loop_resistance;
+    validate_positive(
+        "maximum current for polarization event scan",
+        maximum_current,
+    )?;
+    let minimum_rc_time_constant = branch.capacitance.get()
+        * parallel_resistance(branch.resistance.get(), minimum_loop_resistance)?;
+    validate_positive(
+        "minimum valid-range polarization time constant",
+        minimum_rc_time_constant,
+    )?;
+    let mut fastest_scale_seconds = minimum_rc_time_constant;
+
+    for (index, wire) in config.conductors.iter().copied().enumerate() {
+        // Bound a one-kelvin wire-temperature change using the maximum valid
+        // wire resistance and the maximum current above. The cooling pole is
+        // also included when convection is enabled.
+        let maximum_joule_power = maximum_current.powi(2) * maximum_wire_resistance[index];
+        validate_positive(
+            "maximum wire heating power for polarization event scan",
+            maximum_joule_power,
+        )?;
+        let one_kelvin_heating_time = wire.thermal_capacity_j_per_k()? / maximum_joule_power;
+        validate_positive(
+            "one-kelvin wire heating time for polarization event scan",
+            one_kelvin_heating_time,
+        )?;
+        fastest_scale_seconds = fastest_scale_seconds.min(one_kelvin_heating_time);
+
+        let cooling_conductance = config.convection_coefficient.get() * wire.external_area_m2()?;
+        if cooling_conductance > 0.0 {
+            let cooling_time_constant = wire.thermal_capacity_j_per_k()? / cooling_conductance;
+            validate_positive(
+                "wire cooling time constant for polarization event scan",
+                cooling_time_constant,
+            )?;
+            fastest_scale_seconds = fastest_scale_seconds.min(cooling_time_constant);
+        }
+    }
+
+    let maximum_gap_seconds = fastest_scale_seconds / POLARIZATION_EVENT_SCALE_DIVISOR;
+    validate_positive("maximum polarization event scan gap", maximum_gap_seconds)?;
+    let required_intervals_float = (requested_dt / maximum_gap_seconds).ceil().max(1.0);
+    let required_intervals = if required_intervals_float.is_finite() {
+        required_intervals_float.min(usize::MAX as f64) as usize
+    } else {
+        usize::MAX
+    };
+    if required_intervals >= POLARIZATION_EVENT_MAX_EVALUATIONS {
+        return Err(SimError::VoltageEventSearchUnresolved {
+            requested_dt,
+            required_evaluations: required_intervals.saturating_add(1),
+            max_evaluations: POLARIZATION_EVENT_MAX_EVALUATIONS,
+            maximum_gap_seconds,
+        });
+    }
+    Ok(PolarizationEventScanResolution {
+        requested_dt,
+        intervals: required_intervals,
+        maximum_gap_seconds,
+    })
+}
+
+struct PolarizationVoltageEventSearch<'a> {
+    model: &'a SimulationModel,
+    initial_temperatures: [Celsius; 2],
+    initial_polarization_voltage: Volts,
+    cutoff_voltage: f64,
+    resolution: PolarizationEventScanResolution,
+    evaluations: usize,
+}
+
+impl<'a> PolarizationVoltageEventSearch<'a> {
+    fn new(
+        model: &'a SimulationModel,
+        initial_temperatures: [Celsius; 2],
+        initial_polarization_voltage: Volts,
+        cutoff_voltage: f64,
+        resolution: PolarizationEventScanResolution,
+    ) -> Self {
+        Self {
+            model,
+            initial_temperatures,
+            initial_polarization_voltage,
+            cutoff_voltage,
+            resolution,
+            evaluations: 2, // The instant and requested-endpoint solves count.
+        }
+    }
+
+    fn locate(
+        &mut self,
+        instant_solve: CoupledSolve,
+        full_step: CoupledSolve,
+    ) -> Result<Option<(f64, CoupledSolve)>, SimError> {
+        let mut samples = Vec::with_capacity(self.resolution.intervals + 1);
+        samples.push(VoltageSample {
+            time_seconds: 0.0,
+            solve: instant_solve,
+        });
+        for interval in 1..=self.resolution.intervals {
+            let time_seconds =
+                self.resolution.requested_dt * (interval as f64 / self.resolution.intervals as f64);
+            let solve = if interval == self.resolution.intervals {
+                full_step
+            } else {
+                self.evaluate_candidate(time_seconds)?
+            };
+            samples.push(VoltageSample {
+                time_seconds,
+                solve,
+            });
+
+            // Once a right neighbor exists, refine each sampled local minimum.
+            // This catches a narrow excursion whose endpoints and full requested
+            // interval remain above the cutoff when the valley is represented by
+            // an interior sample.
+            if samples.len() >= 3 {
+                let center_index = samples.len() - 2;
+                let left = samples[center_index - 1];
+                let center = samples[center_index];
+                let right = samples[center_index + 1];
+                let center_voltage = center.solve.terminal_voltage.get();
+                // Require descent into a valley, but allow a flat-bottomed
+                // minimum to begin with equal values on its right. Without the
+                // strict left comparison, a voltage trace that is constant to
+                // f64 precision is classified as a local minimum at every
+                // sample and spends the bounded budget refining the same
+                // plateau over and over.
+                if center_voltage < left.solve.terminal_voltage.get()
+                    && center_voltage <= right.solve.terminal_voltage.get()
+                    && center_voltage > self.cutoff_voltage
+                {
+                    let minimum =
+                        self.refine_minimum(left.time_seconds, center, right.time_seconds)?;
+                    if minimum.solve.terminal_voltage.get() <= self.cutoff_voltage {
+                        return Ok(Some(self.localize_bracket(left, minimum)?));
+                    }
+                }
+            }
+
+            if samples.len() >= 2 {
+                let right_index = samples.len() - 1;
+                let left = samples[right_index - 1];
+                let right = samples[right_index];
+                if left.solve.terminal_voltage.get() > self.cutoff_voltage
+                    && right.solve.terminal_voltage.get() <= self.cutoff_voltage
+                {
+                    return Ok(Some(self.localize_bracket(left, right)?));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    fn evaluate_candidate(&mut self, candidate_dt: f64) -> Result<CoupledSolve, SimError> {
+        if self.evaluations >= POLARIZATION_EVENT_MAX_EVALUATIONS {
+            return Err(SimError::VoltageEventSearchUnresolved {
+                requested_dt: self.resolution.requested_dt,
+                required_evaluations: self.evaluations.saturating_add(1),
+                max_evaluations: POLARIZATION_EVENT_MAX_EVALUATIONS,
+                maximum_gap_seconds: self.resolution.maximum_gap_seconds,
+            });
+        }
+        self.evaluations += 1;
+        solve_coupled_step_with_polarization(
+            self.model,
+            self.initial_temperatures,
+            self.initial_polarization_voltage,
+            candidate_dt,
+        )
+    }
+
+    fn refine_minimum(
+        &mut self,
+        mut lower_seconds: f64,
+        center: VoltageSample,
+        mut upper_seconds: f64,
+    ) -> Result<VoltageSample, SimError> {
+        // Golden-section minimization is safeguarded to the two neighboring scan
+        // samples. It refines a sampled valley; the scan's documented gap remains
+        // the limit for extrema that do not form a sampled valley.
+        let inverse_phi = (5.0_f64.sqrt() - 1.0) / 2.0;
+        let mut left_seconds = upper_seconds - inverse_phi * (upper_seconds - lower_seconds);
+        let mut right_seconds = lower_seconds + inverse_phi * (upper_seconds - lower_seconds);
+        let mut left = self.evaluate_candidate(left_seconds)?;
+        let mut right = self.evaluate_candidate(right_seconds)?;
+        let tolerance = EVENT_RELATIVE_TIME_TOLERANCE * self.resolution.requested_dt.max(1.0);
+        for _ in 0..NEWTON_MAX_ITERATIONS {
+            if upper_seconds - lower_seconds <= tolerance {
+                break;
+            }
+            if left.terminal_voltage.get() <= right.terminal_voltage.get() {
+                upper_seconds = right_seconds;
+                right_seconds = left_seconds;
+                right = left;
+                left_seconds = upper_seconds - inverse_phi * (upper_seconds - lower_seconds);
+                left = self.evaluate_candidate(left_seconds)?;
+            } else {
+                lower_seconds = left_seconds;
+                left_seconds = right_seconds;
+                left = right;
+                right_seconds = lower_seconds + inverse_phi * (upper_seconds - lower_seconds);
+                right = self.evaluate_candidate(right_seconds)?;
+            }
+        }
+        if center.solve.terminal_voltage.get() < left.terminal_voltage.get()
+            && center.solve.terminal_voltage.get() < right.terminal_voltage.get()
+        {
+            Ok(center)
+        } else if left.terminal_voltage.get() <= right.terminal_voltage.get() {
+            Ok(VoltageSample {
+                time_seconds: left_seconds,
+                solve: left,
+            })
+        } else {
+            Ok(VoltageSample {
+                time_seconds: right_seconds,
+                solve: right,
+            })
+        }
+    }
+
+    fn localize_bracket(
+        &mut self,
+        mut above: VoltageSample,
+        mut below: VoltageSample,
+    ) -> Result<(f64, CoupledSolve), SimError> {
+        debug_assert!(above.solve.terminal_voltage.get() > self.cutoff_voltage);
+        debug_assert!(below.solve.terminal_voltage.get() <= self.cutoff_voltage);
+        let tolerance = EVENT_RELATIVE_TIME_TOLERANCE * self.resolution.requested_dt.max(1.0);
+        for _ in 0..NEWTON_MAX_ITERATIONS {
+            if below.time_seconds - above.time_seconds <= tolerance {
+                break;
+            }
+            let middle_seconds = (above.time_seconds + below.time_seconds) / 2.0;
+            let middle = VoltageSample {
+                time_seconds: middle_seconds,
+                solve: self.evaluate_candidate(middle_seconds)?,
+            };
+            if middle.solve.terminal_voltage.get() <= self.cutoff_voltage {
+                below = middle;
+            } else {
+                above = middle;
+            }
+        }
+        Ok((below.time_seconds, below.solve))
+    }
+}
+
 struct ThermalAdvance {
     average_temperature: Celsius,
     end_temperature: Celsius,
@@ -1052,6 +1950,25 @@ fn advance_wire_thermal(
     current: f64,
     dt: f64,
 ) -> Result<ThermalAdvance, SimError> {
+    advance_wire_thermal_with_mean_square_current(
+        wire,
+        initial_temperature,
+        ambient,
+        convection,
+        current * current,
+        dt,
+    )
+}
+
+fn advance_wire_thermal_with_mean_square_current(
+    wire: WireConfig,
+    initial_temperature: Celsius,
+    ambient: Celsius,
+    convection: WattsPerSquareMeterKelvin,
+    mean_square_current_a2: f64,
+    dt: f64,
+) -> Result<ThermalAdvance, SimError> {
+    validate_nonnegative("mean-square wire current", mean_square_current_a2)?;
     let capacity = wire.thermal_capacity_j_per_k()?;
     let h_area = convection.get() * wire.external_area_m2()?;
     let thermal_rate = h_area / capacity;
@@ -1075,13 +1992,13 @@ fn advance_wire_thermal(
     // Find a constant step power consistent with the wire's resistance at its
     // time-average temperature. For each trial power, the thermal RC equation is
     // solved analytically; Joule power is then updated and iterated to convergence.
-    let mut power = current * current * wire.resistance_at(initial_temperature)?.get();
+    let mut power = mean_square_current_a2 * wire.resistance_at(initial_temperature)?.get();
     let mut result = (initial_temperature.get(), initial_temperature.get(), 0.0);
     let mut converged = false;
     for _ in 0..NEWTON_MAX_ITERATIONS {
         result = thermal_solution(context, power);
         let average_temperature = Celsius::new(result.1)?;
-        let updated_power = current * current * wire.resistance_at(average_temperature)?.get();
+        let updated_power = mean_square_current_a2 * wire.resistance_at(average_temperature)?.get();
         if (updated_power - power).abs() <= NEWTON_RELATIVE_TOLERANCE * updated_power.max(1.0) {
             power = updated_power;
             result = thermal_solution(context, power);
@@ -1151,6 +2068,9 @@ fn report_from_solve(
         battery_open_circuit_voltage: solved.open_circuit_voltage,
         battery_terminal_voltage: solved.terminal_voltage,
         current: solved.current,
+        battery_polarization_voltage: solved.polarization_voltage,
+        battery_polarization_resistance: solved.polarization_resistance,
+        battery_polarization_capacitance: solved.polarization_capacitance,
         load_voltage: solved.load_voltage,
         load_power: Watts::new(solved.current.get() * solved.load_voltage.get())?,
         conductor_average_temperatures: solved.wire_average_temperatures,
@@ -1159,7 +2079,7 @@ fn report_from_solve(
         conductor_temperatures: solved.wire_end_temperatures,
         conductor_powers: solved.wire_powers,
         energy: state.energy,
-        energy_accounting_scope: EnergyAccountingScope::BatteryReservoirAndConductors,
+        energy_accounting_scope: solved.energy_accounting_scope,
         energy_residual: state.energy.residual()?,
         stop_event,
     })
@@ -1172,6 +2092,13 @@ fn add_ledgers(a: EnergyLedger, b: EnergyLedger) -> Result<EnergyLedger, SimErro
         )?,
         battery_internal_heat: Joules::new(
             a.battery_internal_heat.get() + b.battery_internal_heat.get(),
+        )?,
+        battery_polarization_heat: Joules::new(
+            a.battery_polarization_heat.get() + b.battery_polarization_heat.get(),
+        )?,
+        battery_polarization_stored_energy_change: Joules::new(
+            a.battery_polarization_stored_energy_change.get()
+                + b.battery_polarization_stored_energy_change.get(),
         )?,
         load_energy: Joules::new(a.load_energy.get() + b.load_energy.get())?,
         wire_stored_heat: Joules::new(a.wire_stored_heat.get() + b.wire_stored_heat.get())?,
@@ -1193,6 +2120,16 @@ fn validate_config(config: &SimulationConfig) -> Result<(), SimError> {
         "battery internal resistance",
         battery.internal_resistance.get(),
     )?;
+    if let Some(polarization) = battery.polarization {
+        validate_positive(
+            "battery polarization resistance",
+            polarization.resistance.get(),
+        )?;
+        validate_positive(
+            "battery polarization capacitance",
+            polarization.capacitance.get(),
+        )?;
+    }
     validate_nonnegative("battery cutoff voltage", battery.cutoff_voltage.get())?;
     if battery.cutoff_voltage.get() >= battery.nominal_voltage.get() {
         return Err(SimError::InvalidConfiguration(
@@ -1246,6 +2183,20 @@ fn validate_config(config: &SimulationConfig) -> Result<(), SimError> {
         "maximum loop resistance over material range",
         maximum_loop_resistance,
     )?;
+    if let Some(polarization) = battery.polarization {
+        let maximum_polarized_resistance = polarization.resistance.get() + maximum_loop_resistance;
+        validate_positive(
+            "maximum battery polarization resistance sum",
+            maximum_polarized_resistance,
+        )?;
+        let maximum_parallel_resistance =
+            parallel_resistance(polarization.resistance.get(), maximum_loop_resistance)?;
+        let maximum_time_constant = polarization.capacitance.get() * maximum_parallel_resistance;
+        validate_positive(
+            "maximum battery polarization time constant",
+            maximum_time_constant,
+        )?;
+    }
     let initial_loop_resistance = battery.internal_resistance.get()
         + config.load_resistance.get()
         + config.conductors[0]
@@ -1324,6 +2275,7 @@ pub fn demonstration_model() -> Result<SimulationModel, SimError> {
             cutoff_voltage: Volts::new(40.0)?,
             cutoff_soc: 0.05,
             initial_soc: 1.0,
+            polarization: None,
         },
         conductors: [copper_wire; 2],
         load_resistance: Ohms::new(24.0)?,
@@ -1390,6 +2342,7 @@ mod tests {
                 cutoff_voltage: Volts::new(40.0).unwrap(),
                 cutoff_soc: 0.05,
                 initial_soc: 1.0,
+                polarization: None,
             },
             conductors: [wire; 2],
             load_resistance: Ohms::new(24.0).unwrap(),
@@ -1397,6 +2350,54 @@ mod tests {
             initial_wire_temperatures: [Celsius::new(25.0).unwrap(); 2],
             convection_coefficient: WattsPerSquareMeterKelvin::new(10.0).unwrap(),
         }
+    }
+
+    fn polarization_config(material: Material) -> SimulationConfig {
+        let mut cfg = config(material);
+        cfg.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::new(0.2).unwrap(),
+            capacitance: Farads::new(50.0).unwrap(),
+        });
+        cfg
+    }
+
+    fn independent_polarization_reference(
+        branch: BatteryPolarizationConfig,
+        open_circuit_voltage: f64,
+        total_series_resistance: f64,
+        initial_voltage: f64,
+        dt: f64,
+    ) -> (f64, f64, f64, f64, f64, f64) {
+        let rp = branch.resistance.get();
+        let cp = branch.capacitance.get();
+        let rs = total_series_resistance;
+        let tau = cp * (rp * rs / (rp + rs));
+        let vp_inf = open_circuit_voltage * rp / (rp + rs);
+        let i_inf = open_circuit_voltage / (rp + rs);
+        let i0 = (open_circuit_voltage - initial_voltage) / rs;
+        let vp_difference = initial_voltage - vp_inf;
+        let current_difference = i0 - i_inf;
+        let g = dt / tau;
+        let decay = (-g).exp();
+        let one_minus_decay = -(-g).exp_m1();
+        let vp_end = vp_inf + vp_difference * decay;
+        let current_end = i_inf + current_difference * decay;
+        let charge = i_inf * dt + current_difference * tau * one_minus_decay;
+        let current_squared = i_inf.powi(2) * dt
+            + 2.0 * i_inf * current_difference * tau * one_minus_decay
+            + current_difference.powi(2) * tau / 2.0 * (-(-2.0 * g).exp_m1());
+        let voltage_squared = vp_inf.powi(2) * dt
+            + 2.0 * vp_inf * vp_difference * tau * one_minus_decay
+            + vp_difference.powi(2) * tau / 2.0 * (-(-2.0 * g).exp_m1());
+        let cap_energy = 0.5 * cp * (vp_end.powi(2) - initial_voltage.powi(2));
+        (
+            vp_end,
+            current_end,
+            charge,
+            current_squared,
+            voltage_squared,
+            cap_energy,
+        )
     }
 
     fn independent_copper_wire_properties(wire: WireConfig, temperature_c: f64) -> (f64, f64, f64) {
@@ -1452,6 +2453,8 @@ mod tests {
                     current_a.powi(2) * cfg.battery.internal_resistance.get() * elapsed_s,
                 )
                 .unwrap(),
+                battery_polarization_heat: Joules::ZERO,
+                battery_polarization_stored_energy_change: Joules::ZERO,
                 load_energy: Joules::new(current_a.powi(2) * cfg.load_resistance.get() * elapsed_s)
                     .unwrap(),
                 wire_stored_heat: Joules::new(wire_stored_heat_j).unwrap(),
@@ -2315,6 +3318,454 @@ mod tests {
         assert!(report.energy_residual.get().abs() < 1.0e-8);
     }
 
+    #[test]
+    fn polarization_exponential_matches_closed_form_voltage_and_integrals() {
+        let branch = BatteryPolarizationConfig {
+            resistance: Ohms::new(0.23).unwrap(),
+            capacitance: Farads::new(19.0).unwrap(),
+        };
+        let ocv = Volts::new(48.0).unwrap();
+        let resistance = 25.1;
+        let initial_voltage = Volts::new(0.07).unwrap();
+        for dt in [0.1, 1.0, 10.0, 100.0] {
+            let actual =
+                advance_battery_polarization(branch, ocv, resistance, initial_voltage, dt).unwrap();
+            let (
+                expected_vp,
+                expected_current,
+                expected_charge,
+                expected_i2,
+                expected_vp2,
+                expected_cap,
+            ) = independent_polarization_reference(
+                branch,
+                ocv.get(),
+                resistance,
+                initial_voltage.get(),
+                dt,
+            );
+            assert!((actual.voltage_end.get() - expected_vp).abs() <= 1.0e-13);
+            assert!((actual.current_end_a - expected_current).abs() <= 1.0e-13);
+            assert!((actual.charge_coulombs - expected_charge).abs() <= 1.0e-12);
+            assert!((actual.current_squared_integral_a2_s - expected_i2).abs() <= 1.0e-11);
+            assert!((actual.voltage_squared_integral_v2_s - expected_vp2).abs() <= 1.0e-11);
+            assert!((actual.capacitor_energy_change_j - expected_cap).abs() <= 1.0e-13);
+        }
+    }
+
+    #[test]
+    fn polarization_small_step_moments_avoid_exponential_cancellation() {
+        let branch = BatteryPolarizationConfig {
+            resistance: Ohms::new(0.2).unwrap(),
+            capacitance: Farads::new(50.0).unwrap(),
+        };
+        let rs = 24.4;
+        let dt = 1.0e-9;
+        let step =
+            advance_battery_polarization(branch, Volts::new(48.0).unwrap(), rs, Volts::ZERO, dt)
+                .unwrap();
+        let initial_current = 48.0 / rs;
+        let initial_vp_slope = initial_current / branch.capacitance.get();
+        let expected_vp_squared_integral = initial_vp_slope.powi(2) * dt.powi(3) / 3.0;
+        assert!(step.voltage_squared_integral_v2_s > 0.0);
+        assert!(
+            (step.voltage_squared_integral_v2_s - expected_vp_squared_integral).abs()
+                <= expected_vp_squared_integral * 1.0e-8
+        );
+        let g = dt
+            / (branch.capacitance.get()
+                * parallel_resistance(branch.resistance.get(), rs).unwrap());
+        let (_, rise, rise_squared) = exponential_rise_moments(g).unwrap();
+        assert!((rise - g / 2.0).abs() <= g * 1.0e-8);
+        assert!((rise_squared - g.powi(2) / 3.0).abs() <= g.powi(2) * 1.0e-8);
+    }
+
+    #[test]
+    fn polarized_step_reports_endpoint_observables_and_closes_independent_energy() {
+        let mut cfg = polarization_config(Material::Copper);
+        cfg.convection_coefficient = WattsPerSquareMeterKelvin::new(0.0).unwrap();
+        let branch = cfg.battery.polarization.unwrap();
+        let model = SimulationModel::new(cfg.clone()).unwrap();
+        let mut state = model.initial_state();
+        let first = step(&model, &mut state, Seconds::new(5.0).unwrap()).unwrap();
+        let rs = cfg.battery.internal_resistance.get()
+            + cfg.load_resistance.get()
+            + first
+                .conductor_resistances
+                .iter()
+                .map(|r| r.get())
+                .sum::<f64>();
+        let (vp_end, current_end, charge, current_squared, vp_squared, cap_change) =
+            independent_polarization_reference(
+                branch,
+                cfg.battery.nominal_voltage.get(),
+                rs,
+                0.0,
+                first.elapsed.get(),
+            );
+        assert!((first.current.get() - current_end).abs() < 1.0e-11);
+        assert!((first.battery_polarization_voltage.get() - vp_end).abs() < 1.0e-11);
+        assert_eq!(
+            first.battery_polarization_resistance,
+            Some(branch.resistance)
+        );
+        assert_eq!(
+            first.battery_polarization_capacitance,
+            Some(branch.capacitance)
+        );
+        assert!(first.battery_terminal_voltage.get() < first.battery_open_circuit_voltage.get());
+        assert_eq!(
+            state.battery_polarization_voltage(),
+            first.battery_polarization_voltage
+        );
+        assert_eq!(
+            first.energy_accounting_scope,
+            EnergyAccountingScope::BatteryReservoirPolarizationStoreAndConductors
+        );
+        assert!(
+            (first.energy.battery_chemical_decrease.get()
+                - cfg.battery.nominal_voltage.get() * charge)
+                .abs()
+                < 1.0e-10
+        );
+        assert!(
+            (first.energy.battery_internal_heat.get()
+                - cfg.battery.internal_resistance.get() * current_squared)
+                .abs()
+                < 1.0e-10
+        );
+        assert!(
+            (first.energy.battery_polarization_heat.get() - vp_squared / branch.resistance.get())
+                .abs()
+                < 1.0e-10
+        );
+        assert!(
+            (first.energy.battery_polarization_stored_energy_change.get() - cap_change).abs()
+                < 1.0e-10
+        );
+        assert!(
+            (first.energy.load_energy.get() - cfg.load_resistance.get() * current_squared).abs()
+                < 1.0e-10
+        );
+        let wire_joule_energy = first
+            .conductor_resistances
+            .iter()
+            .map(|resistance| resistance.get() * current_squared)
+            .sum::<f64>();
+        assert!((first.energy.wire_stored_heat.get() - wire_joule_energy).abs() < 1.0e-8);
+        assert!(first.energy_residual.get().abs() < 1.0e-8);
+
+        let second = step(&model, &mut state, Seconds::new(5.0).unwrap()).unwrap();
+        assert!(second.battery_polarization_voltage > first.battery_polarization_voltage);
+        assert!(second.battery_terminal_voltage < first.battery_terminal_voltage);
+        assert!(state.energy().residual().unwrap().get().abs() < 1.0e-8);
+    }
+
+    #[test]
+    fn disabled_polarization_keeps_legacy_energy_terms_and_scope() {
+        let model = SimulationModel::new(config(Material::Copper)).unwrap();
+        let mut state = model.initial_state();
+        let report = step(&model, &mut state, Seconds::new(1.0).unwrap()).unwrap();
+        assert_eq!(report.battery_polarization_voltage, Volts::ZERO);
+        assert_eq!(report.battery_polarization_resistance, None);
+        assert_eq!(report.battery_polarization_capacitance, None);
+        assert_eq!(report.energy.battery_polarization_heat, Joules::ZERO);
+        assert_eq!(
+            report.energy.battery_polarization_stored_energy_change,
+            Joules::ZERO
+        );
+        assert_eq!(
+            report.energy_accounting_scope,
+            EnergyAccountingScope::BatteryReservoirAndConductors
+        );
+        assert_eq!(
+            report.energy.battery_chemical_decrease,
+            Joules::new(
+                report.battery_open_circuit_voltage.get()
+                    * report.current.get()
+                    * report.elapsed.get()
+            )
+            .unwrap()
+        );
+    }
+
+    #[test]
+    fn polarization_one_hour_run_energy_closes_and_voltage_sags() {
+        // One-hour cumulative check for the active branch on the standard
+        // Cu AWG12, 2 m, 24 ohm-load configuration, advanced in 1 s steps.
+        // The 1e-7 J tolerance is above the accumulated binary64/fixed-point
+        // roundoff measured for this run, while remaining negligible compared
+        // with its kJ-scale energy transfer.
+        let model = SimulationModel::new(polarization_config(Material::Copper)).unwrap();
+        let summary = run_until(
+            &model,
+            model.initial_state(),
+            Seconds::new(3_600.0).unwrap(),
+            Seconds::new(1.0).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(summary.reports.len(), 3_600);
+        assert!(
+            summary.reports.last().unwrap().battery_terminal_voltage
+                < summary.reports.first().unwrap().battery_terminal_voltage
+        );
+        assert!(summary.final_state.battery_polarization_voltage().get() > 0.0);
+        assert!(summary.final_state.energy().residual().unwrap().get().abs() < 1.0e-7);
+    }
+
+    #[test]
+    fn polarization_recovers_toward_ocv_in_the_high_resistance_limit() {
+        let branch = BatteryPolarizationConfig {
+            resistance: Ohms::new(0.2).unwrap(),
+            capacitance: Farads::new(50.0).unwrap(),
+        };
+        let loaded =
+            advance_battery_polarization(branch, Volts::new(48.0).unwrap(), 0.4, Volts::ZERO, 5.0)
+                .unwrap();
+        let near_open_circuit = advance_battery_polarization(
+            branch,
+            Volts::new(48.0).unwrap(),
+            1.0e12,
+            loaded.voltage_end,
+            200.0,
+        )
+        .unwrap();
+        let recovered_terminal =
+            48.0 - 0.08 * near_open_circuit.current_end_a - near_open_circuit.voltage_end.get();
+        assert!(near_open_circuit.voltage_end < loaded.voltage_end);
+        assert!(recovered_terminal > 48.0 - loaded.current_end_a * 0.08 - loaded.voltage_end.get());
+        assert!((48.0 - recovered_terminal).abs() < 1.0e-6);
+    }
+
+    #[test]
+    fn polarization_cutoff_events_reintegrate_from_step_initial_state() {
+        let mut soc_config = polarization_config(Material::Copper);
+        soc_config.battery.capacity = AmpHours::new(0.1).unwrap();
+        soc_config.battery.cutoff_soc = 0.5;
+        let soc_model = SimulationModel::new(soc_config.clone()).unwrap();
+        let mut soc_state = soc_model.initial_state();
+        let soc_report = step(&soc_model, &mut soc_state, Seconds::new(1_000.0).unwrap()).unwrap();
+        assert!(matches!(
+            soc_report.stop_event,
+            Some(StopEvent::StateOfChargeCutoff { .. })
+        ));
+        assert!(soc_report.elapsed.get() < 1_000.0);
+        assert_eq!(soc_report.state_of_charge, soc_config.battery.cutoff_soc);
+        assert!(soc_state.energy().residual().unwrap().get().abs() < 1.0e-7);
+
+        let mut voltage_config = polarization_config(Material::Copper);
+        voltage_config.battery.cutoff_voltage = Volts::new(47.6).unwrap();
+        let voltage_model = SimulationModel::new(voltage_config).unwrap();
+        let mut voltage_state = voltage_model.initial_state();
+        let voltage_report = step(
+            &voltage_model,
+            &mut voltage_state,
+            Seconds::new(100.0).unwrap(),
+        )
+        .unwrap();
+        assert!(matches!(
+            voltage_report.stop_event,
+            Some(StopEvent::VoltageCutoff { .. })
+        ));
+        assert!(voltage_report.elapsed.get() < 100.0);
+        assert!((voltage_report.battery_terminal_voltage.get() - 47.6).abs() < 1.0e-7);
+        assert!(voltage_state.battery_polarization_voltage().get() > 0.0);
+        assert!(voltage_state.energy().residual().unwrap().get().abs() < 1.0e-7);
+    }
+
+    #[test]
+    fn polarization_finds_interior_voltage_cutoff_after_endpoint_recovers() {
+        // Independent scalar reference: solve the closed-form RC response,
+        // then the zero-convection wire-temperature/resistance fixed point.
+        // It gives Vterm(1 ms)=35.30432670386104 V, Vterm(3 ms)=
+        // 35.04919885249469 V, Vterm(100 ms)=35.50930475081042 V, and the
+        // first 35.25 V crossing at 0.0013864196072560732 s.
+        let wire = WireConfig::from_awg(Material::Copper, 40, Meters::new(2.0).unwrap());
+        let mut cfg = SimulationConfig {
+            battery: BatteryConfig {
+                nominal_voltage: Volts::new(48.0).unwrap(),
+                capacity: AmpHours::new(20.0).unwrap(),
+                internal_resistance: Ohms::new(5.0).unwrap(),
+                cutoff_voltage: Volts::new(35.25).unwrap(),
+                cutoff_soc: 0.05,
+                initial_soc: 1.0,
+                polarization: Some(BatteryPolarizationConfig {
+                    resistance: Ohms::new(1.0).unwrap(),
+                    capacitance: Farads::new(0.01).unwrap(),
+                }),
+            },
+            conductors: [wire; 2],
+            load_resistance: Ohms::new(0.1).unwrap(),
+            ambient_temperature: Celsius::new(25.0).unwrap(),
+            initial_wire_temperatures: [Celsius::new(25.0).unwrap(); 2],
+            convection_coefficient: WattsPerSquareMeterKelvin::new(0.0).unwrap(),
+        };
+        let model = SimulationModel::new(cfg.clone()).unwrap();
+        let initial = model.initial_state();
+        for (dt, expected_voltage) in [
+            (0.001, 35.304_326_703_861_04),
+            (0.003, 35.049_198_852_494_69),
+            (0.1, 35.509_304_750_810_42),
+        ] {
+            let candidate = solve_coupled_step_with_polarization(
+                &model,
+                initial.wire_temperatures,
+                initial.battery_polarization_voltage,
+                dt,
+            )
+            .unwrap();
+            assert!((candidate.terminal_voltage.get() - expected_voltage).abs() < 1.0e-9);
+        }
+
+        let mut state = initial.clone();
+        let report = step(&model, &mut state, Seconds::new(0.1).unwrap()).unwrap();
+        assert!(matches!(
+            report.stop_event,
+            Some(StopEvent::VoltageCutoff { .. })
+        ));
+        assert!((report.elapsed.get() - 0.001_386_419_607_256_073_2).abs() < 1.0e-8);
+        assert!((report.battery_terminal_voltage.get() - 35.25).abs() < 1.0e-8);
+        assert!((state.time().get() - report.elapsed.get()).abs() < f64::EPSILON);
+        assert_eq!(
+            state.battery_polarization_voltage(),
+            report.battery_polarization_voltage
+        );
+        assert!(
+            report.conductor_temperatures[0].get()
+                < Material::Copper.profile().valid_temperature_max_c
+        );
+        assert!(report.energy_residual.get().abs() < 1.0e-7);
+        assert!(state.energy().residual().unwrap().get().abs() < 1.0e-7);
+
+        let localized = solve_coupled_step_with_polarization(
+            &model,
+            initial.wire_temperatures,
+            initial.battery_polarization_voltage,
+            report.elapsed.get(),
+        )
+        .unwrap();
+        assert!(
+            (report.energy.battery_chemical_decrease.get()
+                - cfg.battery.nominal_voltage.get() * localized.charge_coulombs)
+                .abs()
+                < 1.0e-9
+        );
+        assert!(
+            (report.energy.battery_internal_heat.get()
+                - cfg.battery.internal_resistance.get() * localized.current_squared_integral)
+                .abs()
+                < 1.0e-9
+        );
+        assert!(
+            (report.energy.battery_polarization_heat.get()
+                - localized.polarization_voltage_squared_integral
+                    / cfg.battery.polarization.unwrap().resistance.get())
+            .abs()
+                < 1.0e-9
+        );
+        assert!(
+            (report
+                .energy
+                .battery_polarization_stored_energy_change
+                .get()
+                - localized.polarization_capacitor_energy_change)
+                .abs()
+                < 1.0e-9
+        );
+
+        cfg.battery.cutoff_voltage = Volts::new(34.0).unwrap();
+        let no_crossing_model = SimulationModel::new(cfg).unwrap();
+        let mut no_crossing_state = no_crossing_model.initial_state();
+        let no_crossing_report = step(
+            &no_crossing_model,
+            &mut no_crossing_state,
+            Seconds::new(0.1).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(no_crossing_report.stop_event, None);
+        assert_eq!(no_crossing_report.elapsed, Seconds::new(0.1).unwrap());
+        assert!(no_crossing_report.energy_residual.get().abs() < 1.0e-7);
+    }
+
+    #[test]
+    fn polarization_event_scan_budget_error_does_not_mutate_state() {
+        let mut cfg = polarization_config(Material::Copper);
+        cfg.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::new(0.2).unwrap(),
+            capacitance: Farads::new(0.005).unwrap(),
+        });
+        let model = SimulationModel::new(cfg).unwrap();
+        let mut state = model.initial_state();
+        let before = state.clone();
+        let error = step(&model, &mut state, Seconds::new(3_600.0).unwrap()).unwrap_err();
+        assert!(matches!(
+            error,
+            SimError::VoltageEventSearchUnresolved {
+                max_evaluations: POLARIZATION_EVENT_MAX_EVALUATIONS,
+                ..
+            }
+        ));
+        assert_eq!(state, before);
+    }
+
+    #[test]
+    fn polarization_flat_above_cutoff_plateau_does_not_refine_every_sample() {
+        let mut cfg = config(Material::Copper);
+        cfg.load_resistance = Ohms::new(1.0e12).unwrap();
+        cfg.battery.cutoff_voltage = Volts::new(47.0).unwrap();
+        cfg.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::new(1.0e-12).unwrap(),
+            capacitance: Farads::new(1.0e12).unwrap(),
+        });
+        let model = SimulationModel::new(cfg).unwrap();
+        let mut state = model.initial_state();
+
+        // The RC time constant is about 1 s, so a 3600 s request needs roughly
+        // 57,600 ascending samples. Polarization voltage is below f64 voltage
+        // resolution here; equal neighboring endpoint voltages form a plateau,
+        // not tens of thousands of distinct local minima to refine.
+        let report = step(&model, &mut state, Seconds::new(3_600.0).unwrap()).unwrap();
+        assert_eq!(report.stop_event, None);
+        assert_eq!(report.elapsed, Seconds::new(3_600.0).unwrap());
+        assert!(report.battery_terminal_voltage > Volts::new(47.0).unwrap());
+        assert_eq!(state.time(), Seconds::new(3_600.0).unwrap());
+        assert!(state.energy().residual().unwrap().get().abs() < 1.0e-8);
+    }
+
+    #[test]
+    fn invalid_polarization_inputs_and_nonfinite_derived_steps_are_rejected() {
+        let mut cfg = polarization_config(Material::Copper);
+        cfg.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::ZERO,
+            capacitance: Farads::new(1.0).unwrap(),
+        });
+        assert!(SimulationModel::new(cfg).is_err());
+        let mut cfg = polarization_config(Material::Copper);
+        cfg.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::new(1.0).unwrap(),
+            capacitance: Farads::ZERO,
+        });
+        assert!(SimulationModel::new(cfg).is_err());
+        let mut overflow = polarization_config(Material::Copper);
+        overflow.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::new(4.0).unwrap(),
+            capacitance: Farads::new(f64::MAX).unwrap(),
+        });
+        assert!(SimulationModel::new(overflow).is_err());
+        assert!(Farads::new(f64::INFINITY).is_err());
+
+        let mut tiny_tau = polarization_config(Material::Copper);
+        tiny_tau.battery.polarization = Some(BatteryPolarizationConfig {
+            resistance: Ohms::new(f64::from_bits(1)).unwrap(),
+            capacitance: Farads::new(1.0).unwrap(),
+        });
+        let model = SimulationModel::new(tiny_tau).unwrap();
+        let mut state = model.initial_state();
+        let before = state.clone();
+        assert!(step(&model, &mut state, Seconds::new(f64::MAX).unwrap()).is_err());
+        assert_eq!(state, before);
+    }
+
     fn energy_ledger(
         chemical: f64,
         internal_heat: f64,
@@ -2325,6 +3776,8 @@ mod tests {
         EnergyLedger {
             battery_chemical_decrease: Joules::new(chemical).unwrap(),
             battery_internal_heat: Joules::new(internal_heat).unwrap(),
+            battery_polarization_heat: Joules::ZERO,
+            battery_polarization_stored_energy_change: Joules::ZERO,
             load_energy: Joules::new(load).unwrap(),
             wire_stored_heat: Joules::new(wire_store).unwrap(),
             wire_heat_to_ambient: Joules::new(ambient).unwrap(),
@@ -2469,6 +3922,8 @@ mod tests {
         write_csv(&summary.reports, &mut bytes).unwrap();
         let csv = String::from_utf8(bytes).unwrap();
         assert!(csv.starts_with("time_s,elapsed_s,soc,current_a,"));
+        assert!(csv.contains("battery_polarization_voltage_v"));
+        assert!(csv.contains("battery_polarization_stored_energy_change_j"));
         assert_eq!(csv.lines().count(), 3);
         let mut lines = csv.lines();
         let headers: Vec<_> = lines.next().unwrap().split(',').collect();
@@ -2489,6 +3944,65 @@ mod tests {
             // each reported binary f64 exactly.
             assert_eq!(parsed, expected, "column {column}");
         }
+        assert_eq!(
+            first_row[headers
+                .iter()
+                .position(|name| *name == "observable_time_convention")
+                .unwrap()],
+            "endpoint_instantaneous"
+        );
+        assert_eq!(
+            first_row[headers
+                .iter()
+                .position(|name| *name == "energy_time_convention")
+                .unwrap()],
+            "interval_integrals"
+        );
+        assert!(first_row[headers
+            .iter()
+            .position(|name| *name == "battery_polarization_resistance_ohm")
+            .unwrap()]
+        .is_empty());
+    }
+
+    #[test]
+    fn active_polarization_model_and_endpoint_vs_interval_semantics_are_visible_in_csv() {
+        let model = SimulationModel::new(polarization_config(Material::Copper)).unwrap();
+        let summary = run_until(
+            &model,
+            model.initial_state(),
+            Seconds::new(1.0).unwrap(),
+            Seconds::new(1.0).unwrap(),
+        )
+        .unwrap();
+        let mut bytes = Vec::new();
+        write_csv(&summary.reports, &mut bytes).unwrap();
+        let csv = String::from_utf8(bytes).unwrap();
+        let mut lines = csv.lines();
+        let headers = lines.next().unwrap().split(',').collect::<Vec<_>>();
+        let row = lines.next().unwrap().split(',').collect::<Vec<_>>();
+        let field = |name| row[headers.iter().position(|header| *header == name).unwrap()];
+        let report = &summary.reports[0];
+
+        assert_eq!(field("battery_polarization_resistance_ohm"), "0.2");
+        assert_eq!(field("battery_polarization_capacitance_f"), "50");
+        assert_eq!(
+            field("battery_polarization_voltage_v")
+                .parse::<f64>()
+                .unwrap(),
+            report.battery_polarization_voltage.get()
+        );
+        assert!(report.battery_polarization_voltage.get() > 0.0);
+        assert_eq!(
+            field("observable_time_convention"),
+            "endpoint_instantaneous"
+        );
+        assert_eq!(field("energy_time_convention"), "interval_integrals");
+        assert_eq!(
+            field("energy_accounting_scope"),
+            EnergyAccountingScope::BatteryReservoirPolarizationStoreAndConductors.as_str()
+        );
+        assert!(field("battery_polarization_heat_j").parse::<f64>().unwrap() > 0.0);
     }
 
     #[test]
