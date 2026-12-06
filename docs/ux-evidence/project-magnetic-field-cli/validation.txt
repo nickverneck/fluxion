@@ -1,0 +1,16 @@
+Final validation after the dangling-symlink regression test:
+
+- `cargo test --workspace --quiet` — passed: 181 total tests. The CLI has 18
+  unit tests and 3 integration tests.
+- `cargo clippy --workspace --all-targets -- -D warnings` — passed.
+- `cargo fmt --all -- --check` — passed.
+- `git diff --check` — passed.
+- `cargo run -q -p electrocad-cli -- --help` — passed; new options and model
+  assumptions are printed.
+- `cargo check -p electrocad-cli --all-targets --target x86_64-pc-windows-gnu`
+  — passed after replacing unstable standard-library Windows file-identity
+  methods with the target-only `same-file` implementation. This is compile-only;
+  Windows runtime behavior was not exercised.
+- Fresh independent source review found no source or physics blockers.
+- A separate fresh review ran the dangling-symlink regression by exact test
+  name; it passed and confirmed the absent second destination remains absent.

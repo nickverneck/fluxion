@@ -8,8 +8,16 @@ description = "Headless runner for saved ElectroCAD project files"
 
 [dependencies]
 electrocad-project = { path = "../project" }
+electrocad-electromagnetics = { path = "../electromagnetics" }
+electrocad-geometry = { path = "../geometry" }
 electrocad-simulation = { path = "../simulation" }
 electrocad-units = { path = "../units" }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+same-file = "=1.0.6"
 
 [[bin]]
 name = "electrocad"

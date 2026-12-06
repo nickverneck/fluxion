@@ -165,9 +165,13 @@ dependencies = [
 name = "electrocad-cli"
 version = "0.1.0"
 dependencies = [
+ "electrocad-electromagnetics",
+ "electrocad-geometry",
  "electrocad-project",
  "electrocad-simulation",
  "electrocad-units",
+ "same-file",
+ "serde_json",
 ]
 
 [[package]]
