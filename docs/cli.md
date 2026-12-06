@@ -54,6 +54,34 @@ energy, or transient Maxwell fields. Field rows retain their probe coordinates
 and contain a stable error code if a probe lies on a route; the row is not
 silently omitted or replaced by a zero field. Both CSV destinations are checked
 against the project path and against each other before output files are opened.
-Validation and simulation failures leave existing outputs untouched. The pair
-is not published transactionally: a filesystem error while writing the second
-CSV can leave the first CSV updated.
+
+When both CSVs target files, the CLI writes and flushes both in staging
+directories beside their destinations before changing either existing file.
+On Unix these directories and their staged files are created with mode 0700
+and 0600, so CSV contents stay inaccessible to other users while staging. New
+output files remain owner-only (0600); when replacing an existing output, its
+permission bits are copied while the staged file remains inside the restricted
+directory. On Windows, the staging directory and files inherit the destination
+parent's ACL; anyone allowed by that ACL to list and read entries in the parent
+may access staged data. Use an appropriately restricted output directory when
+that matters.
+It then moves existing files into backups, publishes both staged files, and
+removes the backups after success. A staging failure leaves both destinations
+untouched. A publication failure triggers rollback: new files are removed and
+the previous files are restored. If rollback itself fails, the CLI reports the
+staging directory paths and retains their backup files for recovery. If cleanup
+alone fails after both outputs were published, the CLI reports the remaining
+cleanup directory; both CSVs are complete and the previous file may remain
+there. Existing permission bits are copied to the replacement where the
+platform exposes them; file ownership, ACLs, and timestamps are not preserved.
+Replacing an output path that is one of several hard links replaces only that
+path; other hard links continue to refer to the previous file contents.
+Concurrent CLI processes writing to the same output path are not coordinated.
+Path checks and publication are separate filesystem operations, so a process
+that creates or changes a destination during publication may be overwritten on
+Unix or cause publication to fail on Windows.
+The two paths cannot be made atomically visible as one operation, and a process
+or machine failure during publication can leave a mixed pair or recovery
+directory. When `--output -` sends the simulation CSV to stdout, that stream
+cannot be rolled back; the magnetic-field file is staged and published
+separately before the simulation CSV is written to stdout.

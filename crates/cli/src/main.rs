@@ -1,5 +1,5 @@
 use std::error::Error;
-use std::fs::{self, File};
+use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
@@ -11,6 +11,9 @@ use electrocad_geometry::Point3;
 use electrocad_project::Project;
 use electrocad_simulation::{run_until, write_csv, StopEvent};
 use electrocad_units::Seconds;
+mod output_transaction;
+
+use output_transaction::{publish_outputs, OutputRequest};
 
 type CliResult<T> = Result<T, Box<dyn Error>>;
 
@@ -228,7 +231,7 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
     } else {
         None
     };
-    validate_output_paths(&options)?;
+    let output_destinations = validate_output_paths(&options)?;
     let model = project.model();
     let summary = run_until(
         model,
@@ -256,15 +259,51 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
         _ => return Err("incomplete magnetic-field export configuration".into()),
     };
 
+    let mut cleanup_warnings = Vec::new();
+    let mut destinations = output_destinations.into_iter();
     if options.output == Path::new("-") {
+        if let (Some(_path), Some(frames)) = (&options.magnetic_field_output, &magnetic_frames) {
+            let destination = destinations
+                .next()
+                .ok_or("missing validated magnetic-field output destination")?;
+            cleanup_warnings = publish_outputs(vec![OutputRequest::new(destination, |writer| {
+                write_magnetic_field_frames_csv(frames, writer)?;
+                Ok(())
+            })])?;
+        }
         write_csv(&summary.reports, stdout)?;
     } else {
-        let file = File::create(&options.output)?;
-        write_csv(&summary.reports, file)?;
+        let simulation_destination = destinations
+            .next()
+            .ok_or("missing validated simulation output destination")?;
+        if let (Some(_path), Some(frames)) = (&options.magnetic_field_output, &magnetic_frames) {
+            let field_destination = destinations
+                .next()
+                .ok_or("missing validated magnetic-field output destination")?;
+            cleanup_warnings = publish_outputs(vec![
+                OutputRequest::new(simulation_destination, |writer| {
+                    write_csv(&summary.reports, writer)?;
+                    Ok(())
+                }),
+                OutputRequest::new(field_destination, |writer| {
+                    write_magnetic_field_frames_csv(frames, writer)?;
+                    Ok(())
+                }),
+            ])?;
+        } else {
+            cleanup_warnings =
+                publish_outputs(vec![OutputRequest::new(simulation_destination, |writer| {
+                    write_csv(&summary.reports, writer)?;
+                    Ok(())
+                })])?;
+        }
     }
-    if let (Some(path), Some(frames)) = (&options.magnetic_field_output, &magnetic_frames) {
-        let file = File::create(path)?;
-        write_magnetic_field_frames_csv(frames, file)?;
+    for path in cleanup_warnings {
+        writeln!(
+            stderr,
+            "output_cleanup_warning: committed outputs are complete; cleanup data remains at {}",
+            path.display()
+        )?;
     }
 
     let state = &summary.final_state;
@@ -298,7 +337,8 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
     Ok(())
 }
 
-fn validate_output_paths(options: &Options) -> io::Result<()> {
+fn validate_output_paths(options: &Options) -> io::Result<Vec<PathBuf>> {
+    let mut destinations = Vec::with_capacity(2);
     if options.output != Path::new("-")
         && output_resolves_to_project(&options.output, &options.project)?
     {
@@ -306,6 +346,11 @@ fn validate_output_paths(options: &Options) -> io::Result<()> {
             io::ErrorKind::InvalidInput,
             "CSV output path resolves to the input project file",
         ));
+    }
+    if options.output != Path::new("-") {
+        let destination = resolve_output_path(&options.output)?;
+        validate_regular_output_destination(&destination)?;
+        destinations.push(destination);
     }
     if let Some(field_output) = &options.magnetic_field_output {
         if output_resolves_to_project(field_output, &options.project)? {
@@ -322,8 +367,29 @@ fn validate_output_paths(options: &Options) -> io::Result<()> {
                 "simulation and magnetic-field CSV output paths resolve to the same file",
             ));
         }
+        let destination = resolve_output_path(field_output)?;
+        validate_regular_output_destination(&destination)?;
+        destinations.push(destination);
     }
-    Ok(())
+    Ok(destinations)
+}
+
+fn validate_regular_output_destination(destination: &Path) -> io::Result<()> {
+    match fs::metadata(destination) {
+        Ok(metadata) if metadata.is_file() => {
+            drop(OpenOptions::new().write(true).open(destination)?);
+            Ok(())
+        }
+        Ok(_) => Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!(
+                "CSV output destination is not a regular file: {}",
+                destination.display()
+            ),
+        )),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
 }
 
 fn output_paths_resolve_to_same_file(first: &Path, second: &Path) -> io::Result<bool> {
@@ -896,6 +962,43 @@ mod tests {
                 measured[1]
             );
             assert!(measured[2].abs() <= tolerance, "Bz was {}", measured[2]);
+        }
+    }
+
+    #[test]
+    fn execute_publishes_both_csv_files_for_existing_and_missing_destinations() {
+        for existing in [false, true] {
+            let directory = TempDir::new();
+            let project_path = directory.path().join("routed-design.json");
+            let simulation_path = directory.path().join("simulation.csv");
+            let field_path = directory.path().join("field.csv");
+            fs::write(&project_path, routed_project_json()).unwrap();
+            if existing {
+                fs::write(&simulation_path, b"old simulation").unwrap();
+                fs::write(&field_path, b"old field").unwrap();
+            }
+            let options = Options {
+                project: project_path,
+                duration_seconds: 2.0,
+                step_seconds: 0.5,
+                output: simulation_path.clone(),
+                magnetic_field_output: Some(field_path.clone()),
+                field_probes: vec![Point3::from_meters(0.0, 0.0, 0.0).unwrap()],
+                outbound_current_direction: Some(
+                    electrocad_electromagnetics::StoredRouteCurrentDirection::AlongVertices,
+                ),
+                return_current_direction: Some(
+                    electrocad_electromagnetics::StoredRouteCurrentDirection::AgainstVertices,
+                ),
+            };
+
+            execute(options, &mut Vec::new(), &mut Vec::new()).unwrap();
+            assert!(fs::read(&simulation_path)
+                .unwrap()
+                .starts_with(b"time_s,elapsed_s,soc,"));
+            assert!(fs::read(&field_path).unwrap().starts_with(
+                b"frame_index,time_s,observation_index,x_m,y_m,z_m,b_x_t,b_y_t,b_z_t,status,error_code"
+            ));
         }
     }
 
