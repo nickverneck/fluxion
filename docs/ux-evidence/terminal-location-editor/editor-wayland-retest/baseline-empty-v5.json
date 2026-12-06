@@ -1,0 +1,44 @@
+{
+  "format": "electrocad-project",
+  "schema_version": 5,
+  "project": {
+    "name": "V5 empty terminal editor fixture",
+    "model": {
+      "kind": "lumped_resistive_discharge",
+      "revision": 1,
+      "battery": {
+        "instance_id": "electrocad:fixed:battery:v1",
+        "nominal_voltage_v": 48.0,
+        "capacity_ah": 20.0,
+        "internal_resistance_ohm": 0.08,
+        "cutoff_voltage_v": 40.0,
+        "cutoff_soc": 0.05,
+        "initial_soc": 1.0
+      },
+      "conductors": {
+        "outbound": {
+          "instance_id": "electrocad:fixed:outbound-conductor:v1",
+          "material_profile_id": "copper_iacs_standard_annealed_v1",
+          "awg": 12,
+          "initial_temperature_c": 25.0,
+          "length_m": 2.0
+        },
+        "return_conductor": {
+          "instance_id": "electrocad:fixed:return-conductor:v1",
+          "material_profile_id": "copper_iacs_standard_annealed_v1",
+          "awg": 12,
+          "initial_temperature_c": 25.0,
+          "length_m": 2.0
+        }
+      },
+      "resistive_load": {
+        "instance_id": "electrocad:fixed:resistive-load:v1",
+        "resistance_ohm": 24.0
+      },
+      "ambient_temperature_c": 25.0,
+      "convection_coefficient_w_m2_k": 10.0
+    },
+    "route_attachments": [],
+    "terminal_locations": []
+  }
+}

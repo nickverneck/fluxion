@@ -314,6 +314,27 @@ impl CameraState {
         self.distance = 1.0;
     }
 
+    /// Refreshes whole-project fit bounds after an authored terminal anchor
+    /// changes. When the current view was fitted, keep it fitted while
+    /// preserving the orbit; local camera inspection otherwise stays put and
+    /// the new bounds take effect on the next Fit action.
+    pub(crate) fn update_project_fit_bounds(
+        &mut self,
+        geometry: Option<&ProjectGeometry>,
+        terminal_locations: &[TerminalLocation],
+    ) -> Result<()> {
+        let was_fitted = self.target == self.fit_target
+            && self.fit_radius == self.scene_fit_radius
+            && self.distance == 1.0;
+        let updated = Self::for_project_layout(geometry, terminal_locations)?;
+        self.fit_target = updated.fit_target;
+        self.scene_fit_radius = updated.scene_fit_radius;
+        if was_fitted {
+            self.fit_scene();
+        }
+        Ok(())
+    }
+
     fn for_project_bounds(bounds: DisplayBounds) -> Self {
         let radius = bounds.radius();
         // A lone/coincident authored anchor has no physical extent. This
@@ -3168,6 +3189,69 @@ mod tests {
             TerminalRef::new(component_id, terminal_id),
             Point3::from_meters(coordinates[0], coordinates[1], coordinates[2]).unwrap(),
         )
+    }
+
+    #[test]
+    fn terminal_location_removal_refreshes_project_fit_and_empty_scene_fallback() {
+        let geometry_free = None;
+        let first = terminal_location(ComponentTerminalId::BatteryPositive, [-2.0, 0.0, 0.0]);
+        let second = terminal_location(ComponentTerminalId::LoadA, [4.0, 0.0, 0.0]);
+        let mut camera =
+            CameraState::for_project_layout(geometry_free, &[first.clone(), second.clone()])
+                .unwrap();
+        let prior_scene_fit_radius = camera.scene_fit_radius;
+        assert_ne!(camera.scene_fit_radius, 1.0);
+
+        // Removing one anchor while another remains updates the authoritative
+        // anchor-only bounds and keeps a previously fitted camera fitted.
+        camera
+            .update_project_fit_bounds(geometry_free, std::slice::from_ref(&second))
+            .unwrap();
+        let remaining_fit =
+            CameraState::for_project_layout(geometry_free, std::slice::from_ref(&second)).unwrap();
+        assert_eq!(camera.fit_target, remaining_fit.fit_target);
+        assert_eq!(camera.target, camera.fit_target);
+        assert_eq!(camera.fit_radius, camera.scene_fit_radius);
+        assert_ne!(camera.scene_fit_radius, prior_scene_fit_radius);
+
+        // The final removal restores the documented illustrative-scene camera
+        // fallback in a geometry-free project.
+        camera
+            .update_project_fit_bounds(geometry_free, &[])
+            .unwrap();
+        let fallback = CameraState::default();
+        assert_eq!(camera.fit_target, fallback.fit_target);
+        assert_eq!(camera.scene_fit_radius, fallback.scene_fit_radius);
+        assert_eq!(camera.target, fallback.target);
+        assert_eq!(camera.fit_radius, fallback.fit_radius);
+        assert_eq!(camera.distance, fallback.distance);
+    }
+
+    #[test]
+    fn terminal_location_fit_refresh_keeps_a_local_camera_view_until_fit_is_requested() {
+        let first = terminal_location(ComponentTerminalId::BatteryPositive, [-1.0, 0.0, 0.0]);
+        let mut camera =
+            CameraState::for_project_layout(None, std::slice::from_ref(&first)).unwrap();
+        camera.orbit(23.0, -11.0);
+        camera.pan(8.0, -4.0);
+        camera.zoom(0.6);
+        let local_view = (camera.target, camera.yaw, camera.pitch, camera.distance);
+        let added = terminal_location(ComponentTerminalId::LoadA, [8.0, 3.0, 0.0]);
+        let updated_locations = [first, added.clone()];
+        camera
+            .update_project_fit_bounds(None, &updated_locations)
+            .unwrap();
+        assert_eq!(
+            (camera.target, camera.yaw, camera.pitch, camera.distance),
+            local_view,
+            "changing project bounds does not disturb an actively inspected view"
+        );
+        let new_fit = CameraState::for_project_layout(None, &updated_locations).unwrap();
+        assert_eq!(camera.fit_target, new_fit.fit_target);
+        assert_eq!(camera.scene_fit_radius, new_fit.scene_fit_radius);
+        camera.fit_scene();
+        assert_eq!(camera.target, camera.fit_target);
+        assert_eq!(camera.fit_radius, camera.scene_fit_radius);
     }
 
     #[test]

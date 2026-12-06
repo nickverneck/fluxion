@@ -1,0 +1,67 @@
+{
+  "captured_at": "2026-12-06T04:23:58.131286-05:00",
+  "atspi_enabled": "(<false>,)",
+  "toolkit_accessibility": "false",
+  "screen_reader_enabled": "false",
+  "workspace": {
+    "address": "1",
+    "id": 1,
+    "type": "normal",
+    "name": "1",
+    "monitor": "HDMI-A-1",
+    "monitorID": 0,
+    "windows": 1,
+    "hasfullscreen": false,
+    "lastwindow": "0x556bfad8fb10",
+    "lastwindowtitle": "~",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+  },
+  "ghostty": [
+    {
+      "address": "0x556bfad8fb10",
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        22,
+        22
+      ],
+      "size": [
+        3796,
+        2116
+      ],
+      "workspace": {
+        "address": "1",
+        "id": 1,
+        "type": "normal",
+        "name": "1"
+      },
+      "floating": false,
+      "monitor": 0,
+      "class": "com.mitchellh.ghostty",
+      "title": "~",
+      "initialClass": "com.mitchellh.ghostty",
+      "initialTitle": "Ghostty",
+      "pid": 1019,
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 0,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false,
+      "stableId": "18000002"
+    }
+  ]
+}

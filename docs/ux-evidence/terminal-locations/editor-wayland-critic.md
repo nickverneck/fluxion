@@ -1,0 +1,36 @@
+# P1 #42: terminal-location editor — independent Wayland UX review
+
+**Review date:** 2026-12-06
+**Environment:** Hyprland 0.57.2, native Wayland (`wayland-1`), 1× scale, Workbench PID 355312. The app was checked in a floating window at exactly 1000×700 and 1256×756. AT-SPI and toolkit accessibility were enabled for the review; the screen reader stayed off.
+
+This was a live visual and native AccessKit/AT-SPI review. I used only the disposable V5 fixture `/tmp/electrocad-terminal-location-editor/empty-v5.json`; no user project was opened or saved. Screenshots and full AX snapshots are kept in [`editor-wayland/`](../terminal-location-editor/editor-wayland/).
+
+## Results
+
+| Check | Result | Evidence |
+|---|---|---|
+| Open Set for a missing terminal | Pass. X/Y/Z start blank (rendered as em dashes). AX describes finite SI metres and says blank fields remain unset; no coordinates are inferred. | [`empty-set-open-1000.png`](../terminal-location-editor/editor-wayland/empty-set-open-1000.png), [`empty-set-open-1000.json`](../terminal-location-editor/editor-wayland/empty-set-open-1000.json) |
+| Blank Apply | Rejected; the Battery positive slot stayed absent and no point marker appeared. Error text was “Enter a finite X coordinate in metres”. | [`blank-apply-error-1000.png`](../terminal-location-editor/editor-wayland/blank-apply-error-1000.png), [`blank-apply-error-1000.json`](../terminal-location-editor/editor-wayland/blank-apply-error-1000.json) |
+| Non-finite input | `1e999` was rejected as non-finite; the slot remained absent. AX exposed “The X coordinate must be finite SI metres”. | [`nonfinite-draft-1256.png`](../terminal-location-editor/editor-wayland/nonfinite-draft-1256.png), [`nonfinite-rejected-1256.json`](../terminal-location-editor/editor-wayland/nonfinite-rejected-1256.json) |
+| Explicit valid Apply and SI inspection | Pass. Space applied one Battery negative marker at `(1.25, -0.5, 0.75) m`. AX reported those exact values. The marker was a single point symbol. | [`space-applied-1256.png`](../terminal-location-editor/editor-wayland/space-applied-1256.png), [`space-applied-1256.json`](../terminal-location-editor/editor-wayland/space-applied-1256.json) |
+| Edit existing marker | Pass. Return applied one update to `(2, -0.75, 0.5) m`; AX showed exact values and focus returned to the Edit row. | [`return-applied-1256.json`](../terminal-location-editor/editor-wayland/return-applied-1256.json) |
+| Keyboard activation | With Apply focused by Tab from Z, Space applied once. With Apply focused by Tab, Return applied once. In both cases the editor closed and there was one marker/update, with no duplicate status or focus/selection effect observed. The input driver’s lowercase `enter` key name did not activate; the canonical `Return` key name did. | [`enter-apply-focused-1256.png`](../terminal-location-editor/editor-wayland/enter-apply-focused-1256.png), [`space-applied-1256.json`](../terminal-location-editor/editor-wayland/space-applied-1256.json), [`return-applied-1256.json`](../terminal-location-editor/editor-wayland/return-applied-1256.json) |
+| Compact-width numeric editing | At 1000×700, `-123.456` was accepted and AX later reported the exact value. The 55 px X field wrapped the final digit to a second line; the inspector also wrapped the Z value. This is cramped and visually error-prone even though the stored/displayed value remained exact. | [`compact-multidigit-draft-1000.png`](../terminal-location-editor/editor-wayland/compact-multidigit-draft-1000.png), [`compact-multidigit-applied-1000.json`](../terminal-location-editor/editor-wayland/compact-multidigit-applied-1000.json) |
+| Remove last location | Pass. Removing the only point removed its marker and restored the fixed-role illustrative circuit. AX labeled it “Illustrative fixed-role layout preview” and stated that it is not to scale and contains no field data. | [`last-location-removed-1000.png`](../terminal-location-editor/editor-wayland/last-location-removed-1000.png), [`last-location-removed-1000.json`](../terminal-location-editor/editor-wayland/last-location-removed-1000.json) |
+| Point-symbol semantics | AX names/descriptions say the location is a point symbol without physical size, terminal surface, pose, contact, connectivity, or current direction. No physical dimensions or electrical behavior were implied by the marker. | [`space-applied-1256.json`](../terminal-location-editor/editor-wayland/space-applied-1256.json) |
+| Simulation/result state | The checks began with no simulation results. The editor and Apply description state that coordinates do not change the simulation model or results. I saw no simulation values change during editing; active-run blocking was not exercised. | [`space-applied-1256.png`](../terminal-location-editor/editor-wayland/space-applied-1256.png) |
+| One active editor | While Battery negative was being edited, Battery positive Set was disabled with the accessible reason to apply or cancel the current draft first. | [`enter-apply-focused-1256.json`](../terminal-location-editor/editor-wayland/enter-apply-focused-1256.json) |
+
+## Blocker: compact-height error focus is clipped
+
+At **1000×700**, blank Apply adds an inline error and increases the editor height. The Properties viewport ends at y=480 while Cancel occupies `[802, 477, 174, 29]`, leaving it mostly clipped. Tab moves focus to Cancel, but the panel does not scroll to reveal it and its focus indicator is offscreen. The status, all coordinate fields, and Apply remain visible; Cancel cannot be visually located or activated with pointer until the user manually presses the pinned **Properties Down** control. Scrolling down reveals the full editor, but focus moves to the scroll control rather than following the editor action.
+
+At **1256×756**, the same error state shows the fields, status, Apply, and Cancel without clipping. Screenshots and AX evidence: [`blank-error-tab-1000.png`](../terminal-location-editor/editor-wayland/blank-error-tab-1000.png), [`blank-error-scrolled-1000.png`](../terminal-location-editor/editor-wayland/blank-error-scrolled-1000.png), [`blank-error-1256.png`](../terminal-location-editor/editor-wayland/blank-error-1256.png), and their JSON snapshots.
+
+This is an actionable keyboard and visibility blocker at the tested compact size. Track the follow-up as **P1 #43**: keep the complete active terminal editor and its focused control in view when validation text changes editor height; also prevent long signed SI values from wrapping inside narrow coordinate controls.
+
+## Boundaries and cleanup
+
+Save/reopen persistence, dirty-draft guards for role/viewport selection and Open/Save, and blocking during an active simulation were not exercised in this review. I did not run automated tests or change production source.
+
+The Workbench and file portal were closed; accessibility settings were restored to their original disabled values; the screen reader remained off; workspace 1 and Ghostty geometry returned to their recorded starting state. Only the two disposable fixtures under `/tmp/electrocad-terminal-location-editor/` were removed. This report and the screenshot/AX evidence directory are retained in the repository.

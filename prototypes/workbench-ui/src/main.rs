@@ -15,7 +15,7 @@ use electrocad_electromagnetics::{
 use electrocad_geometry::{GeometryError, Point3, Polyline3};
 use electrocad_project::{
     ComponentTerminalId, Project, ProjectComponentIds, ProjectGeometry, RouteAttachment,
-    TerminalLocation,
+    TerminalLocation, TerminalRef,
 };
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
@@ -73,6 +73,11 @@ const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 80;
 const MAGNETIC_PROBE_COORDINATE_TAB_INDICES: [isize; 3] = [81, 82, 83];
 const MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES: [isize; 2] = [84, 85];
 const MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES: [isize; 2] = [86, 87];
+const TERMINAL_LOCATION_EDIT_TAB_INDICES: [isize; 4] = [88, 89, 90, 91];
+const TERMINAL_LOCATION_COORDINATE_TAB_INDICES: [isize; 3] = [92, 93, 94];
+const TERMINAL_LOCATION_APPLY_TAB_INDEX: isize = 95;
+const TERMINAL_LOCATION_REMOVE_TAB_INDEX: isize = 96;
+const TERMINAL_LOCATION_CANCEL_TAB_INDEX: isize = 97;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
 const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
@@ -3448,6 +3453,55 @@ struct RoutePointDraft {
     jump_error: Option<String>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct TerminalLocationDraft {
+    terminal: Option<TerminalRef>,
+    coordinates_m: [String; 3],
+    error: Option<String>,
+    navigation_notice: Option<String>,
+}
+
+impl TerminalLocationDraft {
+    fn is_open(&self) -> bool {
+        self.terminal.is_some()
+    }
+
+    fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    fn differs_from_saved(&self, locations: &[TerminalLocation]) -> bool {
+        let Some(terminal) = self.terminal.as_ref() else {
+            return false;
+        };
+        let saved = locations
+            .iter()
+            .find(|location| location.terminal() == terminal)
+            .map(TerminalLocation::position);
+        if self.error.is_some() {
+            return true;
+        }
+        match saved {
+            Some(saved) => {
+                let coordinates = [saved.x().get(), saved.y().get(), saved.z().get()];
+                self.coordinates_m
+                    .iter()
+                    .zip(coordinates)
+                    .any(|(input, coordinate)| {
+                        input
+                            .trim()
+                            .parse::<f64>()
+                            .map_or(true, |value| !value.is_finite() || value != coordinate)
+                    })
+            }
+            None => self
+                .coordinates_m
+                .iter()
+                .any(|value| !value.trim().is_empty()),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RouteDraftNavigationTarget {
     Point {
@@ -4058,7 +4112,7 @@ fn wire_cross_section_detail_element(
         .min_w(px(0.0))
         .flex()
         .flex_col()
-        .gap_1()
+        .gap(px(1.0))
         .px_1()
         .py(px(0.0))
         .bg(rgb(PANEL_ALT))
@@ -4722,6 +4776,19 @@ struct InspectorEditors<'a> {
     project_geometry: Option<&'a ProjectGeometry>,
     component_ids: &'a ProjectComponentIds,
     terminal_locations: &'a [TerminalLocation],
+    terminal_location: TerminalLocationEditorOptions<'a>,
+}
+
+struct TerminalLocationEditorOptions<'a> {
+    draft: &'a TerminalLocationDraft,
+    enabled: bool,
+    edit_focus: [FocusHandle; 4],
+    coordinate_focus: [FocusHandle; 3],
+    apply_focus: FocusHandle,
+    remove_focus: FocusHandle,
+    cancel_focus: FocusHandle,
+    scroll_target: WireInspectorScrollTarget,
+    action_scroll_target: WireInspectorScrollTarget,
 }
 
 const VIEWPORT_CLICK_DRAG_THRESHOLD_PX: f32 = 4.0;
@@ -5092,6 +5159,8 @@ struct Workbench {
     wire_inspector_scroll_targets: [WireInspectorScrollTarget; 6],
     route_point_scroll_targets: [WireInspectorScrollTarget; 10],
     route_draft_action_scroll_target: WireInspectorScrollTarget,
+    terminal_location_scroll_target: WireInspectorScrollTarget,
+    terminal_location_action_scroll_target: WireInspectorScrollTarget,
     route_measurement_notice_scroll_target: WireInspectorScrollTarget,
     fit_focus: FocusHandle,
     reset_focus: FocusHandle,
@@ -5127,6 +5196,7 @@ struct Workbench {
     wire_drafts: [WireDraft; 2],
     route_point_draft: RoutePointDraft,
     route_draft_navigation: RouteDraftNavigationGuard,
+    terminal_location_draft: TerminalLocationDraft,
     project_revision: u64,
     geometry_revision: u64,
     route_inspection_notice: Option<RouteInspectionNotice>,
@@ -5202,6 +5272,11 @@ struct Workbench {
     magnetic_probe_directions: [Option<StoredRouteCurrentDirection>; 2],
     magnetic_probe_direction_focus: [[FocusHandle; 2]; 2],
     magnetic_probe_preview_cache: Option<MagneticProbePreviewCache>,
+    terminal_location_edit_focus: [FocusHandle; 4],
+    terminal_location_coordinate_focus: [FocusHandle; 3],
+    terminal_location_apply_focus: FocusHandle,
+    terminal_location_remove_focus: FocusHandle,
+    terminal_location_cancel_focus: FocusHandle,
 }
 
 #[cfg(test)]
@@ -5787,6 +5862,15 @@ fn reveal_inspector_target_after_frame(
     });
 }
 
+fn request_inspector_target_reveal(
+    target: WireInspectorScrollTarget,
+    _window: &mut Window,
+    cx: &mut Context<Workbench>,
+) {
+    target.request_reveal_after_prepaint();
+    cx.notify();
+}
+
 impl Workbench {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hierarchy_scroll = ScrollHandle::new();
@@ -5827,6 +5911,10 @@ impl Workbench {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
             });
         let route_draft_action_scroll_target =
+            WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
+        let terminal_location_scroll_target =
+            WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
+        let terminal_location_action_scroll_target =
             WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
         let route_measurement_notice_scroll_target =
             WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
@@ -5898,6 +5986,7 @@ impl Workbench {
                 ],
                 route_point_draft: RoutePointDraft::default(),
                 route_draft_navigation: RouteDraftNavigationGuard::default(),
+                terminal_location_draft: TerminalLocationDraft::default(),
                 project_revision: 0,
                 geometry_revision: 0,
                 route_inspection_notice: None,
@@ -6003,6 +6092,9 @@ impl Workbench {
                 wire_inspector_scroll_targets: wire_inspector_scroll_targets.clone(),
                 route_point_scroll_targets: route_point_scroll_targets.clone(),
                 route_draft_action_scroll_target: route_draft_action_scroll_target.clone(),
+                terminal_location_scroll_target: terminal_location_scroll_target.clone(),
+                terminal_location_action_scroll_target: terminal_location_action_scroll_target
+                    .clone(),
                 route_measurement_notice_scroll_target: route_measurement_notice_scroll_target
                     .clone(),
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
@@ -6215,6 +6307,28 @@ impl Workbench {
                     })
                 }),
                 magnetic_probe_preview_cache: None,
+                terminal_location_edit_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(TERMINAL_LOCATION_EDIT_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                terminal_location_coordinate_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(TERMINAL_LOCATION_COORDINATE_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                terminal_location_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(TERMINAL_LOCATION_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                terminal_location_remove_focus: cx
+                    .focus_handle()
+                    .tab_index(TERMINAL_LOCATION_REMOVE_TAB_INDEX)
+                    .tab_stop(true),
+                terminal_location_cancel_focus: cx
+                    .focus_handle()
+                    .tab_index(TERMINAL_LOCATION_CANCEL_TAB_INDEX)
+                    .tab_stop(true),
             },
             Err(error) => Self {
                 project_name: "Discharge bench".to_owned(),
@@ -6245,6 +6359,7 @@ impl Workbench {
                 wire_drafts: [WireDraft::default(), WireDraft::default()],
                 route_point_draft: RoutePointDraft::default(),
                 route_draft_navigation: RouteDraftNavigationGuard::default(),
+                terminal_location_draft: TerminalLocationDraft::default(),
                 project_revision: 0,
                 geometry_revision: 0,
                 route_inspection_notice: None,
@@ -6348,6 +6463,8 @@ impl Workbench {
                 wire_inspector_scroll_targets,
                 route_point_scroll_targets,
                 route_draft_action_scroll_target,
+                terminal_location_scroll_target,
+                terminal_location_action_scroll_target,
                 route_measurement_notice_scroll_target,
                 fit_focus: cx.focus_handle().tab_index(11).tab_stop(true),
                 reset_focus: cx.focus_handle().tab_index(12).tab_stop(true),
@@ -6559,6 +6676,28 @@ impl Workbench {
                     })
                 }),
                 magnetic_probe_preview_cache: None,
+                terminal_location_edit_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(TERMINAL_LOCATION_EDIT_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                terminal_location_coordinate_focus: std::array::from_fn(|index| {
+                    cx.focus_handle()
+                        .tab_index(TERMINAL_LOCATION_COORDINATE_TAB_INDICES[index])
+                        .tab_stop(true)
+                }),
+                terminal_location_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(TERMINAL_LOCATION_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                terminal_location_remove_focus: cx
+                    .focus_handle()
+                    .tab_index(TERMINAL_LOCATION_REMOVE_TAB_INDEX)
+                    .tab_stop(true),
+                terminal_location_cancel_focus: cx
+                    .focus_handle()
+                    .tab_index(TERMINAL_LOCATION_CANCEL_TAB_INDEX)
+                    .tab_stop(true),
             },
         };
 
@@ -6676,6 +6815,19 @@ impl Workbench {
     }
 
     fn palette_unavailable_reason(&self, command: PaletteCommand) -> Option<String> {
+        if self.terminal_location_draft_is_dirty()
+            && matches!(
+                command,
+                PaletteCommand::SaveProject
+                    | PaletteCommand::SaveProjectAs
+                    | PaletteCommand::OpenProject
+            )
+        {
+            return Some(
+                "Apply or cancel the terminal-location draft before saving or opening a project."
+                    .to_owned(),
+            );
+        }
         if self.project_picker_pending
             && matches!(
                 command,
@@ -7397,6 +7549,9 @@ impl Workbench {
     }
 
     fn save_project(&mut self) {
+        if self.block_project_file_action_for_terminal_draft("saving") {
+            return;
+        }
         if self.worker_command.is_some() {
             self.project_error = Some("Save is unavailable while simulation is running".to_owned());
             return;
@@ -7405,6 +7560,9 @@ impl Workbench {
     }
 
     fn save_project_at(&mut self, path: PathBuf, selected_path: Option<String>) {
+        if self.block_project_file_action_for_terminal_draft("saving") {
+            return;
+        }
         if self.worker_command.is_some() {
             self.project_error = Some("Save is unavailable while simulation is running".to_owned());
             self.project_notice = None;
@@ -7458,6 +7616,9 @@ impl Workbench {
     }
 
     fn request_save_project_as(&mut self, cx: &mut Context<Self>) {
+        if self.block_project_file_action_for_terminal_draft("saving") {
+            return;
+        }
         if self.project_picker_pending {
             return;
         }
@@ -7518,6 +7679,9 @@ impl Workbench {
     }
 
     fn request_open_project(&mut self) {
+        if self.block_project_file_action_for_terminal_draft("opening a project") {
+            return;
+        }
         if self.project_picker_pending {
             return;
         }
@@ -7541,6 +7705,9 @@ impl Workbench {
     }
 
     fn request_open_project_picker(&mut self, cx: &mut Context<Self>) {
+        if self.block_project_file_action_for_terminal_draft("opening a project") {
+            return;
+        }
         if self.project_picker_pending {
             return;
         }
@@ -7606,6 +7773,9 @@ impl Workbench {
     }
 
     fn open_project_file(&mut self) {
+        if self.block_project_file_action_for_terminal_draft("opening a project") {
+            return;
+        }
         if self.worker_command.is_some() {
             self.project_error = Some("Open is unavailable while simulation is running".to_owned());
             self.project_notice = None;
@@ -7642,6 +7812,7 @@ impl Workbench {
             self.project_geometry = geometry.clone();
             self.route_point_draft.reset();
             self.route_draft_navigation.pending = None;
+            self.terminal_location_draft.reset();
             self.viewport_pending_role.set(None);
             self.camera.set(
                 viewport::CameraState::for_project_layout(
@@ -8234,6 +8405,245 @@ impl Workbench {
         result.is_ok()
     }
 
+    fn terminal_location_draft_is_dirty(&self) -> bool {
+        self.terminal_location_draft
+            .differs_from_saved(&self.terminal_locations)
+    }
+
+    fn block_project_file_action_for_terminal_draft(&mut self, action: &str) -> bool {
+        if !self.terminal_location_draft_is_dirty() {
+            return false;
+        }
+        self.project_error = Some(format!(
+            "Apply or cancel the terminal-location draft before {action}."
+        ));
+        self.project_notice = None;
+        true
+    }
+
+    fn begin_terminal_location_edit(
+        &mut self,
+        terminal_id: ComponentTerminalId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.worker_command.is_some() {
+            self.terminal_location_draft.error = Some(
+                "Terminal location editing is unavailable while simulation is running".to_owned(),
+            );
+            cx.notify();
+            return;
+        }
+        let Some(terminal) =
+            terminal_ref_for_role(self.selected.get(), &self.component_ids, terminal_id)
+        else {
+            self.terminal_location_draft.error =
+                Some("Select Battery or Resistive load to edit a terminal location".to_owned());
+            cx.notify();
+            return;
+        };
+        if self.terminal_location_draft.terminal.as_ref() == Some(&terminal) {
+            window.focus(&self.terminal_location_coordinate_focus[0], cx);
+            cx.notify();
+            reveal_inspector_target_after_frame(
+                self.terminal_location_scroll_target.clone(),
+                window,
+                cx,
+            );
+            return;
+        }
+        if self.terminal_location_draft_is_dirty() {
+            self.terminal_location_draft.navigation_notice = Some(
+                "Apply or cancel the current terminal-location draft before editing another terminal."
+                    .to_owned(),
+            );
+            cx.notify();
+            return;
+        }
+
+        let position = self
+            .terminal_locations
+            .iter()
+            .find(|location| location.terminal() == &terminal)
+            .map(TerminalLocation::position);
+        self.terminal_location_draft = TerminalLocationDraft {
+            terminal: Some(terminal),
+            coordinates_m: position.map_or_else(
+                || [String::new(), String::new(), String::new()],
+                |position| {
+                    [
+                        position.x().get().to_string(),
+                        position.y().get().to_string(),
+                        position.z().get().to_string(),
+                    ]
+                },
+            ),
+            error: None,
+            navigation_notice: None,
+        };
+        window.focus(&self.terminal_location_coordinate_focus[0], cx);
+        cx.notify();
+        reveal_inspector_target_after_frame(
+            self.terminal_location_scroll_target.clone(),
+            window,
+            cx,
+        );
+    }
+
+    fn update_terminal_location_coordinate(
+        &mut self,
+        axis: usize,
+        keystroke: &gpui::Keystroke,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(input) = self.terminal_location_draft.coordinates_m.get_mut(axis) else {
+            return false;
+        };
+        let changed = update_numeric_input(input, keystroke);
+        if changed {
+            self.terminal_location_draft.error = None;
+            self.terminal_location_draft.navigation_notice = None;
+            cx.notify();
+            reveal_inspector_target_after_frame(
+                self.terminal_location_scroll_target.clone(),
+                window,
+                cx,
+            );
+            window.focus(&self.terminal_location_coordinate_focus[axis], cx);
+        }
+        changed
+    }
+
+    fn apply_terminal_location_edit(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(terminal) = self.terminal_location_draft.terminal.clone() else {
+            return false;
+        };
+        let result = apply_terminal_location_to_design(
+            self.model.as_ref(),
+            self.project_geometry.as_ref(),
+            &self.component_ids,
+            &self.route_attachments,
+            &self.terminal_locations,
+            &self.project_name,
+            &terminal,
+            TerminalLocationAction::Apply,
+            Some([
+                self.terminal_location_draft.coordinates_m[0].as_str(),
+                self.terminal_location_draft.coordinates_m[1].as_str(),
+                self.terminal_location_draft.coordinates_m[2].as_str(),
+            ]),
+            self.worker_command.is_some(),
+        );
+        self.finish_terminal_location_edit(result, window, cx)
+    }
+
+    fn remove_terminal_location(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(terminal) = self.terminal_location_draft.terminal.clone() else {
+            return false;
+        };
+        let result = apply_terminal_location_to_design(
+            self.model.as_ref(),
+            self.project_geometry.as_ref(),
+            &self.component_ids,
+            &self.route_attachments,
+            &self.terminal_locations,
+            &self.project_name,
+            &terminal,
+            TerminalLocationAction::Remove,
+            None,
+            self.worker_command.is_some(),
+        );
+        self.finish_terminal_location_edit(result, window, cx)
+    }
+
+    fn finish_terminal_location_edit(
+        &mut self,
+        result: Result<(Vec<TerminalLocation>, ModelEditOutcome), String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        match result {
+            Ok((locations, ModelEditOutcome::Changed)) => {
+                self.terminal_locations = locations;
+                let mut camera = self.camera.get();
+                let fit_error = camera
+                    .update_project_fit_bounds(
+                        self.project_geometry.as_ref(),
+                        &self.terminal_locations,
+                    )
+                    .err();
+                self.camera.set(camera);
+                self.magnetic_probe_preview_cache = None;
+                let terminal = self.terminal_location_draft.terminal.clone();
+                self.terminal_location_draft.reset();
+                self.project_notice = fit_error.map(|error| {
+                    format!("Location saved; viewport framing is unavailable: {error}")
+                });
+                cx.notify();
+                if let Some(terminal) = terminal {
+                    let target = self.terminal_location_edit_focus
+                        [terminal_location_edit_focus_index(terminal.terminal_id())]
+                    .clone();
+                    reveal_inspector_target_after_frame(
+                        WireInspectorScrollTarget::for_handle(self.inspector_scroll.clone()),
+                        window,
+                        cx,
+                    );
+                    window.focus(&target, cx);
+                }
+                true
+            }
+            Ok((_, ModelEditOutcome::Unchanged)) => {
+                let terminal = self.terminal_location_draft.terminal.clone();
+                self.terminal_location_draft.reset();
+                cx.notify();
+                if let Some(terminal) = terminal {
+                    window.focus(
+                        &self.terminal_location_edit_focus
+                            [terminal_location_edit_focus_index(terminal.terminal_id())],
+                        cx,
+                    );
+                }
+                true
+            }
+            Err(error) => {
+                // This target is populated by the active editor's prepaint
+                // callback. A fresh target has no bounds and cannot reveal
+                // the validation feedback or focused action.
+                let target = if self.terminal_location_apply_focus.is_focused(window)
+                    || self.terminal_location_remove_focus.is_focused(window)
+                    || self.terminal_location_cancel_focus.is_focused(window)
+                {
+                    self.terminal_location_action_scroll_target.clone()
+                } else {
+                    self.terminal_location_scroll_target.clone()
+                };
+                target.request_reveal_after_prepaint();
+                self.terminal_location_draft.error = Some(error);
+                cx.notify();
+                false
+            }
+        }
+    }
+
+    fn cancel_terminal_location_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let terminal = self.terminal_location_draft.terminal.clone();
+        self.terminal_location_draft.reset();
+        cx.notify();
+        if let Some(terminal) = terminal {
+            window.focus(
+                &self.terminal_location_edit_focus
+                    [terminal_location_edit_focus_index(terminal.terminal_id())],
+                cx,
+            );
+        }
+    }
+
     fn update_route_point_coordinate(
         &mut self,
         axis: usize,
@@ -8294,6 +8704,18 @@ impl Workbench {
 
     fn request_role_selection(&mut self, role: DischargeRoleId) -> bool {
         self.viewport_pending_role.set(None);
+        if self.selected.get() != role {
+            if self.terminal_location_draft_is_dirty() {
+                self.terminal_location_draft.navigation_notice = Some(
+                    "Apply or cancel this terminal-location draft before changing the selected component."
+                        .to_owned(),
+                );
+                return false;
+            }
+            if self.terminal_location_draft.is_open() {
+                self.terminal_location_draft.reset();
+            }
+        }
         request_role_selection_state(
             role,
             &self.selected,
@@ -10040,6 +10462,17 @@ impl Render for Workbench {
                 project_geometry: self.project_geometry.as_ref(),
                 component_ids: &self.component_ids,
                 terminal_locations: &self.terminal_locations,
+                terminal_location: TerminalLocationEditorOptions {
+                    draft: &self.terminal_location_draft,
+                    enabled: self.worker_command.is_none(),
+                    edit_focus: self.terminal_location_edit_focus.clone(),
+                    coordinate_focus: self.terminal_location_coordinate_focus.clone(),
+                    apply_focus: self.terminal_location_apply_focus.clone(),
+                    remove_focus: self.terminal_location_remove_focus.clone(),
+                    cancel_focus: self.terminal_location_cancel_focus.clone(),
+                    scroll_target: self.terminal_location_scroll_target.clone(),
+                    action_scroll_target: self.terminal_location_action_scroll_target.clone(),
+                },
                 route_inspection_notice: route_inspection_notice_for_point(
                     self.route_inspection_notice.as_ref(),
                     self.project_revision,
@@ -13179,6 +13612,38 @@ mod project_file_tests {
         assert!(accessible.contains(&coordinates));
         assert!(accessible.contains("no physical size"));
         assert!(accessible.contains("does not imply contact, connectivity"));
+        assert_eq!(
+            terminal_location_display_values(
+                "x = -123.456 m; y = -0.0000000000123456 m; z = -98765.4321 m"
+            ),
+            [
+                "x = -123.456 m",
+                "y = -0.0000000000123456 m",
+                "z = -98765.4321 m",
+            ],
+            "saved coordinate rows break only between axes, never inside a signed SI token"
+        );
+    }
+
+    #[test]
+    fn terminal_location_editor_accessibility_names_state_si_units_and_point_symbol_limits() {
+        let title = "Battery terminal positive";
+        assert_eq!(
+            terminal_location_coordinate_accessible_name(title, "X"),
+            "Battery terminal positive X coordinate in project-space metres"
+        );
+        assert_eq!(
+            terminal_location_apply_accessible_name(title),
+            "Apply Battery terminal positive location"
+        );
+        assert_eq!(
+            terminal_location_cancel_accessible_name(title),
+            "Cancel editing Battery terminal positive location"
+        );
+        let description = terminal_location_editor_accessible_description(title);
+        assert!(description.contains("project-space SI metre coordinates"));
+        assert!(description.contains("point symbol without physical size"));
+        assert!(description.contains("pose, contact, connectivity, or current direction"));
     }
 
     #[test]
@@ -15960,6 +16425,28 @@ fn terminal_location_description(location: &TerminalLocation) -> (String, String
     (title, coordinates, accessible)
 }
 
+fn terminal_location_display_values(value: &str) -> Vec<&str> {
+    value.split("; ").collect()
+}
+
+fn terminal_location_editor_accessible_description(title: &str) -> String {
+    format!(
+        "Enter project-space SI metre coordinates for {title}. This anchor is a point symbol without physical size, pose, contact, connectivity, or current direction."
+    )
+}
+
+fn terminal_location_coordinate_accessible_name(title: &str, axis: &str) -> String {
+    format!("{title} {axis} coordinate in project-space metres")
+}
+
+fn terminal_location_apply_accessible_name(title: &str) -> String {
+    format!("Apply {title} location")
+}
+
+fn terminal_location_cancel_accessible_name(title: &str) -> String {
+    format!("Cancel editing {title} location")
+}
+
 fn terminal_location_slot_description(
     component_id: &electrocad_project::ComponentInstanceId,
     terminal_id: ComponentTerminalId,
@@ -15982,9 +16469,10 @@ fn terminal_location_slot_description(
     (title, absent, accessible)
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 struct TerminalLocationInspectorSlot {
     terminal_id: ComponentTerminalId,
+    terminal: TerminalRef,
     title: String,
     value: String,
     accessible_description: String,
@@ -16010,27 +16498,20 @@ fn terminal_location_inspector_slots(
     component_ids: &ProjectComponentIds,
     locations: &[TerminalLocation],
 ) -> Vec<TerminalLocationInspectorSlot> {
-    let selected_component = match selected {
-        DischargeRoleId::Battery => Some(component_ids.battery()),
-        DischargeRoleId::ResistiveLoad => Some(component_ids.resistive_load()),
-        DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor => None,
-    };
-    let Some(selected_component) = selected_component else {
-        return Vec::new();
-    };
-
     terminal_ids_for_role(selected)
         .iter()
         .copied()
         .map(|terminal_id| {
-            let location = locations.iter().find(|location| {
-                location.terminal().component_id() == selected_component
-                    && location.terminal().terminal_id() == terminal_id
-            });
+            let terminal = terminal_ref_for_role(selected, component_ids, terminal_id)
+                .expect("fixed inspector terminal IDs match the selected component role");
+            let location = locations
+                .iter()
+                .find(|location| location.terminal() == &terminal);
             let (title, value, accessible_description) =
-                terminal_location_slot_description(selected_component, terminal_id, location);
+                terminal_location_slot_description(terminal.component_id(), terminal_id, location);
             TerminalLocationInspectorSlot {
                 terminal_id,
+                terminal,
                 title,
                 value,
                 accessible_description,
@@ -16040,15 +16521,88 @@ fn terminal_location_inspector_slots(
         .collect()
 }
 
+fn terminal_ref_for_role(
+    selected: DischargeRoleId,
+    component_ids: &ProjectComponentIds,
+    terminal_id: ComponentTerminalId,
+) -> Option<TerminalRef> {
+    let component_id = match (selected, terminal_id) {
+        (
+            DischargeRoleId::Battery,
+            ComponentTerminalId::BatteryPositive | ComponentTerminalId::BatteryNegative,
+        ) => component_ids.battery(),
+        (
+            DischargeRoleId::ResistiveLoad,
+            ComponentTerminalId::LoadA | ComponentTerminalId::LoadB,
+        ) => component_ids.resistive_load(),
+        _ => return None,
+    };
+    Some(TerminalRef::new(component_id.clone(), terminal_id))
+}
+
+fn terminal_location_edit_focus_index(terminal_id: ComponentTerminalId) -> usize {
+    match terminal_id {
+        ComponentTerminalId::BatteryPositive => 0,
+        ComponentTerminalId::BatteryNegative => 1,
+        ComponentTerminalId::LoadA => 2,
+        ComponentTerminalId::LoadB => 3,
+    }
+}
+
 fn terminal_location_inspector_rows(
+    cx: &mut Context<Workbench>,
     selected: DischargeRoleId,
     component_ids: &ProjectComponentIds,
     locations: &[TerminalLocation],
+    draft: &TerminalLocationDraft,
+    enabled: bool,
+    edit_focus: [FocusHandle; 4],
 ) -> Vec<AnyElement> {
     terminal_location_inspector_slots(selected, component_ids, locations)
         .into_iter()
         .map(|slot| {
             let selector = format!("terminal-location-{:?}", slot.terminal_id);
+            let active_editor = draft.terminal.as_ref() == Some(&slot.terminal);
+            let draft_dirty = draft.differs_from_saved(locations);
+            let action_enabled = enabled && (!draft_dirty || active_editor);
+            let focus = edit_focus[terminal_location_edit_focus_index(slot.terminal_id)].clone();
+            let focus_for_click = focus.clone();
+            let accessible_action = if slot.has_location {
+                format!("Edit {} project-space location", slot.title)
+            } else {
+                format!("Set {} project-space location", slot.title)
+            };
+            let button_label = if active_editor {
+                format!("Editing {} location", slot.title)
+            } else {
+                accessible_action.clone()
+            };
+            let value_selector = format!("terminal-location-values-{:?}", slot.terminal_id);
+            let visible_values = if slot.has_location {
+                terminal_location_display_values(&slot.value)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(axis, value)| {
+                        let selector = format!("terminal-location-value-{:?}-{axis}", slot.terminal_id);
+                        div()
+                            .w_full()
+                            .whitespace_nowrap()
+                            .id(selector.clone())
+                            .debug_selector(move || selector.clone())
+                            .child(value.to_owned())
+                            .into_any_element()
+                    })
+                    .collect::<Vec<_>>()
+            } else {
+                vec![div().child(slot.value.clone()).into_any_element()]
+            };
+            let description = if !enabled {
+                "Terminal locations cannot be changed while simulation is running."
+            } else if draft_dirty && !active_editor {
+                "Apply or cancel the current terminal-location draft before editing another terminal."
+            } else {
+                "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction."
+            };
             div()
                 .w_full()
                 .min_w(px(0.0))
@@ -16065,11 +16619,484 @@ fn terminal_location_inspector_rows(
                         .min_w(px(0.0))
                         .text_xs()
                         .text_color(rgb(if slot.has_location { TEXT } else { MUTED }))
-                        .child(slot.value),
+                        .id(value_selector.clone())
+                        .debug_selector(move || value_selector.clone())
+                        .children(visible_values),
+                )
+                .child(
+                    div()
+                        .px_2()
+                        .py_1()
+                        .rounded_md()
+                        .border_1()
+                        .border_color(rgb(if action_enabled { ACCENT } else { BORDER }))
+                        .bg(rgb(if action_enabled { 0x163038 } else { PANEL_ALT }))
+                        .text_xs()
+                        .text_color(rgb(if action_enabled { ACCENT } else { MUTED }))
+                        .id(format!("terminal-location-edit-{:?}", slot.terminal_id))
+                        .debug_selector(move || {
+                            format!("terminal-location-edit-{:?}", slot.terminal_id)
+                        })
+                        .role(gpui::accesskit::Role::Button)
+                        .aria_label(button_label)
+                        .aria_description(description)
+                        .a11y_synthetic_children(move |builder| {
+                            set_simulation_action_accessibility_disabled(
+                                builder.parent_node(),
+                                !action_enabled,
+                            );
+                        })
+                        .when(action_enabled, |button| {
+                            button
+                                .tab_index(TERMINAL_LOCATION_EDIT_TAB_INDICES[
+                                    terminal_location_edit_focus_index(slot.terminal_id)
+                                ])
+                                .track_focus(&focus)
+                                .focus_visible(|style| {
+                                    style.border_2().border_color(rgb(ACCENT))
+                                })
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    window.focus(&focus_for_click, cx);
+                                    this.begin_terminal_location_edit(
+                                        slot.terminal_id,
+                                        window,
+                                        cx,
+                                    );
+                                }))
+                        })
+                        .child(if active_editor {
+                            "Editing"
+                        } else if slot.has_location {
+                            "Edit"
+                        } else {
+                            "Set"
+                        }),
                 )
                 .into_any_element()
         })
         .collect()
+}
+
+fn terminal_location_editor(
+    cx: &mut Context<Workbench>,
+    locations: &[TerminalLocation],
+    options: TerminalLocationEditorOptions<'_>,
+) -> Option<AnyElement> {
+    let TerminalLocationEditorOptions {
+        draft,
+        enabled,
+        edit_focus: _,
+        coordinate_focus,
+        apply_focus,
+        remove_focus,
+        cancel_focus,
+        scroll_target,
+        action_scroll_target,
+    } = options;
+    let terminal = draft.terminal.as_ref()?;
+    let terminal_id = terminal.terminal_id();
+    let (title, _, _) = terminal_location_slot_description(
+        terminal.component_id(),
+        terminal_id,
+        locations
+            .iter()
+            .find(|location| location.terminal() == terminal),
+    );
+    let is_saved = locations
+        .iter()
+        .any(|location| location.terminal() == terminal);
+    let coordinate_names = ["X", "Y", "Z"];
+    let coordinate_inputs = (0..3).map(|axis| {
+        let label = coordinate_names[axis];
+        let input_value = draft.coordinates_m[axis].clone();
+        let accessible_value = input_value.clone();
+        let focus = coordinate_focus[axis].clone();
+        let focus_for_click = focus.clone();
+        let coordinate_error = draft.error.as_deref();
+        let scroll_target = scroll_target.clone();
+        let input = div()
+            .flex_1()
+            .min_w(px(0.0))
+            // Preserve the whole signed SI value at compact inspector widths.
+            // Removing this inner padding leaves room for values such as -123.456.
+            .px_0()
+            .py_1()
+            .bg(rgb(PANEL_ALT))
+            .border_1()
+            .border_color(rgb(if coordinate_error.is_some() {
+                ORANGE
+            } else if enabled {
+                BORDER
+            } else {
+                DIM
+            }))
+            .rounded_md()
+            .text_xs()
+            .whitespace_nowrap()
+            .text_color(rgb(if enabled { TEXT } else { MUTED }))
+            .id(format!("terminal-location-{}-input", label.to_lowercase()))
+            .debug_selector(move || {
+                format!("terminal-location-{}-input", label.to_lowercase())
+            })
+            .role(gpui::accesskit::Role::TextInput)
+            .aria_label(terminal_location_coordinate_accessible_name(title.as_str(), label))
+            .aria_value(input_value.clone())
+            .aria_description(coordinate_error.unwrap_or(
+                "Enter a finite SI coordinate in metres. Blank fields remain unset until Apply; no position is inferred.",
+            ))
+            .a11y_synthetic_children(move |builder| {
+                push_accessible_text_value(builder, &accessible_value);
+                set_simulation_action_accessibility_disabled(builder.parent_node(), !enabled);
+            })
+            .when(enabled, |input| {
+                input
+                    .tab_index(TERMINAL_LOCATION_COORDINATE_TAB_INDICES[axis])
+                    .track_focus(&focus)
+                    .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                    .on_click(cx.listener(move |_, _, window, cx| {
+                        window.focus(&focus_for_click, cx);
+                    }))
+                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                        if this.update_terminal_location_coordinate(
+                            axis,
+                            &event.keystroke,
+                            window,
+                            cx,
+                        ) {
+                            window.prevent_default();
+                        } else if event.keystroke.key == "tab" {
+                            if event.keystroke.modifiers.shift {
+                                window.focus_prev(cx);
+                            } else {
+                                window.focus_next(cx);
+                            }
+                            reveal_inspector_target_after_frame(
+                                scroll_target.clone(),
+                                window,
+                                cx,
+                            );
+                            window.prevent_default();
+                        } else if event.keystroke.key == "enter" {
+                            this.apply_terminal_location_edit(window, cx);
+                            window.prevent_default();
+                        }
+                    }))
+            })
+            .child(if input_value.is_empty() {
+                "—".to_owned()
+            } else {
+                input_value.clone()
+            });
+        div()
+            .flex_1()
+            .min_w(px(0.0))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+            .child(input)
+    });
+    let editor_scroll_target = scroll_target.clone();
+    let mut editor = div()
+        .on_children_prepainted(move |children, window, _| {
+            let mut bounds = children.first().copied();
+            for child in children.iter().skip(1) {
+                if let Some(current) = bounds {
+                    bounds = Some(union_editor_reveal_bounds(current, *child));
+                }
+            }
+            if let Some(bounds) = bounds {
+                editor_scroll_target.reveal_if_requested(bounds, window);
+            }
+        })
+        .w_full()
+        .min_w(px(0.0))
+        .flex()
+        .flex_col()
+        .gap(px(1.0))
+        .p_1()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(BORDER))
+        .bg(rgb(PANEL_ALT))
+        .id("terminal-location-editor")
+        .debug_selector(|| "terminal-location-editor".to_owned())
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(format!("Edit {title} location"))
+        .aria_description(terminal_location_editor_accessible_description(&title))
+        .child(div().text_xs().text_color(rgb(TEXT)).child(if is_saved {
+            format!("Edit {title} · project-space SI metres")
+        } else {
+            format!("Set {title} · project-space SI metres")
+        }))
+        .child(div().w_full().flex().gap_1().children(coordinate_inputs));
+
+    if let Some(message) = draft
+        .error
+        .as_deref()
+        .or(draft.navigation_notice.as_deref())
+    {
+        editor = editor.child(
+            div()
+                .text_xs()
+                .text_color(rgb(ORANGE))
+                .id("terminal-location-editor-status")
+                .role(gpui::accesskit::Role::Status)
+                .aria_label(message.to_owned())
+                .child(message.to_owned()),
+        );
+    }
+
+    let apply_enabled = enabled;
+    let apply_focus_for_click = apply_focus.clone();
+    let apply_action_scroll_target = action_scroll_target.clone();
+    let apply_editor_scroll_target = scroll_target.clone();
+    let apply_button = div()
+        .flex_1()
+        .px_2()
+        .py_1()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(if apply_enabled { ACCENT } else { BORDER }))
+        .bg(rgb(if apply_enabled { 0x163038 } else { PANEL }))
+        .text_xs()
+        .text_color(rgb(if apply_enabled { ACCENT } else { MUTED }))
+        .id("terminal-location-apply")
+        .debug_selector(|| "terminal-location-apply".to_owned())
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(terminal_location_apply_accessible_name(&title))
+        .aria_description(
+            "Validate all three finite SI metre coordinates and update the explicit point-symbol location without changing the simulation model or results.",
+        )
+        .a11y_synthetic_children(move |builder| {
+            set_simulation_action_accessibility_disabled(builder.parent_node(), !apply_enabled);
+        })
+        .when(apply_enabled, |button| {
+            button
+                .tab_index(TERMINAL_LOCATION_APPLY_TAB_INDEX)
+                .track_focus(&apply_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    window.focus(&apply_focus_for_click, cx);
+                    this.apply_terminal_location_edit(window, cx);
+                }))
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "tab" {
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                            request_inspector_target_reveal(
+                                apply_editor_scroll_target.clone(),
+                                window,
+                                cx,
+                            );
+                        } else {
+                            window.focus_next(cx);
+                            request_inspector_target_reveal(
+                                apply_action_scroll_target.clone(),
+                                window,
+                                cx,
+                            );
+                        }
+                        window.prevent_default();
+                    } else if event.keystroke.key == "enter" {
+                        this.apply_terminal_location_edit(window, cx);
+                        window.prevent_default();
+                    }
+                }))
+        })
+        .child("Apply");
+    let cancel_focus_for_click = cancel_focus.clone();
+    let cancel_action_scroll_target = action_scroll_target.clone();
+    let cancel_button = div()
+        .flex_1()
+        .px_2()
+        .py_1()
+        .rounded_md()
+        .border_1()
+        .border_color(rgb(BORDER))
+        .bg(rgb(PANEL))
+        .text_xs()
+        .text_color(rgb(TEXT))
+        .id("terminal-location-cancel")
+        .debug_selector(|| "terminal-location-cancel".to_owned())
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(terminal_location_cancel_accessible_name(&title))
+        .aria_description(
+            "Discard these unapplied coordinate drafts and keep the saved location unchanged.",
+        )
+        .tab_index(TERMINAL_LOCATION_CANCEL_TAB_INDEX)
+        .track_focus(&cancel_focus)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .on_click(cx.listener(move |this, _, window, cx| {
+            window.focus(&cancel_focus_for_click, cx);
+            this.cancel_terminal_location_edit(window, cx);
+        }))
+        .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "tab" {
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev(cx);
+                } else {
+                    window.focus_next(cx);
+                }
+                request_inspector_target_reveal(cancel_action_scroll_target.clone(), window, cx);
+                window.prevent_default();
+            }
+        }))
+        .child("Cancel");
+    let bounds_scroll_target = action_scroll_target.clone();
+    let mut actions = div()
+        .w_full()
+        .flex()
+        .gap_1()
+        .on_children_prepainted(move |children, window, _| {
+            let mut bounds = children.first().copied();
+            for child in children.iter().skip(1) {
+                if let Some(current) = bounds {
+                    bounds = Some(union_editor_reveal_bounds(current, *child));
+                }
+            }
+            if let Some(bounds) = bounds {
+                bounds_scroll_target.reveal_if_requested(bounds, window);
+            }
+        })
+        .child(apply_button);
+    if is_saved {
+        let remove_enabled = enabled;
+        let remove_focus_for_click = remove_focus.clone();
+        let remove_action_scroll_target = action_scroll_target.clone();
+        let remove_button = div()
+            .flex_1()
+            .px_2()
+            .py_1()
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(if remove_enabled { ORANGE } else { BORDER }))
+            .bg(rgb(PANEL))
+            .text_xs()
+            .text_color(rgb(if remove_enabled { ORANGE } else { MUTED }))
+            .id("terminal-location-remove")
+            .debug_selector(|| "terminal-location-remove".to_owned())
+            .role(gpui::accesskit::Role::Button)
+            .aria_label(format!("Remove {title} location"))
+            .aria_description("Remove this saved point-symbol location. Other locations and simulation state stay unchanged.")
+            .a11y_synthetic_children(move |builder| {
+                set_simulation_action_accessibility_disabled(builder.parent_node(), !remove_enabled);
+            })
+            .when(remove_enabled, |button| {
+                button
+                    .tab_index(TERMINAL_LOCATION_REMOVE_TAB_INDEX)
+                    .track_focus(&remove_focus)
+                    .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        window.focus(&remove_focus_for_click, cx);
+                        this.remove_terminal_location(window, cx);
+                    }))
+                    .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+                        if event.keystroke.key == "tab" {
+                            if event.keystroke.modifiers.shift {
+                                window.focus_prev(cx);
+                            } else {
+                                window.focus_next(cx);
+                            }
+                            request_inspector_target_reveal(
+                                remove_action_scroll_target.clone(),
+                                window,
+                                cx,
+                            );
+                            window.prevent_default();
+                        }
+                    }))
+            })
+            .child("Remove");
+        actions = actions.child(remove_button);
+    }
+    actions = actions.child(cancel_button);
+    editor = editor.child(actions);
+    Some(editor.into_any_element())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TerminalLocationAction {
+    Apply,
+    Remove,
+}
+
+/// Build and validate a terminal-anchor edit without mutating simulation or
+/// Workbench state. The project validator remains authoritative for terminal
+/// role/instance references and duplicate targets.
+#[allow(clippy::too_many_arguments)]
+fn apply_terminal_location_to_design(
+    model: Option<&SimulationModel>,
+    geometry: Option<&ProjectGeometry>,
+    component_ids: &ProjectComponentIds,
+    route_attachments: &[RouteAttachment],
+    terminal_locations: &[TerminalLocation],
+    project_name: &str,
+    terminal: &TerminalRef,
+    action: TerminalLocationAction,
+    coordinates_m: Option<[&str; 3]>,
+    worker_active: bool,
+) -> Result<(Vec<TerminalLocation>, ModelEditOutcome), String> {
+    if worker_active {
+        return Err(
+            "Terminal location editing is unavailable while simulation is running".to_owned(),
+        );
+    }
+    let model = model.ok_or_else(|| "No valid design is available".to_owned())?;
+    let mut next_locations = terminal_locations.to_vec();
+    let existing_index = next_locations
+        .iter()
+        .position(|location| location.terminal() == terminal);
+
+    match action {
+        TerminalLocationAction::Apply => {
+            let coordinates_m = coordinates_m
+                .ok_or_else(|| "Enter all three terminal coordinates in SI metres".to_owned())?;
+            let mut coordinates = [0.0; 3];
+            for (axis, input) in coordinates_m.into_iter().enumerate() {
+                let label = ["X", "Y", "Z"][axis];
+                coordinates[axis] = input
+                    .trim()
+                    .parse::<f64>()
+                    .map_err(|_| format!("Enter a finite {label} coordinate in metres"))?;
+                if !coordinates[axis].is_finite() {
+                    return Err(format!("The {label} coordinate must be finite SI metres"));
+                }
+            }
+            let position = Point3::from_meters(coordinates[0], coordinates[1], coordinates[2])
+                .map_err(|error| format!("Terminal location is not representable: {error}"))?;
+            if existing_index.is_some_and(|index| next_locations[index].position() == position) {
+                return Ok((next_locations, ModelEditOutcome::Unchanged));
+            }
+            let location = TerminalLocation::new(terminal.clone(), position);
+            if let Some(index) = existing_index {
+                next_locations[index] = location;
+            } else {
+                next_locations.push(location);
+            }
+        }
+        TerminalLocationAction::Remove => {
+            let Some(index) = existing_index else {
+                return Ok((next_locations, ModelEditOutcome::Unchanged));
+            };
+            next_locations.remove(index);
+        }
+    }
+
+    let candidate = project_from_workbench_design(
+        project_name,
+        model,
+        geometry.cloned(),
+        component_ids,
+        route_attachments,
+        &next_locations,
+    )
+    .map_err(|error| format!("Terminal-location edit is invalid for this project: {error}"))?;
+
+    Ok((
+        candidate.terminal_locations().to_vec(),
+        ModelEditOutcome::Changed,
+    ))
 }
 
 fn inspector_panel(
@@ -16098,6 +17125,7 @@ fn inspector_panel(
         project_geometry,
         component_ids,
         terminal_locations,
+        terminal_location: terminal_location_editor_options,
     } = editors;
     let pinned_route_context_mode = PinnedRouteContextMode::for_pending_navigation(
         route_point_editor_options.pending_navigation,
@@ -16463,6 +17491,15 @@ fn inspector_panel(
         selected,
         DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad
     ) {
+        let terminal_location_rows = terminal_location_inspector_rows(
+            cx,
+            selected,
+            component_ids,
+            terminal_locations,
+            terminal_location_editor_options.draft,
+            terminal_location_editor_options.enabled,
+            terminal_location_editor_options.edit_focus.clone(),
+        );
         content = content
             .child(separator())
             .child(section_label("Terminal locations"))
@@ -16474,11 +17511,12 @@ fn inspector_panel(
                     "Saved locations are point symbols only; missing positions are not inferred. No terminal size or contact is modeled.",
                 ),
             )
-            .children(terminal_location_inspector_rows(
-                selected,
-                component_ids,
-                terminal_locations,
-            ));
+            .children(terminal_location_rows);
+        if let Some(editor) =
+            terminal_location_editor(cx, terminal_locations, terminal_location_editor_options)
+        {
+            content = content.child(editor);
+        }
     }
     if selected == DischargeRoleId::ResistiveLoad {
         content = content.child(load_resistance_editor(cx, load_editor));
@@ -30867,8 +31905,9 @@ mod viewport_error_overlay_hit_test {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod project_picker_tests {
     use super::{
-        inspector_reveal_offset, load_project_file, save_picker_location, save_project_file,
-        union_editor_reveal_bounds, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry,
+        inspector_reveal_offset, load_project_file, project_from_workbench_design,
+        save_picker_location, save_project_file, union_editor_reveal_bounds,
+        viewport_header_scale_label, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry,
         TerminalLocation, Workbench,
     };
     use electrocad_project::{ComponentTerminalId, RouteAttachment, RouteEndpoint, TerminalRef};
@@ -30935,7 +31974,7 @@ mod project_picker_tests {
             .with_terminal_locations(vec![
                 TerminalLocation::new(
                     TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
-                    point(-0.25, 0.0, 0.0),
+                    point(-0.25000000000000006, 1.0e-12, -0.12345678901234566),
                 ),
                 TerminalLocation::new(
                     TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadB),
@@ -30943,6 +31982,155 @@ mod project_picker_tests {
                 ),
             ])
             .unwrap()
+    }
+
+    #[test]
+    fn terminal_location_candidate_add_edit_remove_rejects_bad_values_and_preserves_design() {
+        let source = attached_v5_project();
+        let ids = source.component_ids().clone();
+        let target = TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryNegative);
+        let original_geometry = source.geometry().cloned();
+        let original_attachments = source.route_attachments().to_vec();
+        let original_locations = source.terminal_locations().to_vec();
+        let original_model = source.model().clone();
+
+        let (added, outcome) = super::apply_terminal_location_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            source.route_attachments(),
+            source.terminal_locations(),
+            source.name(),
+            &target,
+            super::TerminalLocationAction::Apply,
+            Some(["-0.12345678901234566", "2e-12", "-3.5"]),
+            false,
+        )
+        .unwrap();
+        assert_eq!(outcome, super::ModelEditOutcome::Changed);
+        assert_eq!(added.len(), original_locations.len() + 1);
+        assert_eq!(added.last().unwrap().terminal(), &target);
+        assert_eq!(
+            added.last().unwrap().position(),
+            Point3::from_meters(-0.12345678901234566, 2e-12, -3.5).unwrap(),
+            "valid round-trip SI values are preserved as f64"
+        );
+
+        let (edited, outcome) = super::apply_terminal_location_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            source.route_attachments(),
+            &added,
+            source.name(),
+            &target,
+            super::TerminalLocationAction::Apply,
+            Some(["1.25", "2.5", "3.75"]),
+            false,
+        )
+        .unwrap();
+        assert_eq!(outcome, super::ModelEditOutcome::Changed);
+        assert_eq!(edited.len(), added.len(), "editing replaces only its slot");
+        assert_eq!(
+            edited.last().unwrap().position(),
+            Point3::from_meters(1.25, 2.5, 3.75).unwrap()
+        );
+
+        let (unchanged, outcome) = super::apply_terminal_location_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            source.route_attachments(),
+            &edited,
+            source.name(),
+            &target,
+            super::TerminalLocationAction::Apply,
+            Some(["1.25", "2.5", "3.75"]),
+            false,
+        )
+        .unwrap();
+        assert_eq!(outcome, super::ModelEditOutcome::Unchanged);
+        assert_eq!(
+            unchanged, edited,
+            "no-op candidates do not rewrite locations"
+        );
+
+        let (removed, outcome) = super::apply_terminal_location_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            source.route_attachments(),
+            &edited,
+            source.name(),
+            &target,
+            super::TerminalLocationAction::Remove,
+            None,
+            false,
+        )
+        .unwrap();
+        assert_eq!(outcome, super::ModelEditOutcome::Changed);
+        assert_eq!(removed, original_locations);
+
+        for bad in ["", " ", "oops", "NaN", "inf", "-inf", "1e400"] {
+            let error = super::apply_terminal_location_to_design(
+                Some(source.model()),
+                source.geometry(),
+                &ids,
+                source.route_attachments(),
+                &original_locations,
+                source.name(),
+                &target,
+                super::TerminalLocationAction::Apply,
+                Some([bad, "0", "0"]),
+                false,
+            )
+            .unwrap_err();
+            assert!(
+                !error.is_empty(),
+                "{bad:?} is rejected with a visible reason"
+            );
+        }
+
+        assert!(super::apply_terminal_location_to_design(
+            Some(source.model()),
+            source.geometry(),
+            &ids,
+            source.route_attachments(),
+            &original_locations,
+            source.name(),
+            &target,
+            super::TerminalLocationAction::Apply,
+            Some(["1", "2", "3"]),
+            true,
+        )
+        .unwrap_err()
+        .contains("while simulation is running"));
+
+        // Every successful candidate is validated as a complete V5 project;
+        // untouched project identity, routes, attachments, and terminal slots
+        // remain authoritative.
+        let candidate = project_from_workbench_design(
+            source.name(),
+            &original_model,
+            original_geometry.clone(),
+            &ids,
+            &original_attachments,
+            &edited,
+        )
+        .unwrap();
+        assert_eq!(candidate.component_ids(), &ids);
+        assert_eq!(candidate.geometry(), original_geometry.as_ref());
+        assert_eq!(candidate.route_attachments(), original_attachments);
+        assert_eq!(
+            &candidate.terminal_locations()[..original_locations.len()],
+            original_locations
+        );
+        assert_eq!(candidate.model().config(), original_model.config());
+        let reopened = Project::from_json(&candidate.to_json_pretty().unwrap()).unwrap();
+        assert_eq!(reopened.component_ids(), &ids);
+        assert_eq!(reopened.geometry(), original_geometry.as_ref());
+        assert_eq!(reopened.route_attachments(), original_attachments);
+        assert_eq!(reopened.terminal_locations(), edited);
     }
 
     #[gpui::test]
@@ -31009,6 +32197,865 @@ mod project_picker_tests {
                 );
             }
         }
+    }
+
+    fn click_selector(visual: &mut gpui::VisualTestContext, selector: &'static str) {
+        let bounds = visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} is painted"));
+        visual.simulate_click(
+            gpui::point(
+                gpui::px(bounds.origin.x.0 + bounds.size.width.0 / 2.0),
+                gpui::px(bounds.origin.y.0 + bounds.size.height.0 / 2.0),
+            ),
+            gpui::Modifiers::none(),
+        );
+    }
+
+    fn open_fixture(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut gpui::VisualTestContext,
+        path: &std::path::Path,
+    ) {
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.project_path_input = path.display().to_string();
+                workbench.open_project_file();
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+    }
+
+    fn reveal_terminal_editor(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut gpui::VisualTestContext,
+    ) {
+        let target = visual
+            .debug_bounds("terminal-location-editor")
+            .expect("terminal editor is mounted before reveal");
+        let (properties, offset, max_offset) = visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            (
+                workbench.inspector_scroll.bounds(),
+                workbench.inspector_scroll.offset(),
+                workbench.inspector_scroll.max_offset(),
+            )
+        });
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                if let Some(next) = inspector_reveal_offset(properties, target, offset, max_offset)
+                {
+                    workbench.inspector_scroll.set_offset(next);
+                    cx.notify();
+                }
+            })
+        });
+        draw_settled(visual);
+    }
+
+    #[gpui::test]
+    async fn terminal_location_editor_adds_edits_removes_saves_and_preserves_run_state() {
+        let path = temporary_project_path("terminal-location-editor");
+        let source = attached_v5_project();
+        save_project_file(&path, &source).unwrap();
+
+        let mut app = TestAppContext::single();
+        let (view, visual) = workbench(&mut app);
+        visual.simulate_resize(gpui::size(gpui::px(1_256.0), gpui::px(756.0)));
+        open_fixture(&view, visual, &path);
+        let initial_result =
+            super::route_inspector_visibility_layout_tests::completed_result_with_three_samples();
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.selected.set(DischargeRoleId::Battery);
+                workbench.run = super::DeliveredRun {
+                    result: Some(initial_result.clone()),
+                    status: "Prior completed result retained".to_owned(),
+                    ..Default::default()
+                };
+                workbench.visible_run_id = Some(87);
+                workbench.show_results = true;
+                workbench.selected_result_sample = 1;
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+
+        let ids = visual.read_entity(&view, |workbench, _| {
+            let original = workbench.terminal_locations.clone();
+            assert!(original.iter().all(|location| {
+                location.terminal().terminal_id() != ComponentTerminalId::BatteryNegative
+            }));
+            workbench.component_ids.clone()
+        });
+        let initial_camera = visual.read_entity(&view, |workbench, _| workbench.camera.get());
+
+        // Add Battery negative from a blank draft and exercise the visible Apply
+        // action. Its remote anchor expands the camera's project fit bounds.
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.begin_terminal_location_edit(
+                    ComponentTerminalId::BatteryNegative,
+                    window,
+                    cx,
+                );
+                assert_eq!(
+                    workbench.terminal_location_draft.coordinates_m,
+                    ["", "", ""]
+                );
+                workbench.terminal_location_draft.coordinates_m =
+                    ["NaN", "8.25", "7.5"].map(str::to_owned);
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        reveal_terminal_editor(&view, visual);
+        click_selector(visual, "terminal-location-apply");
+        draw_settled(visual);
+
+        let (locations_after_invalid, camera_after_invalid, dirty_after_invalid, invalid_error) =
+            visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.terminal_locations.clone(),
+                    workbench.camera.get(),
+                    workbench.project_is_dirty(),
+                    workbench.terminal_location_draft.error.clone(),
+                )
+            });
+        assert_eq!(locations_after_invalid, source.terminal_locations());
+        assert_eq!(camera_after_invalid, initial_camera);
+        assert!(!dirty_after_invalid);
+        assert!(invalid_error.unwrap().contains("finite SI metres"));
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench
+                .run
+                .result
+                .as_ref()
+                .unwrap()
+                .reports
+                .clone()),
+            initial_result.reports,
+            "invalid Apply leaves retained reports untouched"
+        );
+
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.terminal_location_draft.coordinates_m =
+                    ["9.125", "8.25", "7.5"].map(str::to_owned);
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        click_selector(visual, "terminal-location-apply");
+        draw_settled(visual);
+
+        let (after_add, added_camera, result_after_add, dirty_after_add) =
+            visual.read_entity(&view, |workbench, _| {
+                let result = workbench.run.result.as_ref().unwrap();
+                (
+                    workbench.terminal_locations.clone(),
+                    workbench.camera.get(),
+                    (
+                        result.time_s,
+                        result.ledger,
+                        result.reports.clone(),
+                        workbench.run.status.clone(),
+                        workbench.visible_run_id,
+                        workbench.selected_result_sample,
+                        workbench.show_results,
+                    ),
+                    workbench.project_is_dirty(),
+                )
+            });
+        assert!(
+            dirty_after_add,
+            "a successful anchor edit changes project dirty state"
+        );
+        assert_eq!(after_add.len(), source.terminal_locations().len() + 1);
+        assert_eq!(after_add[0..2], source.terminal_locations()[..]);
+        assert_eq!(
+            after_add.last().unwrap().terminal().terminal_id(),
+            ComponentTerminalId::BatteryNegative
+        );
+        assert_eq!(
+            after_add.last().unwrap().position(),
+            Point3::from_meters(9.125, 8.25, 7.5).unwrap()
+        );
+        assert_eq!(
+            result_after_add,
+            (
+                initial_result.time_s,
+                initial_result.ledger,
+                initial_result.reports.clone(),
+                "Prior completed result retained".to_owned(),
+                Some(87),
+                1,
+                true,
+            ),
+            "a design-only anchor edit leaves simulation result, energy ledger/history, and selection state unchanged"
+        );
+        let expected_added_camera =
+            super::viewport::CameraState::for_project_layout(source.geometry(), &after_add)
+                .unwrap();
+        assert_ne!(added_camera, initial_camera);
+        assert_eq!(
+            added_camera,
+            expected_added_camera,
+            "whole-scene camera bounds follow all saved markers when the prior view was fitted; locations={after_add:?}"
+        );
+
+        visual.update(|_, cx| view.update(cx, |workbench, _| workbench.save_project()));
+        let (saved_locations, saved_dirty) = visual.read_entity(&view, |workbench, _| {
+            (
+                workbench
+                    .project_baseline_terminal_locations
+                    .clone()
+                    .unwrap(),
+                workbench.project_is_dirty(),
+            )
+        });
+        assert_eq!(saved_locations, after_add);
+        assert!(!saved_dirty);
+        assert_eq!(
+            load_project_file(&path).unwrap().terminal_locations(),
+            after_add
+        );
+
+        // Existing values appear as complete round-trip f64 strings. Editing
+        // one coordinate leaves all other project records and anchors intact.
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.begin_terminal_location_edit(
+                    ComponentTerminalId::BatteryPositive,
+                    window,
+                    cx,
+                );
+                assert_eq!(
+                    workbench.terminal_location_draft.coordinates_m,
+                    [
+                        "-0.25000000000000006",
+                        "0.000000000001",
+                        "-0.12345678901234566"
+                    ]
+                );
+                workbench.terminal_location_draft.coordinates_m =
+                    ["-0.12345678901234566", "-1e-12", "0.75"].map(str::to_owned);
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        reveal_terminal_editor(&view, visual);
+        click_selector(visual, "terminal-location-apply");
+        draw_settled(visual);
+        let edited = visual.read_entity(&view, |workbench, _| {
+            let edited = workbench.terminal_locations.clone();
+            assert_eq!(workbench.component_ids, ids);
+            assert_eq!(workbench.project_geometry, source.geometry().cloned());
+            assert_eq!(workbench.route_attachments, source.route_attachments());
+            assert_eq!(
+                edited
+                    .iter()
+                    .find(|location| location.terminal().terminal_id()
+                        == ComponentTerminalId::BatteryPositive)
+                    .unwrap()
+                    .position(),
+                Point3::from_meters(-0.12345678901234566, -1e-12, 0.75).unwrap()
+            );
+            assert!(edited
+                .iter()
+                .any(|location| location.terminal().terminal_id()
+                    == ComponentTerminalId::BatteryNegative));
+            assert!(edited
+                .iter()
+                .any(|location| location.terminal().terminal_id() == ComponentTerminalId::LoadB));
+            assert!(workbench.project_is_dirty());
+            edited
+        });
+        visual.update(|_, cx| view.update(cx, |workbench, _| workbench.save_project()));
+        let reopened = load_project_file(&path).unwrap();
+        assert_eq!(reopened.terminal_locations(), edited);
+        assert_eq!(reopened.component_ids(), &ids);
+        assert_eq!(reopened.geometry(), source.geometry());
+        assert_eq!(reopened.route_attachments(), source.route_attachments());
+
+        // Removing the newly added last-position marker leaves the unrelated
+        // positive and load anchors intact and refreshes the whole-scene fit.
+        let before_remove_camera = visual.read_entity(&view, |workbench, _| workbench.camera.get());
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.begin_terminal_location_edit(
+                    ComponentTerminalId::BatteryNegative,
+                    window,
+                    cx,
+                );
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        reveal_terminal_editor(&view, visual);
+        click_selector(visual, "terminal-location-remove");
+        draw_settled(visual);
+        let (removed, after_remove_camera) = visual.read_entity(&view, |workbench, _| {
+            (workbench.terminal_locations.clone(), workbench.camera.get())
+        });
+        assert_ne!(before_remove_camera, after_remove_camera);
+        assert_eq!(
+            after_remove_camera,
+            super::viewport::CameraState::for_project_layout(source.geometry(), &removed,).unwrap(),
+            "camera fit bounds refresh after marker removal"
+        );
+        assert_eq!(removed.len(), edited.len() - 1);
+        assert!(removed.iter().all(|location| {
+            location.terminal().terminal_id() != ComponentTerminalId::BatteryNegative
+        }));
+        assert!(removed
+            .iter()
+            .any(|location| location.terminal().terminal_id()
+                == ComponentTerminalId::BatteryPositive));
+        assert!(removed
+            .iter()
+            .any(|location| location.terminal().terminal_id() == ComponentTerminalId::LoadB));
+        assert!(visual.read_entity(&view, |workbench, _| workbench.project_is_dirty()));
+
+        visual.update(|_, cx| view.update(cx, |workbench, _| workbench.save_project()));
+        let final_project = load_project_file(&path).unwrap();
+        assert_eq!(final_project.terminal_locations(), removed);
+        assert_eq!(final_project.component_ids(), &ids);
+        assert_eq!(final_project.geometry(), source.geometry());
+        assert_eq!(
+            final_project.route_attachments(),
+            source.route_attachments()
+        );
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[gpui::test]
+    async fn terminal_location_dirty_draft_blocks_selection_open_and_save_until_cancel() {
+        let path = temporary_project_path("terminal-location-draft-guard");
+        let source = attached_v5_project();
+        save_project_file(&path, &source).unwrap();
+        let original_file = std::fs::read(&path).unwrap();
+        let mut app = TestAppContext::single();
+        let (view, visual) = workbench(&mut app);
+        open_fixture(&view, visual, &path);
+        let original_path = path.display().to_string();
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.selected.set(DischargeRoleId::Battery);
+                workbench.begin_terminal_location_edit(
+                    ComponentTerminalId::BatteryNegative,
+                    window,
+                    cx,
+                );
+                workbench.terminal_location_draft.coordinates_m =
+                    ["5", "6", "7"].map(str::to_owned);
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+
+        let (initial_locations, initial_geometry, initial_attachments, initial_config) = visual
+            .read_entity(&view, |workbench, _| {
+                (
+                    workbench.terminal_locations.clone(),
+                    workbench.project_geometry.clone(),
+                    workbench.route_attachments.clone(),
+                    workbench.model.as_ref().unwrap().config().clone(),
+                )
+            });
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                let active_terminal = workbench.terminal_location_draft.terminal.clone();
+                let active_coordinates = workbench.terminal_location_draft.coordinates_m.clone();
+                workbench.begin_terminal_location_edit(
+                    ComponentTerminalId::BatteryPositive,
+                    window,
+                    cx,
+                );
+                assert_eq!(workbench.terminal_location_draft.terminal, active_terminal);
+                assert_eq!(
+                    workbench.terminal_location_draft.coordinates_m, active_coordinates,
+                    "a dirty draft blocks switching the active terminal editor"
+                );
+                assert!(!workbench.request_role_selection(DischargeRoleId::OutboundConductor));
+                assert_eq!(workbench.selected.get(), DischargeRoleId::Battery);
+                workbench
+                    .viewport_pending_role
+                    .set(Some(DischargeRoleId::OutboundConductor));
+                workbench.request_open_project();
+                workbench.save_project();
+            })
+        });
+        draw_settled(visual);
+        let (selected, locations, geometry, attachments, config, path_input, draft_open, error) =
+            visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.selected.get(),
+                    workbench.terminal_locations.clone(),
+                    workbench.project_geometry.clone(),
+                    workbench.route_attachments.clone(),
+                    workbench.model.as_ref().unwrap().config().clone(),
+                    workbench.project_path_input.clone(),
+                    workbench.terminal_location_draft.is_open(),
+                    workbench.project_error.clone(),
+                )
+            });
+        assert_eq!(
+            selected,
+            DischargeRoleId::Battery,
+            "hierarchy and queued viewport picks are blocked"
+        );
+        assert_eq!(locations, initial_locations);
+        assert_eq!(geometry, initial_geometry);
+        assert_eq!(attachments, initial_attachments);
+        assert_eq!(config, initial_config);
+        assert_eq!(path_input, original_path);
+        assert!(draft_open);
+        assert!(error.unwrap().contains("Apply or cancel"));
+        assert_eq!(
+            std::fs::read(&path).unwrap(),
+            original_file,
+            "Save is blocked before writing"
+        );
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.cancel_terminal_location_edit(window, cx);
+                assert!(!workbench.terminal_location_draft_is_dirty());
+                assert!(workbench.request_role_selection(DischargeRoleId::OutboundConductor));
+                assert_eq!(workbench.selected.get(), DischargeRoleId::OutboundConductor);
+                assert!(!workbench.block_project_file_action_for_terminal_draft("saving"));
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        assert_eq!(std::fs::read(&path).unwrap(), original_file);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[gpui::test]
+    async fn terminal_location_editor_is_blank_focused_accessible_and_reachable_at_supported_sizes()
+    {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            draw_settled(visual);
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.selected.set(DischargeRoleId::Battery);
+                    workbench.begin_terminal_location_edit(
+                        ComponentTerminalId::BatteryNegative,
+                        window,
+                        cx,
+                    );
+                    assert_eq!(
+                        workbench.terminal_location_draft.coordinates_m,
+                        ["", "", ""]
+                    );
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            reveal_terminal_editor(&view, visual);
+
+            let focus = visual.read_entity(&view, |workbench, _| {
+                workbench.terminal_location_coordinate_focus[0].clone()
+            });
+            assert!(
+                visual.update(|window, _| focus.is_focused(window)),
+                "X receives focus at {width}×{height}"
+            );
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                for name in [
+                    "Battery terminal negative X coordinate in project-space metres",
+                    "Battery terminal negative Y coordinate in project-space metres",
+                    "Battery terminal negative Z coordinate in project-space metres",
+                    "Apply Battery terminal negative location",
+                    "Cancel editing Battery terminal negative location",
+                    "no physical size, pose, contact, connectivity, or current direction",
+                ] {
+                    assert!(
+                        tree.contains(name),
+                        "{name:?} is accessible at {width}×{height}: {tree}"
+                    );
+                }
+            }
+
+            let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            for selector in [
+                "terminal-location-editor",
+                "terminal-location-x-input",
+                "terminal-location-y-input",
+                "terminal-location-z-input",
+                "terminal-location-apply",
+                "terminal-location-cancel",
+            ] {
+                let bounds = visual
+                    .debug_bounds(selector)
+                    .unwrap_or_else(|| panic!("{selector} has painted bounds at {width}×{height}"));
+                assert!(
+                    bounds.origin.x.0 >= properties.origin.x.0 - 1.0
+                        && bounds.origin.y.0 >= properties.origin.y.0 - 1.0
+                        && bounds.origin.x.0 + bounds.size.width.0
+                            <= properties.origin.x.0 + properties.size.width.0 + 1.0
+                        && bounds.origin.y.0 + bounds.size.height.0
+                            <= properties.origin.y.0 + properties.size.height.0 + 1.0,
+                    "{selector} stays visible and focused within Properties at {width}×{height}: {bounds:?} vs {properties:?}"
+                );
+            }
+            assert_eq!(
+                visual.read_entity(&view, |workbench, _| workbench
+                    .terminal_location_draft
+                    .coordinates_m
+                    .clone()),
+                ["", "", ""],
+                "absence is represented by blank drafts, never inferred zeroes"
+            );
+        }
+    }
+
+    #[gpui::test]
+    async fn terminal_location_blank_apply_keeps_focused_actions_visible_at_supported_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            draw_settled(visual);
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.selected.set(DischargeRoleId::Battery);
+                    workbench.begin_terminal_location_edit(
+                        ComponentTerminalId::BatteryNegative,
+                        window,
+                        cx,
+                    );
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            reveal_terminal_editor(&view, visual);
+
+            click_selector(visual, "terminal-location-apply");
+            draw_settled(visual);
+            let (error, apply_focused) = visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.terminal_location_draft.error.clone(),
+                    workbench.terminal_location_apply_focus.is_focused(window),
+                )
+            });
+            assert!(
+                error.as_deref().is_some_and(|error| error.contains("finite X coordinate")),
+                "blank Apply exposes the complete X validation error at {width}×{height}: {error:?}"
+            );
+            assert!(apply_focused);
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains("Enter a finite X coordinate in metres"),
+                    "full validation feedback remains available to accessibility at {width}×{height}: {tree}"
+                );
+            }
+
+            let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            for selector in ["terminal-location-apply", "terminal-location-cancel"] {
+                let bounds = visual
+                    .debug_bounds(selector)
+                    .unwrap_or_else(|| panic!("{selector} is painted at {width}×{height}"));
+                assert!(
+                    bounds.top().0 >= properties.top().0 - 1.0
+                        && bounds.bottom().0 <= properties.bottom().0 + 1.0,
+                    "{selector} remains inside Properties after blank Apply at {width}×{height}: {bounds:?} vs {properties:?}"
+                );
+            }
+
+            visual.simulate_keystrokes("tab");
+            draw_settled(visual);
+            assert!(visual.update(|window, cx| view
+                .read(cx)
+                .terminal_location_cancel_focus
+                .is_focused(window)));
+            let cancel_bounds = visual
+                .debug_bounds("terminal-location-cancel")
+                .expect("Tab focuses the visible Cancel action");
+            let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            assert!(
+                cancel_bounds.top().0 >= properties.top().0 - 1.0
+                    && cancel_bounds.bottom().0 <= properties.bottom().0 + 1.0,
+                "Tab reveals focused Cancel at {width}×{height}: {cancel_bounds:?} vs {properties:?}"
+            );
+
+            visual.simulate_keystrokes("shift-tab");
+            draw_settled(visual);
+            assert!(visual.update(|window, cx| view
+                .read(cx)
+                .terminal_location_apply_focus
+                .is_focused(window)));
+            let apply_bounds = visual
+                .debug_bounds("terminal-location-apply")
+                .expect("Shift+Tab focuses the visible Apply action");
+            let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            assert!(
+                apply_bounds.top().0 >= properties.top().0 - 1.0
+                    && apply_bounds.bottom().0 <= properties.bottom().0 + 1.0,
+                "Shift+Tab keeps focused Apply visible at {width}×{height}: {apply_bounds:?} vs {properties:?}"
+            );
+        }
+    }
+
+    #[gpui::test]
+    async fn terminal_location_long_negative_coordinates_remain_single_line_at_supported_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            draw_settled(visual);
+            visual.update(|_window, cx| {
+                view.update(cx, |workbench, cx| {
+                    let terminal = TerminalRef::new(
+                        workbench.component_ids.battery().clone(),
+                        ComponentTerminalId::BatteryPositive,
+                    );
+                    workbench.terminal_locations = vec![TerminalLocation::new(
+                        terminal,
+                        Point3::from_meters(-123.456, -0.000_000_000_012_345_6, -98_765.432_1)
+                            .unwrap(),
+                    )];
+                    workbench.selected.set(DischargeRoleId::Battery);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            for axis in 0..3 {
+                let bounds = visual
+                    .debug_bounds(
+                        [
+                            "terminal-location-value-BatteryPositive-0",
+                            "terminal-location-value-BatteryPositive-1",
+                            "terminal-location-value-BatteryPositive-2",
+                        ][axis],
+                    )
+                    .unwrap_or_else(|| panic!("saved coordinate {axis} is painted"));
+                assert!(
+                    bounds.size.height.0 < 22.0,
+                    "saved negative coordinate {axis} remains one text line at {width}×{height}: {bounds:?}"
+                );
+            }
+
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.begin_terminal_location_edit(
+                        ComponentTerminalId::BatteryPositive,
+                        window,
+                        cx,
+                    );
+                    workbench.terminal_location_draft.coordinates_m = [
+                        "-123.456".to_owned(),
+                        "-0.0000000000123456".to_owned(),
+                        "-98765.4321".to_owned(),
+                    ];
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            reveal_terminal_editor(&view, visual);
+
+            let draft = visual.read_entity(&view, |workbench, _| {
+                workbench.terminal_location_draft.coordinates_m.clone()
+            });
+            assert_eq!(
+                draft,
+                ["-123.456", "-0.0000000000123456", "-98765.4321",],
+                "the editor retains exact signed SI draft strings at {width}×{height}"
+            );
+
+            for axis in 0..3 {
+                let bounds = visual
+                    .debug_bounds(
+                        [
+                            "terminal-location-x-input",
+                            "terminal-location-y-input",
+                            "terminal-location-z-input",
+                        ][axis],
+                    )
+                    .unwrap_or_else(|| panic!("draft coordinate {axis} is painted"));
+                assert!(
+                    bounds.size.width.0 >= 52.0,
+                    "coordinate {axis} has enough usable width for a signed multi-digit value at {width}×{height}: {bounds:?}"
+                );
+                assert!(
+                    bounds.size.height.0 < 30.0,
+                    "coordinate {axis} does not wrap at {width}×{height}: {bounds:?}"
+                );
+            }
+        }
+    }
+
+    #[gpui::test]
+    async fn terminal_location_apply_and_remove_are_blocked_during_an_active_run() {
+        let path = temporary_project_path("terminal-location-active-run");
+        let source = attached_v5_project();
+        save_project_file(&path, &source).unwrap();
+        let mut app = TestAppContext::single();
+        let (view, visual) = workbench(&mut app);
+        open_fixture(&view, visual, &path);
+        let result =
+            super::route_inspector_visibility_layout_tests::completed_result_with_three_samples();
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.selected.set(DischargeRoleId::Battery);
+                workbench.run.result = Some(result.clone());
+                workbench.run.status = "Retained completed run".to_owned();
+                workbench.visible_run_id = Some(19);
+                cx.notify();
+            })
+        });
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.begin_terminal_location_edit(
+                    ComponentTerminalId::BatteryPositive,
+                    window,
+                    cx,
+                );
+                workbench.terminal_location_draft.coordinates_m =
+                    ["1", "2", "3"].map(str::to_owned);
+                workbench.worker_command = Some(std::sync::Arc::new(
+                    std::sync::atomic::AtomicU8::new(super::WorkerCommand::Continue as u8),
+                ));
+                assert!(!workbench.apply_terminal_location_edit(window, cx));
+                assert!(!workbench.remove_terminal_location(window, cx));
+                cx.notify();
+            })
+        });
+        let (locations, geometry, config, status, reports, ledger, run_id, draft_open, error) =
+            visual.read_entity(&view, |workbench, _| {
+                let result = workbench.run.result.as_ref().unwrap();
+                (
+                    workbench.terminal_locations.clone(),
+                    workbench.project_geometry.clone(),
+                    workbench.model.as_ref().unwrap().config().clone(),
+                    workbench.run.status.clone(),
+                    result.reports.clone(),
+                    result.ledger,
+                    workbench.visible_run_id,
+                    workbench.terminal_location_draft.is_open(),
+                    workbench.terminal_location_draft.error.clone().unwrap(),
+                )
+            });
+        assert_eq!(locations, source.terminal_locations());
+        assert_eq!(geometry, source.geometry().cloned());
+        assert_eq!(config, source.model().config().clone());
+        assert_eq!(status, "Retained completed run");
+        assert_eq!(reports, result.reports);
+        assert_eq!(ledger, result.ledger);
+        assert_eq!(run_id, Some(19));
+        assert!(
+            draft_open,
+            "rejected coordinates remain available for later review"
+        );
+        assert!(error.contains("while simulation is running"));
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[gpui::test]
+    async fn geometry_free_v5_uses_saved_anchors_until_the_last_marker_is_removed() {
+        let path = temporary_project_path("terminal-location-last-marker");
+        let ids = super::ProjectComponentIds::fixed_model_defaults();
+        let point = |x| Point3::from_meters(x, 0.0, 0.0).unwrap();
+        let source = Project::new(
+            "Geometry-free anchors",
+            demonstration_model().unwrap().config().clone(),
+        )
+        .unwrap()
+        .with_terminal_locations(vec![
+            TerminalLocation::new(
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+                point(-2.0),
+            ),
+            TerminalLocation::new(
+                TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadB),
+                point(4.0),
+            ),
+        ])
+        .unwrap();
+        save_project_file(&path, &source).unwrap();
+
+        let mut app = TestAppContext::single();
+        let (view, visual) = workbench(&mut app);
+        open_fixture(&view, visual, &path);
+        assert_eq!(
+            viewport_header_scale_label(false, true, true),
+            "Project-space SI locations"
+        );
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.selected.set(DischargeRoleId::Battery);
+                workbench.begin_terminal_location_edit(
+                    ComponentTerminalId::BatteryPositive,
+                    window,
+                    cx,
+                );
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        reveal_terminal_editor(&view, visual);
+        click_selector(visual, "terminal-location-remove");
+        draw_settled(visual);
+        let remaining_camera = visual.read_entity(&view, |workbench, _| {
+            assert_eq!(workbench.terminal_locations.len(), 1);
+            assert_eq!(
+                workbench.terminal_locations[0].terminal().terminal_id(),
+                ComponentTerminalId::LoadB
+            );
+            workbench.camera.get()
+        });
+        assert_eq!(
+            remaining_camera,
+            super::viewport::CameraState::for_project_layout(
+                None,
+                source
+                    .terminal_locations()
+                    .iter()
+                    .filter(|location| {
+                        location.terminal().terminal_id() == ComponentTerminalId::LoadB
+                    })
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .as_slice(),
+            )
+            .unwrap(),
+            "an anchor-only view remains authoritative when any saved anchor exists"
+        );
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.selected.set(DischargeRoleId::ResistiveLoad);
+                workbench.begin_terminal_location_edit(ComponentTerminalId::LoadB, window, cx);
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        reveal_terminal_editor(&view, visual);
+        click_selector(visual, "terminal-location-remove");
+        draw_settled(visual);
+        visual.read_entity(&view, |workbench, _| {
+            assert!(workbench.terminal_locations.is_empty());
+            assert_eq!(
+                workbench.camera.get(),
+                super::viewport::CameraState::default(),
+                "removing the last geometry-free marker restores the V1 illustrative camera"
+            );
+        });
+        assert_eq!(
+            viewport_header_scale_label(false, false, true),
+            "Not to scale"
+        );
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]
