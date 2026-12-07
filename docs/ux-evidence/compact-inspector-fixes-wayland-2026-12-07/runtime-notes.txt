@@ -1,0 +1,1 @@
+DISPLAY unset; XDG_SESSION_TYPE=wayland; native Hyprland; no profiler or diagnostic features; compositor-injected pointer and keyboard; no physical input; no project save or simulation run.

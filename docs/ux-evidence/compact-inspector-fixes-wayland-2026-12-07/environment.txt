@@ -1,0 +1,1 @@
+Native Hyprland Wayland; app XDG_SESSION_TYPE=wayland, WAYLAND_DISPLAY=wayland-1, DISPLAY unset; client xwayland=false; Hyprland workspace 1; monitor HDMI-A-1 3840x2160 scale 1 at 30 Hz; app sizes 1000x700 and 1256x756; no physical pointer, keyboard, or wheel; no project save or simulation run.

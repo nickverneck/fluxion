@@ -1,0 +1,1 @@
+Command: env -u DISPLAY XDG_SESSION_TYPE=wayland CARGO_TARGET_DIR=/home/nick/dev/fluxion/target/whole-workbench-ux-critic cargo +1.97.1 build --release --manifest-path prototypes/workbench-ui/Cargo.toml
