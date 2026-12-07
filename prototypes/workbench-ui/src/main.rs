@@ -9643,9 +9643,14 @@ impl Workbench {
             &mut self.route_draft_navigation,
         );
         if changed && self.selected.get() != selected_before {
+            self.reset_properties_scroll_to_top();
             self.clear_route_attachment_context_for_role_change();
         }
         changed
+    }
+
+    fn reset_properties_scroll_to_top(&mut self) {
+        self.inspector_scroll.set_offset(point(px(0.0), px(0.0)));
     }
 
     fn request_role_selection_from_control(
@@ -9713,6 +9718,7 @@ impl Workbench {
                 target,
             );
             if self.selected.get() != selected_before {
+                self.reset_properties_scroll_to_top();
                 self.clear_route_attachment_context_for_role_change();
             }
         }
@@ -30409,6 +30415,238 @@ mod route_inspector_visibility_layout_tests {
                     );
                 }
             }
+        }
+    }
+
+    type RoleSwitchInvariant = (
+        u64,
+        electrocad_simulation::SimulationConfig,
+        Option<ProjectGeometry>,
+        bool,
+        viewport::CameraState,
+        Option<u64>,
+        String,
+        Option<usize>,
+    );
+
+    fn role_switch_invariant(
+        visual: &VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+    ) -> RoleSwitchInvariant {
+        visual.read_entity(view, |workbench, _| {
+            (
+                workbench.project_revision,
+                workbench.model.as_ref().unwrap().config().clone(),
+                workbench.project_geometry.clone(),
+                workbench.project_is_dirty(),
+                workbench.camera.get(),
+                workbench.visible_run_id,
+                workbench.run.status.clone(),
+                workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .map(|result| Arc::as_ptr(&result.plot_data) as usize),
+            )
+        })
+    }
+
+    fn assert_role_switch_state_preserved(
+        before: &RoleSwitchInvariant,
+        after: &RoleSwitchInvariant,
+        path: &str,
+    ) {
+        assert_eq!(
+            before, after,
+            "{path} selection preserves design, camera, and retained run state"
+        );
+    }
+
+    #[gpui::test]
+    fn changing_selected_role_resets_properties_scroll_without_mutating_design_or_run() {
+        fn click_battery_row(visual: &mut VisualTestContext, view: &gpui::Entity<Workbench>) {
+            let selector = "hierarchy-row-battery";
+            let bounds = visual
+                .debug_bounds(selector)
+                .unwrap_or_else(|| panic!("{selector} should be visible for pointer selection"));
+            visual.simulate_click(
+                point(
+                    px(bounds.origin.x.0 + bounds.size.width.0 / 2.0),
+                    px(bounds.origin.y.0 + bounds.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+            let selected = visual.read_entity(view, |workbench, _| workbench.selected.get());
+            assert_eq!(
+                selected,
+                DischargeRoleId::Battery,
+                "pointer selects Battery"
+            );
+        }
+
+        fn navigate_to_load_by_keyboard(
+            visual: &mut VisualTestContext,
+            view: &gpui::Entity<Workbench>,
+        ) {
+            let battery_focus = visual.read_entity(view, |workbench, _| {
+                workbench.hierarchy_focus[DischargeRoleId::Battery.order_index()].clone()
+            });
+            visual.update(|window, cx| window.focus(&battery_focus, cx));
+            visual.run_until_parked();
+            for _ in 0..3 {
+                visual.simulate_keystrokes("down");
+                draw_settled(visual);
+            }
+            let selected = visual.read_entity(view, |workbench, _| workbench.selected.get());
+            assert_eq!(selected, DischargeRoleId::ResistiveLoad);
+        }
+
+        fn scroll_properties_to_bottom(
+            visual: &mut VisualTestContext,
+            view: &gpui::Entity<Workbench>,
+            width: f32,
+        ) {
+            let maximum = visual.read_entity(view, |workbench, _| {
+                workbench.inspector_scroll.max_offset().y
+            });
+            assert!(maximum.0 > 0.0, "Properties can scroll at {width}px");
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench
+                        .inspector_scroll
+                        .set_offset(point(px(0.0), -maximum));
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let offset =
+                visual.read_entity(view, |workbench, _| workbench.inspector_scroll.offset().y);
+            assert!(
+                (offset.0 + maximum.0).abs() <= 1.0,
+                "Properties reaches its bottom at {width}px: {offset:?} vs {maximum:?}"
+            );
+        }
+
+        fn reveal_battery_row_without_changing_properties_scroll(
+            visual: &mut VisualTestContext,
+            view: &gpui::Entity<Workbench>,
+            width: f32,
+            height: f32,
+        ) {
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench
+                        .hierarchy_scroll
+                        .set_offset(point(px(0.0), px(0.0)));
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let battery = visual
+                .debug_bounds("hierarchy-row-battery")
+                .expect("Battery hierarchy row remains rendered");
+            let hierarchy = visual
+                .debug_bounds("sidebar-panel-design")
+                .expect("Design hierarchy scroll panel remains visible");
+            assert!(
+                battery.top().0 >= hierarchy.top().0 - 1.0
+                    && battery.bottom().0 <= hierarchy.bottom().0 + 1.0,
+                "Battery row is visible for a real pointer click at {width}×{height}: {battery:?} vs {hierarchy:?}"
+            );
+            let (properties_offset, properties_maximum) =
+                visual.read_entity(view, |workbench, _| {
+                    (
+                        workbench.inspector_scroll.offset().y,
+                        workbench.inspector_scroll.max_offset().y,
+                    )
+                });
+            assert!(
+                (properties_offset.0 + properties_maximum.0).abs() <= 1.0,
+                "revealing Battery in Design leaves Properties at the bottom: {properties_offset:?} vs {properties_maximum:?}"
+            );
+        }
+
+        fn assert_battery_intro_visible(
+            visual: &mut VisualTestContext,
+            view: &gpui::Entity<Workbench>,
+            width: f32,
+            height: f32,
+        ) {
+            let (selected, offset, properties) = visual.read_entity(view, |workbench, _| {
+                (
+                    workbench.selected.get(),
+                    workbench.inspector_scroll.offset(),
+                    workbench.inspector_scroll.bounds(),
+                )
+            });
+            assert_eq!(selected, DischargeRoleId::Battery);
+            assert_eq!(offset.y, px(0.0), "new role starts at the top");
+            let intro = visual
+                .debug_bounds("wire-inspector-scope-caption")
+                .expect("the first Properties explanation is rendered");
+            assert!(
+                intro.top().0 >= properties.top().0 - 1.0
+                    && intro.bottom().0 <= properties.bottom().0 + 1.0,
+                "Battery's first explanatory line is fully visible at {width}×{height}: {intro:?} vs {properties:?}"
+            );
+        }
+
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.run = DeliveredRun {
+                        result: Some(completed_result()),
+                        status: "Complete · reached t = 1.000 s".to_owned(),
+                        ..Default::default()
+                    };
+                    workbench.visible_run_id = Some(7);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            assert!(
+                visual.read_entity(&view, |workbench, _| workbench.run.result.is_some()),
+                "the retained simulation fixture is present before role changes"
+            );
+
+            // Reproduce the report's pointer path: scroll the Load inspector
+            // to its end, then select Battery from the component hierarchy.
+            navigate_to_load_by_keyboard(visual, &view);
+            scroll_properties_to_bottom(visual, &view, width);
+            reveal_battery_row_without_changing_properties_scroll(visual, &view, width, height);
+            let before_pointer = role_switch_invariant(visual, &view);
+            click_battery_row(visual, &view);
+            assert_battery_intro_visible(visual, &view, width, height);
+            let after_pointer = role_switch_invariant(visual, &view);
+            assert_role_switch_state_preserved(&before_pointer, &after_pointer, "Pointer");
+
+            // Repeat through the hierarchy's keyboard navigation path.
+            navigate_to_load_by_keyboard(visual, &view);
+            scroll_properties_to_bottom(visual, &view, width);
+            let before_keyboard = role_switch_invariant(visual, &view);
+            assert!(
+                before_keyboard.7.is_some(),
+                "the retained simulation fixture remains present after returning to Load"
+            );
+            visual.simulate_keystrokes("down");
+            draw_settled(visual);
+            assert_battery_intro_visible(visual, &view, width, height);
+            let battery_focus_is_retained = visual.update(|window, cx| {
+                view.read(cx).hierarchy_focus[DischargeRoleId::Battery.order_index()]
+                    .is_focused(window)
+            });
+            let after_keyboard = role_switch_invariant(visual, &view);
+            assert_role_switch_state_preserved(&before_keyboard, &after_keyboard, "Keyboard");
+            assert!(
+                battery_focus_is_retained,
+                "keyboard selection retains focus on the selected Battery row at {width}×{height}"
+            );
         }
     }
 
