@@ -1,0 +1,11 @@
+Native Wayland cleanup validation
+
+Matched baseline: session, hyprland_version, monitors, workspaces, clients, cursor, toolkit_accessibility, screen_reader, atspi_enabled, hyprland_config_sha256
+All exact comparisons pass: True
+Before clients: com.mitchellh.ghostty pid=1038 at=[22, 22] size=[3796, 2116]
+After clients: com.mitchellh.ghostty pid=1038 at=[22, 22] size=[3796, 2116]
+Before/after cursor: 364, 146 / 364, 146
+Before/after workspace records equal: True
+Before/after monitor records equal: True
+Hyprland configuration SHA-256: c83df941c573ceb21a32035e1af90b341a95a489945528644d0dc162ae0b7bfa
+Accessibility before/after: toolkit=false/false, screen_reader=false/false, AT-SPI=(<false>,)/(<false>,)

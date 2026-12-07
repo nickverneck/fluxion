@@ -8,7 +8,11 @@
 mod discharge;
 mod export;
 
-pub use discharge::{sample_discharge_magnetic_field_frames, StoredRouteCurrentDirection};
+pub use discharge::{
+    infer_discharge_route_current_directions, sample_discharge_magnetic_field_frames,
+    DischargeRouteAttachment, DischargeRouteDirections, DischargeRouteRole, DischargeTerminal,
+    RouteVertexEndpoint, StoredRouteCurrentDirection,
+};
 pub use export::write_magnetic_field_frames_csv;
 
 use core::f64::consts::TAU;

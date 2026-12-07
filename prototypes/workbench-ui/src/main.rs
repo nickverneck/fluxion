@@ -10,7 +10,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use electrocad_electromagnetics::{
-    sample_polyline_contributions_field, FieldError, MagneticField, StoredRouteCurrentDirection,
+    infer_discharge_route_current_directions, sample_polyline_contributions_field,
+    DischargeRouteAttachment, DischargeRouteRole, DischargeTerminal, FieldError, MagneticField,
+    RouteVertexEndpoint, StoredRouteCurrentDirection,
 };
 use electrocad_geometry::{GeometryError, Point3, Polyline3};
 use electrocad_project::{
@@ -641,15 +643,16 @@ const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 80;
 const MAGNETIC_PROBE_COORDINATE_TAB_INDICES: [isize; 3] = [81, 82, 83];
 const MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES: [isize; 2] = [84, 85];
 const MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES: [isize; 2] = [86, 87];
-const TERMINAL_LOCATION_EDIT_TAB_INDICES: [isize; 4] = [88, 89, 90, 91];
-const TERMINAL_LOCATION_COORDINATE_TAB_INDICES: [isize; 3] = [92, 93, 94];
-const TERMINAL_LOCATION_APPLY_TAB_INDEX: isize = 95;
-const TERMINAL_LOCATION_REMOVE_TAB_INDEX: isize = 96;
-const TERMINAL_LOCATION_CANCEL_TAB_INDEX: isize = 97;
-const ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES: [isize; 2] = [98, 99];
-const ROUTE_ATTACHMENT_TARGET_TAB_INDICES: [isize; 4] = [100, 101, 102, 103];
-const ROUTE_ATTACHMENT_REMOVE_TAB_INDICES: [isize; 2] = [104, 105];
-const ROUTE_ATTACHMENT_CANCEL_TAB_INDEX: isize = 106;
+const MAGNETIC_PROBE_INFERENCE_TAB_INDEX: isize = 88;
+const TERMINAL_LOCATION_EDIT_TAB_INDICES: [isize; 4] = [89, 90, 91, 92];
+const TERMINAL_LOCATION_COORDINATE_TAB_INDICES: [isize; 3] = [93, 94, 95];
+const TERMINAL_LOCATION_APPLY_TAB_INDEX: isize = 96;
+const TERMINAL_LOCATION_REMOVE_TAB_INDEX: isize = 97;
+const TERMINAL_LOCATION_CANCEL_TAB_INDEX: isize = 98;
+const ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES: [isize; 2] = [99, 100];
+const ROUTE_ATTACHMENT_TARGET_TAB_INDICES: [isize; 4] = [101, 102, 103, 104];
+const ROUTE_ATTACHMENT_REMOVE_TAB_INDICES: [isize; 2] = [105, 106];
+const ROUTE_ATTACHMENT_CANCEL_TAB_INDEX: isize = 107;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
 const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
@@ -1783,7 +1786,7 @@ impl MagneticProbeViewportStatus {
             Self::Ready(_) => "B direction · fixed-length view aid; it does not encode |B|. Results shows |B| in teslas.".to_owned(),
             Self::NoGeometry => "Routed geometry is unavailable; no magnetic probe glyph is shown.".to_owned(),
             Self::NoReport => "No retained report is available; no magnetic probe glyph is shown.".to_owned(),
-            Self::DirectionsRequired => "Choose Along or Against for both routes; current direction is not inferred. No glyph is shown.".to_owned(),
+            Self::DirectionsRequired => "Complete declared battery and load terminal attachments or choose Along or Against for both routes. No glyph is shown.".to_owned(),
             Self::InvalidProbe(error) => format!("{error} No magnetic probe glyph is shown."),
             Self::SampleError(error) => format!("Field unavailable at this probe: {error}. No magnetic probe glyph is shown."),
             Self::InvalidField => "Field magnitude is not representable; no direction glyph is shown.".to_owned(),
@@ -2012,6 +2015,230 @@ struct MagneticProbePreviewCacheKey {
 struct MagneticProbePreviewCache {
     key: MagneticProbePreviewCacheKey,
     status: MagneticProbePreviewStatus,
+}
+
+/// Normalizes saved project attachments into the fixed-model headless EM API.
+/// Unknown component or route IDs make the inference unavailable; no geometry,
+/// attachment order, or proximity participates in the mapping.
+fn infer_project_magnetic_probe_directions(
+    component_ids: &ProjectComponentIds,
+    attachments: &[RouteAttachment],
+) -> Option<[StoredRouteCurrentDirection; 2]> {
+    let normalized = attachments
+        .iter()
+        .map(|attachment| {
+            let route = if attachment.conductor_id() == component_ids.outbound_conductor() {
+                DischargeRouteRole::Outbound
+            } else if attachment.conductor_id() == component_ids.return_conductor() {
+                DischargeRouteRole::Return
+            } else {
+                return None;
+            };
+            let endpoint = match attachment.endpoint() {
+                RouteEndpoint::Start => RouteVertexEndpoint::Start,
+                RouteEndpoint::End => RouteVertexEndpoint::End,
+            };
+            let terminal_ref = attachment.terminal();
+            let terminal = if terminal_ref.component_id() == component_ids.battery() {
+                match terminal_ref.terminal_id() {
+                    ComponentTerminalId::BatteryPositive => DischargeTerminal::BatteryPositive,
+                    ComponentTerminalId::BatteryNegative => DischargeTerminal::BatteryNegative,
+                    ComponentTerminalId::LoadA | ComponentTerminalId::LoadB => return None,
+                }
+            } else if terminal_ref.component_id() == component_ids.resistive_load() {
+                match terminal_ref.terminal_id() {
+                    ComponentTerminalId::LoadA => DischargeTerminal::LoadA,
+                    ComponentTerminalId::LoadB => DischargeTerminal::LoadB,
+                    ComponentTerminalId::BatteryPositive | ComponentTerminalId::BatteryNegative => {
+                        return None
+                    }
+                }
+            } else {
+                return None;
+            };
+            Some(DischargeRouteAttachment {
+                route,
+                endpoint,
+                terminal,
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let inferred = infer_discharge_route_current_directions(&normalized)?;
+    Some([inferred.outbound, inferred.return_route])
+}
+
+fn effective_magnetic_probe_directions(
+    manual: [Option<StoredRouteCurrentDirection>; 2],
+    inferred: Option<[StoredRouteCurrentDirection; 2]>,
+) -> [Option<StoredRouteCurrentDirection>; 2] {
+    std::array::from_fn(|index| manual[index].or_else(|| inferred.map(|value| value[index])))
+}
+
+#[cfg(test)]
+mod project_magnetic_probe_direction_inference_tests {
+    use super::{
+        effective_magnetic_probe_directions, infer_project_magnetic_probe_directions,
+        ComponentTerminalId, ProjectComponentIds, RouteAttachment, RouteEndpoint, TerminalRef,
+    };
+    use electrocad_electromagnetics::StoredRouteCurrentDirection::{
+        AgainstVertices, AlongVertices,
+    };
+    use electrocad_project::ComponentInstanceId;
+
+    fn custom_ids() -> ProjectComponentIds {
+        ProjectComponentIds::new(
+            ComponentInstanceId::new("cell.alpha").unwrap(),
+            ComponentInstanceId::new("wire.forward").unwrap(),
+            ComponentInstanceId::new("wire.return").unwrap(),
+            ComponentInstanceId::new("load.passive").unwrap(),
+        )
+        .unwrap()
+    }
+
+    fn complete_attachments(ids: &ProjectComponentIds) -> Vec<RouteAttachment> {
+        vec![
+            RouteAttachment::new(
+                ids.outbound_conductor().clone(),
+                RouteEndpoint::Start,
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+            ),
+            RouteAttachment::new(
+                ids.outbound_conductor().clone(),
+                RouteEndpoint::End,
+                TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadB),
+            ),
+            RouteAttachment::new(
+                ids.return_conductor().clone(),
+                RouteEndpoint::Start,
+                TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadA),
+            ),
+            RouteAttachment::new(
+                ids.return_conductor().clone(),
+                RouteEndpoint::End,
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryNegative),
+            ),
+        ]
+    }
+
+    #[test]
+    fn custom_ids_and_attachment_order_normalize_to_headless_directions() {
+        let ids = custom_ids();
+        let attachments = complete_attachments(&ids);
+        assert_eq!(
+            infer_project_magnetic_probe_directions(&ids, &attachments),
+            Some([AlongVertices, AlongVertices]),
+        );
+        let mut reversed = attachments;
+        reversed.reverse();
+        assert_eq!(
+            infer_project_magnetic_probe_directions(&ids, &reversed),
+            Some([AlongVertices, AlongVertices]),
+        );
+    }
+
+    #[test]
+    fn normalization_uses_declared_endpoints_not_route_names_or_order() {
+        let ids = custom_ids();
+        let attachments = vec![
+            RouteAttachment::new(
+                ids.outbound_conductor().clone(),
+                RouteEndpoint::End,
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+            ),
+            RouteAttachment::new(
+                ids.outbound_conductor().clone(),
+                RouteEndpoint::Start,
+                TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadA),
+            ),
+            RouteAttachment::new(
+                ids.return_conductor().clone(),
+                RouteEndpoint::End,
+                TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadB),
+            ),
+            RouteAttachment::new(
+                ids.return_conductor().clone(),
+                RouteEndpoint::Start,
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryNegative),
+            ),
+        ];
+        assert_eq!(
+            infer_project_magnetic_probe_directions(&ids, &attachments),
+            Some([AgainstVertices, AgainstVertices]),
+        );
+    }
+
+    #[test]
+    fn unknown_ids_and_invalid_component_terminal_pairs_disable_inference() {
+        let ids = custom_ids();
+        let mut unknown_route = complete_attachments(&ids);
+        unknown_route[0] = RouteAttachment::new(
+            ComponentInstanceId::new("wire.unrecognized").unwrap(),
+            RouteEndpoint::Start,
+            TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+        );
+        assert!(infer_project_magnetic_probe_directions(&ids, &unknown_route).is_none());
+
+        let mut unknown_terminal_component = complete_attachments(&ids);
+        unknown_terminal_component[0] = RouteAttachment::new(
+            ids.outbound_conductor().clone(),
+            RouteEndpoint::Start,
+            TerminalRef::new(
+                ComponentInstanceId::new("component.unknown").unwrap(),
+                ComponentTerminalId::BatteryPositive,
+            ),
+        );
+        assert!(
+            infer_project_magnetic_probe_directions(&ids, &unknown_terminal_component).is_none()
+        );
+
+        let mut wrong_component_terminal_pair = complete_attachments(&ids);
+        wrong_component_terminal_pair[0] = RouteAttachment::new(
+            ids.outbound_conductor().clone(),
+            RouteEndpoint::Start,
+            TerminalRef::new(
+                ids.resistive_load().clone(),
+                ComponentTerminalId::BatteryPositive,
+            ),
+        );
+        assert!(
+            infer_project_magnetic_probe_directions(&ids, &wrong_component_terminal_pair).is_none()
+        );
+    }
+
+    #[test]
+    fn incomplete_and_unsupported_topology_keeps_directions_manual() {
+        let ids = custom_ids();
+        let attachments = complete_attachments(&ids);
+        assert!(infer_project_magnetic_probe_directions(&ids, &attachments[..3]).is_none());
+
+        let mut both_batteries_on_one_route = attachments;
+        both_batteries_on_one_route[1] = RouteAttachment::new(
+            ids.outbound_conductor().clone(),
+            RouteEndpoint::End,
+            TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryNegative),
+        );
+        assert!(
+            infer_project_magnetic_probe_directions(&ids, &both_batteries_on_one_route).is_none()
+        );
+    }
+
+    #[test]
+    fn manual_direction_overrides_inference_and_clearing_restores_inference() {
+        let inferred = Some([AlongVertices, AgainstVertices]);
+        let manual = [Some(AgainstVertices), None];
+        assert_eq!(
+            effective_magnetic_probe_directions(manual, inferred),
+            [Some(AgainstVertices), Some(AgainstVertices)],
+        );
+        assert_eq!(
+            effective_magnetic_probe_directions([None; 2], inferred),
+            [Some(AlongVertices), Some(AgainstVertices)],
+        );
+        assert_eq!(
+            effective_magnetic_probe_directions([None; 2], None),
+            [None; 2],
+        );
+    }
 }
 
 fn magnetic_probe_preview_status(
@@ -3247,6 +3474,7 @@ struct ResultsA11yScrollTarget {
 struct MagneticProbePanelControls {
     coordinate_focus: [FocusHandle; 3],
     direction_focus: [[FocusHandle; 2]; 2],
+    inference_reset_focus: FocusHandle,
     scroll_anchor: ScrollAnchor,
     coordinate_a11y_targets: [ResultsA11yScrollTarget; 3],
     direction_a11y_targets: [[ResultsA11yScrollTarget; 2]; 2],
@@ -5941,6 +6169,7 @@ struct Workbench {
     magnetic_probe_coordinate_focus: [FocusHandle; 3],
     magnetic_probe_directions: [Option<StoredRouteCurrentDirection>; 2],
     magnetic_probe_direction_focus: [[FocusHandle; 2]; 2],
+    magnetic_probe_inference_focus: FocusHandle,
     magnetic_probe_preview_cache: Option<MagneticProbePreviewCache>,
     terminal_location_edit_focus: [FocusHandle; 4],
     terminal_location_coordinate_focus: [FocusHandle; 3],
@@ -6514,6 +6743,18 @@ fn activate_magnetic_probe_direction_for_a11y(
     cx: &mut Context<Workbench>,
 ) {
     workbench.set_magnetic_probe_direction(route_index, direction, window, cx);
+    if scroll_target.reveal() {
+        cx.on_next_frame(window, |_, _, cx| cx.notify());
+    }
+}
+
+fn activate_magnetic_probe_inference_for_a11y(
+    workbench: &mut Workbench,
+    scroll_target: &ResultsA11yScrollTarget,
+    window: &mut Window,
+    cx: &mut Context<Workbench>,
+) {
+    workbench.reset_magnetic_probe_direction_overrides(window, cx);
     if scroll_target.reveal() {
         cx.on_next_frame(window, |_, _, cx| cx.notify());
     }
@@ -7190,6 +7431,10 @@ impl Workbench {
                             .tab_stop(direction_index == 0)
                     })
                 }),
+                magnetic_probe_inference_focus: cx
+                    .focus_handle()
+                    .tab_index(MAGNETIC_PROBE_INFERENCE_TAB_INDEX)
+                    .tab_stop(false),
                 magnetic_probe_preview_cache: None,
                 terminal_location_edit_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
@@ -7585,6 +7830,10 @@ impl Workbench {
                             .tab_stop(direction_index == 0)
                     })
                 }),
+                magnetic_probe_inference_focus: cx
+                    .focus_handle()
+                    .tab_index(MAGNETIC_PROBE_INFERENCE_TAB_INDEX)
+                    .tab_stop(false),
                 magnetic_probe_preview_cache: None,
                 terminal_location_edit_focus: std::array::from_fn(|index| {
                     cx.focus_handle()
@@ -7972,6 +8221,10 @@ impl Workbench {
             .map_or(&[][..], |result| result.reports.as_slice());
         let report = normalized_result_sample_index(self.selected_result_sample, reports.len())
             .and_then(|index| reports.get(index));
+        let inferred =
+            infer_project_magnetic_probe_directions(&self.component_ids, &self.route_attachments);
+        let effective_directions =
+            effective_magnetic_probe_directions(self.magnetic_probe_directions, inferred);
         let key = MagneticProbePreviewCacheKey {
             project_revision: self.project_revision,
             geometry_revision: self.geometry_revision,
@@ -7980,7 +8233,7 @@ impl Workbench {
             report_time_bits: report.map(|report| report.time.get().to_bits()),
             report_current_bits: report.map(|report| report.current.get().to_bits()),
             coordinates_m: self.magnetic_probe_coordinates_m.clone(),
-            directions: self.magnetic_probe_directions,
+            directions: effective_directions,
             geometry_available: self.project_geometry.is_some(),
         };
         let geometry = self.project_geometry.as_ref();
@@ -7990,7 +8243,7 @@ impl Workbench {
             self.magnetic_probe_coordinates_m[1].as_str(),
             self.magnetic_probe_coordinates_m[2].as_str(),
         ];
-        let directions = self.magnetic_probe_directions;
+        let directions = effective_directions;
         cached_magnetic_probe_preview(&mut self.magnetic_probe_preview_cache, key, || {
             magnetic_probe_preview_status(
                 geometry,
@@ -8054,6 +8307,30 @@ impl Workbench {
                 })
             })
         {
+            window.focus(focus, cx);
+        }
+        cx.notify();
+    }
+
+    fn reset_magnetic_probe_direction_overrides(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(inferred_directions) =
+            infer_project_magnetic_probe_directions(&self.component_ids, &self.route_attachments)
+        else {
+            return;
+        };
+        self.magnetic_probe_directions = [None; 2];
+        let direction_focus_index = match inferred_directions[0] {
+            StoredRouteCurrentDirection::AlongVertices => 0,
+            StoredRouteCurrentDirection::AgainstVertices => 1,
+        };
+        if let Some(focus) = self.magnetic_probe_direction_focus[0].get(direction_focus_index) {
+            // The reset action is removed on the following render. Move focus
+            // to the now-selected inferred outbound option before that happens
+            // so keyboard and accessibility activation keep a useful location.
             window.focus(focus, cx);
         }
         cx.notify();
@@ -11321,6 +11598,8 @@ impl Render for Workbench {
         } else {
             None
         };
+        let magnetic_probe_inferred_directions =
+            infer_project_magnetic_probe_directions(&self.component_ids, &self.route_attachments);
         let magnetic_probe_viewport_status = magnetic_probe_viewport_status(
             magnetic_probe_preview.as_ref(),
             [
@@ -11421,11 +11700,13 @@ impl Render for Workbench {
                     self.energy_display_focus.clone(),
                     &self.magnetic_probe_coordinates_m,
                     self.magnetic_probe_directions,
+                    magnetic_probe_inferred_directions,
                     magnetic_probe_preview
                         .clone()
                         .unwrap_or(MagneticProbePreviewStatus::NoReport),
                     self.magnetic_probe_coordinate_focus.clone(),
                     self.magnetic_probe_direction_focus.clone(),
+                    self.magnetic_probe_inference_focus.clone(),
                     self.results_magnetic_probe_scroll_anchor.clone(),
                     self.magnetic_probe_coordinate_a11y_targets.clone(),
                     self.magnetic_probe_direction_a11y_targets.clone(),
@@ -20257,17 +20538,14 @@ fn wire_numeric_editor(
         .when(field_enabled, |button| {
             let apply_focus_for_a11y = apply_focus.clone();
             let apply_scroll_target_for_a11y = scroll_target.clone();
-            button.on_a11y_action(
-                gpui::accesskit::Action::Focus,
-                move |_, window, app| {
-                    focus_wire_editor_for_accessibility(
-                        &apply_focus_for_a11y,
-                        &apply_scroll_target_for_a11y,
-                        window,
-                        app,
-                    );
-                },
-            )
+            button.on_a11y_action(gpui::accesskit::Action::Focus, move |_, window, app| {
+                focus_wire_editor_for_accessibility(
+                    &apply_focus_for_a11y,
+                    &apply_scroll_target_for_a11y,
+                    window,
+                    app,
+                );
+            })
         })
         .when(field_enabled, |button| {
             button
@@ -20327,10 +20605,7 @@ fn wire_numeric_editor(
         .on_children_prepainted(move |children, window, _| {
             if let (Some(label_bounds), Some(control_bounds)) = (children.first(), children.get(1))
             {
-                let bounds = labeled_editor_reveal_bounds(
-                    *label_bounds,
-                    *control_bounds,
-                );
+                let bounds = labeled_editor_reveal_bounds(*label_bounds, *control_bounds);
                 reveal_target.reveal_if_requested(bounds, window);
             }
         })
@@ -23811,9 +24086,11 @@ fn results_panel(
     energy_display_focus: [FocusHandle; 3],
     magnetic_probe_coordinates_m: &[String; 3],
     magnetic_probe_directions: [Option<StoredRouteCurrentDirection>; 2],
+    magnetic_probe_inferred_directions: Option<[StoredRouteCurrentDirection; 2]>,
     magnetic_probe_preview: MagneticProbePreviewStatus,
     magnetic_probe_coordinate_focus: [FocusHandle; 3],
     magnetic_probe_direction_focus: [[FocusHandle; 2]; 2],
+    magnetic_probe_inference_focus: FocusHandle,
     magnetic_probe_scroll_anchor: ScrollAnchor,
     magnetic_probe_coordinate_a11y_targets: [ResultsA11yScrollTarget; 3],
     magnetic_probe_direction_a11y_targets: [[ResultsA11yScrollTarget; 2]; 2],
@@ -23942,10 +24219,12 @@ fn results_panel(
         cx,
         magnetic_probe_coordinates_m,
         magnetic_probe_directions,
+        magnetic_probe_inferred_directions,
         magnetic_probe_preview,
         MagneticProbePanelControls {
             coordinate_focus: magnetic_probe_coordinate_focus,
             direction_focus: magnetic_probe_direction_focus,
+            inference_reset_focus: magnetic_probe_inference_focus,
             scroll_anchor: magnetic_probe_scroll_anchor,
             coordinate_a11y_targets: magnetic_probe_coordinate_a11y_targets,
             direction_a11y_targets: magnetic_probe_direction_a11y_targets,
@@ -24073,7 +24352,7 @@ fn magnetic_probe_direction_accessible_description(
         StoredRouteCurrentDirection::AgainstVertices => "opposite to",
     };
     format!(
-        "Maps positive discharge current {mapping} the saved vertex order of the {route_name} route. Route terminal connectivity is not inferred."
+        "Maps positive discharge current {mapping} the saved vertex order of the {route_name} route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
     )
 }
 
@@ -24090,7 +24369,7 @@ mod magnetic_probe_direction_accessibility_tests {
                     StoredRouteCurrentDirection::AlongVertices,
                 ),
                 format!(
-                    "Maps positive discharge current along the saved vertex order of the {route_name} route. Route terminal connectivity is not inferred."
+                    "Maps positive discharge current along the saved vertex order of the {route_name} route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
                 )
             );
             assert_eq!(
@@ -24099,7 +24378,7 @@ mod magnetic_probe_direction_accessibility_tests {
                     StoredRouteCurrentDirection::AgainstVertices,
                 ),
                 format!(
-                    "Maps positive discharge current opposite to the saved vertex order of the {route_name} route. Route terminal connectivity is not inferred."
+                    "Maps positive discharge current opposite to the saved vertex order of the {route_name} route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
                 )
             );
         }
@@ -24189,6 +24468,7 @@ fn magnetic_probe_direction_group(
     cx: &mut Context<Workbench>,
     route_index: usize,
     selected: Option<StoredRouteCurrentDirection>,
+    provenance: &'static str,
     focus_handles: [FocusHandle; 2],
     scroll_anchor: ScrollAnchor,
     accessibility_targets: [ResultsA11yScrollTarget; 2],
@@ -24199,9 +24479,24 @@ fn magnetic_probe_direction_group(
         "Return"
     };
     let route_label = if route_index == 0 {
-        "Outbound current direction"
+        format!("Outbound current direction, {provenance}")
     } else {
-        "Return current direction"
+        format!("Return current direction, {provenance}")
+    };
+    let group_id = if route_index == 0 {
+        "magnetic-probe-outbound-direction-group"
+    } else {
+        "magnetic-probe-return-direction-group"
+    };
+    let provenance_id = if route_index == 0 {
+        "magnetic-probe-outbound-direction-provenance"
+    } else {
+        "magnetic-probe-return-direction-provenance"
+    };
+    let visible_provenance = match provenance {
+        "manual override" => "Manual",
+        "inferred from declared attachments" => "Inferred",
+        _ => "Choose manually",
     };
     let tab_stops = magnetic_probe_direction_tab_stops(selected);
     let options = [
@@ -24314,31 +24609,59 @@ fn magnetic_probe_direction_group(
     .collect::<Vec<_>>();
 
     let a11y_targets_for_bounds = accessibility_targets;
-    div()
-        .flex_1()
+    let option_row = div()
+        .w_full()
         .min_w(px(0.0))
         .flex()
-        .items_center()
         .gap_1()
         .on_children_prepainted(move |children, _, _| {
             for (index, target) in a11y_targets_for_bounds.iter().enumerate() {
-                if let Some(bounds) = children.get(index + 1) {
+                if let Some(bounds) = children.get(index) {
                     target.remember_bounds(*bounds);
                 }
             }
         })
-        .id(if route_index == 0 {
-            "magnetic-probe-outbound-direction-group"
-        } else {
-            "magnetic-probe-return-direction-group"
-        })
+        .children(options);
+    div()
+        .flex_1()
+        .min_w(px(0.0))
+        .flex()
+        .flex_col()
+        .gap_1()
+        .id(group_id)
+        .debug_selector(move || group_id.to_owned())
         .role(gpui::accesskit::Role::RadioGroup)
         .aria_label(route_label)
         .aria_description(format!(
-            "Select the conventional current direction relative to the {route_name} route's stored vertex order. No direction is inferred from project roles or endpoint connectivity."
+            "Select the conventional current direction relative to the {route_name} route's stored vertex order. This value is {provenance}; manual selection overrides an inference from complete declared terminal attachments."
         ))
-        .child(div().flex_none().text_xs().text_color(rgb(MUTED)).child(route_name))
-        .children(options)
+        .child(
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap_1()
+                .child(
+                    div()
+                        .flex_none()
+                        .text_xs()
+                        .text_color(rgb(MUTED))
+                        .child(route_name),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .text_xs()
+                        .text_color(rgb(MUTED))
+                        .id(provenance_id)
+                        .debug_selector(move || provenance_id.to_owned())
+                        .aria_label(provenance)
+                        .child(visible_provenance),
+                ),
+        )
+        .child(option_row)
         .into_any_element()
 }
 
@@ -24366,10 +24689,81 @@ fn magnetic_probe_field_metric(label: &'static str, value: f64) -> AnyElement {
 fn magnetic_probe_panel(
     cx: &mut Context<Workbench>,
     coordinates_m: &[String; 3],
-    directions: [Option<StoredRouteCurrentDirection>; 2],
+    manual_directions: [Option<StoredRouteCurrentDirection>; 2],
+    inferred_directions: Option<[StoredRouteCurrentDirection; 2]>,
     preview: MagneticProbePreviewStatus,
     controls: MagneticProbePanelControls,
 ) -> AnyElement {
+    let directions = effective_magnetic_probe_directions(manual_directions, inferred_directions);
+    let provenance = |route_index: usize| {
+        if manual_directions[route_index].is_some() {
+            "manual override"
+        } else if inferred_directions.is_some() {
+            "inferred from declared attachments"
+        } else {
+            "unavailable; choose manually"
+        }
+    };
+    let reset_inference = if inferred_directions.is_some()
+        && manual_directions.iter().any(Option::is_some)
+    {
+        let focus = controls.inference_reset_focus.clone().tab_stop(true);
+        let focus_for_track = focus.clone();
+        let a11y_target = controls.coordinate_a11y_targets[0].clone();
+        let scroll_for_key = controls.scroll_anchor.clone();
+        let workbench_for_a11y = cx.entity().downgrade();
+        Some(
+            div()
+                .px_2()
+                .py_1()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(ACCENT))
+                .id("magnetic-probe-use-inferred")
+                .debug_selector(|| "magnetic-probe-use-inferred".to_owned())
+                .tab_index(MAGNETIC_PROBE_INFERENCE_TAB_INDEX)
+                .tab_stop(true)
+                .track_focus(&focus_for_track)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .role(gpui::accesskit::Role::Button)
+                .aria_label("Use directions inferred from declared terminal attachments")
+                .aria_description("Clear both manual route-current direction overrides and use directions inferred from the complete declared battery-to-load terminal attachments.")
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.reset_magnetic_probe_direction_overrides(window, cx);
+                }))
+                .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+                    let _ = workbench_for_a11y.update(app, |this, cx| {
+                        activate_magnetic_probe_inference_for_a11y(
+                            this,
+                            &a11y_target,
+                            window,
+                            cx,
+                        );
+                    });
+                })
+                .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                    let key = event.keystroke.key.as_str();
+                    if matches!(key, "enter" | "space" | " ") {
+                        this.reset_magnetic_probe_direction_overrides(window, cx);
+                        window.prevent_default();
+                    } else if key == "tab" {
+                        scroll_results_content_anchor(&scroll_for_key, window, cx);
+                        if event.keystroke.modifiers.shift {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+                .child("Use inferred directions"),
+        )
+    } else {
+        None
+    };
     let coordinate_fields = std::array::from_fn::<_, 3, _>(|axis_index| {
         let axis = ["X", "Y", "Z"][axis_index];
         let bounds_target = controls.coordinate_a11y_targets[axis_index].clone();
@@ -24406,6 +24800,7 @@ fn magnetic_probe_panel(
         cx,
         0,
         directions[0],
+        provenance(0),
         controls.direction_focus[0].clone(),
         controls.scroll_anchor.clone(),
         controls.direction_a11y_targets[0].clone(),
@@ -24414,6 +24809,7 @@ fn magnetic_probe_panel(
         cx,
         1,
         directions[1],
+        provenance(1),
         controls.direction_focus[1].clone(),
         controls.scroll_anchor.clone(),
         controls.direction_a11y_targets[1].clone(),
@@ -24428,7 +24824,7 @@ fn magnetic_probe_panel(
             None,
         ),
         MagneticProbePreviewStatus::DirectionsRequired => (
-            "Choose Along or Against for both routes; current direction is not inferred."
+            "Complete declared battery and load terminal attachments or choose Along or Against for both routes."
                 .to_owned(),
             None,
         ),
@@ -24495,7 +24891,7 @@ fn magnetic_probe_panel(
         .anchor_scroll(Some(controls.scroll_anchor))
         .role(gpui::accesskit::Role::Group)
         .aria_label("Analytical magnetic field probe")
-        .aria_description("Samples the selected retained report current as steady at its report endpoint using ideal zero-radius filament routes in vacuum. The user selects each route current direction relative to its stored vertices; project terminal connectivity is not validated. This is not an induction or transient Maxwell solution.")
+        .aria_description("Samples the selected retained report current as steady at its report endpoint using ideal zero-radius filament routes in vacuum. Complete declared battery and load terminal attachments infer route directions; manual selections override them. Attachments do not establish physical contact. This is not an induction or transient Maxwell solution.")
         .child(
             div()
                 .text_xs()
@@ -24517,13 +24913,14 @@ fn magnetic_probe_panel(
                 .child(outbound_direction)
                 .child(return_direction),
         )
+        .when_some(reset_inference, |panel, reset| panel.child(reset))
         .child(metrics)
         .child(
             div()
                 .w_full()
                 .text_xs()
                 .text_color(rgb(DIM))
-                .child("Selected report current treated as steady · zero-radius filaments in vacuum · route endpoint connectivity is not validated."),
+                .child("Selected report current treated as steady · zero-radius filaments in vacuum · directions follow declared attachments when complete, with manual overrides available."),
         )
         .into_any_element()
 }
@@ -29036,14 +29433,13 @@ mod bare_conductor_diameter_presentation_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod route_inspector_visibility_layout_tests {
     use super::{
-        demonstration_model, inspector_reveal_offset, inspector_title_display, native_window_title,
-        route_point_context_row, route_point_controls_accessible_description,
-        route_point_controls_accessible_name, route_point_draft_status_message,
-        route_segment_display_label, step, viewport, DeliveredRun, DischargeRoleId, Point3,
-        Polyline3, Project, ProjectGeometry, ResultSnapshot, RolePresentation,
-        RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop, RunSession,
-        WireField, WireFocusStop, Workbench, WorkerCommand, WorkerFinish,
-        focus_wire_editor_for_accessibility,
+        demonstration_model, focus_wire_editor_for_accessibility, inspector_reveal_offset,
+        inspector_title_display, native_window_title, route_point_context_row,
+        route_point_controls_accessible_description, route_point_controls_accessible_name,
+        route_point_draft_status_message, route_segment_display_label, step, viewport,
+        DeliveredRun, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
+        RolePresentation, RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop,
+        RunSession, WireField, WireFocusStop, Workbench, WorkerCommand, WorkerFinish,
         ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION, ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION,
         ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_POINT_CONTROLS_BUTTON_LABEL,
         ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, ROUTE_POINT_TABLE_PREVIEW_LIMIT,
@@ -29210,7 +29606,8 @@ mod route_inspector_visibility_layout_tests {
     }
 
     #[gpui::test]
-    fn accessibility_focus_action_reveals_offscreen_wire_fields_without_changing_design_or_run_state() {
+    fn accessibility_focus_action_reveals_offscreen_wire_fields_without_changing_design_or_run_state(
+    ) {
         let fields = [
             WireField::Awg,
             WireField::Length,
@@ -29276,7 +29673,7 @@ mod route_inspector_visibility_layout_tests {
                         let target = visual.read_entity(&view, |workbench, _| {
                             workbench.wire_inspector_scroll_targets
                                 [WireFocusStop::field(field, apply).row()]
-                                .clone()
+                            .clone()
                         });
                         visual.update(|window, cx| {
                             focus_wire_editor_for_accessibility(&focus, &target, window, cx)
@@ -32367,9 +32764,10 @@ mod magnetic_probe_panel_layout_tests {
         activate_magnetic_probe_direction_for_a11y, focus_magnetic_probe_coordinate_for_a11y,
         magnetic_probe_direction_accessible_description, magnetic_probe_preview_status,
         magnetic_probe_viewport_status, route_envelope_badge_description,
-        route_envelope_badge_text, viewport, DeliveredRun, EnergyDisplayUnit,
-        MagneticProbeViewportStatus, Project, ProjectGeometry, StoredRouteCurrentDirection,
-        Workbench, ROUTE_ONLY_VIEWPORT_BADGE,
+        route_envelope_badge_text, viewport, ComponentTerminalId, DeliveredRun, EnergyDisplayUnit,
+        MagneticProbeViewportStatus, Project, ProjectComponentIds, ProjectGeometry,
+        RouteAttachment, RouteEndpoint, StoredRouteCurrentDirection, TerminalRef, Workbench,
+        ROUTE_ONLY_VIEWPORT_BADGE,
     };
     use crate::viewport::RouteEnvelopeStatus;
     use electrocad_geometry::{Point3, Polyline3};
@@ -32479,6 +32877,31 @@ mod magnetic_probe_panel_layout_tests {
             Polyline3::new(vec![point(-0.05, 0.0, -1.0), point(-0.05, 0.0, 1.0)]).unwrap(),
             Polyline3::new(vec![point(0.05, 0.0, -1.0), point(0.05, 0.0, 1.0)]).unwrap(),
         )
+    }
+
+    fn complete_direction_attachments(ids: &ProjectComponentIds) -> Vec<RouteAttachment> {
+        vec![
+            RouteAttachment::new(
+                ids.outbound_conductor().clone(),
+                RouteEndpoint::Start,
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+            ),
+            RouteAttachment::new(
+                ids.outbound_conductor().clone(),
+                RouteEndpoint::End,
+                TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadA),
+            ),
+            RouteAttachment::new(
+                ids.return_conductor().clone(),
+                RouteEndpoint::Start,
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryNegative),
+            ),
+            RouteAttachment::new(
+                ids.return_conductor().clone(),
+                RouteEndpoint::End,
+                TerminalRef::new(ids.resistive_load().clone(), ComponentTerminalId::LoadB),
+            ),
+        ]
     }
 
     struct TemporaryProbeProject(std::path::PathBuf);
@@ -33187,6 +33610,205 @@ mod magnetic_probe_panel_layout_tests {
     fn analytical_probe_controls_fit_and_keep_roving_keyboard_focus_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_controls_focus_and_sample_at_size(width, height);
+        }
+    }
+
+    #[gpui::test]
+    fn direction_provenance_groups_and_reset_stay_bounded_at_compact_and_wide_sizes() {
+        use StoredRouteCurrentDirection::{AgainstVertices as Against, AlongVertices as Along};
+
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            install_result_with_directions(&view, visual, [None; 2]);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_attachments =
+                        complete_direction_attachments(&workbench.component_ids);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            reveal_probe_panel(&view, visual);
+
+            let assert_group_bounds =
+                |visual: &mut VisualTestContext, expected_provenance: &str| {
+                    let panel = visual
+                        .debug_bounds("magnetic-field-probe-panel")
+                        .expect("the probe card remains painted");
+                    let viewport = visual.update(|_, cx| view.read(cx).results_scroll.bounds());
+                    let groups = [
+                        "magnetic-probe-outbound-direction-group",
+                        "magnetic-probe-return-direction-group",
+                    ]
+                    .map(|selector| {
+                        visual
+                            .debug_bounds(selector)
+                            .unwrap_or_else(|| panic!("{selector} is painted at {width}×{height}"))
+                    });
+                    let options = [
+                        "magnetic-probe-outbound-along",
+                        "magnetic-probe-outbound-against",
+                        "magnetic-probe-return-along",
+                        "magnetic-probe-return-against",
+                    ]
+                    .map(|selector| {
+                        visual
+                            .debug_bounds(selector)
+                            .unwrap_or_else(|| panic!("{selector} is painted at {width}×{height}"))
+                    });
+                    let provenance = [
+                        "magnetic-probe-outbound-direction-provenance",
+                        "magnetic-probe-return-direction-provenance",
+                    ]
+                    .map(|selector| {
+                        visual
+                            .debug_bounds(selector)
+                            .unwrap_or_else(|| panic!("{selector} is painted at {width}×{height}"))
+                    });
+                    for (index, group) in groups.into_iter().enumerate() {
+                        assert!(
+                        is_inside(group, panel),
+                        "route group {index} stays within probe card at {width}×{height}: {group:?} in {panel:?}"
+                    );
+                        assert!(
+                        is_inside(group, viewport),
+                        "route group {index} is reachable in Results at {width}×{height}: {group:?} in {viewport:?}"
+                    );
+                        assert!(
+                            is_inside(
+                                group,
+                                Bounds::new(point(px(0.0), px(0.0)), size(px(width), px(height)))
+                            ),
+                            "route group {index} stays within the window"
+                        );
+                        assert!(
+                        !overlaps(groups[1 - index], group),
+                        "the two route groups do not overlap at {width}×{height}: {:?} and {group:?}",
+                        groups[1 - index]
+                    );
+                        assert!(
+                            is_inside(provenance[index], group),
+                            "route {index} provenance stays inside its group: {:?} in {group:?}",
+                            provenance[index]
+                        );
+                        assert!(
+                            is_inside(options[index * 2], group)
+                                && is_inside(options[index * 2 + 1], group),
+                            "route {index} options stay inside its group: {:?}, {:?} in {group:?}",
+                            options[index * 2],
+                            options[index * 2 + 1]
+                        );
+                        assert!(
+                            !overlaps(provenance[index], options[index * 2])
+                                && !overlaps(provenance[index], options[index * 2 + 1]),
+                            "route {index} provenance does not overlap its radio controls"
+                        );
+                    }
+                    for first in 0..options.len() {
+                        for second in first + 1..options.len() {
+                            assert!(
+                                !overlaps(options[first], options[second]),
+                                "radio controls remain distinct at {width}×{height}: {:?} and {:?}",
+                                options[first],
+                                options[second]
+                            );
+                        }
+                    }
+                    assert!(
+                        provenance.iter().all(|bounds| is_inside(*bounds, viewport)),
+                        "provenance is visible within Results at {width}×{height}"
+                    );
+                    if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                        assert!(
+                        tree.contains(expected_provenance),
+                        "the accessible tree keeps the full provenance `{expected_provenance}`: {tree}"
+                    );
+                    }
+                    groups
+                };
+
+            assert_group_bounds(visual, "inferred from declared attachments");
+            let (direction_focus, inferred) = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.magnetic_probe_direction_focus.clone(),
+                    super::infer_project_magnetic_probe_directions(
+                        &workbench.component_ids,
+                        &workbench.route_attachments,
+                    ),
+                )
+            });
+            assert_eq!(inferred, Some([Along, Against]));
+
+            // A partial override adds the reset action without changing the
+            // inferred value used by the other route.
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.magnetic_probe_directions = [Some(Against), None];
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            reveal_probe_panel(&view, visual);
+            assert_group_bounds(visual, "manual override");
+            let reset = visual
+                .debug_bounds("magnetic-probe-use-inferred")
+                .expect("reset action appears with a manual override");
+            let panel = visual.debug_bounds("magnetic-field-probe-panel").unwrap();
+            let viewport = visual.update(|_, cx| view.read(cx).results_scroll.bounds());
+            assert!(is_inside(reset, panel), "reset action stays in its card");
+            assert!(is_inside(reset, viewport), "reset action stays reachable");
+
+            let reset_focus = visual.read_entity(&view, |workbench, _| {
+                workbench.magnetic_probe_inference_focus.clone()
+            });
+            focus_control(visual, &view, &direction_focus[1][1]);
+            tab_and_assert(visual, &reset_focus, "Use inferred directions");
+            visual.simulate_keystrokes("space");
+            draw_settled(visual);
+            assert_eq!(
+                visual.read_entity(&view, |workbench, _| workbench.magnetic_probe_directions),
+                [None; 2],
+                "Space clears both manual overrides at {width}×{height}"
+            );
+            assert!(
+                focused(visual, &direction_focus[0][0]),
+                "Space transfers focus to the selected inferred Outbound option at {width}×{height}"
+            );
+            assert!(
+                visual.debug_bounds("magnetic-probe-use-inferred").is_none(),
+                "the reset action disappears when both routes use inferred directions"
+            );
+            assert_group_bounds(visual, "inferred from declared attachments");
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_attachments.pop();
+                    workbench.magnetic_probe_directions = [None; 2];
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            reveal_probe_panel(&view, visual);
+            let groups = assert_group_bounds(visual, "unavailable; choose manually");
+            assert_eq!(groups.len(), 2);
+            assert_eq!(
+                visual.read_entity(&view, |workbench, _| {
+                    workbench
+                        .magnetic_probe_preview_cache
+                        .as_ref()
+                        .expect("render caches the incomplete-topology state")
+                        .status
+                        .clone()
+                }),
+                super::MagneticProbePreviewStatus::DirectionsRequired
+            );
+            assert!(
+                visual.debug_bounds("magnetic-probe-use-inferred").is_none(),
+                "an incomplete topology does not offer reset to inference"
+            );
         }
     }
 

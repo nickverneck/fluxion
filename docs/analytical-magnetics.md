@@ -145,12 +145,24 @@ closed circuit.
 
 Project geometry does not specify terminal attachments or signed route current
 directions. `sample_discharge_magnetic_field_frames` bridges a discharge
-`RunSummary` to two caller-supplied routes, but requires each route direction
-to be selected explicitly with `StoredRouteCurrentDirection`; it never
-infers signs from the semantic outbound/return role names. The adapter applies
-the same reported series-current value to each route and does not validate
-that route endpoints form a closed circuit. The caller remains responsible
-for supplying physically connected paths with the correct directions.
+`RunSummary` to two caller-supplied routes and requires each route direction
+to be supplied explicitly with `StoredRouteCurrentDirection`; it does not
+consume project attachments. The separate
+`infer_discharge_route_current_directions` helper accepts normalized symbolic
+attachments for the fixed discharge model. It returns directions only when
+all four route endpoints and all four battery/load terminals are attached
+exactly once, with one battery terminal and one load terminal on each route.
+On the BatteryPositive route conventional current flows from that battery
+endpoint to the load endpoint; on the BatteryNegative route it flows from the
+load endpoint to the battery endpoint. LoadA/LoadB are passive and do not
+assign polarity. The helper is independent of project IDs and geometry and
+does not verify physical contact, route closure, or arbitrary netlist
+connectivity. In the Workbench, saved attachment IDs are normalized into this
+headless API; complete declared attachments provide default directions, and
+manual selections override them. Incomplete or unsupported topology keeps
+direction selection manual. The adapter applies the same reported series-
+current value to each route and does not validate that route endpoints form a
+physically connected circuit.
 
 Tests split a counterclockwise square into two open paths and compare their
 superposition to both a single closed polyline and the independent center

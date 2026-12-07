@@ -1,0 +1,6 @@
+Repository HEAD: 2b47c01aee9c2dbaa19ced8afcdf11bbfe6803cf
+Build command: CARGO_TARGET_DIR=target/workbench-ui cargo +1.97.1 build --manifest-path prototypes/workbench-ui/Cargo.toml
+Workbench binary SHA-256: 11a771b0ca43b37d517f7a50a02ee1873267de53a933bdfc0e27e7cbb3236e68
+prototypes/workbench-ui/src/main.rs SHA-256: e1a4d2ca876bb16a50952895926e33997baeac02dfb1939ce53e82a2e8c7b2cf
+crates/electromagnetics/src/discharge.rs SHA-256: 92f7794fc1e796714326a12e6392a5ddc1aea48354c53dfcd6eb983dd288cc60
+crates/electromagnetics/src/lib.rs SHA-256: 1d23448cd1b96d5e6936e1e0ee36cea8d0f1794fba78f61fd1d852d301faea54

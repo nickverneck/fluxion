@@ -1,0 +1,12 @@
+Build command:
+CARGO_TARGET_DIR=target/workbench-ui cargo +1.97.1 build --manifest-path prototypes/workbench-ui/Cargo.toml
+
+Build result: success (completed before launch; see parent task log)
+Git HEAD: 2b47c01aee9c2dbaa19ced8afcdf11bbfe6803cf
+Workbench binary SHA-256: bf486c8032189085082d036211a098350f6e2246d2d75704a9c1468daed99230
+prototypes/workbench-ui/src/main.rs SHA-256: d06125d23badce953e338f8a3bb47e0483d05110d0dce3b34d84f15480824ed4
+crates/electromagnetics/src/discharge.rs SHA-256: b2a95c82c857605e75ad910aeebccd9f7f4782934cd336aab1974297e3ab5525
+Cargo.lock SHA-256: 55da6a5efa08223d748969f04561270cb36bd323b87bc2192b7cf1543ad24a25
+docs/backlog.md SHA-256: 10ca7f6c969efcba6fb219c541257fcc1a3a31d44a16f83da9675e5b27d8d1be
+
+The build used the existing working tree at this HEAD, including changes already present before this retest. This review did not modify source or backlog files.

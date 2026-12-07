@@ -1,0 +1,150 @@
+{
+  "format": "electrocad-project",
+  "schema_version": 5,
+  "project": {
+    "name": "Disposable incomplete magnetic inference fixture",
+    "model": {
+      "kind": "lumped_resistive_discharge",
+      "revision": 1,
+      "battery": {
+        "instance_id": "electrocad:fixed:battery:v1",
+        "nominal_voltage_v": 48.0,
+        "capacity_ah": 20.0,
+        "internal_resistance_ohm": 0.08,
+        "cutoff_voltage_v": 40.0,
+        "cutoff_soc": 0.05,
+        "initial_soc": 1.0
+      },
+      "conductors": {
+        "outbound": {
+          "instance_id": "electrocad:fixed:outbound-conductor:v1",
+          "material_profile_id": "copper_iacs_standard_annealed_v1",
+          "awg": 12,
+          "route": {
+            "points": [
+              {
+                "x_m": 0.0,
+                "y_m": 0.0,
+                "z_m": 0.0
+              },
+              {
+                "x_m": 0.0,
+                "y_m": 0.0,
+                "z_m": 2.0
+              },
+              {
+                "x_m": 1.0,
+                "y_m": 0.0,
+                "z_m": 2.0
+              }
+            ]
+          },
+          "initial_temperature_c": 25.0
+        },
+        "return_conductor": {
+          "instance_id": "electrocad:fixed:return-conductor:v1",
+          "material_profile_id": "copper_iacs_standard_annealed_v1",
+          "awg": 12,
+          "route": {
+            "points": [
+              {
+                "x_m": 0.0,
+                "y_m": 0.05,
+                "z_m": 0.0
+              },
+              {
+                "x_m": 0.0,
+                "y_m": 0.05,
+                "z_m": 2.0
+              },
+              {
+                "x_m": 1.0,
+                "y_m": 0.05,
+                "z_m": 2.0
+              }
+            ]
+          },
+          "initial_temperature_c": 25.0
+        }
+      },
+      "resistive_load": {
+        "instance_id": "electrocad:fixed:resistive-load:v1",
+        "resistance_ohm": 24.0
+      },
+      "ambient_temperature_c": 25.0,
+      "convection_coefficient_w_m2_k": 10.0
+    },
+    "route_attachments": [
+      {
+        "conductor_id": "electrocad:fixed:outbound-conductor:v1",
+        "endpoint": "start",
+        "terminal": {
+          "component_id": "electrocad:fixed:battery:v1",
+          "terminal_id": "battery_positive"
+        }
+      },
+      {
+        "conductor_id": "electrocad:fixed:outbound-conductor:v1",
+        "endpoint": "end",
+        "terminal": {
+          "component_id": "electrocad:fixed:resistive-load:v1",
+          "terminal_id": "load_a"
+        }
+      },
+      {
+        "conductor_id": "electrocad:fixed:return-conductor:v1",
+        "endpoint": "start",
+        "terminal": {
+          "component_id": "electrocad:fixed:battery:v1",
+          "terminal_id": "battery_negative"
+        }
+      }
+    ],
+    "terminal_locations": [
+      {
+        "terminal": {
+          "component_id": "electrocad:fixed:battery:v1",
+          "terminal_id": "battery_positive"
+        },
+        "position_m": {
+          "x_m": 0.12,
+          "y_m": 0.05,
+          "z_m": 0.0
+        }
+      },
+      {
+        "terminal": {
+          "component_id": "electrocad:fixed:battery:v1",
+          "terminal_id": "battery_negative"
+        },
+        "position_m": {
+          "x_m": 1.4,
+          "y_m": 0.05,
+          "z_m": 2.0
+        }
+      },
+      {
+        "terminal": {
+          "component_id": "electrocad:fixed:resistive-load:v1",
+          "terminal_id": "load_a"
+        },
+        "position_m": {
+          "x_m": 1.0,
+          "y_m": 0.0,
+          "z_m": 2.0
+        }
+      },
+      {
+        "terminal": {
+          "component_id": "electrocad:fixed:resistive-load:v1",
+          "terminal_id": "load_b"
+        },
+        "position_m": {
+          "x_m": 0.0,
+          "y_m": 0.05,
+          "z_m": 0.3
+        }
+      }
+    ]
+  }
+}
