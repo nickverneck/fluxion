@@ -689,7 +689,7 @@ const PROPERTIES_SCROLL_STEP_PX: f32 = 64.0;
 const PROPERTIES_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
 const RESULTS_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
-const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger + tolerance";
+const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger";
 const ASSESS_ENERGY_TOLERANCE_TAB_INDEX: isize = 29;
 const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 32;
 const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 33;
@@ -792,8 +792,31 @@ enum ResultsScrollEdge {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ResultsScrollKeyAction {
     ToTop,
-    ToBottom,
+    ToLedger,
     None,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResultsScrollTarget {
+    EnergyLedger,
+    Tolerance,
+}
+
+// Direct children of `results-scroll-content`, before the energy panels. Keep
+// these counts beside the index function and update them when inserting a new
+// fixed child; the optional min/max notice is the only conditional child.
+const RESULTS_SCROLL_ITEMS_BEFORE_LEDGER: usize = 6;
+const RESULTS_SCROLL_ITEMS_BEFORE_TOLERANCE: usize = 7;
+
+fn results_scroll_target_item_index(
+    target: ResultsScrollTarget,
+    has_many_reports_notice: bool,
+) -> usize {
+    let index = match target {
+        ResultsScrollTarget::EnergyLedger => RESULTS_SCROLL_ITEMS_BEFORE_LEDGER,
+        ResultsScrollTarget::Tolerance => RESULTS_SCROLL_ITEMS_BEFORE_TOLERANCE,
+    };
+    index + usize::from(has_many_reports_notice)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -885,7 +908,7 @@ fn results_focus_reveal_edge_on_focus(
 fn results_scroll_key_action(key: &str) -> ResultsScrollKeyAction {
     match key {
         "home" => ResultsScrollKeyAction::ToTop,
-        "end" => ResultsScrollKeyAction::ToBottom,
+        "end" => ResultsScrollKeyAction::ToLedger,
         _ => ResultsScrollKeyAction::None,
     }
 }
@@ -8193,6 +8216,30 @@ impl Workbench {
         }
         self.results_scroll.set_offset(point(current.x, next_y));
         cx.notify();
+    }
+
+    fn scroll_results_to_target(
+        &mut self,
+        target: ResultsScrollTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let has_many_reports_notice = self
+            .run
+            .result
+            .as_ref()
+            .is_some_and(|result| result.reports.len() > DIRECT_SAMPLE_LIMIT);
+        self.results_scroll
+            .scroll_to_top_of_item(results_scroll_target_item_index(
+                target,
+                has_many_reports_notice,
+            ));
+        cx.notify();
+        // The ScrollHandle applies `active_item` during prepaint, after this
+        // frame's render has already read the prior offset for the position
+        // chip and button states. Request one more frame so those controls are
+        // derived from the newly applied offset without needing another input.
+        cx.on_next_frame(window, |_, _, cx| cx.notify());
     }
 
     fn move_result_sample(&mut self, direction: ResultSampleDirection, cx: &mut Context<Self>) {
@@ -23997,7 +24044,7 @@ fn view_tab(
         .aria_label(format!("Show {label} view"))
         .aria_selected(selected)
         .aria_description(if show_results {
-            "In Results view, Home scrolls to the plot header and End scrolls to the final energy ledger and tolerance controls. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute."
+            "In Results view, Home scrolls to plots and End to the energy ledger. The Ledger and Tolerance controls jump to those sections. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute."
         } else {
             "Show the 3D viewport."
         })
@@ -24016,8 +24063,12 @@ fn view_tab(
                     window.prevent_default();
                     return;
                 }
-                ResultsScrollKeyAction::ToBottom => {
-                    this.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                ResultsScrollKeyAction::ToLedger => {
+                    this.scroll_results_to_target(
+                        ResultsScrollTarget::EnergyLedger,
+                        window,
+                        cx,
+                    );
                     window.prevent_default();
                 }
                 ResultsScrollKeyAction::None => {}
@@ -25630,11 +25681,19 @@ fn results_scroll_controls(
                 .text_xs()
                 .text_color(rgb(MUTED))
                 .id("results-scroll-position")
-                .debug_selector(|| "results-scroll-position".to_owned())
+                .debug_selector(move || format!("results-scroll-position-{}", position.label()))
                 .role(gpui::accesskit::Role::Group)
                 .aria_label(results_scroll_position_accessible_name(position))
                 .child(position.label()),
         )
+        .child(results_scroll_target_button(
+            cx,
+            ResultsScrollTarget::EnergyLedger,
+        ))
+        .child(results_scroll_target_button(
+            cx,
+            ResultsScrollTarget::Tolerance,
+        ))
         .child(results_scroll_button(
             cx,
             ResultsScrollDirection::Up,
@@ -25648,12 +25707,62 @@ fn results_scroll_controls(
         .into_any_element()
 }
 
+fn results_scroll_target_button(
+    cx: &mut Context<Workbench>,
+    target: ResultsScrollTarget,
+) -> AnyElement {
+    let (id, label, accessible_name) = match target {
+        ResultsScrollTarget::EnergyLedger => (
+            "results-scroll-ledger",
+            "Ledger",
+            "Show cumulative energy ledger",
+        ),
+        ResultsScrollTarget::Tolerance => (
+            "results-scroll-tolerance",
+            "Tolerance",
+            "Show energy residual tolerance assessment",
+        ),
+    };
+    div()
+        .h(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
+        .px_2()
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(ACCENT))
+        .id(id)
+        .debug_selector(|| id.to_owned())
+        .tab_index(-1)
+        .tab_stop(false)
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(accessible_name)
+        .aria_description(
+            "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        )
+        .on_click(cx.listener(move |this, _, window, cx| {
+            this.scroll_results_to_target(target, window, cx);
+        }))
+        .child(label)
+        .into_any_element()
+}
+
 fn results_scroll_button(
     cx: &mut Context<Workbench>,
     direction: ResultsScrollDirection,
     can_scroll: bool,
 ) -> AnyElement {
     let accessible_name = direction.accessible_name();
+    let debug_selector = match (direction, can_scroll) {
+        (ResultsScrollDirection::Up, true) => "results-scroll-up-enabled",
+        (ResultsScrollDirection::Up, false) => "results-scroll-up-unavailable",
+        (ResultsScrollDirection::Down, true) => "results-scroll-down-enabled",
+        (ResultsScrollDirection::Down, false) => "results-scroll-down-unavailable",
+    };
     div()
         .w(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
         .h(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
@@ -25670,10 +25779,7 @@ fn results_scroll_button(
             ResultsScrollDirection::Up => "results-scroll-up",
             ResultsScrollDirection::Down => "results-scroll-down",
         })
-        .debug_selector(|| match direction {
-            ResultsScrollDirection::Up => "results-scroll-up".to_owned(),
-            ResultsScrollDirection::Down => "results-scroll-down".to_owned(),
-        })
+        .debug_selector(move || debug_selector.to_owned())
         .tab_index(-1)
         .tab_stop(false)
         .role(gpui::accesskit::Role::Button)
@@ -27491,6 +27597,7 @@ fn energy_ledger_panel(result: &ResultSnapshot, energy_unit: EnergyDisplayUnit) 
     };
     div()
         .id("energy-ledger-panel")
+        .debug_selector(|| "energy-ledger-panel".to_owned())
         .role(gpui::accesskit::Role::Group)
         .aria_label("Run energy ledger")
         .aria_description(format!("{scope_description} {unit_description}"))
@@ -27540,6 +27647,7 @@ fn energy_row(
     let accessible_name = energy_row_accessible_name(label, &accessible_value);
     div()
         .id(id)
+        .debug_selector(|| id.to_owned())
         .role(gpui::accesskit::Role::ListItem)
         .aria_label(accessible_name)
         .aria_description(description)
@@ -27635,6 +27743,7 @@ fn tolerance_panel(
         .text_xs()
         .text_color(rgb(ACCENT))
         .id("assess-energy-tolerance")
+        .debug_selector(|| "assess-energy-tolerance".to_owned())
         .tab_index(ASSESS_ENERGY_TOLERANCE_TAB_INDEX)
         .track_focus(&assess_focus)
         .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
@@ -27749,6 +27858,10 @@ fn numeric_tolerance_field(
         .id(match field {
             ToleranceField::Absolute => "absolute-tolerance-input",
             ToleranceField::Relative => "relative-tolerance-input",
+        })
+        .debug_selector(|| match field {
+            ToleranceField::Absolute => "absolute-tolerance-input".to_owned(),
+            ToleranceField::Relative => "relative-tolerance-input".to_owned(),
         })
         .tab_index(tolerance_field_tab_index(field))
         .track_focus(&focus)
@@ -34118,9 +34231,9 @@ mod magnetic_probe_panel_layout_tests {
 mod results_sample_navigation_pinned_tests {
     use super::{
         result_sample_copy, result_sample_navigation_accessible_name,
-        result_sample_navigation_tab_stops, results_sample_focus_cue, DeliveredRun,
-        ResultSampleDirection, ResultsSampleFocusCue, ResultsScrollEdge, Workbench, ACCENT,
-        PANEL_ALT, RESULTS_SAMPLE_FOCUS_BACKGROUND,
+        result_sample_navigation_tab_stops, results_sample_focus_cue, results_scroll_position,
+        DeliveredRun, ResultSampleDirection, ResultsSampleFocusCue, ResultsScrollEdge,
+        ResultsScrollPosition, Workbench, ACCENT, PANEL_ALT, RESULTS_SAMPLE_FOCUS_BACKGROUND,
     };
     use gpui::{
         point, px, size, AppContext, Bounds, FocusHandle, Modifiers, Pixels, TestAppContext,
@@ -34437,6 +34550,7 @@ mod results_sample_navigation_pinned_tests {
     }
 
     fn assert_navigation_visible_and_fixed(
+        view: &gpui::Entity<Workbench>,
         visual: &mut VisualTestContext,
         reference: Option<Bounds<Pixels>>,
         width: f32,
@@ -34480,15 +34594,32 @@ mod results_sample_navigation_pinned_tests {
             }
         }
 
+        let position = visual.read_entity(view, |workbench, _| {
+            results_scroll_position(
+                workbench.results_scroll.offset().y,
+                workbench.results_scroll.max_offset().y,
+            )
+        });
+        let position_selector = match position {
+            ResultsScrollPosition::AllVisible => "results-scroll-position-all-visible",
+            ResultsScrollPosition::Top => "results-scroll-position-top",
+            ResultsScrollPosition::Middle => "results-scroll-position-middle",
+            ResultsScrollPosition::Bottom => "results-scroll-position-bottom",
+        };
         let scroll_position = visual
-            .debug_bounds("results-scroll-position")
-            .expect("Results scroll controls remain painted");
+            .debug_bounds(position_selector)
+            .expect("rendered Results scroll position matches its offset");
         assert_no_overlap(
             navigation,
             scroll_position,
             "sample and scroll-control rows",
         );
-        for selector in ["results-scroll-up", "results-scroll-down"] {
+        for selector in [
+            "results-scroll-up-enabled",
+            "results-scroll-up-unavailable",
+            "results-scroll-down-enabled",
+            "results-scroll-down-unavailable",
+        ] {
             if let Some(scroll_button) = visual.debug_bounds(selector) {
                 assert_no_overlap(navigation, scroll_button, "sample and scroll buttons");
             }
@@ -34576,6 +34707,7 @@ mod results_sample_navigation_pinned_tests {
             });
             draw_settled(visual);
             pinned_bounds = Some(assert_navigation_visible_and_fixed(
+                &view,
                 visual,
                 pinned_bounds,
                 width,
@@ -38967,10 +39099,11 @@ mod library_catalog_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod hierarchy_accessibility_action_tests {
     use super::{
-        demonstration_model, exact_energy_accessible_value, step, DeliveredRun, DischargeRoleId,
-        EnergyDisplayUnit, Point3, Polyline3, ProjectGeometry, ResultSampleDirection,
-        ResultSnapshot, ResultsScrollEdge, RolePresentation, RouteDraftNavigationTarget,
-        RunSession, Workbench, WorkerFinish,
+        demonstration_model, exact_energy_accessible_value, results_scroll_can_step,
+        results_scroll_position, step, DeliveredRun, DischargeRoleId, EnergyDisplayUnit, Point3,
+        Polyline3, ProjectGeometry, ResultSampleDirection, ResultSnapshot, ResultsScrollDirection,
+        ResultsScrollEdge, RolePresentation, RouteDraftNavigationTarget, RunSession, Workbench,
+        WorkerFinish,
     };
     use electrocad_units::Seconds;
     use gpui::{
@@ -39081,6 +39214,185 @@ mod hierarchy_accessibility_action_tests {
             })
         });
         draw(visual);
+    }
+
+    fn click_bounds(visual: &mut VisualTestContext, selector: &'static str) {
+        let bounds = visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} has painted bounds"));
+        visual.simulate_click(
+            point(
+                px(bounds.origin.x.0 + bounds.size.width.0 / 2.0),
+                px(bounds.origin.y.0 + bounds.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        for _ in 0..3 {
+            draw(visual);
+        }
+    }
+
+    fn assert_results_scroll_controls_match_offset(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut VisualTestContext,
+        width: f32,
+        height: f32,
+    ) {
+        let (position, up_enabled, down_enabled) = visual.read_entity(view, |workbench, _| {
+            let offset = workbench.results_scroll.offset().y;
+            let maximum = workbench.results_scroll.max_offset().y;
+            (
+                results_scroll_position(offset, maximum),
+                results_scroll_can_step(offset, maximum, ResultsScrollDirection::Up),
+                results_scroll_can_step(offset, maximum, ResultsScrollDirection::Down),
+            )
+        });
+        let position_selector = match position {
+            super::ResultsScrollPosition::AllVisible => "results-scroll-position-all-visible",
+            super::ResultsScrollPosition::Top => "results-scroll-position-top",
+            super::ResultsScrollPosition::Middle => "results-scroll-position-middle",
+            super::ResultsScrollPosition::Bottom => "results-scroll-position-bottom",
+        };
+        assert!(
+            visual.debug_bounds(position_selector).is_some(),
+            "rendered position chip matches the applied offset at {width}×{height}: {position:?}"
+        );
+        let up_selector = if up_enabled {
+            "results-scroll-up-enabled"
+        } else {
+            "results-scroll-up-unavailable"
+        };
+        let down_selector = if down_enabled {
+            "results-scroll-down-enabled"
+        } else {
+            "results-scroll-down-unavailable"
+        };
+        assert!(
+            visual.debug_bounds(up_selector).is_some(),
+            "rendered Up control state matches the applied offset at {width}×{height}: {up_selector}"
+        );
+        assert!(
+            visual.debug_bounds(down_selector).is_some(),
+            "rendered Down control state matches the applied offset at {width}×{height}: {down_selector}"
+        );
+    }
+
+    #[gpui::test]
+    fn results_ledger_and_tolerance_jumps_are_visible_and_preserve_run_and_view_state() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw(visual);
+            install_three_sample_result(&view, visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.selected_result_sample = 1;
+                    cx.notify();
+                })
+            });
+            draw(visual);
+
+            let before = visual.read_entity(&view, |workbench, _| {
+                let result = workbench.run.result.as_ref().expect("fixture installed");
+                (
+                    workbench.selected_result_sample,
+                    result.time_s,
+                    result.ledger,
+                    workbench.run.status.clone(),
+                    workbench.visible_run_id,
+                    workbench.camera.get(),
+                )
+            });
+            let results_tab =
+                visual.read_entity(&view, |workbench, _| workbench.results_tab_focus.clone());
+            visual.update(|window, cx| window.focus(&results_tab, cx));
+            visual.run_until_parked();
+            activate_key(visual, "end");
+            draw(visual);
+            assert_results_scroll_controls_match_offset(&view, visual, width, height);
+
+            let viewport = visual.update(|_, cx| view.read(cx).results_scroll.bounds());
+            let offset = visual.update(|_, cx| view.read(cx).results_scroll.offset());
+            let ledger = visual
+                .debug_bounds("energy-ledger-panel")
+                .unwrap_or_else(|| {
+                    panic!("ledger card remains painted at {width}×{height}; viewport={viewport:?}, offset={offset:?}")
+                });
+            let first_row = visual
+                .debug_bounds("energy-ledger-battery-chemical")
+                .expect("first cumulative energy amount remains painted at {width}×{height}");
+            let viewport_bottom = viewport.origin.y.0 + viewport.size.height.0;
+            assert!(
+                ledger.origin.y.0 >= viewport.origin.y.0 - 1.0
+                    && ledger.origin.y.0 < viewport_bottom,
+                "End anchors the ledger heading in the Results viewport at {width}×{height}: ledger={ledger:?}, viewport={viewport:?}"
+            );
+            assert!(
+                first_row.origin.y.0 >= viewport.origin.y.0 - 1.0
+                    && first_row.origin.y.0 + first_row.size.height.0 <= viewport_bottom + 1.0,
+                "End exposes the first cumulative energy entry at {width}×{height}: row={first_row:?}, viewport={viewport:?}"
+            );
+
+            let after_end = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("fixture remains installed");
+                (
+                    workbench.selected_result_sample,
+                    result.time_s,
+                    result.ledger,
+                    workbench.run.status.clone(),
+                    workbench.visible_run_id,
+                    workbench.camera.get(),
+                )
+            });
+            assert_eq!(
+                after_end, before,
+                "End changes only Results scroll at {width}×{height}"
+            );
+
+            click_bounds(visual, "results-scroll-ledger");
+            assert_results_scroll_controls_match_offset(&view, visual, width, height);
+
+            click_bounds(visual, "results-scroll-tolerance");
+            assert_results_scroll_controls_match_offset(&view, visual, width, height);
+            for selector in [
+                "absolute-tolerance-input",
+                "relative-tolerance-input",
+                "assess-energy-tolerance",
+            ] {
+                let control = visual
+                    .debug_bounds(selector)
+                    .unwrap_or_else(|| panic!("{selector} remains painted at {width}×{height}"));
+                assert!(
+                    control.origin.y.0 >= viewport.origin.y.0 - 1.0
+                        && control.origin.y.0 + control.size.height.0 <= viewport_bottom + 1.0,
+                    "Tolerance jump exposes {selector} in the Results viewport at {width}×{height}: control={control:?}, viewport={viewport:?}"
+                );
+            }
+            let after_tolerance = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("fixture remains installed");
+                (
+                    workbench.selected_result_sample,
+                    result.time_s,
+                    result.ledger,
+                    workbench.run.status.clone(),
+                    workbench.visible_run_id,
+                    workbench.camera.get(),
+                )
+            });
+            assert_eq!(
+                after_tolerance, before,
+                "Tolerance jump changes only Results scroll at {width}×{height}"
+            );
+        }
     }
 
     fn result_plot_data(
@@ -40389,18 +40701,18 @@ mod result_view_tests {
         );
         assert!(RESULTS_SCROLL_VISIBLE_HINT.chars().count() <= 50);
         assert!(RESULTS_SCROLL_VISIBLE_HINT.contains("Home: plots"));
-        assert!(RESULTS_SCROLL_VISIBLE_HINT.contains("End: ledger + tolerance"));
+        assert!(RESULTS_SCROLL_VISIBLE_HINT.contains("End: ledger"));
     }
 
     #[test]
-    fn results_home_and_end_keys_select_only_the_results_scroll_edges() {
+    fn results_home_and_end_keys_select_only_the_results_scroll_destinations() {
         assert_eq!(
             results_scroll_key_action("home"),
             ResultsScrollKeyAction::ToTop
         );
         assert_eq!(
             results_scroll_key_action("end"),
-            ResultsScrollKeyAction::ToBottom
+            ResultsScrollKeyAction::ToLedger
         );
         assert_eq!(
             results_scroll_key_action("tab"),
@@ -40412,7 +40724,7 @@ mod result_view_tests {
         );
         for (key, expected) in [
             ("home", ResultsScrollKeyAction::ToTop),
-            ("end", ResultsScrollKeyAction::ToBottom),
+            ("end", ResultsScrollKeyAction::ToLedger),
         ] {
             assert_eq!(
                 results_scroll_key_action_for_view(key, true, true),
@@ -40430,6 +40742,26 @@ mod result_view_tests {
                 "{key} on the Viewport tab does not scroll hidden Results content"
             );
         }
+    }
+
+    #[test]
+    fn results_energy_target_indices_account_for_the_optional_many_report_notice() {
+        assert_eq!(
+            results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, false),
+            6
+        );
+        assert_eq!(
+            results_scroll_target_item_index(ResultsScrollTarget::Tolerance, false),
+            7
+        );
+        assert_eq!(
+            results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, true),
+            7
+        );
+        assert_eq!(
+            results_scroll_target_item_index(ResultsScrollTarget::Tolerance, true),
+            8
+        );
     }
 
     #[test]

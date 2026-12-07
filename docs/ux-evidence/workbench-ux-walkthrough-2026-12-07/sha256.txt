@@ -1,0 +1,7 @@
+8eb3120ecc7a6056db92a0c04dd8731751c713aa44c6f246f838d401ada49047  1000x700  screenshots/confirmed-end-1000x700.png
+50e605d44fdee4a9fec72cd601938ba37e24fb8b327f3b9ebea233b8fd6dabb2  1256x756  screenshots/default-1256x756.png
+8e72a81901f308eee20b9e47ac7798cdedb5b1f8d5b751a2751588a87c2e03ad  1000x700  screenshots/one-hour-results-initial-1000x700.png
+8eb3120ecc7a6056db92a0c04dd8731751c713aa44c6f246f838d401ada49047  1000x700  screenshots/one-hour-results-ledger-1000x700.png
+8660a40578058c39d4bc095404e301357be346f8bae94ea20b9e19180256fbbe  1256x756  screenshots/one-hour-results-ledger-1256x756.png
+214934157c5313b1140df727e504b8a53db4935253d440906b174aac3971a42b  1000x700  screenshots/results-after-one-up-1000x700.png
+05943590ca277d0a3bdffd7a72cb4b1530eac2dc2ec36ff9df33bd500855b35c  1000x700  screenshots/results-after-two-up-1000x700.png

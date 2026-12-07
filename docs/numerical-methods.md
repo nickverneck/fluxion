@@ -690,7 +690,9 @@ validator. The exact-zero cancellation and `+1 V` mismatch cases are covered
 at both `1e16 V` and `1e30 V` source scales through transient initial-constraint
 validation as well, including a large closing-source case. This only improves
 constraint classification; it does not make an unrepresentable initial
-voltage state solvable. Source waveforms and switching events are not
+voltage state solvable. The fixed-step `run_backward_euler` API assumes its
+sources remain constant and rejects circuits containing waveform sources; the
+separate bounded PWL runner is described below. Switching events are not
 supported. Output capacity is reserved fallibly and a reservation failure
 returns an error rather than panicking.
 
@@ -787,6 +789,64 @@ bounds allow the expected first-order discretization error and roundoff.
 The baseline still does not support adaptive time stepping, event localization,
 battery coupling, or SPICE compatibility. The sparse solver backend remains
 provisional; backend bake-off and larger-network conditioning work remain open.
+
+## Bounded piecewise-linear source transients
+
+`PiecewiseLinearVoltageWaveform` and `PiecewiseLinearCurrentWaveform` store
+owned sequences of typed `(Seconds, Volts)` and `(Seconds, Amps)` knots. Each
+requires at least two knots, a first time exactly at zero, finite nonnegative
+times in strictly increasing order, and finite source values. The SI wrappers
+already reject nonfinite scalar inputs; the waveform constructors also check
+their time/domain invariants. Interpolation is continuous and linear between
+knots. Discontinuous steps and extrapolation are not supported. Waveform
+sources are added only to `LinearRlcCircuit`; each underlying source stores its
+waveform's `t=0` value so the existing initial capacitor/source consistency
+checks and KCL check still apply. `ShockleyRlcCircuit` does not support
+waveform sources.
+
+`run_backward_euler_with_waveforms(max_step, end_time)` requires positive,
+finite bounds and rejects an end time beyond any voltage or current waveform's
+final knot. It unions all source knots inside the run with nominal endpoints anchored at
+`n * max_step` from `t=0`, then appends `end_time`. Thus a step does not cross a
+source slope change; for `max_step=0.3 s`, a knot at `0.5 s`, and a `1 s` end,
+the sample times are `0.3, 0.5, 0.6, 0.9, 1.0 s`. It does not synthesize a
+`t=0` sample. All capacitive/inductive companions and the energy report use
+the actual interval `h = t_n - t_(n-1)`, including shortened intervals around
+knots and at the final time. Distinct knot and nominal times are not merged by
+an ULP tolerance; if they are adjacent representable values, the schedule
+contains the resulting short interval and ordinary numerical checks may reject
+an unresolvable solve.
+
+Each ideal voltage source is stamped with its interpolated endpoint voltage;
+each ideal current source injects its interpolated endpoint current and reports
+the same value as its branch current. Source work uses the same backward-Euler
+endpoint quadrature as constant sources, `E_source = -h * v_n * i_n`, where
+branch current is positive into the source's positive terminal. For a current
+source oriented ground-to-node, positive injected current therefore contributes
+positive delivered energy. This is consistent with the discrete MNA energy
+balance and its separately reported backward-Euler dissipation; it is an
+approximation to the continuous work of a varying source over the interval.
+It does not integrate PWL source work exactly. The legacy fixed `(dt, steps)`
+runner returns an explicit error for circuits containing either kind of PWL
+source instead of silently ignoring its waveform.
+
+Two independent RC references use a `1 kΩ` resistor and `1 µF` capacitor,
+initial voltage zero, `max_step=0.3 s`, and `end_time=1 s`. The voltage-source
+fixture has knots `(0 s, 0 V)`, `(0.5 s, 1 V)`, `(1 s, 0 V)`; its five source
+values and exact knot insertion are checked against the scalar backward-Euler
+recurrence. The current-source fixture drives ground-to-node with knots
+`(0 s, 0 A)`, `(0.5 s, 1 mA)`, `(1 s, 0 A)` and checks
+`v_n = (I_s,n + (C/h_n) v_(n-1)) / (1/R + C/h_n)`, source-current polarity,
+and KCL. Both references compare node voltage/current, resistor heat,
+capacitor stored-energy change, known backward-Euler numerical dissipation,
+and per-step MNA residual. A mixed-source circuit with different voltage and
+current knot times verifies both maps share the merged exact-knot schedule.
+The recurrence comparisons use an absolute `2e-13` value tolerance for
+voltage/current quantities, and each energy-term comparison uses an absolute
+`2e-16 J` tolerance to cover binary64 operation roundoff at these fixture
+scales.
+The runner stores every emitted sample and is not adaptive or streaming; large
+requested sample counts can fail allocation explicitly.
 
 ## Fixed-temperature Shockley backward-Euler transient slice
 

@@ -29,9 +29,13 @@ default or implied provenance.
 ## Headless circuit-analysis library
 
 The separate electrocad-circuit crate provides linear DC MNA, a fixed-step
-backward-Euler linear RLC path, and a bounded fixed-temperature Shockley
-transient path with optional lumped diode series resistance. LinearRlcCircuit
-remains linear-only. Initial diode voltage differences must be fixed by ideal
+backward-Euler linear RLC path with bounded piecewise-linear ideal voltage and
+current sources, and a bounded fixed-temperature Shockley transient path with
+optional lumped diode series resistance. LinearRlcCircuit remains linear-only;
+its PWL runner inserts voltage and current source knots and uses backward-Euler
+endpoint power quadrature, while the fixed-step runner accepts only constant
+sources.
+Initial diode voltage differences must be fixed by ideal
 voltage-source or capacitor initial constraints. Per-step energy accounting
 separates declared resistor heat, diode junction heat, diode series-resistance
 heat, reactive storage change, and backward-Euler numerical dissipation.

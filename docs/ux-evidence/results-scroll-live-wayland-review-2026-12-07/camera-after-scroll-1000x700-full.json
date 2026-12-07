@@ -1,0 +1,993 @@
+{
+  "label": "camera-after-scroll-1000x700-full",
+  "pid": 495824,
+  "window": {
+    "pid": 495824,
+    "address": "0x55a675ccc690",
+    "workspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    },
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "floating": true,
+    "xwayland": false
+  },
+  "rows": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": false,
+      "visible": false
+    },
+    {
+      "name": "ElectroCAD - 48 V discharge bench",
+      "role": "frame",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": -1,
+        "y": -1,
+        "width": -1,
+        "height": -1
+      }
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+      "extents": {
+        "x": 901,
+        "y": 13,
+        "width": 83,
+        "height": 29
+      }
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "48 V discharge bench",
+      "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+      "extents": {
+        "x": 59,
+        "y": 89,
+        "width": 102,
+        "height": 30
+      }
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Save the current design inputs as an ElectroCAD JSON project.",
+      "extents": {
+        "x": 15,
+        "y": 124,
+        "width": 71,
+        "height": 29
+      }
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Choose a location and save the current ElectroCAD design as a project.",
+      "extents": {
+        "x": 90,
+        "y": 124,
+        "width": 71,
+        "height": 29
+      }
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+      "extents": {
+        "x": 15,
+        "y": 158,
+        "width": 146,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show project path",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Show the project path field to enter a file location.",
+      "extents": {
+        "x": 125,
+        "y": 192,
+        "width": 36,
+        "height": 29
+      }
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 234,
+        "width": 146,
+        "height": 29
+      }
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 234,
+        "width": 71,
+        "height": 29
+      }
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 90,
+        "y": 234,
+        "width": 71,
+        "height": 29
+      }
+    },
+    {
+      "name": "More component roles below; scroll downward.",
+      "role": "comment",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 324,
+        "width": 43,
+        "height": 19
+      }
+    },
+    {
+      "name": "Scroll hierarchy upward, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+      "extents": {
+        "x": 58,
+        "y": 322,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Scroll hierarchy downward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+      "extents": {
+        "x": 84,
+        "y": 322,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Select Battery",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+      "extents": {
+        "x": 110,
+        "y": 323,
+        "width": 51,
+        "height": 21
+      }
+    },
+    {
+      "name": "Design panel",
+      "role": "scroll pane",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 375,
+        "width": 146,
+        "height": 97
+      }
+    },
+    {
+      "name": "Physical component hierarchy",
+      "role": "tree",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 15,
+        "y": 375,
+        "width": 146,
+        "height": 240
+      }
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 375,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 435,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 495,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 555,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Show Viewport view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": true,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "Show the 3D viewport.",
+      "extents": {
+        "x": 176,
+        "y": 56,
+        "width": 77,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show Results view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "In Results view, Home scrolls to plots and End to the energy ledger. The Ledger and Tolerance controls jump to those sections. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.",
+      "extents": {
+        "x": 261,
+        "y": 56,
+        "width": 68,
+        "height": 29
+      }
+    },
+    {
+      "name": "Magnetic probe viewport: Routed geometry is unavailable; no magnetic probe glyph is shown.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 193,
+        "y": 226,
+        "width": 360,
+        "height": 67
+      }
+    },
+    {
+      "name": "3D PREVIEW · NOT TO SCALE",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Illustrative fixed-role layout preview. Geometry is not to scale and contains no field data.",
+      "extents": {
+        "x": 189,
+        "y": 148,
+        "width": 378,
+        "height": 29
+      }
+    },
+    {
+      "name": "Fit scene to viewport",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 607,
+        "y": 148,
+        "width": 70,
+        "height": 29
+      }
+    },
+    {
+      "name": "Reset camera to default view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 685,
+        "y": 148,
+        "width": 80,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show camera view controls",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Shows the camera axes and six axis snap buttons.",
+      "extents": {
+        "x": 653,
+        "y": 438,
+        "width": 112,
+        "height": 30
+      }
+    },
+    {
+      "name": "Properties for Battery",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 797,
+        "y": 69,
+        "width": 132,
+        "height": 23
+      }
+    },
+    {
+      "name": "More properties below; scroll downward.",
+      "role": "comment",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 886,
+        "y": 71,
+        "width": 43,
+        "height": 19
+      }
+    },
+    {
+      "name": "Scroll Properties upward, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "extents": {
+        "x": 929,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+      "extents": {
+        "x": 957,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Polarization RC",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Disabled; no polarization branch is included. If enabled, its initial polarization voltage is Vp(0) = 0 volts. The battery model uses flat nominal open-circuit voltage and discharge-only operation with one optional RC branch.",
+      "extents": {
+        "x": 797,
+        "y": 295,
+        "width": 184,
+        "height": 46
+      }
+    },
+    {
+      "name": "Battery model limits",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Flat nominal open-circuit voltage; discharge-only operation; one optional Thevenin polarization RC branch. Charging, current reversal, SOC-dependent open-circuit voltage, and electrochemical cell behavior are not modeled.",
+      "extents": {
+        "x": 797,
+        "y": 353,
+        "width": 184,
+        "height": 69
+      }
+    },
+    {
+      "name": "Battery terminal positive, instance electrocad:fixed:battery:v1. No project-space terminal location is saved for this terminal; no position or pose is inferred.",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 797,
+        "y": 566,
+        "width": 184,
+        "height": 75
+      }
+    },
+    {
+      "name": "Set Battery terminal positive project-space location",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction.",
+      "extents": {
+        "x": 797,
+        "y": 612,
+        "width": 184,
+        "height": 29
+      }
+    },
+    {
+      "name": "Battery terminal negative, instance electrocad:fixed:battery:v1. No project-space terminal location is saved for this terminal; no position or pose is inferred.",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 797,
+        "y": 653,
+        "width": 184,
+        "height": 75
+      }
+    },
+    {
+      "name": "Set Battery terminal negative project-space location",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction.",
+      "extents": {
+        "x": 797,
+        "y": 699,
+        "width": 184,
+        "height": 29
+      }
+    },
+    {
+      "name": "Battery capacity in amp-hours",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "20",
+      "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model.",
+      "extents": {
+        "x": 797,
+        "y": 763,
+        "width": 99,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply battery capacity",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the battery capacity in Ah to the design model.",
+      "extents": {
+        "x": 930,
+        "y": 763,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Battery internal resistance in ohms",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "0.08",
+      "description": "Enter a finite positive internal resistance in ohms for the flat-OCV battery model.",
+      "extents": {
+        "x": 797,
+        "y": 835,
+        "width": 106,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply battery internal resistance",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the battery internal resistance in Ω to the design model.",
+      "extents": {
+        "x": 930,
+        "y": 835,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Battery nominal voltage in volts",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "48",
+      "description": "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model.",
+      "extents": {
+        "x": 797,
+        "y": 907,
+        "width": 107,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply battery nominal voltage",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the battery nominal voltage in V to the design model.",
+      "extents": {
+        "x": 930,
+        "y": 907,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Battery terminal voltage cutoff in volts",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "40",
+      "description": "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff.",
+      "extents": {
+        "x": 797,
+        "y": 979,
+        "width": 107,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply battery voltage cutoff",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Validate and apply the battery voltage cutoff in V to the design model.",
+      "extents": {
+        "x": 930,
+        "y": 979,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 94,
+        "y": 540,
+        "width": 443,
+        "height": 19
+      }
+    },
+    {
+      "name": "Simulation started.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 11,
+        "y": 519,
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 11,
+        "y": 519,
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+      "extents": {
+        "x": 12,
+        "y": 583,
+        "width": 78,
+        "height": 37
+      }
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "3600",
+      "description": "target must be later than current simulation time",
+      "extents": {
+        "x": 118,
+        "y": 583,
+        "width": 84,
+        "height": 37
+      }
+    },
+    {
+      "name": "Run Until, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run toward the finite absolute simulation time entered in seconds.",
+      "extents": {
+        "x": 221,
+        "y": 583,
+        "width": 70,
+        "height": 37
+      }
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Pause after the current fixed simulation step completes.",
+      "extents": {
+        "x": 299,
+        "y": 583,
+        "width": 53,
+        "height": 37
+      }
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+      "extents": {
+        "x": 360,
+        "y": 583,
+        "width": 64,
+        "height": 37
+      }
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one second.",
+      "extents": {
+        "x": 432,
+        "y": 583,
+        "width": 83,
+        "height": 37
+      }
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "No active or paused simulation to cancel",
+      "extents": {
+        "x": 523,
+        "y": 583,
+        "width": 58,
+        "height": 37
+      }
+    },
+    {
+      "name": "Final sample values",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3600 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples. Energy display values use joules; tolerance assessment inputs and results remain in joules.",
+      "extents": {
+        "x": 12,
+        "y": 623,
+        "width": 976,
+        "height": 57
+      }
+    },
+    {
+      "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 602,
+        "y": 623,
+        "width": 189,
+        "height": 57
+      }
+    }
+  ]
+}

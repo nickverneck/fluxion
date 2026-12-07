@@ -1,0 +1,359 @@
+{
+  "label": "tolerance-jump-1000x700",
+  "rows": [
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 375,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 435,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 495,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+      "extents": {
+        "x": 15,
+        "y": 555,
+        "width": 146,
+        "height": 60
+      }
+    },
+    {
+      "name": "Show Results view",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "visible": true,
+      "description": "In Results view, Home scrolls to plots and End to the energy ledger. The Ledger and Tolerance controls jump to those sections. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.",
+      "extents": {
+        "x": 261,
+        "y": 56,
+        "width": 68,
+        "height": 29
+      }
+    },
+    {
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+      "extents": {
+        "x": 176,
+        "y": 121,
+        "width": 602,
+        "height": 39
+      }
+    },
+    {
+      "name": "Previous retained simulation sample",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Moves only the selected report sample.",
+      "extents": {
+        "x": 652,
+        "y": 126,
+        "width": 68,
+        "height": 29
+      }
+    },
+    {
+      "name": "Next retained simulation sample, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Moves only the selected report sample.",
+      "extents": {
+        "x": 724,
+        "y": 126,
+        "width": 45,
+        "height": 29
+      }
+    },
+    {
+      "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 176,
+        "y": -1364,
+        "width": 195,
+        "height": 289
+      }
+    },
+    {
+      "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 379,
+        "y": -1364,
+        "width": 196,
+        "height": 289
+      }
+    },
+    {
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 583,
+        "y": -1364,
+        "width": 195,
+        "height": 289
+      }
+    },
+    {
+      "name": "Show exact sample values",
+      "role": "button",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, endpoint polarization voltage or disabled-branch state, and end-of-step conductor temperatures from this retained sample. Interval energy totals remain separate.",
+      "extents": {
+        "x": 185,
+        "y": -923,
+        "width": 584,
+        "height": 29
+      }
+    },
+    {
+      "name": "Battery chemical decrease: 344147.72773962107 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+      "extents": {
+        "x": 189,
+        "y": -545,
+        "width": 576,
+        "height": 89
+      }
+    },
+    {
+      "name": "Battery internal-resistance heat: 1142.338527279642 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+      "extents": {
+        "x": 189,
+        "y": -448,
+        "width": 576,
+        "height": 70
+      }
+    },
+    {
+      "name": "Load energy: 342701.5581839193 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+      "extents": {
+        "x": 189,
+        "y": -214,
+        "width": 576,
+        "height": 70
+      }
+    },
+    {
+      "name": "Residual tolerance assessment in joules",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+      "extents": {
+        "x": 176,
+        "y": 229,
+        "width": 602,
+        "height": 244
+      }
+    },
+    {
+      "name": "Battery internal resistance in ohms",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "0.08",
+      "description": "Enter a finite positive internal resistance in ohms for the flat-OCV battery model.",
+      "extents": {
+        "x": 797,
+        "y": 835,
+        "width": 106,
+        "height": 37
+      }
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 94,
+        "y": 540,
+        "width": 443,
+        "height": 19
+      }
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 11,
+        "y": 519,
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "value": "3600",
+      "description": "target must be later than current simulation time",
+      "extents": {
+        "x": 118,
+        "y": 583,
+        "width": 84,
+        "height": 37
+      }
+    },
+    {
+      "name": "Run Until, unavailable",
+      "role": "button",
+      "enabled": false,
+      "sensitive": false,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Run toward the finite absolute simulation time entered in seconds.",
+      "extents": {
+        "x": 221,
+        "y": 583,
+        "width": 70,
+        "height": 37
+      }
+    }
+  ]
+}

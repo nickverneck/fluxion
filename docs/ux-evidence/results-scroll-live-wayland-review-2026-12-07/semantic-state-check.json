@@ -1,0 +1,249 @@
+{
+  "review": "semantic state snapshots after one-hour run",
+  "sizes": {
+    "1000x700": {
+      "result_values_unchanged_across_scroll": true,
+      "selected_role_unchanged": true,
+      "project_name_unchanged": true,
+      "result_state_values": [
+        "Sample 3600 of 3600 · t = 3600 s",
+        "Battery chemical decrease: 344147.72773962107 J",
+        "Battery internal-resistance heat: 1142.338527279642 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Load energy: 342701.5581839193 J",
+        "Wire stored heat · aggregate: 14.827233644932315 J",
+        "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+        "Numerical residual: -0.00000002976059931825148 J",
+        "Complete · reached t = 3600.000 s"
+      ],
+      "selected_role": {
+        "name": "Battery: 48 V · 20 Ah",
+        "selected": true
+      },
+      "project_name": "48 V discharge bench",
+      "controls_and_targets": {
+        "end": {
+          "Results scroll position: top": {
+            "x": 561,
+            "y": 97,
+            "width": 19,
+            "height": 19
+          },
+          "Show cumulative energy ledger": {
+            "x": 584,
+            "y": 95,
+            "width": 59,
+            "height": 24
+          },
+          "Show energy residual tolerance assessment": {
+            "x": 647,
+            "y": 95,
+            "width": 75,
+            "height": 24
+          },
+          "Residual tolerance assessment in joules": {
+            "x": 176,
+            "y": 1078,
+            "width": 602,
+            "height": 244
+          },
+          "Apply energy residual tolerance and assess ledger": {
+            "x": 541,
+            "y": 1172,
+            "width": 113,
+            "height": 37
+          }
+        },
+        "ledger-jump": {
+          "Results scroll position: middle": {
+            "x": 541,
+            "y": 95,
+            "width": 39,
+            "height": 19
+          },
+          "Show cumulative energy ledger": {
+            "x": 584,
+            "y": 93,
+            "width": 59,
+            "height": 24
+          },
+          "Show energy residual tolerance assessment": {
+            "x": 647,
+            "y": 93,
+            "width": 75,
+            "height": 24
+          },
+          "Residual tolerance assessment in joules": {
+            "x": 176,
+            "y": 1078,
+            "width": 602,
+            "height": 244
+          },
+          "Apply energy residual tolerance and assess ledger": {
+            "x": 541,
+            "y": 1172,
+            "width": 113,
+            "height": 37
+          }
+        },
+        "tolerance-jump": {
+          "Results scroll position: middle": {
+            "x": 541,
+            "y": 95,
+            "width": 39,
+            "height": 19
+          },
+          "Show cumulative energy ledger": {
+            "x": 584,
+            "y": 93,
+            "width": 59,
+            "height": 24
+          },
+          "Show energy residual tolerance assessment": {
+            "x": 647,
+            "y": 93,
+            "width": 75,
+            "height": 24
+          },
+          "Residual tolerance assessment in joules": {
+            "x": 176,
+            "y": 229,
+            "width": 602,
+            "height": 244
+          },
+          "Apply energy residual tolerance and assess ledger": {
+            "x": 541,
+            "y": 323,
+            "width": 113,
+            "height": 37
+          }
+        }
+      }
+    },
+    "1256x756": {
+      "result_values_unchanged_across_scroll": true,
+      "selected_role_unchanged": true,
+      "project_name_unchanged": true,
+      "result_state_values": [
+        "Sample 3600 of 3600 · t = 3600 s",
+        "Battery chemical decrease: 344147.72773962107 J",
+        "Battery internal-resistance heat: 1142.338527279642 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Load energy: 342701.5581839193 J",
+        "Wire stored heat · aggregate: 14.827233644932315 J",
+        "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+        "Numerical residual: -0.00000002976059931825148 J",
+        "Complete · reached t = 3600.000 s"
+      ],
+      "selected_role": {
+        "name": "Battery: 48 V · 20 Ah",
+        "selected": true
+      },
+      "project_name": "48 V discharge bench",
+      "controls_and_targets": {
+        "end": {
+          "Results scroll position: middle": {
+            "x": 719,
+            "y": 97,
+            "width": 39,
+            "height": 19
+          },
+          "Show cumulative energy ledger": {
+            "x": 762,
+            "y": 95,
+            "width": 59,
+            "height": 24
+          },
+          "Show energy residual tolerance assessment": {
+            "x": 825,
+            "y": 95,
+            "width": 75,
+            "height": 24
+          },
+          "Residual tolerance assessment in joules": {
+            "x": 244,
+            "y": 983,
+            "width": 712,
+            "height": 244
+          },
+          "Apply energy residual tolerance and assess ledger": {
+            "x": 609,
+            "y": 1077,
+            "width": 113,
+            "height": 37
+          }
+        },
+        "ledger-jump": {
+          "Results scroll position: middle": {
+            "x": 719,
+            "y": 95,
+            "width": 39,
+            "height": 19
+          },
+          "Show cumulative energy ledger": {
+            "x": 762,
+            "y": 93,
+            "width": 59,
+            "height": 24
+          },
+          "Show energy residual tolerance assessment": {
+            "x": 825,
+            "y": 93,
+            "width": 75,
+            "height": 24
+          },
+          "Residual tolerance assessment in joules": {
+            "x": 244,
+            "y": 983,
+            "width": 712,
+            "height": 244
+          },
+          "Apply energy residual tolerance and assess ledger": {
+            "x": 609,
+            "y": 1077,
+            "width": 113,
+            "height": 37
+          }
+        },
+        "tolerance-jump": {
+          "Results scroll position: middle": {
+            "x": 719,
+            "y": 95,
+            "width": 39,
+            "height": 19
+          },
+          "Show cumulative energy ledger": {
+            "x": 762,
+            "y": 93,
+            "width": 59,
+            "height": 24
+          },
+          "Show energy residual tolerance assessment": {
+            "x": 825,
+            "y": 93,
+            "width": 75,
+            "height": 24
+          },
+          "Residual tolerance assessment in joules": {
+            "x": 244,
+            "y": 281,
+            "width": 712,
+            "height": 244
+          },
+          "Apply energy residual tolerance and assess ledger": {
+            "x": 609,
+            "y": 375,
+            "width": 113,
+            "height": 37
+          }
+        }
+      }
+    }
+  },
+  "notes": [
+    "Accessibility extents are intentionally excluded from simulation-state comparison because scrolling changes layout coordinates.",
+    "Camera checks compare rendered viewport captures; the UI offers no live internal camera-state inspector."
+  ]
+}

@@ -1,0 +1,694 @@
+{
+  "rows": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "selected": false,
+      "showing": false
+    },
+    {
+      "name": "ElectroCAD - 48 V discharge bench",
+      "role": "frame",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": -1,
+        "y": -1,
+        "width": -1,
+        "height": -1
+      }
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 1077,
+        "y": 13,
+        "width": 163,
+        "height": 29
+      }
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 63,
+        "y": 89,
+        "width": 164,
+        "height": 30
+      }
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 124,
+        "width": 102,
+        "height": 29
+      }
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 125,
+        "y": 124,
+        "width": 102,
+        "height": 29
+      }
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 158,
+        "width": 208,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show project path",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 191,
+        "y": 192,
+        "width": 36,
+        "height": 29
+      }
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 234,
+        "width": 208,
+        "height": 29
+      }
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "selected": true,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 234,
+        "width": 102,
+        "height": 29
+      }
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 125,
+        "y": 234,
+        "width": 102,
+        "height": 29
+      }
+    },
+    {
+      "name": "More component roles below; scroll downward.",
+      "role": "comment",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 324,
+        "width": 43,
+        "height": 19
+      }
+    },
+    {
+      "name": "Scroll hierarchy upward, unavailable",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 124,
+        "y": 322,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Scroll hierarchy downward",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 150,
+        "y": 322,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Select Battery",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 176,
+        "y": 323,
+        "width": 51,
+        "height": 21
+      }
+    },
+    {
+      "name": "Design panel",
+      "role": "scroll pane",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 375,
+        "width": 208,
+        "height": 149
+      }
+    },
+    {
+      "name": "Physical component hierarchy",
+      "role": "tree",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 375,
+        "width": 208,
+        "height": 240
+      }
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "selected": true,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 375,
+        "width": 208,
+        "height": 60
+      }
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 435,
+        "width": 208,
+        "height": 60
+      }
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 495,
+        "width": 208,
+        "height": 60
+      }
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 19,
+        "y": 555,
+        "width": 208,
+        "height": 60
+      }
+    },
+    {
+      "name": "Show Viewport view",
+      "role": "button",
+      "selected": true,
+      "showing": true,
+      "extents": {
+        "x": 244,
+        "y": 56,
+        "width": 77,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show Results view",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 329,
+        "y": 56,
+        "width": 68,
+        "height": 29
+      }
+    },
+    {
+      "name": "Magnetic probe viewport: Routed geometry is unavailable; no magnetic probe glyph is shown.",
+      "role": "status bar",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 261,
+        "y": 226,
+        "width": 360,
+        "height": 67
+      }
+    },
+    {
+      "name": "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 257,
+        "y": 148,
+        "width": 420,
+        "height": 29
+      }
+    },
+    {
+      "name": "Fit scene to viewport",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 785,
+        "y": 148,
+        "width": 70,
+        "height": 29
+      }
+    },
+    {
+      "name": "Reset camera to default view",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 863,
+        "y": 148,
+        "width": 80,
+        "height": 29
+      }
+    },
+    {
+      "name": "Show camera view controls",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 831,
+        "y": 490,
+        "width": 112,
+        "height": 30
+      }
+    },
+    {
+      "name": "Properties for Battery",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 69,
+        "width": 167,
+        "height": 23
+      }
+    },
+    {
+      "name": "More properties below; scroll downward.",
+      "role": "comment",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 1132,
+        "y": 69,
+        "width": 12,
+        "height": 23
+      }
+    },
+    {
+      "name": "Scroll Properties upward, unavailable",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 1181,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 1209,
+        "y": 69,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "name": "Polarization RC",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 276,
+        "width": 256,
+        "height": 46
+      }
+    },
+    {
+      "name": "Battery model limits",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 334,
+        "width": 256,
+        "height": 69
+      }
+    },
+    {
+      "name": "Battery terminal positive, instance electrocad:fixed:battery:v1. No project-space terminal location is saved for this terminal; no position or pose is inferred.",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 528,
+        "width": 256,
+        "height": 75
+      }
+    },
+    {
+      "name": "Set Battery terminal positive project-space location",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 574,
+        "width": 256,
+        "height": 29
+      }
+    },
+    {
+      "name": "Battery terminal negative, instance electrocad:fixed:battery:v1. No project-space terminal location is saved for this terminal; no position or pose is inferred.",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 615,
+        "width": 256,
+        "height": 75
+      }
+    },
+    {
+      "name": "Set Battery terminal negative project-space location",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 661,
+        "width": 256,
+        "height": 29
+      }
+    },
+    {
+      "name": "Battery capacity in amp-hours",
+      "role": "entry",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 725,
+        "width": 171,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply battery capacity",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 1182,
+        "y": 725,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Battery internal resistance in ohms",
+      "role": "entry",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 797,
+        "width": 178,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply battery internal resistance",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 1182,
+        "y": 797,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Battery nominal voltage in volts",
+      "role": "entry",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 869,
+        "width": 179,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply battery nominal voltage",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 1182,
+        "y": 869,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Battery terminal voltage cutoff in volts",
+      "role": "entry",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 977,
+        "y": 941,
+        "width": 179,
+        "height": 37
+      }
+    },
+    {
+      "name": "Apply battery voltage cutoff",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 1182,
+        "y": 941,
+        "width": 51,
+        "height": 37
+      }
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 94,
+        "y": 594,
+        "width": 571,
+        "height": 19
+      }
+    },
+    {
+      "name": "Simulation started.",
+      "role": "status bar",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 11,
+        "y": 575,
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 11,
+        "y": 575,
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 12,
+        "y": 635,
+        "width": 78,
+        "height": 37
+      }
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 118,
+        "y": 635,
+        "width": 84,
+        "height": 37
+      }
+    },
+    {
+      "name": "Run Until, unavailable",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 221,
+        "y": 635,
+        "width": 70,
+        "height": 37
+      }
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 299,
+        "y": 635,
+        "width": 53,
+        "height": 37
+      }
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 360,
+        "y": 635,
+        "width": 64,
+        "height": 37
+      }
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 432,
+        "y": 635,
+        "width": 83,
+        "height": 37
+      }
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 523,
+        "y": 635,
+        "width": 58,
+        "height": 37
+      }
+    },
+    {
+      "name": "Final sample values",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 12,
+        "y": 675,
+        "width": 1232,
+        "height": 57
+      }
+    },
+    {
+      "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+      "role": "panel",
+      "selected": false,
+      "showing": true,
+      "extents": {
+        "x": 756,
+        "y": 675,
+        "width": 240,
+        "height": 57
+      }
+    }
+  ]
+}

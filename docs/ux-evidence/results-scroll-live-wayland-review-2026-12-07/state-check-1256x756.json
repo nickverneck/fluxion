@@ -1,0 +1,263 @@
+{
+  "size": [
+    1256,
+    756
+  ],
+  "end_state": [
+    {
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+      "extents": {
+        "x": 244,
+        "y": 123,
+        "width": 712,
+        "height": 39
+      }
+    },
+    {
+      "name": "Battery chemical decrease: 344147.72773962107 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+      "extents": {
+        "x": 257,
+        "y": 304,
+        "width": 686,
+        "height": 70
+      }
+    },
+    {
+      "name": "Residual tolerance assessment in joules",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+      "extents": {
+        "x": 244,
+        "y": 983,
+        "width": 712,
+        "height": 244
+      }
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 94,
+        "y": 594,
+        "width": 571,
+        "height": 19
+      }
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 11,
+        "y": 575,
+        "width": 1,
+        "height": 1
+      }
+    }
+  ],
+  "ledger_state": [
+    {
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+      "extents": {
+        "x": 244,
+        "y": 121,
+        "width": 712,
+        "height": 39
+      }
+    },
+    {
+      "name": "Battery chemical decrease: 344147.72773962107 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+      "extents": {
+        "x": 257,
+        "y": 304,
+        "width": 686,
+        "height": 70
+      }
+    },
+    {
+      "name": "Residual tolerance assessment in joules",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+      "extents": {
+        "x": 244,
+        "y": 983,
+        "width": 712,
+        "height": 244
+      }
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 94,
+        "y": 594,
+        "width": 571,
+        "height": 19
+      }
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 11,
+        "y": 575,
+        "width": 1,
+        "height": 1
+      }
+    }
+  ],
+  "tolerance_state": [
+    {
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+      "extents": {
+        "x": 244,
+        "y": 121,
+        "width": 712,
+        "height": 39
+      }
+    },
+    {
+      "name": "Battery chemical decrease: 344147.72773962107 J",
+      "role": "list item",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+      "extents": {
+        "x": 257,
+        "y": -398,
+        "width": 686,
+        "height": 70
+      }
+    },
+    {
+      "name": "Residual tolerance assessment in joules",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+      "extents": {
+        "x": 244,
+        "y": 281,
+        "width": 712,
+        "height": 244
+      }
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 94,
+        "y": 594,
+        "width": 571,
+        "height": 19
+      }
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "enabled": true,
+      "sensitive": true,
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "visible": true,
+      "extents": {
+        "x": 11,
+        "y": 575,
+        "width": 1,
+        "height": 1
+      }
+    }
+  ],
+  "scroll_actions": [],
+  "run_sample_status_unchanged": false
+}

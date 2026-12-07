@@ -1,0 +1,222 @@
+{
+  "run": {
+    "simulation_time_s": 3600,
+    "reports": 3600,
+    "completion_status": "Complete · reached t = 3600.000 s",
+    "wall_time_s_approx": 2.1
+  },
+  "sizes": {
+    "1000x700": {
+      "semantic_state_unchanged_after_end_ledger_tolerance": true,
+      "selected_role": {
+        "name": "Battery: 48 V · 20 Ah",
+        "selected": true
+      },
+      "project_name": "48 V discharge bench",
+      "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+      "completion": "Complete · reached t = 3600.000 s",
+      "energy_values": [
+        "Battery chemical decrease: 344147.72773962107 J",
+        "Battery internal-resistance heat: 1142.338527279642 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Load energy: 342701.5581839193 J",
+        "Wire stored heat · aggregate: 14.827233644932315 J",
+        "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+        "Numerical residual: -0.00000002976059931825148 J"
+      ],
+      "controls": {
+        "after-end": {
+          "scroll_position": "Results scroll position: middle",
+          "up_enabled": true,
+          "first_energy_row": "Battery chemical decrease: 344147.72773962107 J",
+          "first_energy_row_extent": {
+            "x": 189,
+            "y": 304,
+            "width": 576,
+            "height": 89
+          },
+          "first_energy_row_visible_in_client": true
+        },
+        "ledger-jump": {
+          "scroll_position": "Results scroll position: middle",
+          "up_enabled": true,
+          "first_energy_row": "Battery chemical decrease: 344147.72773962107 J",
+          "first_energy_row_extent": {
+            "x": 189,
+            "y": 304,
+            "width": 576,
+            "height": 89
+          },
+          "first_energy_row_visible_in_client": true
+        },
+        "tolerance-jump": {
+          "scroll_position": "Results scroll position: middle",
+          "up_enabled": true,
+          "first_energy_row": "Battery chemical decrease: 344147.72773962107 J",
+          "first_energy_row_extent": {
+            "x": 189,
+            "y": -545,
+            "width": 576,
+            "height": 89
+          },
+          "first_energy_row_visible_in_client": false,
+          "assessment_controls": [
+            {
+              "name": "Absolute tolerance · J",
+              "showing": true,
+              "extents": {
+                "x": 189,
+                "y": 319,
+                "width": 168,
+                "height": 41
+              }
+            },
+            {
+              "name": "Relative tolerance · fraction",
+              "showing": true,
+              "extents": {
+                "x": 365,
+                "y": 319,
+                "width": 168,
+                "height": 41
+              }
+            },
+            {
+              "name": "Apply energy residual tolerance and assess ledger",
+              "showing": true,
+              "extents": {
+                "x": 541,
+                "y": 323,
+                "width": 113,
+                "height": 37
+              }
+            },
+            {
+              "name": "NO LIMIT · choose and apply both tolerances",
+              "showing": true,
+              "extents": {
+                "x": 189,
+                "y": 368,
+                "width": 576,
+                "height": 19
+              }
+            }
+          ]
+        }
+      }
+    },
+    "1256x756": {
+      "semantic_state_unchanged_after_end_ledger_tolerance": true,
+      "selected_role": {
+        "name": "Battery: 48 V · 20 Ah",
+        "selected": true
+      },
+      "project_name": "48 V discharge bench",
+      "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+      "completion": "Complete · reached t = 3600.000 s",
+      "energy_values": [
+        "Battery chemical decrease: 344147.72773962107 J",
+        "Battery internal-resistance heat: 1142.338527279642 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Load energy: 342701.5581839193 J",
+        "Wire stored heat · aggregate: 14.827233644932315 J",
+        "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+        "Numerical residual: -0.00000002976059931825148 J"
+      ],
+      "controls": {
+        "after-end": {
+          "scroll_position": "Results scroll position: middle",
+          "up_enabled": true,
+          "first_energy_row": "Battery chemical decrease: 344147.72773962107 J",
+          "first_energy_row_extent": {
+            "x": 257,
+            "y": 304,
+            "width": 686,
+            "height": 70
+          },
+          "first_energy_row_visible_in_client": true
+        },
+        "ledger-jump": {
+          "scroll_position": "Results scroll position: middle",
+          "up_enabled": true,
+          "first_energy_row": "Battery chemical decrease: 344147.72773962107 J",
+          "first_energy_row_extent": {
+            "x": 257,
+            "y": 304,
+            "width": 686,
+            "height": 70
+          },
+          "first_energy_row_visible_in_client": true
+        },
+        "tolerance-jump": {
+          "scroll_position": "Results scroll position: middle",
+          "up_enabled": true,
+          "first_energy_row": "Battery chemical decrease: 344147.72773962107 J",
+          "first_energy_row_extent": {
+            "x": 257,
+            "y": -398,
+            "width": 686,
+            "height": 70
+          },
+          "first_energy_row_visible_in_client": false,
+          "assessment_controls": [
+            {
+              "name": "Absolute tolerance · J",
+              "showing": true,
+              "extents": {
+                "x": 257,
+                "y": 371,
+                "width": 168,
+                "height": 41
+              }
+            },
+            {
+              "name": "Relative tolerance · fraction",
+              "showing": true,
+              "extents": {
+                "x": 433,
+                "y": 371,
+                "width": 168,
+                "height": 41
+              }
+            },
+            {
+              "name": "Apply energy residual tolerance and assess ledger",
+              "showing": true,
+              "extents": {
+                "x": 609,
+                "y": 375,
+                "width": 113,
+                "height": 37
+              }
+            },
+            {
+              "name": "NO LIMIT · choose and apply both tolerances",
+              "showing": true,
+              "extents": {
+                "x": 257,
+                "y": 420,
+                "width": 686,
+                "height": 19
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "camera_visual_check": {
+    "comparison_capture": "../results-scroll-live-wayland-review-2026-12-07/camera-after-scroll-1256x756.png",
+    "current_capture": "viewport-after-scroll-1256x756.png",
+    "viewport_region_xyxy": [
+      244,
+      135,
+      956,
+      533
+    ],
+    "pixel_identical": true,
+    "limits": "Visual viewport comparison only. The prototype exposes no internal camera-state inspector; no camera pointer gestures were sent during this retest."
+  }
+}

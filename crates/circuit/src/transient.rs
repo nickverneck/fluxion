@@ -1,12 +1,14 @@
-//! Fixed-step backward-Euler simulation for linear RLC networks and a bounded
+//! Backward-Euler simulation for linear RLC networks and a bounded
 //! fixed-temperature Shockley-diode path.
 //!
 //! This is a deliberately limited transient path. Resistors and independent
 //! sources share the DC circuit model; capacitors and inductors add
-//! backward-Euler companion models and history terms at each step. Source
-//! waveforms and adaptive stepping are not implemented here. Each sample
-//! exposes its interval energy balance, including backward-Euler numerical
-//! dissipation. LinearRlcCircuit remains linear-only. The separate
+//! backward-Euler companion models and history terms at each step. The linear
+//! path supports bounded piecewise-linear independent voltage/current sources
+//! and fixed maximum step schedules; it does not adapt the step from an error
+//! estimate. Each
+//! sample exposes its interval energy balance, including backward-Euler
+//! numerical dissipation. LinearRlcCircuit remains linear-only. The separate
 //! ShockleyRlcCircuit adds fixed-temperature Shockley diodes with optional
 //! lumped series resistance, without junction capacitance, reverse breakdown,
 //! charge storage, or thermal coupling.
@@ -33,6 +35,185 @@ pub struct LinearRlcCircuit {
     network: Circuit,
     capacitors: Vec<Capacitor>,
     inductors: Vec<Inductor>,
+    voltage_waveforms: BTreeMap<String, PiecewiseLinearVoltageWaveform>,
+    current_waveforms: BTreeMap<String, PiecewiseLinearCurrentWaveform>,
+}
+
+/// A continuous, piecewise-linear voltage source waveform.
+///
+/// Knots use SI seconds and volts. The first knot must be at `t = 0`, later
+/// knot times must be strictly increasing, and at least two knots are
+/// required. Interpolation is linear between knots; extrapolation and
+/// discontinuous steps are not supported.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PiecewiseLinearVoltageWaveform {
+    knots: Vec<(Seconds, Volts)>,
+}
+
+impl PiecewiseLinearVoltageWaveform {
+    /// Validates and stores an owned sequence of `(time, voltage)` knots.
+    pub fn new(knots: Vec<(Seconds, Volts)>) -> Result<Self, TransientError> {
+        if knots.len() < 2 {
+            return Err(TransientError::InvalidVoltageWaveform(
+                "at least two knots are required".to_owned(),
+            ));
+        }
+        for (index, (time, voltage)) in knots.iter().enumerate() {
+            let seconds = time.get();
+            let volts = voltage.get();
+            if !seconds.is_finite() || seconds < 0.0 {
+                return Err(TransientError::InvalidVoltageWaveform(format!(
+                    "knot {index} time must be finite and nonnegative, got {seconds} s"
+                )));
+            }
+            if !volts.is_finite() {
+                return Err(TransientError::InvalidVoltageWaveform(format!(
+                    "knot {index} voltage must be finite, got {volts} V"
+                )));
+            }
+            if index == 0 && seconds != 0.0 {
+                return Err(TransientError::InvalidVoltageWaveform(format!(
+                    "first knot must be at t = 0 s, got {seconds} s"
+                )));
+            }
+            if index > 0 && seconds <= knots[index - 1].0.get() {
+                return Err(TransientError::InvalidVoltageWaveform(format!(
+                    "knot {index} time {seconds} s must be greater than the previous knot time {} s",
+                    knots[index - 1].0.get()
+                )));
+            }
+        }
+        Ok(Self { knots })
+    }
+
+    /// The validated time/voltage knots, in order.
+    pub fn knots(&self) -> &[(Seconds, Volts)] {
+        &self.knots
+    }
+
+    fn final_time(&self) -> f64 {
+        self.knots
+            .last()
+            .expect("validated waveform has knots")
+            .0
+            .get()
+    }
+
+    fn value_at(&self, time: f64) -> f64 {
+        let upper = self
+            .knots
+            .partition_point(|(knot_time, _)| knot_time.get() < time);
+        if upper == 0 {
+            return self.knots[0].1.get();
+        }
+        if upper < self.knots.len() && self.knots[upper].0.get() == time {
+            return self.knots[upper].1.get();
+        }
+        if upper == self.knots.len() {
+            return self.knots[self.knots.len() - 1].1.get();
+        }
+        let (start_time, start_voltage) = self.knots[upper - 1];
+        let (end_time, end_voltage) = self.knots[upper];
+        if time == start_time.get() {
+            return start_voltage.get();
+        }
+        let fraction = (time - start_time.get()) / (end_time.get() - start_time.get());
+        let start = start_voltage.get();
+        let end = end_voltage.get();
+        // Opposite-sign endpoints can overflow in `end - start`; same-sign
+        // endpoints have a finite difference and the usual lerp is stable.
+        if start.is_sign_negative() != end.is_sign_negative() {
+            (1.0 - fraction) * start + fraction * end
+        } else {
+            start + fraction * (end - start)
+        }
+    }
+}
+
+/// A continuous, piecewise-linear current source waveform.
+///
+/// Knots use SI seconds and amperes. The first knot must be at `t = 0`, later
+/// knot times must be strictly increasing, and at least two knots are
+/// required. Interpolation is linear between knots; extrapolation and
+/// discontinuous steps are not supported.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PiecewiseLinearCurrentWaveform {
+    knots: Vec<(Seconds, Amps)>,
+}
+
+impl PiecewiseLinearCurrentWaveform {
+    /// Validates and stores an owned sequence of `(time, current)` knots.
+    pub fn new(knots: Vec<(Seconds, Amps)>) -> Result<Self, TransientError> {
+        if knots.len() < 2 {
+            return Err(TransientError::InvalidCurrentWaveform(
+                "at least two knots are required".to_owned(),
+            ));
+        }
+        for (index, (time, current)) in knots.iter().enumerate() {
+            let seconds = time.get();
+            let amperes = current.get();
+            if !seconds.is_finite() || seconds < 0.0 {
+                return Err(TransientError::InvalidCurrentWaveform(format!(
+                    "knot {index} time must be finite and nonnegative, got {seconds} s"
+                )));
+            }
+            if !amperes.is_finite() {
+                return Err(TransientError::InvalidCurrentWaveform(format!(
+                    "knot {index} current must be finite, got {amperes} A"
+                )));
+            }
+            if index == 0 && seconds != 0.0 {
+                return Err(TransientError::InvalidCurrentWaveform(format!(
+                    "first knot must be at t = 0 s, got {seconds} s"
+                )));
+            }
+            if index > 0 && seconds <= knots[index - 1].0.get() {
+                return Err(TransientError::InvalidCurrentWaveform(format!(
+                    "knot {index} time {seconds} s must be greater than the previous knot time {} s",
+                    knots[index - 1].0.get()
+                )));
+            }
+        }
+        Ok(Self { knots })
+    }
+
+    /// The validated time/current knots, in order.
+    pub fn knots(&self) -> &[(Seconds, Amps)] {
+        &self.knots
+    }
+
+    fn final_time(&self) -> f64 {
+        self.knots
+            .last()
+            .expect("validated waveform has knots")
+            .0
+            .get()
+    }
+
+    fn value_at(&self, time: f64) -> f64 {
+        let upper = self
+            .knots
+            .partition_point(|(knot_time, _)| knot_time.get() < time);
+        if upper == 0 {
+            return self.knots[0].1.get();
+        }
+        if upper < self.knots.len() && self.knots[upper].0.get() == time {
+            return self.knots[upper].1.get();
+        }
+        if upper == self.knots.len() {
+            return self.knots[self.knots.len() - 1].1.get();
+        }
+        let (start_time, start_current) = self.knots[upper - 1];
+        let (end_time, end_current) = self.knots[upper];
+        let fraction = (time - start_time.get()) / (end_time.get() - start_time.get());
+        let start = start_current.get();
+        let end = end_current.get();
+        if start.is_sign_negative() != end.is_sign_negative() {
+            (1.0 - fraction) * start + fraction * end
+        } else {
+            start + fraction * (end - start)
+        }
+    }
 }
 
 /// Backward-Euler linear transient circuit. The former `LinearRcCircuit` name
@@ -264,6 +445,26 @@ impl LinearRlcCircuit {
             .add_voltage_source(id, positive, negative, voltage)
     }
 
+    /// Adds an ideal voltage source driven by a bounded piecewise-linear
+    /// waveform. The first knot supplies the source's initial `t = 0` voltage,
+    /// so existing initial capacitor/source consistency checks still apply.
+    /// Waveforms are transient-only and cannot be run through the fixed-step
+    /// [`Self::run_backward_euler`] method.
+    pub fn add_piecewise_linear_voltage_source(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        waveform: PiecewiseLinearVoltageWaveform,
+    ) -> Result<(), CircuitError> {
+        let id = id.as_ref();
+        let initial_voltage = waveform.knots[0].1;
+        self.network
+            .add_voltage_source(id, positive, negative, initial_voltage)?;
+        self.voltage_waveforms.insert(id.to_owned(), waveform);
+        Ok(())
+    }
+
     /// Adds an ideal current source. Positive current flows from positive to
     /// negative.
     pub fn add_current_source(
@@ -275,6 +476,27 @@ impl LinearRlcCircuit {
     ) -> Result<(), CircuitError> {
         self.network
             .add_current_source(id, positive, negative, current)
+    }
+
+    /// Adds an ideal current source driven by a bounded piecewise-linear
+    /// waveform. Positive current flows from `positive` to `negative`. The
+    /// first knot supplies the initial `t = 0` value, so existing initial-state
+    /// KCL checks use the declared starting current. Waveforms are transient-
+    /// only and cannot be run through the fixed-step [`Self::run_backward_euler`]
+    /// method.
+    pub fn add_piecewise_linear_current_source(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        waveform: PiecewiseLinearCurrentWaveform,
+    ) -> Result<(), CircuitError> {
+        let id = id.as_ref();
+        let initial_current = waveform.knots[0].1;
+        self.network
+            .add_current_source(id, positive, negative, initial_current)?;
+        self.current_waveforms.insert(id.to_owned(), waveform);
+        Ok(())
     }
 
     /// Adds a capacitor with an explicit initial terminal voltage.
@@ -387,8 +609,10 @@ impl LinearRlcCircuit {
     /// form an ideal voltage loop; inconsistent states are rejected rather
     /// than projected through a timestep-dependent impulse. Initial inductor
     /// currents are included in a zero-time algebraic MNA check; inconsistent or
-    /// underdetermined states are rejected before stepping. Source waveforms
-    /// and switching events are not supported. All samples are headless and
+    /// underdetermined states are rejected before stepping. This fixed-step
+    /// runner does not support waveform sources; use
+    /// [`Self::run_backward_euler_with_waveforms`] for bounded PWL sources.
+    /// Switching events are not supported. All samples are headless and
     /// independent of wall-clock or render time.
     pub fn run_backward_euler(
         &self,
@@ -398,6 +622,197 @@ impl LinearRlcCircuit {
         self.run_backward_euler_impl(time_step, steps, DcNewtonOptions::default(), false)
     }
 
+    /// Runs linear backward-Euler transient simulation using a bounded
+    /// piecewise-linear source waveform schedule.
+    ///
+    /// Nominal steps are anchored at integer multiples of `max_step` from
+    /// `t = 0`. Every source knot and `end_time` is inserted as an additional
+    /// endpoint, so no step crosses a waveform slope change. The actual
+    /// interval length is used in each backward-Euler companion and energy
+    /// balance. The final time must be covered by every source waveform; no
+    /// extrapolation is performed. Each returned sample is at one scheduled
+    /// endpoint and there is no synthesized `t = 0` sample.
+    ///
+    /// The source work uses the existing backward-Euler endpoint quadrature
+    /// `-h * v_n * i_n`, which preserves the discrete energy balance but only
+    /// approximates continuous work for a linearly varying source.
+    pub fn run_backward_euler_with_waveforms(
+        &self,
+        max_step: Seconds,
+        end_time: Seconds,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        let max_step = max_step.get();
+        let end_time = end_time.get();
+        if !max_step.is_finite() || max_step <= 0.0 {
+            return Err(TransientError::InvalidTimeStep(max_step));
+        }
+        if !end_time.is_finite() || end_time <= 0.0 {
+            return Err(TransientError::InvalidEndTime(end_time));
+        }
+        if let Some(waveform_end) = self
+            .voltage_waveforms
+            .values()
+            .map(PiecewiseLinearVoltageWaveform::final_time)
+            .chain(
+                self.current_waveforms
+                    .values()
+                    .map(PiecewiseLinearCurrentWaveform::final_time),
+            )
+            .find(|waveform_end| end_time > *waveform_end)
+        {
+            return Err(TransientError::RunEndsBeyondWaveform {
+                end_time,
+                waveform_end,
+            });
+        }
+        if self.capacitors.is_empty() && self.inductors.is_empty() {
+            return Err(TransientError::NoReactiveElements);
+        }
+        self.validate_topology(false)?;
+        self.validate_initial_run_state(false)?;
+
+        let endpoints = self.waveform_endpoint_times(max_step, end_time)?;
+        let mut capacitor_voltages: BTreeMap<String, f64> = self
+            .capacitors
+            .iter()
+            .map(|capacitor| (capacitor.id.clone(), capacitor.initial_voltage.get()))
+            .collect();
+        let mut inductor_currents: BTreeMap<String, f64> = self
+            .inductors
+            .iter()
+            .map(|inductor| (inductor.id.clone(), inductor.initial_current.get()))
+            .collect();
+        let mut samples = Vec::new();
+        samples
+            .try_reserve_exact(endpoints.len())
+            .map_err(|error| TransientError::SampleAllocationFailed {
+                requested_steps: endpoints.len(),
+                reason: error.to_string(),
+            })?;
+        let mut previous_time = 0.0;
+        for time in endpoints {
+            let dt = time - previous_time;
+            if !dt.is_finite() || dt <= 0.0 {
+                return Err(TransientError::NonFiniteTime);
+            }
+            let source_values: BTreeMap<String, f64> = self
+                .voltage_waveforms
+                .iter()
+                .map(|(id, waveform)| (id.clone(), waveform.value_at(time)))
+                .collect();
+            let current_source_values: BTreeMap<String, f64> = self
+                .current_waveforms
+                .iter()
+                .map(|(id, waveform)| (id.clone(), waveform.value_at(time)))
+                .collect();
+            let sample = self.solve_step(
+                dt,
+                time,
+                &capacitor_voltages,
+                &inductor_currents,
+                StepOptions {
+                    nonlinear_options: DcNewtonOptions::default(),
+                    allow_shockley: false,
+                    voltage_source_values: Some(&source_values),
+                    current_source_values: Some(&current_source_values),
+                },
+            )?;
+            for (id, voltage) in &sample.capacitor_voltages {
+                capacitor_voltages.insert(id.clone(), voltage.get());
+            }
+            for (id, current) in &sample.inductor_currents {
+                inductor_currents.insert(id.clone(), current.get());
+            }
+            samples.push(sample);
+            previous_time = time;
+        }
+        Ok(samples)
+    }
+
+    fn waveform_endpoint_times(
+        &self,
+        max_step: f64,
+        end_time: f64,
+    ) -> Result<Vec<f64>, TransientError> {
+        let nominal_steps = (end_time / max_step).ceil();
+        if !nominal_steps.is_finite() || nominal_steps >= usize::MAX as f64 {
+            return Err(TransientError::WaveformSampleCountOverflow);
+        }
+        let nominal_steps = nominal_steps as usize;
+        let knot_count = self
+            .voltage_waveforms
+            .values()
+            .try_fold(0usize, |count, waveform| {
+                count.checked_add(waveform.knots.len())
+            })
+            .and_then(|count| {
+                self.current_waveforms
+                    .values()
+                    .try_fold(count, |count, waveform| {
+                        count.checked_add(waveform.knots.len())
+                    })
+            })
+            .ok_or(TransientError::WaveformSampleCountOverflow)?;
+        let capacity = nominal_steps
+            .checked_add(knot_count)
+            .and_then(|count| count.checked_add(1))
+            .ok_or(TransientError::WaveformSampleCountOverflow)?;
+        let mut endpoints = Vec::new();
+        endpoints.try_reserve_exact(capacity).map_err(|error| {
+            TransientError::SampleAllocationFailed {
+                requested_steps: capacity,
+                reason: error.to_string(),
+            }
+        })?;
+
+        for index in 1..=nominal_steps {
+            let time = max_step * index as f64;
+            if !time.is_finite() {
+                return Err(TransientError::NonFiniteTime);
+            }
+            if time < end_time {
+                endpoints.push(time);
+            }
+        }
+        for waveform in self.voltage_waveforms.values() {
+            endpoints.extend(
+                waveform
+                    .knots
+                    .iter()
+                    .map(|(time, _)| time.get())
+                    .filter(|time| *time > 0.0 && *time < end_time),
+            );
+        }
+        for waveform in self.current_waveforms.values() {
+            endpoints.extend(
+                waveform
+                    .knots
+                    .iter()
+                    .map(|(time, _)| time.get())
+                    .filter(|time| *time > 0.0 && *time < end_time),
+            );
+        }
+        endpoints.push(end_time);
+        endpoints.sort_by(f64::total_cmp);
+        endpoints.dedup_by(|left, right| *left == *right);
+        Ok(endpoints)
+    }
+
+    fn validate_initial_run_state(&self, allow_shockley: bool) -> Result<(), TransientError> {
+        let (independent_initial_constraints, mut initial_voltage_graph) =
+            self.validate_initial_conditions()?;
+        let initial_diode_currents = if allow_shockley {
+            self.initial_shockley_currents(&mut initial_voltage_graph)?
+        } else {
+            BTreeMap::new()
+        };
+        self.validate_initial_kcl(
+            &independent_initial_constraints,
+            &initial_diode_currents,
+            allow_shockley,
+        )
+    }
+
     fn run_backward_euler_impl(
         &self,
         time_step: Seconds,
@@ -405,6 +820,9 @@ impl LinearRlcCircuit {
         nonlinear_options: DcNewtonOptions,
         allow_shockley: bool,
     ) -> Result<Vec<TransientSample>, TransientError> {
+        if !self.voltage_waveforms.is_empty() || !self.current_waveforms.is_empty() {
+            return Err(TransientError::LegacyRunnerWithWaveformSources);
+        }
         let dt = time_step.get();
         if !dt.is_finite() || dt <= 0.0 {
             return Err(TransientError::InvalidTimeStep(dt));
@@ -456,8 +874,12 @@ impl LinearRlcCircuit {
                 time,
                 &capacitor_voltages,
                 &inductor_currents,
-                nonlinear_options,
-                allow_shockley,
+                StepOptions {
+                    nonlinear_options,
+                    allow_shockley,
+                    voltage_source_values: None,
+                    current_source_values: None,
+                },
             )?;
             for (id, voltage) in &sample.capacitor_voltages {
                 capacitor_voltages.insert(id.clone(), voltage.get());
@@ -821,9 +1243,14 @@ impl LinearRlcCircuit {
         time: f64,
         previous_capacitor_voltages: &BTreeMap<String, f64>,
         previous_inductor_currents: &BTreeMap<String, f64>,
-        nonlinear_options: DcNewtonOptions,
-        allow_shockley: bool,
+        options: StepOptions<'_>,
     ) -> Result<TransientSample, TransientError> {
+        let StepOptions {
+            nonlinear_options,
+            allow_shockley,
+            voltage_source_values,
+            current_source_values,
+        } = options;
         let node_indices: BTreeMap<NodeId, usize> = self
             .network
             .nodes
@@ -869,18 +1296,22 @@ impl LinearRlcCircuit {
                     )?;
                 }
                 Element::CurrentSource {
+                    id,
                     positive,
                     negative,
                     current,
-                    ..
                 } => {
+                    let source_current = current_source_values
+                        .and_then(|values| values.get(id))
+                        .copied()
+                        .unwrap_or_else(|| current.get());
                     // Positive current flows p -> n, so it is a negative
                     // current injection at p and positive at n.
                     if let Some(positive) = node_index(positive, &node_indices) {
-                        rhs[positive] -= current.get();
+                        rhs[positive] -= source_current;
                     }
                     if let Some(negative) = node_index(negative, &node_indices) {
-                        rhs[negative] += current.get();
+                        rhs[negative] += source_current;
                     }
                 }
                 Element::VoltageSource {
@@ -904,7 +1335,10 @@ impl LinearRlcCircuit {
                         -1.0,
                         id,
                     )?;
-                    rhs[row] = voltage.get();
+                    rhs[row] = voltage_source_values
+                        .and_then(|values| values.get(id))
+                        .copied()
+                        .unwrap_or_else(|| voltage.get());
                 }
                 Element::ShockleyDiode { id, .. } if !allow_shockley => {
                     return Err(TransientError::Circuit(
@@ -1105,7 +1539,10 @@ impl LinearRlcCircuit {
                         - node_voltage(negative, &node_voltages))
                         / resistance.get()
                 }
-                Element::CurrentSource { current, .. } => current.get(),
+                Element::CurrentSource { id, current, .. } => current_source_values
+                    .and_then(|values| values.get(id))
+                    .copied()
+                    .unwrap_or_else(|| current.get()),
                 Element::VoltageSource { .. } => solution[voltage_source_rows[element.id()]],
                 Element::ShockleyDiode { id, .. } => nonlinear_branch_currents
                     .as_ref()
@@ -1428,6 +1865,14 @@ struct Inductor {
     initial_current: Amps,
 }
 
+#[derive(Clone, Copy)]
+struct StepOptions<'a> {
+    nonlinear_options: DcNewtonOptions,
+    allow_shockley: bool,
+    voltage_source_values: Option<&'a BTreeMap<String, f64>>,
+    current_source_values: Option<&'a BTreeMap<String, f64>>,
+}
+
 /// State and observables at the end of one backward-Euler step.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TransientSample {
@@ -1604,8 +2049,17 @@ pub enum TransientError {
         element: String,
     },
     InvalidTimeStep(f64),
+    InvalidEndTime(f64),
     ZeroSteps,
     NoReactiveElements,
+    InvalidVoltageWaveform(String),
+    InvalidCurrentWaveform(String),
+    RunEndsBeyondWaveform {
+        end_time: f64,
+        waveform_end: f64,
+    },
+    LegacyRunnerWithWaveformSources,
+    WaveformSampleCountOverflow,
     SampleAllocationFailed {
         requested_steps: usize,
         reason: String,
@@ -1691,9 +2145,32 @@ impl fmt::Display for TransientError {
                 f,
                 "backward-Euler timestep must be finite and positive, got {seconds} s"
             ),
+            Self::InvalidEndTime(seconds) => write!(
+                f,
+                "backward-Euler waveform run end time must be finite and positive, got {seconds} s"
+            ),
             Self::ZeroSteps => f.write_str("transient run requires at least one step"),
             Self::NoReactiveElements => {
                 f.write_str("transient run requires at least one capacitor or inductor")
+            }
+            Self::InvalidVoltageWaveform(reason) => {
+                write!(f, "invalid piecewise-linear voltage waveform: {reason}")
+            }
+            Self::InvalidCurrentWaveform(reason) => {
+                write!(f, "invalid piecewise-linear current waveform: {reason}")
+            }
+            Self::RunEndsBeyondWaveform {
+                end_time,
+                waveform_end,
+            } => write!(
+                f,
+                "waveform run ends at {end_time} s, beyond source waveform coverage ending at {waveform_end} s"
+            ),
+            Self::LegacyRunnerWithWaveformSources => f.write_str(
+                "fixed-step run_backward_euler cannot run piecewise-linear sources; use run_backward_euler_with_waveforms",
+            ),
+            Self::WaveformSampleCountOverflow => {
+                f.write_str("waveform schedule requires an unrepresentable number of samples")
             }
             Self::SampleAllocationFailed {
                 requested_steps,
@@ -1917,6 +2394,432 @@ mod tests {
             (actual - expected).abs() <= tolerance,
             "actual {actual:.16e}, expected {expected:.16e}, tolerance {tolerance:.2e}"
         );
+    }
+
+    fn ramp_waveform() -> PiecewiseLinearVoltageWaveform {
+        PiecewiseLinearVoltageWaveform::new(vec![
+            (seconds(0.0), volts(0.0)),
+            (seconds(0.5), volts(1.0)),
+            (seconds(1.0), volts(0.0)),
+        ])
+        .unwrap()
+    }
+
+    fn current_ramp_waveform() -> PiecewiseLinearCurrentWaveform {
+        PiecewiseLinearCurrentWaveform::new(vec![
+            (seconds(0.0), amps(0.0)),
+            (seconds(0.5), amps(1.0e-3)),
+            (seconds(1.0), amps(0.0)),
+        ])
+        .unwrap()
+    }
+
+    fn pwl_rc_circuit() -> (LinearRlcCircuit, NodeId, NodeId) {
+        let mut circuit = LinearRlcCircuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let output = circuit.add_node("output").unwrap();
+        circuit
+            .add_piecewise_linear_voltage_source(
+                "V1",
+                supply.clone(),
+                NodeId::ground(),
+                ramp_waveform(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply.clone(), output.clone(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        (circuit, supply, output)
+    }
+
+    fn pwl_current_rc_circuit() -> (LinearRlcCircuit, NodeId) {
+        let mut circuit = LinearRlcCircuit::new();
+        let output = circuit.add_node("output").unwrap();
+        circuit
+            .add_piecewise_linear_current_source(
+                "I1",
+                NodeId::ground(),
+                output.clone(),
+                current_ramp_waveform(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("R1", output.clone(), NodeId::ground(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        (circuit, output)
+    }
+
+    #[test]
+    fn pwl_rc_run_inserts_knots_and_matches_backward_euler_recurrence_and_energy() {
+        // Reference: the backward-Euler RC recurrence is derived directly
+        // from KCL and i_C = C * (v_n - v_(n-1)) / h_n. With R=1 kΩ,
+        // C=1 µF and source knots (0,0), (0.5,1), (1,0), the schedule is
+        // 0.3, 0.5, 0.6, 0.9, 1.0 s and source values are 0.6, 1, 0.8,
+        // 0.2, 0 V. Tolerance allows f64 roundoff and the MNA backward error.
+        let (circuit, supply, output) = pwl_rc_circuit();
+        let samples = circuit
+            .run_backward_euler_with_waveforms(seconds(0.3), seconds(1.0))
+            .unwrap();
+        let expected_times = [0.3, 0.5, 0.6, 0.9, 1.0];
+        let expected_sources = [0.6, 1.0, 0.8, 0.2, 0.0];
+        assert_eq!(samples.len(), expected_times.len());
+
+        let resistance = 1_000.0;
+        let capacitance = 1.0e-6;
+        let mut previous_time = 0.0;
+        let mut previous_capacitor_voltage = 0.0;
+        for (index, sample) in samples.iter().enumerate() {
+            let time = sample.time().get();
+            let source = expected_sources[index];
+            let interval = time - previous_time;
+            close(time, expected_times[index], 2.0e-16);
+            close(sample.node_voltage(&supply).unwrap().get(), source, 2.0e-16);
+            let ratio = resistance * capacitance / interval;
+            let expected_capacitor_voltage =
+                (source + ratio * previous_capacitor_voltage) / (1.0 + ratio);
+            let expected_current = (source - expected_capacitor_voltage) / resistance;
+            close(
+                sample.node_voltage(&output).unwrap().get(),
+                expected_capacitor_voltage,
+                2.0e-13,
+            );
+            close(
+                sample.branch_current("V1").unwrap().get(),
+                -expected_current,
+                2.0e-13,
+            );
+
+            let expected_source_work = interval * source * expected_current;
+            let expected_resistor_heat =
+                interval * resistance * expected_current * expected_current;
+            let delta_voltage = expected_capacitor_voltage - previous_capacitor_voltage;
+            let expected_capacitor_energy_change = 0.5
+                * capacitance
+                * (expected_capacitor_voltage * expected_capacitor_voltage
+                    - previous_capacitor_voltage * previous_capacitor_voltage);
+            let expected_be_dissipation = 0.5 * capacitance * delta_voltage * delta_voltage;
+            let balance = sample.energy_balance();
+            close(
+                balance.source_energy_delivered().get(),
+                expected_source_work,
+                2.0e-16,
+            );
+            close(
+                balance.resistor_energy_dissipated().get(),
+                expected_resistor_heat,
+                2.0e-16,
+            );
+            close(
+                balance.capacitor_energy_change().get(),
+                expected_capacitor_energy_change,
+                2.0e-16,
+            );
+            close(
+                balance.backward_euler_numerical_dissipation().get(),
+                expected_be_dissipation,
+                2.0e-16,
+            );
+            assert_energy_residual_within_mna_tolerance(balance);
+            previous_time = time;
+            previous_capacitor_voltage = expected_capacitor_voltage;
+        }
+    }
+
+    #[test]
+    fn pwl_current_rc_run_matches_backward_euler_recurrence_signs_and_energy() {
+        // Reference: KCL gives I_s = V/R + C*(V_n - V_(n-1))/h for a
+        // current source oriented ground-to-node. For R=1 kΩ, C=1 µF,
+        // knots (0,0), (0.5,1 mA), (1,0), max_step=0.3 s and end=1 s,
+        // exact knot insertion yields source values 0.6, 1, 0.8, 0.2, 0 mA
+        // at 0.3, 0.5, 0.6, 0.9, 1.0 s. Absolute state tolerance is
+        // 2e-13 V and 2e-16 A for MNA/f64 error; energy-term tolerance is
+        // 2e-16 J. This validates the declared linear lumped circuit only.
+        let (circuit, output) = pwl_current_rc_circuit();
+        let samples = circuit
+            .run_backward_euler_with_waveforms(seconds(0.3), seconds(1.0))
+            .unwrap();
+        let expected_times = [0.3, 0.5, 0.6, 0.9, 1.0];
+        let expected_source_currents = [0.6e-3, 1.0e-3, 0.8e-3, 0.2e-3, 0.0];
+        assert_eq!(samples.len(), expected_times.len());
+
+        let resistance = 1_000.0;
+        let capacitance = 1.0e-6;
+        let mut previous_time = 0.0;
+        let mut previous_voltage = 0.0;
+        for (index, sample) in samples.iter().enumerate() {
+            let time = sample.time().get();
+            let source_current = expected_source_currents[index];
+            let interval = time - previous_time;
+            close(time, expected_times[index], 2.0e-16);
+            let storage_conductance = capacitance / interval;
+            let expected_voltage = (source_current + storage_conductance * previous_voltage)
+                / (1.0 / resistance + storage_conductance);
+            let resistor_current = expected_voltage / resistance;
+            let capacitor_current = capacitance * (expected_voltage - previous_voltage) / interval;
+            close(
+                sample.node_voltage(&output).unwrap().get(),
+                expected_voltage,
+                2.0e-13,
+            );
+            close(
+                sample.branch_current("I1").unwrap().get(),
+                source_current,
+                2.0e-16,
+            );
+            close(
+                source_current,
+                resistor_current + capacitor_current,
+                2.0e-16,
+            );
+
+            let expected_source_work = interval * expected_voltage * source_current;
+            let expected_resistor_heat =
+                interval * resistance * resistor_current * resistor_current;
+            let delta_voltage = expected_voltage - previous_voltage;
+            let expected_capacitor_energy_change = 0.5
+                * capacitance
+                * (expected_voltage * expected_voltage - previous_voltage * previous_voltage);
+            let expected_be_dissipation = 0.5 * capacitance * delta_voltage * delta_voltage;
+            let balance = sample.energy_balance();
+            close(
+                balance.source_energy_delivered().get(),
+                expected_source_work,
+                2.0e-16,
+            );
+            close(
+                balance.resistor_energy_dissipated().get(),
+                expected_resistor_heat,
+                2.0e-16,
+            );
+            close(
+                balance.capacitor_energy_change().get(),
+                expected_capacitor_energy_change,
+                2.0e-16,
+            );
+            close(
+                balance.backward_euler_numerical_dissipation().get(),
+                expected_be_dissipation,
+                2.0e-16,
+            );
+            assert_energy_residual_within_mna_tolerance(balance);
+            previous_time = time;
+            previous_voltage = expected_voltage;
+        }
+    }
+
+    #[test]
+    fn pwl_current_and_voltage_sources_share_exact_knot_schedule() {
+        let mut circuit = LinearRlcCircuit::new();
+        let voltage_supply = circuit.add_node("voltage-supply").unwrap();
+        let voltage_output = circuit.add_node("voltage-output").unwrap();
+        circuit
+            .add_piecewise_linear_voltage_source(
+                "V1",
+                voltage_supply.clone(),
+                NodeId::ground(),
+                PiecewiseLinearVoltageWaveform::new(vec![
+                    (seconds(0.0), volts(0.0)),
+                    (seconds(0.4), volts(1.0)),
+                    (seconds(1.0), volts(0.0)),
+                ])
+                .unwrap(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor(
+                "RV1",
+                voltage_supply.clone(),
+                voltage_output.clone(),
+                ohms(1_000.0),
+            )
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "CV1",
+                voltage_output,
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+
+        let current_output = circuit.add_node("current-output").unwrap();
+        circuit
+            .add_piecewise_linear_current_source(
+                "I1",
+                NodeId::ground(),
+                current_output.clone(),
+                current_ramp_waveform(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor(
+                "RI1",
+                current_output.clone(),
+                NodeId::ground(),
+                ohms(1_000.0),
+            )
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "CI1",
+                current_output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+
+        let samples = circuit
+            .run_backward_euler_with_waveforms(seconds(0.3), seconds(1.0))
+            .unwrap();
+        let expected_times = [0.3, 0.4, 0.5, 0.6, 0.9, 1.0];
+        let expected_voltage_source_values = [0.75, 1.0, 5.0 / 6.0, 2.0 / 3.0, 1.0 / 6.0, 0.0];
+        let expected_current_source_values = [0.6e-3, 0.8e-3, 1.0e-3, 0.8e-3, 0.2e-3, 0.0];
+        assert_eq!(samples.len(), expected_times.len());
+        for (index, sample) in samples.iter().enumerate() {
+            close(sample.time().get(), expected_times[index], 2.0e-16);
+            close(
+                sample.node_voltage(&voltage_supply).unwrap().get(),
+                expected_voltage_source_values[index],
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("I1").unwrap().get(),
+                expected_current_source_values[index],
+                2.0e-16,
+            );
+        }
+    }
+
+    #[test]
+    fn pwl_voltage_waveform_rejects_invalid_knots() {
+        assert!(matches!(
+            PiecewiseLinearVoltageWaveform::new(vec![(seconds(0.0), volts(0.0))]),
+            Err(TransientError::InvalidVoltageWaveform(_))
+        ));
+        assert!(matches!(
+            PiecewiseLinearVoltageWaveform::new(vec![
+                (seconds(0.1), volts(0.0)),
+                (seconds(1.0), volts(1.0)),
+            ]),
+            Err(TransientError::InvalidVoltageWaveform(_))
+        ));
+        assert!(matches!(
+            PiecewiseLinearVoltageWaveform::new(vec![
+                (seconds(0.0), volts(0.0)),
+                (seconds(0.5), volts(1.0)),
+                (seconds(0.5), volts(2.0)),
+            ]),
+            Err(TransientError::InvalidVoltageWaveform(_))
+        ));
+        assert!(matches!(
+            PiecewiseLinearVoltageWaveform::new(vec![
+                (seconds(0.0), volts(0.0)),
+                (seconds(0.5), volts(1.0)),
+                (seconds(0.4), volts(2.0)),
+            ]),
+            Err(TransientError::InvalidVoltageWaveform(_))
+        ));
+        assert!(matches!(
+            PiecewiseLinearVoltageWaveform::new(vec![
+                (seconds(0.0), volts(0.0)),
+                (seconds(-0.1), volts(1.0)),
+            ]),
+            Err(TransientError::InvalidVoltageWaveform(_))
+        ));
+    }
+
+    #[test]
+    fn pwl_current_waveform_rejects_invalid_knots() {
+        assert!(matches!(
+            PiecewiseLinearCurrentWaveform::new(vec![(seconds(0.0), amps(0.0))]),
+            Err(TransientError::InvalidCurrentWaveform(_))
+        ));
+        assert!(matches!(
+            PiecewiseLinearCurrentWaveform::new(vec![
+                (seconds(0.1), amps(0.0)),
+                (seconds(1.0), amps(1.0e-3)),
+            ]),
+            Err(TransientError::InvalidCurrentWaveform(_))
+        ));
+        assert!(matches!(
+            PiecewiseLinearCurrentWaveform::new(vec![
+                (seconds(0.0), amps(0.0)),
+                (seconds(0.5), amps(1.0e-3)),
+                (seconds(0.5), amps(2.0e-3)),
+            ]),
+            Err(TransientError::InvalidCurrentWaveform(_))
+        ));
+        assert!(matches!(
+            PiecewiseLinearCurrentWaveform::new(vec![
+                (seconds(0.0), amps(0.0)),
+                (seconds(0.5), amps(1.0e-3)),
+                (seconds(0.4), amps(2.0e-3)),
+            ]),
+            Err(TransientError::InvalidCurrentWaveform(_))
+        ));
+        assert!(matches!(
+            PiecewiseLinearCurrentWaveform::new(vec![
+                (seconds(0.0), amps(0.0)),
+                (seconds(-0.1), amps(1.0e-3)),
+            ]),
+            Err(TransientError::InvalidCurrentWaveform(_))
+        ));
+    }
+
+    #[test]
+    fn pwl_current_runner_rejects_out_of_domain_end_time_and_legacy_runner() {
+        let (circuit, _) = pwl_current_rc_circuit();
+        assert!(matches!(
+            circuit.run_backward_euler_with_waveforms(seconds(0.3), seconds(1.1)),
+            Err(TransientError::RunEndsBeyondWaveform {
+                end_time: 1.1,
+                waveform_end: 1.0,
+            })
+        ));
+        assert!(matches!(
+            circuit.run_backward_euler(seconds(0.1), 10),
+            Err(TransientError::LegacyRunnerWithWaveformSources)
+        ));
+    }
+
+    #[test]
+    fn pwl_runner_rejects_out_of_domain_end_time_and_legacy_runner() {
+        let (circuit, _, _) = pwl_rc_circuit();
+        assert!(matches!(
+            circuit.run_backward_euler_with_waveforms(seconds(0.3), seconds(1.1)),
+            Err(TransientError::RunEndsBeyondWaveform {
+                end_time: 1.1,
+                waveform_end: 1.0,
+            })
+        ));
+        assert!(matches!(
+            circuit.run_backward_euler_with_waveforms(seconds(0.3), seconds(0.0)),
+            Err(TransientError::InvalidEndTime(0.0))
+        ));
+        assert!(matches!(
+            circuit.run_backward_euler(seconds(0.1), 10),
+            Err(TransientError::LegacyRunnerWithWaveformSources)
+        ));
     }
 
     #[test]

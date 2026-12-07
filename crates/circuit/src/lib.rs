@@ -10,7 +10,8 @@
 mod transient;
 
 pub use transient::{
-    LinearRcCircuit, LinearRlcCircuit, ShockleyRlcCircuit, TransientEnergyBalance, TransientError,
+    LinearRcCircuit, LinearRlcCircuit, PiecewiseLinearCurrentWaveform,
+    PiecewiseLinearVoltageWaveform, ShockleyRlcCircuit, TransientEnergyBalance, TransientError,
     TransientSample,
 };
 
