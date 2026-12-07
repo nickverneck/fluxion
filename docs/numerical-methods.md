@@ -563,6 +563,30 @@ scalar root KCL sum uses `1e-16 A`; these fixture-specific allowances cover
 binary64 evaluation and solver iteration and are not claims about
 physical-device accuracy.
 
+An additional source-constraint fixture places a synthetic `0.7 V` ideal
+voltage source between two ungrounded nodes, grounds each terminal through a
+separate `1 kΩ` resistor, and connects an ideal Shockley diode from ground
+(anode) to the source-negative node (cathode). The diode is forward-biased at
+the solution. With `Is=1e-12 A`, `n=1`, and fixed `T=300 K`, the source
+constraint is `Vp - Vn = 0.7 V` and the independent supernode equation is
+`(Vn + 0.7 V)/(1 kΩ) + Vn/(1 kΩ) - Is*expm1(-Vn/VT) = 0`. A 200-step scalar
+bisection over `[-0.7 V, 0 V]` gives `Vn≈−0.3496263766218247 V`,
+`Vp≈0.35037362337817524 V`, and diode current `≈0.7472467563503805 µA`.
+The positive-to-ground resistor current is `+350.3736233781752 µA`, the
+negative-to-ground resistor current is `−349.6263766218247 µA`, and the
+positive-to-negative source current is `−350.3736233781752 µA`, so the source
+supplies current. These values come from the scalar supernode reference, not
+the MNA/Newton result. The circuit solve is checked at the default and explicit
+50-update limits and after reversing element insertion order; solved nodes
+must match within `2e-12 V`, branches within `2e-15 A`, and original-equation
+componentwise backward error must be `<=1e-12`. The golden scalar voltage
+check is `2e-15 V`, and its current checks are `2e-19 A` for the diode and
+`2e-18 A` for resistors/source. These absolute bounds address binary64
+rounding in this synthetic calculation, not physical uncertainty. This
+fixed-temperature ideal-diode fixture excludes breakdown, charge, series
+resistance, temperature dependence, and self-heating; it does not establish
+general convergence for ungrounded source constraints.
+
 Reference tests and tolerances for the current DC slice:
 
 | Test | Reference equations and assumptions | Tolerance |
@@ -583,6 +607,8 @@ Reference tests and tolerances for the current DC slice:
 | Anti-parallel fixed-temperature Shockley diodes | Synthetic `5 V` source, `1 kΩ`, D1 junction-to-ground `(Is,n)=(1e-12 A,1)`, and reverse-oriented D2 `(2e-11 A,1.5)` at `300 K`; independent signed KCL bisection over `[0 V,1 V]` gives `Vj≈0.5741914978492981 V`, `ID1≈4.425808482150736 mA`, and reverse-biased `ID2≈-1.9999992580609133e-11 A` under its ground-to-junction reference. Default/explicit-50 and reversed insertion pass; D2 leakage is the ideal model's no-breakdown result, not a physical clamp validation. | `2e-12 V`; forward/load/source branches `2e-12 A`; reverse branch `2e-19 A`; componentwise residual `<=1e-12` |
 | Two-source parallel-diode line-search merit | Synthetic `0.7 V/1 kΩ` and `0.35 V/2 kΩ` ideal-source branches feed the unequal `(Is,n)` diode pair. Independent finite-bracket `[0 V,0.9 V]` bisection gives `Vj≈0.4852263145240733 V`; `V1` sources current and `V2` absorbs current. Default, explicit 50-update, and reversed element-order solves match the reference. A one-update limit reports `DcNewtonDidNotConverge` with max eta above tolerance, even though RMS line-search merit permits a row-wise tradeoff. The scalar reference has original-row eta `<=5e-15`. | Reference voltage/branch values `2e-15 V/A`; branch-sum KCL `2e-18 A`; reference eta `<=5e-15`; max eta `<=1e-12` on solved results |
 | Stiff two-source parallel Shockley diodes | Synthetic fixed-temperature ideal law, `6 V/1 kΩ` and `2 V/1.5 kΩ` source branches, `(Is,n)=(1e-15 A,0.7)` and `(3e-15 A,0.8)`, `T=300 K`. Direct scalar KCL has finite opposite-sign residuals on `[0 V,1 V]`; bisection gives `Vj≈0.532420853551306 V`. Both source branch currents are negative under positive-to-negative source references. Default, explicit 50-update, and reversed insertion solves agree and pass the original componentwise residual gate. Excludes breakdown, charge, series resistance, temperature dependence, and self-heating. | Scalar golden root/branch currents `2e-15 V/A`; solver root `2e-13 V`, diode branches `2e-12 A`, resistor/source branches `2e-13 A`; scalar KCL sum `1e-16 A`; reference eta `<=5e-15`; solved max eta `<=1e-12` |
+
+| Ungrounded source with forward-biased Shockley diode | Synthetic `0.7 V` source between ungrounded `Vp`/`Vn`, separate `1 kΩ` resistors from both nodes to ground, and a ground-to-`Vn` diode with `(Is,n)=(1e-12 A,1)` at fixed `300 K`. Independent supernode KCL bisection over `[-0.7 V,0 V]` gives `Vn≈−0.3496263766218247 V`, `Vp≈0.35037362337817524 V`, diode current `≈0.7472467563503805 µA`, and source current `≈−350.3736233781752 µA`. Default, explicit 50-update, and reversed-insertion solves match node/branch references and pass original-equation componentwise eta `<=1e-12`. This covers one ungrounded source constraint; it does not establish general nonlinear convergence. | Scalar golden nodes `2e-15 V`; diode `2e-19 A`, resistor/source branches `2e-18 A`; solver nodes `2e-12 V`, branches `2e-15 A`; componentwise residual `<=1e-12` |
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are

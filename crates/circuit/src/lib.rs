@@ -2629,6 +2629,87 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_floating_source_diode_voltage(
+        source_voltage: f64,
+        positive_resistance: f64,
+        negative_resistance: f64,
+        saturation_current: f64,
+        emission_coefficient: f64,
+        temperature_k: f64,
+    ) -> f64 {
+        // The source positive and negative terminals are related by
+        // Vp - Vn = Vs, while both terminals connect to ground through
+        // resistors. A diode from ground (anode) to the negative terminal
+        // (cathode) gives the scalar supernode KCL:
+        // (Vn + Vs)/Rp + Vn/Rn - Is*expm1(-Vn/(n*VT)) = 0.
+        // This bisection is independent of MNA assembly/Newton iteration.
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let residual = |negative_voltage: f64| {
+            (negative_voltage + source_voltage) / positive_resistance
+                + negative_voltage / negative_resistance
+                - saturation_current
+                    * (-negative_voltage / (emission_coefficient * thermal_voltage)).exp_m1()
+        };
+        let mut lower = -source_voltage;
+        let mut upper = 0.0;
+        assert!(source_voltage.is_finite() && source_voltage > 0.0);
+        assert!(positive_resistance.is_finite() && positive_resistance > 0.0);
+        assert!(negative_resistance.is_finite() && negative_resistance > 0.0);
+        assert!(residual(lower).is_finite() && residual(upper).is_finite());
+        assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    fn synthetic_floating_source_diode_circuit(reverse_elements: bool) -> Circuit {
+        let mut circuit = Circuit::new();
+        let positive = circuit.add_node("floating_positive").unwrap();
+        let negative = circuit.add_node("floating_negative").unwrap();
+        let add_diode = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "FD1",
+                    NodeId::ground(),
+                    negative.clone(),
+                    amps(1.0e-12),
+                    1.0,
+                    kelvins(300.0),
+                )
+                .unwrap();
+        };
+        if reverse_elements {
+            add_diode(&mut circuit);
+            circuit
+                .add_resistor("FR2", negative.clone(), NodeId::ground(), ohms(1_000.0))
+                .unwrap();
+            circuit
+                .add_resistor("FR1", positive.clone(), NodeId::ground(), ohms(1_000.0))
+                .unwrap();
+            circuit
+                .add_voltage_source("FV1", positive, negative, volts(0.7))
+                .unwrap();
+        } else {
+            circuit
+                .add_voltage_source("FV1", positive.clone(), negative.clone(), volts(0.7))
+                .unwrap();
+            circuit
+                .add_resistor("FR1", positive, NodeId::ground(), ohms(1_000.0))
+                .unwrap();
+            circuit
+                .add_resistor("FR2", negative.clone(), NodeId::ground(), ohms(1_000.0))
+                .unwrap();
+            add_diode(&mut circuit);
+        }
+        circuit
+    }
+
     fn bisect_two_series_diode_current(
         supply_voltage: f64,
         resistance: f64,
@@ -3360,6 +3441,132 @@ mod tests {
                 default_result.branch_current(id).unwrap().get(),
                 reversed_result.branch_current(id).unwrap().get(),
                 2.0e-13,
+            );
+        }
+    }
+
+    #[test]
+    fn solves_ungrounded_voltage_source_constraint_with_a_shockley_diode() {
+        // Synthetic fixed-300 K ideal Shockley reference. The ideal source
+        // connects two ungrounded nodes (Vp - Vn = 0.7 V); separate 1 kΩ
+        // resistors connect each node to ground, and a diode is oriented from
+        // ground to the source-negative node. The diode is forward-biased.
+        // This checks a voltage-source constraint component which the
+        // source-aware initial seed does not anchor directly to ground. It is
+        // not a calibrated part model and excludes breakdown, charge,
+        // temperature-dependent Is, series resistance, and self-heating.
+        let source_voltage = 0.7;
+        let resistance = 1_000.0;
+        let saturation_current = 1.0e-12;
+        let emission_coefficient = 1.0;
+        let temperature_k = 300.0;
+        let expected_negative_voltage = bisect_floating_source_diode_voltage(
+            source_voltage,
+            resistance,
+            resistance,
+            saturation_current,
+            emission_coefficient,
+            temperature_k,
+        );
+        let expected_positive_voltage = expected_negative_voltage + source_voltage;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let expected_diode_current = saturation_current
+            * (-expected_negative_voltage / (emission_coefficient * thermal_voltage)).exp_m1();
+        let expected_positive_resistor_current = expected_positive_voltage / resistance;
+        let expected_negative_resistor_current = expected_negative_voltage / resistance;
+        // The source branch current is positive from its positive terminal to
+        // its negative terminal; KCL at the positive node therefore gives
+        // this negative value while the source supplies the network.
+        let expected_source_current = -expected_positive_resistor_current;
+
+        // Golden values pin the scalar supernode bisection independently of
+        // the circuit MNA/Newton solve. A 2e-12 V node tolerance maps to
+        // 2e-15 A through either 1 kΩ resistor; the diode-current tolerance
+        // is a separate absolute check. These are numerical fixture bounds,
+        // not physical uncertainty claims.
+        close(expected_negative_voltage, -0.349_626_376_621_824_7, 2.0e-15);
+        close(expected_positive_voltage, 0.350_373_623_378_175_24, 2.0e-15);
+        close(expected_diode_current, 7.472_467_563_503_805e-7, 2.0e-19);
+        close(
+            expected_positive_resistor_current,
+            3.503_736_233_781_752e-4,
+            2.0e-18,
+        );
+        close(
+            expected_negative_resistor_current,
+            -3.496_263_766_218_247e-4,
+            2.0e-18,
+        );
+        close(expected_source_current, -3.503_736_233_781_752e-4, 2.0e-18);
+        close(
+            expected_positive_resistor_current + expected_negative_resistor_current
+                - expected_diode_current,
+            0.0,
+            5.0e-16,
+        );
+        close(
+            expected_negative_resistor_current - expected_diode_current - expected_source_current,
+            0.0,
+            5.0e-16,
+        );
+        assert!(expected_diode_current > 0.0);
+        assert!(expected_source_current < 0.0);
+
+        let forward = synthetic_floating_source_diode_circuit(false);
+        let reversed = synthetic_floating_source_diode_circuit(true);
+        let explicit_50 = forward
+            .solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        let default_result = forward.solve_dc().unwrap();
+        let reversed_result = reversed.solve_dc().unwrap();
+        for result in [&explicit_50, &default_result, &reversed_result] {
+            close(
+                result
+                    .node_voltage(&NodeId::new("floating_positive").unwrap())
+                    .unwrap()
+                    .get(),
+                expected_positive_voltage,
+                2.0e-12,
+            );
+            close(
+                result
+                    .node_voltage(&NodeId::new("floating_negative").unwrap())
+                    .unwrap()
+                    .get(),
+                expected_negative_voltage,
+                2.0e-12,
+            );
+            close(
+                result.branch_current("FD1").unwrap().get(),
+                expected_diode_current,
+                2.0e-15,
+            );
+            close(
+                result.branch_current("FR1").unwrap().get(),
+                expected_positive_resistor_current,
+                2.0e-15,
+            );
+            close(
+                result.branch_current("FR2").unwrap().get(),
+                expected_negative_resistor_current,
+                2.0e-15,
+            );
+            close(
+                result.branch_current("FV1").unwrap().get(),
+                expected_source_current,
+                2.0e-15,
+            );
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 3);
+        }
+        for id in ["FD1", "FR1", "FR2", "FV1"] {
+            close(
+                default_result.branch_current(id).unwrap().get(),
+                reversed_result.branch_current(id).unwrap().get(),
+                2.0e-15,
             );
         }
     }
