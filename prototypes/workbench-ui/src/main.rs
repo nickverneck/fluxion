@@ -14,8 +14,9 @@ use electrocad_electromagnetics::{
 };
 use electrocad_geometry::{GeometryError, Point3, Polyline3};
 use electrocad_project::{
-    ComponentTerminalId, Project, ProjectComponentIds, ProjectGeometry, RouteAttachment,
-    RouteEndpoint, TerminalLocation, TerminalRef,
+    measure_route_endpoint_terminal_separation, ComponentTerminalId, Project, ProjectComponentIds,
+    ProjectGeometry, RouteAttachment, RouteEndpoint, RouteEndpointSeparation,
+    RouteEndpointSeparationUnavailable, TerminalLocation, TerminalRef,
 };
 use electrocad_simulation::{
     demonstration_model, step, time_step_to_target, DischargeRoleId, EnergyAccountingScope,
@@ -18958,6 +18959,7 @@ fn inspector_panel(
             project_geometry,
             component_ids,
             route_attachments,
+            terminal_locations,
             route_attachment_editor_options,
         ));
     }
@@ -18996,6 +18998,7 @@ fn route_attachment_inspector(
     geometry: Option<&ProjectGeometry>,
     component_ids: &ProjectComponentIds,
     attachments: &[RouteAttachment],
+    terminal_locations: &[TerminalLocation],
     options: RouteAttachmentEditorOptions<'_>,
 ) -> AnyElement {
     let role_name = selected.title();
@@ -19024,9 +19027,17 @@ fn route_attachment_inspector(
                 .text_xs()
                 .text_color(rgb(MUTED))
                 .child("Metadata only: does not establish physical contact, electrical connectivity, a netlist, or current direction."),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .id("route-endpoint-separation-scope")
+                .debug_selector(|| "route-endpoint-separation-scope".to_owned())
+                .child("Point separation only; it does not validate contact, connectivity, current direction, or terminal surfaces. Zero separation does not imply physical contact."),
         );
 
-    if geometry.is_none() {
+    let Some(geometry) = geometry else {
         panel = panel.child(
             div()
                 .text_xs()
@@ -19038,7 +19049,15 @@ fn route_attachment_inspector(
                 .child("Save a conductor route before adding endpoint associations."),
         );
         return panel.into_any_element();
-    }
+    };
+
+    let conductor_id = match selected {
+        DischargeRoleId::OutboundConductor => component_ids.outbound_conductor(),
+        DischargeRoleId::ReturnConductor => component_ids.return_conductor(),
+        DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad => {
+            return panel.into_any_element();
+        }
+    };
 
     let endpoints = [RouteEndpoint::Start, RouteEndpoint::End];
     for (index, endpoint) in endpoints.into_iter().enumerate() {
@@ -19200,6 +19219,18 @@ fn route_attachment_inspector(
             endpoint_row = endpoint_row.child(endpoint_actions);
         }
         panel = panel.child(endpoint_row);
+        panel = panel.child(route_endpoint_separation_element(
+            selected,
+            endpoint,
+            measure_route_endpoint_terminal_separation(
+                Some(geometry),
+                component_ids,
+                attachments,
+                terminal_locations,
+                conductor_id,
+                endpoint,
+            ),
+        ));
 
         if active {
             let options_row = div()
@@ -19397,6 +19428,106 @@ fn route_attachment_inspector(
         );
     }
     panel.into_any_element()
+}
+
+fn route_endpoint_separation_element(
+    role: DischargeRoleId,
+    endpoint: RouteEndpoint,
+    separation: RouteEndpointSeparation,
+) -> AnyElement {
+    let presentation = route_endpoint_separation_presentation(role, endpoint, separation);
+    let accessible_name = format!(
+        "{} route {} point separation: {}",
+        presentation.role_name, presentation.endpoint_name, presentation.value
+    );
+    let selector = format!(
+        "route-endpoint-separation-{}-{}",
+        role.stable_key().to_lowercase(),
+        presentation.endpoint_name.to_lowercase()
+    );
+    let value_selector = format!("{selector}-value");
+    let selector_for_debug = selector.clone();
+    let value_selector_for_debug = value_selector.clone();
+    div()
+        .w_full()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap_2()
+        .px_2()
+        .py_1()
+        .bg(rgb(PANEL_ALT))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(presentation.color))
+        .id(selector)
+        .debug_selector(move || selector_for_debug.clone())
+        .role(gpui::accesskit::Role::Status)
+        .aria_label(accessible_name)
+        .aria_description(presentation.detail)
+        .child(format!("{} point separation", presentation.endpoint_name))
+        .child(
+            div()
+                .id(value_selector)
+                .debug_selector(move || value_selector_for_debug.clone())
+                .child(presentation.value),
+        )
+        .into_any_element()
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct RouteEndpointSeparationPresentation {
+    role_name: String,
+    endpoint_name: String,
+    color: u32,
+    value: String,
+    detail: String,
+}
+
+fn route_endpoint_separation_presentation(
+    role: DischargeRoleId,
+    endpoint: RouteEndpoint,
+    separation: RouteEndpointSeparation,
+) -> RouteEndpointSeparationPresentation {
+    const SCOPE: &str = "Point separation only; this does not validate contact, connectivity, current direction, or terminal surfaces. Zero separation does not imply physical contact.";
+    let (color, value, detail) = match separation {
+        RouteEndpointSeparation::Measured(distance) => (
+            GOOD,
+            route_length_display(distance.get()),
+            format!(
+                "Computed from saved f64 SI points: {:.16e} m. {SCOPE}",
+                distance.get()
+            ),
+        ),
+        RouteEndpointSeparation::Unavailable(reason) => {
+            let detail = match reason {
+                RouteEndpointSeparationUnavailable::RouteUnavailable => {
+                    "no saved route is available"
+                }
+                RouteEndpointSeparationUnavailable::AttachmentUnavailable => {
+                    "no explicit route attachment is saved"
+                }
+                RouteEndpointSeparationUnavailable::TerminalAnchorUnavailable => {
+                    "the attached terminal has no saved anchor point"
+                }
+                RouteEndpointSeparationUnavailable::DistanceUnrepresentable => {
+                    "the point distance is outside the representable f64 range"
+                }
+            };
+            (
+                ORANGE,
+                "Unavailable".to_owned(),
+                format!("{detail}. {SCOPE}"),
+            )
+        }
+    };
+    RouteEndpointSeparationPresentation {
+        role_name: role.title().to_owned(),
+        endpoint_name: route_endpoint_label(endpoint).to_owned(),
+        color,
+        value,
+        detail,
+    }
 }
 
 fn terminal_id_name(terminal_id: ComponentTerminalId) -> &'static str {
@@ -34461,6 +34592,69 @@ mod project_picker_tests {
             .unwrap()
     }
 
+    fn result_for_model(model: super::SimulationModel) -> super::ResultSnapshot {
+        let mut state = model.initial_state();
+        let mut reports = Vec::new();
+        for _ in 0..3 {
+            reports
+                .push(super::step(&model, &mut state, super::Seconds::new(1.0).unwrap()).unwrap());
+        }
+        let target_time_s = state.time().get();
+        let session = super::RunSession {
+            model,
+            state,
+            reports,
+            target_time_s,
+        };
+        super::ResultSnapshot::from_session(&session, super::WorkerFinish::ReachedTarget, false)
+            .expect("the deterministic model produces result reports")
+    }
+
+    fn start_point_separation(workbench: &Workbench) -> super::RouteEndpointSeparation {
+        let conductor_id = workbench.component_ids.outbound_conductor();
+        super::measure_route_endpoint_terminal_separation(
+            workbench.project_geometry.as_ref(),
+            &workbench.component_ids,
+            &workbench.route_attachments,
+            &workbench.terminal_locations,
+            conductor_id,
+            RouteEndpoint::Start,
+        )
+    }
+
+    fn reveal_property_selector(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut gpui::VisualTestContext,
+        selector: &'static str,
+    ) {
+        let target = visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} is mounted in the selected wire Properties"));
+        let (properties, offset, max_offset) = visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            (
+                workbench.inspector_scroll.bounds(),
+                workbench.inspector_scroll.offset(),
+                workbench.inspector_scroll.max_offset(),
+            )
+        });
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                if let Some(next) = inspector_reveal_offset(properties, target, offset, max_offset)
+                {
+                    workbench.inspector_scroll.set_offset(next);
+                    cx.notify();
+                }
+            })
+        });
+        draw_settled(visual);
+        let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+        let visible = visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} remains laid out after Properties scroll"));
+        assert_target_fully_visible(visible, properties, selector);
+    }
+
     fn install_project_in_workbench(workbench: &mut Workbench, project: &Project) {
         let (name, model, geometry, component_ids, route_attachments, terminal_locations) =
             project.clone().into_all_parts();
@@ -35272,6 +35466,265 @@ mod project_picker_tests {
 
         for path in saved_paths {
             std::fs::remove_file(path).unwrap();
+        }
+    }
+
+    #[gpui::test]
+    async fn endpoint_point_separation_tracks_saved_route_and_anchor_edits_at_supported_sizes() {
+        let base = attached_v5_project();
+        let ids = base.component_ids().clone();
+        let source = base
+            .with_terminal_locations(vec![TerminalLocation::new(
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
+                Point3::from_meters(3.0, 4.0, 12.0).unwrap(),
+            )])
+            .unwrap();
+        const START_SELECTOR: &str = "route-endpoint-separation-outbound_conductor-start";
+
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            draw_settled(visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    install_project_in_workbench(workbench, &source);
+                    workbench.selected.set(DischargeRoleId::OutboundConductor);
+                    let result = result_for_model(workbench.model.as_ref().unwrap().clone());
+                    workbench.run = super::DeliveredRun {
+                        result: Some(result),
+                        status: "Fixture run complete".to_owned(),
+                        ..Default::default()
+                    };
+                    workbench.show_results = true;
+                    workbench.visible_run_id = Some(77);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let initial_presentation = visual.read_entity(&view, |workbench, _| {
+                super::route_endpoint_separation_presentation(
+                    DischargeRoleId::OutboundConductor,
+                    RouteEndpoint::Start,
+                    start_point_separation(workbench),
+                )
+            });
+            assert_eq!(initial_presentation.value, "13 m");
+            assert!(initial_presentation
+                .detail
+                .contains("1.3000000000000000e1 m"));
+            assert!(initial_presentation
+                .detail
+                .contains("does not validate contact"));
+            assert!(initial_presentation
+                .detail
+                .contains("Zero separation does not imply physical contact"));
+            reveal_property_selector(&view, visual, START_SELECTOR);
+            assert!(visual
+                .debug_bounds("route-endpoint-separation-outbound_conductor-start-value")
+                .is_some());
+
+            // Apply a saved route endpoint edit. As with the existing geometry
+            // editor, this invalidates the old run because the design changed.
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_point_draft.synchronize(
+                        workbench.project_geometry.as_ref(),
+                        DischargeRoleId::OutboundConductor,
+                    );
+                    workbench.route_point_draft.coordinates_m = ["-1", "0", "0"].map(str::to_owned);
+                    let applied = workbench.apply_route_point_edit(window, cx);
+                    assert!(
+                        applied,
+                        "route edit failed: {:?}",
+                        workbench.route_point_draft.error
+                    );
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let (route_presentation, route, run_status, run_result, visible_run_id) = visual
+                .read_entity(&view, |workbench, _| {
+                    (
+                        super::route_endpoint_separation_presentation(
+                            DischargeRoleId::OutboundConductor,
+                            RouteEndpoint::Start,
+                            start_point_separation(workbench),
+                        ),
+                        workbench.project_geometry.clone(),
+                        workbench.run.status.clone(),
+                        workbench.run.result.is_some(),
+                        workbench.visible_run_id,
+                    )
+                });
+            let route_distance = (176.0_f64).sqrt();
+            assert_eq!(
+                route_presentation.value,
+                super::route_length_display(route_distance)
+            );
+            assert_eq!(route.unwrap().outbound().points()[0].x().get(), -1.0);
+            assert!(
+                !run_result,
+                "the pre-edit result is not retained for changed geometry"
+            );
+            assert!(run_status.contains("Route point updated"));
+            assert_eq!(visible_run_id, None);
+            reveal_property_selector(&view, visual, START_SELECTOR);
+
+            // Install a result for the edited model, then save a terminal anchor
+            // edit. Anchor metadata must recompute the read-only value while
+            // preserving that run and all saved design values.
+            let result = visual.read_entity(&view, |workbench, _| {
+                result_for_model(workbench.model.as_ref().unwrap().clone())
+            });
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.run.result = Some(result.clone());
+                    workbench.run.status = "Fixture run for edited geometry".to_owned();
+                    workbench.show_results = true;
+                    workbench.visible_run_id = Some(78);
+                    workbench.selected.set(DischargeRoleId::Battery);
+                    workbench.begin_terminal_location_edit(
+                        ComponentTerminalId::BatteryPositive,
+                        window,
+                        cx,
+                    );
+                    workbench.terminal_location_draft.coordinates_m =
+                        ["2", "4", "12"].map(str::to_owned);
+                    let status_before_anchor = workbench.run.status.clone();
+                    let run_id_before_anchor = workbench.visible_run_id;
+                    let reports_before_anchor =
+                        workbench.run.result.as_ref().unwrap().reports.clone();
+                    let ledger_before_anchor = workbench.run.result.as_ref().unwrap().ledger;
+                    let geometry_before_anchor = workbench.project_geometry.clone();
+                    let config_before_anchor = workbench.model.as_ref().unwrap().config().clone();
+                    assert!(workbench.apply_terminal_location_edit(window, cx));
+                    assert_eq!(workbench.run.status, status_before_anchor);
+                    assert_eq!(workbench.visible_run_id, run_id_before_anchor);
+                    assert_eq!(
+                        workbench.run.result.as_ref().unwrap().reports,
+                        reports_before_anchor
+                    );
+                    assert_eq!(
+                        workbench.run.result.as_ref().unwrap().ledger,
+                        ledger_before_anchor
+                    );
+                    assert_eq!(workbench.project_geometry, geometry_before_anchor);
+                    assert_eq!(
+                        workbench.model.as_ref().unwrap().config(),
+                        &config_before_anchor
+                    );
+                    workbench.selected.set(DischargeRoleId::OutboundConductor);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let (anchor_presentation, before_render, result_reports) =
+                visual.read_entity(&view, |workbench, _| {
+                    let result = workbench.run.result.as_ref().unwrap();
+                    (
+                        super::route_endpoint_separation_presentation(
+                            DischargeRoleId::OutboundConductor,
+                            RouteEndpoint::Start,
+                            start_point_separation(workbench),
+                        ),
+                        (
+                            workbench.project_geometry.clone(),
+                            workbench.model.as_ref().unwrap().config().clone(),
+                            workbench.terminal_locations.clone(),
+                            workbench.run.status.clone(),
+                            result.ledger,
+                            workbench.visible_run_id,
+                            workbench.show_results,
+                        ),
+                        result.reports.clone(),
+                    )
+                });
+            assert_eq!(anchor_presentation.value, "13 m");
+            assert!(before_render.3.contains("Fixture run for edited geometry"));
+            assert_eq!(before_render.5, Some(78));
+            assert!(before_render.6);
+            reveal_property_selector(&view, visual, START_SELECTOR);
+
+            let after_render = visual.read_entity(&view, |workbench, _| {
+                let result = workbench.run.result.as_ref().unwrap();
+                (
+                    workbench.project_geometry.clone(),
+                    workbench.model.as_ref().unwrap().config().clone(),
+                    workbench.terminal_locations.clone(),
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    workbench.visible_run_id,
+                    workbench.show_results,
+                    result.reports.clone(),
+                )
+            });
+            assert_eq!(after_render.0, before_render.0);
+            assert_eq!(after_render.1, before_render.1);
+            assert_eq!(after_render.2, before_render.2);
+            assert_eq!(after_render.3, before_render.3);
+            assert_eq!(after_render.4, before_render.4);
+            assert_eq!(after_render.5, before_render.5);
+            assert_eq!(after_render.6, before_render.6);
+            assert_eq!(after_render.7, result_reports);
+            assert!(visual.debug_bounds(START_SELECTOR).is_some());
+
+            // Removing the explicit anchor makes the UI say Unavailable and
+            // still leaves the unchanged lumped simulation run intact.
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.selected.set(DischargeRoleId::Battery);
+                    workbench.begin_terminal_location_edit(
+                        ComponentTerminalId::BatteryPositive,
+                        window,
+                        cx,
+                    );
+                    let before = workbench.run.result.as_ref().unwrap().reports.clone();
+                    assert!(workbench.remove_terminal_location(window, cx));
+                    assert_eq!(workbench.run.result.as_ref().unwrap().reports, before);
+                    workbench.selected.set(DischargeRoleId::OutboundConductor);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let unavailable = visual.read_entity(&view, |workbench, _| {
+                super::route_endpoint_separation_presentation(
+                    DischargeRoleId::OutboundConductor,
+                    RouteEndpoint::Start,
+                    start_point_separation(workbench),
+                )
+            });
+            assert_eq!(unavailable.value, "Unavailable");
+            assert!(unavailable.detail.contains("no saved anchor point"));
+            reveal_property_selector(&view, visual, START_SELECTOR);
+
+            let props = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            let card = visual.debug_bounds(START_SELECTOR).unwrap();
+            assert_target_fully_visible(
+                card,
+                props,
+                &format!("point separation card at {width}×{height}"),
+            );
+            assert!(visual
+                .debug_bounds("route-endpoint-separation-scope")
+                .is_some());
+            let state_after_unavailable = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.project_geometry.clone(),
+                    workbench.model.as_ref().unwrap().config().clone(),
+                    workbench.run.status.clone(),
+                    workbench.run.result.as_ref().unwrap().reports.clone(),
+                    workbench.visible_run_id,
+                    workbench.show_results,
+                )
+            });
+            assert_eq!(state_after_unavailable.0, before_render.0);
+            assert_eq!(state_after_unavailable.1, before_render.1);
+            assert_eq!(state_after_unavailable.2, before_render.3);
+            assert_eq!(state_after_unavailable.3, result_reports);
+            assert_eq!(state_after_unavailable.4, before_render.5);
+            assert_eq!(state_after_unavailable.5, before_render.6);
         }
     }
 

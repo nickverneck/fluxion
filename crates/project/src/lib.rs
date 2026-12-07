@@ -137,6 +137,85 @@ pub struct RouteAttachment {
     terminal: TerminalRef,
 }
 
+/// Result of measuring the Euclidean point separation between one saved route
+/// endpoint and its explicitly attached terminal's saved anchor point.
+///
+/// A measured value describes two points only. It does not validate contact,
+/// electrical connectivity, current direction, or terminal surfaces; zero
+/// separation does not imply physical contact.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum RouteEndpointSeparation {
+    Measured(Meters),
+    Unavailable(RouteEndpointSeparationUnavailable),
+}
+
+/// Why a saved route endpoint has no representable point-separation value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteEndpointSeparationUnavailable {
+    RouteUnavailable,
+    AttachmentUnavailable,
+    TerminalAnchorUnavailable,
+    DistanceUnrepresentable,
+}
+
+/// Measures the point separation from a saved route endpoint to the anchor
+/// point of its explicit symbolic terminal attachment.
+///
+/// This reads only saved project geometry, attachments, and terminal
+/// locations. It never infers missing associations or anchors. The result is
+/// a point-to-point distance, not a contact, connectivity, current-direction,
+/// or terminal-surface check; zero separation does not imply physical contact.
+/// Inputs must come from one validated project state.
+pub fn measure_route_endpoint_terminal_separation(
+    geometry: Option<&ProjectGeometry>,
+    component_ids: &ProjectComponentIds,
+    route_attachments: &[RouteAttachment],
+    terminal_locations: &[TerminalLocation],
+    conductor_id: &ComponentInstanceId,
+    endpoint: RouteEndpoint,
+) -> RouteEndpointSeparation {
+    let Some(geometry) = geometry else {
+        return RouteEndpointSeparation::Unavailable(
+            RouteEndpointSeparationUnavailable::RouteUnavailable,
+        );
+    };
+    let route = if conductor_id == component_ids.outbound_conductor() {
+        geometry.outbound()
+    } else if conductor_id == component_ids.return_conductor() {
+        geometry.return_conductor()
+    } else {
+        return RouteEndpointSeparation::Unavailable(
+            RouteEndpointSeparationUnavailable::RouteUnavailable,
+        );
+    };
+    let Some(attachment) = route_attachments.iter().find(|attachment| {
+        attachment.conductor_id() == conductor_id && attachment.endpoint() == endpoint
+    }) else {
+        return RouteEndpointSeparation::Unavailable(
+            RouteEndpointSeparationUnavailable::AttachmentUnavailable,
+        );
+    };
+    let Some(location) = terminal_locations
+        .iter()
+        .find(|location| location.terminal() == attachment.terminal())
+    else {
+        return RouteEndpointSeparation::Unavailable(
+            RouteEndpointSeparationUnavailable::TerminalAnchorUnavailable,
+        );
+    };
+    let route_point = match endpoint {
+        RouteEndpoint::Start => route.points().first(),
+        RouteEndpoint::End => route.points().last(),
+    }
+    .expect("validated project polylines contain at least two points");
+    match route_point.distance_to(location.position()) {
+        Ok(distance) => RouteEndpointSeparation::Measured(distance),
+        Err(_) => RouteEndpointSeparation::Unavailable(
+            RouteEndpointSeparationUnavailable::DistanceUnrepresentable,
+        ),
+    }
+}
+
 impl RouteAttachment {
     pub fn new(
         conductor_id: ComponentInstanceId,
@@ -1668,6 +1747,199 @@ mod tests {
         terminal: TerminalRef,
     ) -> RouteAttachment {
         RouteAttachment::new(conductor_id.clone(), endpoint, terminal)
+    }
+
+    fn route_endpoint_separation_project() -> Project {
+        let geometry = ProjectGeometry::new(
+            Polyline3::new(vec![point(0.0, 0.0, 0.0), point(0.0, 10.0, 0.0)]).unwrap(),
+            Polyline3::new(vec![point(20.0, 0.0, 0.0), point(20.0, 10.0, 0.0)]).unwrap(),
+        );
+        let project =
+            Project::new_with_geometry("Endpoint separation", full_config(), geometry).unwrap();
+        let ids = project.component_ids().clone();
+        project
+            .with_route_attachments(vec![
+                attachment(
+                    ids.outbound_conductor(),
+                    RouteEndpoint::Start,
+                    terminal_ref(ids.battery(), ComponentTerminalId::BatteryPositive),
+                ),
+                attachment(
+                    ids.outbound_conductor(),
+                    RouteEndpoint::End,
+                    terminal_ref(ids.resistive_load(), ComponentTerminalId::LoadA),
+                ),
+                attachment(
+                    ids.return_conductor(),
+                    RouteEndpoint::Start,
+                    terminal_ref(ids.battery(), ComponentTerminalId::BatteryNegative),
+                ),
+                attachment(
+                    ids.return_conductor(),
+                    RouteEndpoint::End,
+                    terminal_ref(ids.resistive_load(), ComponentTerminalId::LoadB),
+                ),
+            ])
+            .unwrap()
+            .with_terminal_locations(vec![
+                location(
+                    ids.battery(),
+                    ComponentTerminalId::BatteryPositive,
+                    3.0,
+                    4.0,
+                    12.0,
+                ),
+                location(
+                    ids.resistive_load(),
+                    ComponentTerminalId::LoadA,
+                    3.0,
+                    14.0,
+                    12.0,
+                ),
+                location(
+                    ids.battery(),
+                    ComponentTerminalId::BatteryNegative,
+                    23.0,
+                    4.0,
+                    12.0,
+                ),
+                location(
+                    ids.resistive_load(),
+                    ComponentTerminalId::LoadB,
+                    23.0,
+                    14.0,
+                    12.0,
+                ),
+            ])
+            .unwrap()
+    }
+
+    #[test]
+    fn route_endpoint_terminal_separation_is_13_m_for_both_roles_and_endpoints() {
+        let project = route_endpoint_separation_project();
+        let ids = project.component_ids();
+        let close_to_13_m = |result| match result {
+            RouteEndpointSeparation::Measured(distance) => {
+                // Reference: the point offset is (3, 4, 12) m, whose Euclidean
+                // norm is exactly 13 m. Eight f64 epsilons allow the nested
+                // hypot operations their rounding while remaining negligible
+                // at the displayed metre precision.
+                let tolerance = 8.0 * f64::EPSILON * 13.0;
+                assert!((distance.get() - 13.0).abs() <= tolerance);
+            }
+            unavailable => panic!("expected a measured point separation, got {unavailable:?}"),
+        };
+
+        for (conductor_id, endpoint) in [
+            (ids.outbound_conductor(), RouteEndpoint::Start),
+            (ids.outbound_conductor(), RouteEndpoint::End),
+            (ids.return_conductor(), RouteEndpoint::Start),
+            (ids.return_conductor(), RouteEndpoint::End),
+        ] {
+            close_to_13_m(measure_route_endpoint_terminal_separation(
+                project.geometry(),
+                ids,
+                project.route_attachments(),
+                project.terminal_locations(),
+                conductor_id,
+                endpoint,
+            ));
+        }
+    }
+
+    #[test]
+    fn route_endpoint_terminal_separation_reports_missing_attachment_and_anchor() {
+        let project = route_endpoint_separation_project();
+        let ids = project.component_ids();
+        let outbound = ids.outbound_conductor();
+        let attachments = project.route_attachments();
+        let locations = project.terminal_locations();
+
+        assert_eq!(
+            measure_route_endpoint_terminal_separation(
+                project.geometry(),
+                ids,
+                &[],
+                locations,
+                outbound,
+                RouteEndpoint::Start,
+            ),
+            RouteEndpointSeparation::Unavailable(
+                RouteEndpointSeparationUnavailable::AttachmentUnavailable
+            )
+        );
+
+        assert_eq!(
+            measure_route_endpoint_terminal_separation(
+                project.geometry(),
+                ids,
+                attachments,
+                &[],
+                outbound,
+                RouteEndpoint::Start,
+            ),
+            RouteEndpointSeparation::Unavailable(
+                RouteEndpointSeparationUnavailable::TerminalAnchorUnavailable
+            )
+        );
+
+        assert_eq!(
+            measure_route_endpoint_terminal_separation(
+                None,
+                ids,
+                attachments,
+                locations,
+                outbound,
+                RouteEndpoint::Start,
+            ),
+            RouteEndpointSeparation::Unavailable(
+                RouteEndpointSeparationUnavailable::RouteUnavailable
+            )
+        );
+    }
+
+    #[test]
+    fn route_endpoint_terminal_separation_rejects_non_finite_and_unrepresentable_values() {
+        assert!(Point3::from_meters(f64::INFINITY, 0.0, 0.0).is_err());
+        assert!(Point3::from_meters(f64::NAN, 0.0, 0.0).is_err());
+
+        // The saved line itself is representable, but the separation to the
+        // opposite-sign terminal anchor overflows f64 during subtraction.
+        let geometry = ProjectGeometry::new(
+            Polyline3::new(vec![
+                point(-1.0e308, 0.0, 0.0),
+                point(-9.999_999_999_999_998e307, 0.0, 0.0),
+            ])
+            .unwrap(),
+            Polyline3::new(vec![point(0.0, 0.0, 0.0), point(1.0, 0.0, 0.0)]).unwrap(),
+        );
+        let ids = ProjectComponentIds::fixed_model_defaults();
+        let attachment = attachment(
+            ids.outbound_conductor(),
+            RouteEndpoint::Start,
+            terminal_ref(ids.battery(), ComponentTerminalId::BatteryPositive),
+        );
+        let location = location(
+            ids.battery(),
+            ComponentTerminalId::BatteryPositive,
+            1.0e308,
+            0.0,
+            0.0,
+        );
+
+        assert_eq!(
+            measure_route_endpoint_terminal_separation(
+                Some(&geometry),
+                &ids,
+                &[attachment],
+                &[location],
+                ids.outbound_conductor(),
+                RouteEndpoint::Start,
+            ),
+            RouteEndpointSeparation::Unavailable(
+                RouteEndpointSeparationUnavailable::DistanceUnrepresentable
+            )
+        );
     }
 
     fn mark_as_legacy_model(value: &mut serde_json::Value) {
