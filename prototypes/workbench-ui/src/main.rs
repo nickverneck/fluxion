@@ -13622,6 +13622,56 @@ fn project_panel(
     panel.into_any_element()
 }
 
+struct FullProjectNameTooltip(String);
+
+impl Render for FullProjectNameTooltip {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .id("project-name-full-value-tooltip")
+            .debug_selector(|| "project-name-full-value-tooltip".to_owned())
+            .max_w(px(480.0))
+            .px_2()
+            .py_1()
+            .bg(rgb(PANEL))
+            .border_1()
+            .border_color(rgb(BORDER))
+            .rounded_md()
+            .text_sm()
+            .text_color(rgb(TEXT))
+            .whitespace_normal()
+            .role(gpui::accesskit::Role::Tooltip)
+            .aria_label(full_project_name_tooltip_accessible_label(&self.0))
+            .child(self.0.clone())
+    }
+}
+
+fn full_project_name_tooltip_accessible_label(value: &str) -> String {
+    format!("Full project name: {value}")
+}
+
+fn project_name_needs_full_value_tooltip(
+    value: &str,
+    available_text_width: Pixels,
+    window: &Window,
+) -> bool {
+    let widths = project_text_character_widths(value, window);
+    if widths.is_empty() {
+        return false;
+    }
+    let ellipsis_width = project_text_character_widths("…", window)
+        .first()
+        .copied()
+        .unwrap_or(0.0);
+    let visible = project_text_visible_range(
+        &widths,
+        0,
+        available_text_width.0 - 1.0,
+        ellipsis_width,
+        0.0,
+    );
+    visible.start > 0 || visible.end < widths.len()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn project_text_field(
     window: &Window,
@@ -13662,6 +13712,7 @@ fn project_text_field(
         .cursor(CursorStyle::IBeam)
         .overflow_hidden()
         .id(id)
+        .debug_selector(move || id.to_owned())
         .role(gpui::accesskit::Role::TextInput)
         .aria_label(match field {
             ProjectTextField::Name => "Project name",
@@ -13772,6 +13823,16 @@ fn project_text_field(
                 max_visible_chars: if compact { 18 } else { 28 },
             },
         ));
+
+    let input = if matches!(field, ProjectTextField::Name)
+        && compact
+        && project_name_needs_full_value_tooltip(value, available_text_width, window)
+    {
+        let full_name = value.to_owned();
+        input.tooltip(move |_, cx| cx.new(|_| FullProjectNameTooltip(full_name.clone())).into())
+    } else {
+        input
+    };
 
     if compact {
         div()
@@ -14135,14 +14196,16 @@ fn project_text_display(
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod project_text_display_measurement_tests {
     use super::{
-        accessible_text_run, chart_y_axis_width, format_axis_ticks, project_panel_feedback,
+        accessible_text_run, chart_y_axis_width, format_axis_ticks,
+        project_name_needs_full_value_tooltip, project_panel_feedback,
         project_text_character_widths, project_text_input_content_width,
-        project_text_visible_range,
+        project_text_visible_range, Workbench,
     };
     use gpui::{
-        div, px, size, AnyWindowHandle, AppContext, Context, IntoElement, Render, TestAppContext,
-        Window,
+        div, point, px, size, AnyWindowHandle, AppContext, Context, IntoElement, Modifiers, Render,
+        TestAppContext, VisualTestContext, Window,
     };
+    use std::time::Duration;
 
     struct TextMeasurementProbe;
 
@@ -14168,6 +14231,13 @@ mod project_text_display_measurement_tests {
             + caret_width
     }
 
+    fn draw_settled(visual: &mut VisualTestContext) {
+        for _ in 0..3 {
+            visual.update(|window, cx| window.draw(cx).clear(cx));
+            visual.run_until_parked();
+        }
+    }
+
     #[gpui::test]
     fn compact_project_name_excerpt_and_caret_fit_measured_text_width() {
         let mut cx = TestAppContext::single();
@@ -14183,6 +14253,16 @@ mod project_text_display_measurement_tests {
             let ellipsis_width = project_text_character_widths("…", window)[0];
             let compact_content_width = project_text_input_content_width(164.0, true).0;
             assert_eq!(compact_content_width, 84.0);
+            assert!(project_name_needs_full_value_tooltip(
+                name,
+                px(compact_content_width),
+                window,
+            ));
+            assert!(!project_name_needs_full_value_tooltip(
+                "Bench",
+                px(compact_content_width),
+                window,
+            ));
             let narrow_width = compact_content_width - 1.0;
             let narrow = project_text_visible_range(&widths, 0, narrow_width, ellipsis_width, 0.0);
             let narrow_width_used =
@@ -14210,6 +14290,11 @@ mod project_text_display_measurement_tests {
 
             let wide_content_width = project_text_input_content_width(226.0, true).0;
             assert_eq!(wide_content_width, 146.0);
+            assert!(!project_name_needs_full_value_tooltip(
+                name,
+                px(wide_content_width),
+                window,
+            ));
             let wide_width = wide_content_width - 1.0;
             let full_name = project_text_visible_range(&widths, 0, wide_width, ellipsis_width, 0.0);
             assert_eq!(full_name, 0..widths.len());
@@ -14261,6 +14346,64 @@ mod project_text_display_measurement_tests {
             assert_eq!(accessible_text_run(name).value(), Some(name));
         })
         .unwrap();
+    }
+
+    #[gpui::test]
+    fn compact_project_name_tooltip_exposes_full_value_without_editing_project() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_000.0), px(700.0)));
+        draw_settled(visual);
+
+        let (initial_name, initial_revision, initial_config, initial_dirty) =
+            visual.update(|_, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.project_name.clone(),
+                    workbench.project_revision,
+                    workbench.model.as_ref().unwrap().config().clone(),
+                    workbench.project_is_dirty(),
+                )
+            });
+        assert_eq!(initial_name, "48 V discharge bench");
+
+        let input_bounds = visual
+            .debug_bounds("project-name-input")
+            .expect("the project name field is visible");
+        let hover_point = point(
+            px(input_bounds.origin.x.0 + input_bounds.size.width.0 / 2.0),
+            px(input_bounds.origin.y.0 + input_bounds.size.height.0 / 2.0),
+        );
+        visual.simulate_mouse_move(hover_point, None::<gpui::MouseButton>, Modifiers::none());
+        draw_settled(visual);
+        visual.dispatcher.advance_clock(Duration::from_secs(1));
+        visual.run_until_parked();
+        draw_settled(visual);
+
+        assert!(
+            visual
+                .debug_bounds("project-name-full-value-tooltip")
+                .is_some(),
+            "hovering the compact truncated name shows its full-value tooltip"
+        );
+        assert_eq!(
+            super::full_project_name_tooltip_accessible_label(&initial_name),
+            "Full project name: 48 V discharge bench"
+        );
+
+        let (name, revision, config, dirty) = visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            (
+                workbench.project_name.clone(),
+                workbench.project_revision,
+                workbench.model.as_ref().unwrap().config().clone(),
+                workbench.project_is_dirty(),
+            )
+        });
+        assert_eq!(name, initial_name);
+        assert_eq!(revision, initial_revision);
+        assert_eq!(config, initial_config);
+        assert_eq!(dirty, initial_dirty);
     }
 
     #[gpui::test]
