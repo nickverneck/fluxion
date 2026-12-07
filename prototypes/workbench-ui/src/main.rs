@@ -19034,7 +19034,7 @@ fn route_attachment_inspector(
                 .text_color(rgb(MUTED))
                 .id("route-endpoint-separation-scope")
                 .debug_selector(|| "route-endpoint-separation-scope".to_owned())
-                .child("Point separation only; it does not validate contact, connectivity, current direction, or terminal surfaces. Zero separation does not imply physical contact."),
+                .child("Straight-line distance between a saved route endpoint and its symbolic terminal anchor. Point separation only; it does not validate physical contact, electrical connectivity, current direction, or terminal surfaces. Zero distance does not imply contact."),
         );
 
     let Some(geometry) = geometry else {
@@ -19436,10 +19436,6 @@ fn route_endpoint_separation_element(
     separation: RouteEndpointSeparation,
 ) -> AnyElement {
     let presentation = route_endpoint_separation_presentation(role, endpoint, separation);
-    let accessible_name = format!(
-        "{} route {} point separation: {}",
-        presentation.role_name, presentation.endpoint_name, presentation.value
-    );
     let selector = format!(
         "route-endpoint-separation-{}-{}",
         role.stable_key().to_lowercase(),
@@ -19453,9 +19449,8 @@ fn route_endpoint_separation_element(
         .flex()
         .items_center()
         .justify_between()
-        .gap_2()
-        .px_2()
-        .py_1()
+        .gap_1()
+        .px_1()
         .bg(rgb(PANEL_ALT))
         .rounded_md()
         .text_xs()
@@ -19463,11 +19458,13 @@ fn route_endpoint_separation_element(
         .id(selector)
         .debug_selector(move || selector_for_debug.clone())
         .role(gpui::accesskit::Role::Status)
-        .aria_label(accessible_name)
+        .aria_label(presentation.accessible_name)
         .aria_description(presentation.detail)
-        .child(format!("{} point separation", presentation.endpoint_name))
+        .child(div().text_xs().child(presentation.endpoint_name))
         .child(
             div()
+                .min_w_0()
+                .flex_1()
                 .id(value_selector)
                 .debug_selector(move || value_selector_for_debug.clone())
                 .child(presentation.value),
@@ -19477,8 +19474,8 @@ fn route_endpoint_separation_element(
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct RouteEndpointSeparationPresentation {
-    role_name: String,
     endpoint_name: String,
+    accessible_name: String,
     color: u32,
     value: String,
     detail: String,
@@ -19489,7 +19486,7 @@ fn route_endpoint_separation_presentation(
     endpoint: RouteEndpoint,
     separation: RouteEndpointSeparation,
 ) -> RouteEndpointSeparationPresentation {
-    const SCOPE: &str = "Point separation only; this does not validate contact, connectivity, current direction, or terminal surfaces. Zero separation does not imply physical contact.";
+    const SCOPE: &str = "Straight-line distance between saved points only; this does not validate physical contact, electrical connectivity, current direction, or terminal surfaces. Zero distance does not imply contact.";
     let (color, value, detail) = match separation {
         RouteEndpointSeparation::Measured(distance) => (
             GOOD,
@@ -19500,30 +19497,35 @@ fn route_endpoint_separation_presentation(
             ),
         ),
         RouteEndpointSeparation::Unavailable(reason) => {
-            let detail = match reason {
+            let (value, detail) = match reason {
                 RouteEndpointSeparationUnavailable::RouteUnavailable => {
-                    "no saved route is available"
+                    ("No saved route", "No saved route is available")
                 }
-                RouteEndpointSeparationUnavailable::AttachmentUnavailable => {
-                    "no explicit route attachment is saved"
-                }
-                RouteEndpointSeparationUnavailable::TerminalAnchorUnavailable => {
-                    "the attached terminal has no saved anchor point"
-                }
-                RouteEndpointSeparationUnavailable::DistanceUnrepresentable => {
-                    "the point distance is outside the representable f64 range"
-                }
+                RouteEndpointSeparationUnavailable::AttachmentUnavailable => (
+                    "No saved route attachment",
+                    "No explicit route attachment is saved",
+                ),
+                RouteEndpointSeparationUnavailable::TerminalAnchorUnavailable => (
+                    "No saved terminal point",
+                    "The attached terminal has no saved anchor point",
+                ),
+                RouteEndpointSeparationUnavailable::DistanceUnrepresentable => (
+                    "Distance out of range",
+                    "The point distance is outside the representable f64 range",
+                ),
             };
-            (
-                ORANGE,
-                "Unavailable".to_owned(),
-                format!("{detail}. {SCOPE}"),
-            )
+            (ORANGE, value.to_owned(), format!("{detail}. {SCOPE}"))
         }
     };
+    let role_name = role.title().to_owned();
+    let endpoint_name = route_endpoint_label(endpoint).to_owned();
+    let accessible_name = format!(
+        "{role_name} route {} straight-line distance: {value}",
+        endpoint_name.to_lowercase()
+    );
     RouteEndpointSeparationPresentation {
-        role_name: role.title().to_owned(),
-        endpoint_name: route_endpoint_label(endpoint).to_owned(),
+        endpoint_name,
+        accessible_name,
         color,
         value,
         detail,
@@ -35516,15 +35518,24 @@ mod project_picker_tests {
                 .contains("1.3000000000000000e1 m"));
             assert!(initial_presentation
                 .detail
-                .contains("does not validate contact"));
+                .contains("does not validate physical contact"));
             assert!(initial_presentation
                 .detail
-                .contains("Zero separation does not imply physical contact"));
+                .contains("Zero distance does not imply contact"));
+            assert_eq!(
+                initial_presentation.accessible_name,
+                "Outbound wire route start straight-line distance: 13 m"
+            );
+            assert!(initial_presentation
+                .detail
+                .contains("Computed from saved f64 SI points"));
             reveal_property_selector(&view, visual, START_SELECTOR);
             assert!(visual
                 .debug_bounds("route-endpoint-separation-outbound_conductor-start-value")
                 .is_some());
-
+            assert!(visual
+                .debug_bounds("route-endpoint-separation-scope")
+                .is_some());
             // Apply a saved route endpoint edit. As with the existing geometry
             // editor, this invalidates the old run because the design changed.
             visual.update(|window, cx| {
@@ -35670,7 +35681,7 @@ mod project_picker_tests {
             assert_eq!(after_render.7, result_reports);
             assert!(visual.debug_bounds(START_SELECTOR).is_some());
 
-            // Removing the explicit anchor makes the UI say Unavailable and
+            // Removing the explicit anchor shows a specific inline reason and
             // still leaves the unchanged lumped simulation run intact.
             visual.update(|window, cx| {
                 view.update(cx, |workbench, cx| {
@@ -35695,10 +35706,21 @@ mod project_picker_tests {
                     start_point_separation(workbench),
                 )
             });
-            assert_eq!(unavailable.value, "Unavailable");
-            assert!(unavailable.detail.contains("no saved anchor point"));
+            assert_eq!(unavailable.value, "No saved terminal point");
+            assert!(unavailable
+                .detail
+                .contains("attached terminal has no saved anchor point"));
+            assert_eq!(
+                unavailable.accessible_name,
+                "Outbound wire route start straight-line distance: No saved terminal point"
+            );
             reveal_property_selector(&view, visual, START_SELECTOR);
-
+            assert!(visual
+                .debug_bounds("route-endpoint-separation-outbound_conductor-start-value")
+                .is_some());
+            assert!(visual
+                .debug_bounds("route-endpoint-separation-scope")
+                .is_some());
             let props = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
             let card = visual.debug_bounds(START_SELECTOR).unwrap();
             assert_target_fully_visible(
