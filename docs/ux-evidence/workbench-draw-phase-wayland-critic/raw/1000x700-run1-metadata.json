@@ -1,0 +1,182 @@
+{
+  "pid": 70254,
+  "clk_tck": 100,
+  "static_cpu_sample_seconds": 3,
+  "static_cpu_ticks_start": 452,
+  "static_cpu_ticks_end": 452,
+  "static_cpu_seconds": 0.0,
+  "client": {
+    "address": "0x55a675cc26b0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      460,
+      190
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "workspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 70254,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "1800000a"
+  },
+  "monitor": {
+    "id": 0,
+    "name": "HDMI-A-1",
+    "description": "BBY INSIGNIA-TV 0x00000001",
+    "make": "BBY",
+    "model": "INSIGNIA-TV",
+    "serial": "0x00000001",
+    "width": 1920,
+    "height": 1080,
+    "physicalWidth": 940,
+    "physicalHeight": 530,
+    "refreshRate": 60.0,
+    "x": 0,
+    "y": 0,
+    "activeWorkspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    },
+    "specialWorkspace": {
+      "address": "",
+      "type": "",
+      "name": ""
+    },
+    "reserved": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "scale": 1,
+    "transform": 0,
+    "focused": true,
+    "dpmsStatus": true,
+    "vrr": false,
+    "solitary": "0",
+    "solitaryBlockedBy": [
+      "WINDOWED",
+      "CANDIDATE"
+    ],
+    "activelyTearing": false,
+    "tearingBlockedBy": [
+      "NOT_TORN",
+      "USER",
+      "CANDIDATE",
+      "HW_CURSOR"
+    ],
+    "directScanoutTo": "0",
+    "directScanoutBlockedBy": [
+      "USER",
+      "CANDIDATE"
+    ],
+    "disabled": false,
+    "currentFormat": "XRGB8888",
+    "mirrorOf": "none",
+    "availableModes": [
+      "3840x2160@30.00Hz",
+      "4096x2160@24.00Hz",
+      "3840x2160@29.97Hz",
+      "3840x2160@25.00Hz",
+      "3840x2160@23.98Hz",
+      "1920x1080@60.00Hz",
+      "1920x1080@59.94Hz",
+      "1920x1080@50.00Hz",
+      "1920x1080@29.97Hz",
+      "1920x1080@23.98Hz",
+      "1280x1024@60.02Hz",
+      "1440x900@59.89Hz",
+      "1280x960@60.00Hz",
+      "1296x810@60.00Hz",
+      "1360x768@60.02Hz",
+      "1280x800@74.93Hz",
+      "1280x800@59.81Hz",
+      "1280x720@60.00Hz",
+      "1280x720@59.94Hz",
+      "1280x720@50.00Hz",
+      "1024x768@60.00Hz",
+      "800x600@60.32Hz",
+      "800x600@56.25Hz",
+      "720x576@50.00Hz",
+      "720x480@59.94Hz",
+      "640x480@75.00Hz",
+      "640x480@72.81Hz",
+      "640x480@59.94Hz",
+      "640x480@59.93Hz"
+    ],
+    "colorManagementPreset": "srgb",
+    "sdrBrightness": 1,
+    "sdrSaturation": 1,
+    "sdrMinLuminance": 0.2,
+    "sdrMaxLuminance": 80,
+    "hardwareCursorsInUse": true,
+    "hardwareDetails": {
+      "backend": "drm",
+      "hdr": true,
+      "chroma": true,
+      "bt2020": false,
+      "vrrCapable": false
+    }
+  },
+  "summary": "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px=1000x700 elapsed_ms=3040 redraw_requests=67 gpui_animated_present_call_interval=present_call_interval[n=62]_ms[min/mean/p50/p95/max]=42.828/44.406/43.549/49.775/50.397 gpui_window_draw_wall_time=window_draw[n=67]_ms[min/mean/p50/p95/max]=41.222/42.574/41.615/42.402/104.530 gpui_dirty_to_host_submission_wall_time=dirty_to_host_submission[n=65]_ms[min/mean/p50/p95/max]=41.812/42.333/42.205/43.024/49.906 compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured gpui_draw_journal_events=67 gpui_draw_phase_request_layout[n=67]_ms[mean/p50/p95/max]=3.687/3.609/3.661/8.721 gpui_draw_phase_prepaint[n=67]_ms[mean/p50/p95/max]=26.131/25.681/26.073/59.981 gpui_draw_phase_paint[n=67]_ms[mean/p50/p95/max]=11.839/11.430/11.699/34.965 gpui_view_self_floor_us=500 gpui_view_self_top=electrocad_workbench_prototype::Workbench.paint[n=67]_ms[total/mean/max]=792.592/11.830/34.953|electrocad_workbench_prototype::Workbench.request_layout[n=67]_ms[total/mean/max]=246.218/3.675/8.698|electrocad_workbench_prototype::Workbench.prepaint[n=67]_ms[total/mean/max]=102.306/1.527/1.645 refresh_ms=16.667:frames_drawn=67,frames_on_time=0,frames_late=64,missed_refreshes=128,frames_unmeasured=1",
+  "summary_count": 1,
+  "requested_client_size": [
+    1000,
+    700
+  ],
+  "surface_native_wayland": true,
+  "static_observation_seconds": 3.0,
+  "process_cpu_seconds": 0.0,
+  "process_cpu_percent_of_one_core": 0.0,
+  "actual_size_matches_requested": true,
+  "diagnostic_window_size_matches": true,
+  "journal_complete_and_uncapped": true,
+  "monitor_after_capture": {
+    "name": "HDMI-A-1",
+    "width": 1920,
+    "height": 1080,
+    "refreshRate": 60.0,
+    "scale": 1,
+    "activeWorkspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    }
+  },
+  "screenshot": "docs/ux-evidence/workbench-draw-phase-wayland-critic/screenshots/1000x700-run1.png",
+  "stderr_log": "docs/ux-evidence/workbench-draw-phase-wayland-critic/raw/1000x700-run1.log"
+}

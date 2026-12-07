@@ -1,0 +1,124 @@
+{
+  "run": "1256x756-run3",
+  "pid": 70704,
+  "summary": "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px=1256x756 elapsed_ms=3027 redraw_requests=63 gpui_animated_present_call_interval=present_call_interval[n=58]_ms[min/mean/p50/p95/max]=45.449/46.797/45.908/50.528/63.668 gpui_window_draw_wall_time=window_draw[n=63]_ms[min/mean/p50/p95/max]=43.483/45.461/43.975/47.645/115.737 gpui_dirty_to_host_submission_wall_time=dirty_to_host_submission[n=61]_ms[min/mean/p50/p95/max]=44.106/45.085/44.597/48.398/53.379 compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured gpui_draw_journal_events=63 gpui_draw_phase_request_layout[n=63]_ms[mean/p50/p95/max]=3.920/3.790/4.386/8.907 gpui_draw_phase_prepaint[n=63]_ms[mean/p50/p95/max]=27.017/26.219/28.534/67.068 gpui_draw_phase_paint[n=63]_ms[mean/p50/p95/max]=13.286/12.755/13.821/38.509 gpui_view_self_floor_us=500 gpui_view_self_top=electrocad_workbench_prototype::Workbench.paint[n=63]_ms[total/mean/max]=836.481/13.277/38.497|electrocad_workbench_prototype::Workbench.request_layout[n=63]_ms[total/mean/max]=246.180/3.908/8.884|electrocad_workbench_prototype::Workbench.prepaint[n=63]_ms[total/mean/max]=102.761/1.631/2.631 refresh_ms=16.667:frames_drawn=63,frames_on_time=0,frames_late=60,missed_refreshes=121,frames_unmeasured=1",
+  "summary_count": 1,
+  "requested_client_size": [
+    1256,
+    756
+  ],
+  "client_at_summary": {
+    "address": "0x55a675cc26b0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      332,
+      162
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "workspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 70704,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "1800000e"
+  },
+  "client_after_static_observation": {
+    "address": "0x55a675cc26b0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      332,
+      162
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "workspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 70704,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "1800000e"
+  },
+  "monitor_after_capture": {
+    "name": "HDMI-A-1",
+    "width": 1920,
+    "height": 1080,
+    "refreshRate": 60.0,
+    "scale": 1,
+    "activeWorkspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    }
+  },
+  "surface_native_wayland": true,
+  "static_observation_seconds": 3.000090522999926,
+  "process_cpu_ticks_start": 440,
+  "process_cpu_ticks_end": 441,
+  "process_cpu_seconds": 0.01,
+  "process_cpu_percent_of_one_core": 0.33332327552571805,
+  "screenshot": "docs/ux-evidence/workbench-draw-phase-wayland-critic/screenshots/1256x756-run3.png",
+  "stderr_log": "docs/ux-evidence/workbench-draw-phase-wayland-critic/raw/1256x756-run3.log",
+  "actual_size_matches_requested": true,
+  "diagnostic_window_size_matches": true,
+  "journal_complete_and_uncapped": true
+}

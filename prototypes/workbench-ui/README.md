@@ -51,12 +51,20 @@ host submission, callback-driven intervals between GPUI present calls while
 animation is scheduled, and GPUI's per-refresh work counts. On Wayland, the
 backend's `wl_surface.frame` callback paces the next redraw. These are useful
 frame-pacing indicators, but they are not compositor presentation timestamps or
-proof of presented FPS. GPU execution duration is unmeasured: the shared GPUI
-wgpu device does not enable timestamp queries. Enabling `gpui/profiler` adds
-instrumentation overhead, so the report describes instrumented host and
-callback behavior rather than uninstrumented performance. This mode is
-debug-only and disabled unless both the Cargo feature and the environment
-variable are set.
+proof of presented FPS. The summary also breaks each GPUI draw into request
+layout, prepaint, and paint durations, reporting per-phase sample counts,
+mean, nearest-rank p50/p95, and maximum. The phase sample counts can be compared
+with `gpui_window_draw_wall_time`'s histogram count; phase samples are retained
+up to the same 240-frame bound as redraw requests, with any excess reported.
+It lists up to eight highest-cost view self-time aggregates. GPUI reports a view
+phase only when that view's own work is at least 500 µs; nested view work is
+excluded, and ordinary element-building functions are not separate views.
+Journal gaps are reported when present. GPU execution duration is unmeasured:
+the shared GPUI wgpu device does not enable timestamp queries. Enabling
+`gpui/profiler` adds instrumentation overhead, so the report describes
+instrumented host and callback behavior rather than uninstrumented performance.
+This mode is debug-only and disabled unless both the Cargo feature and the
+environment variable are set.
 
 ## What the slice does
 

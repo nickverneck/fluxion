@@ -73,6 +73,49 @@ struct FramePacingDiagnosticState {
     started_at: Option<std::time::Instant>,
     redraw_requests: usize,
     baseline: Option<gpui::FrameDurationSnapshot>,
+    journal_collector: Option<gpui::profiler::journal::ForegroundJournalCollector>,
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct ViewDurationAggregate {
+    count: u64,
+    total_ns: u128,
+    max_ns: u128,
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+#[derive(Debug, Default, PartialEq, Eq)]
+struct GpuiJournalDiagnostics {
+    draw_count: u64,
+    draw_phase_samples_ns: Vec<[u128; 3]>,
+    draw_phase_samples_dropped: u64,
+    views: std::collections::BTreeMap<(&'static str, &'static str), ViewDurationAggregate>,
+    lost_entries: u64,
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+impl GpuiJournalDiagnostics {
+    fn record_draw(&mut self, phases: gpui::DrawPhases) {
+        self.draw_count = self.draw_count.saturating_add(1);
+        if self.draw_phase_samples_ns.len() < FRAME_PACING_DIAGNOSTICS_MAX_REDRAWS {
+            self.draw_phase_samples_ns.push([
+                phases.request_layout.as_nanos(),
+                phases.prepaint.as_nanos(),
+                phases.paint.as_nanos(),
+            ]);
+        } else {
+            self.draw_phase_samples_dropped = self.draw_phase_samples_dropped.saturating_add(1);
+        }
+    }
+
+    fn record_view(&mut self, name: &'static str, phase: gpui::ViewPhase, duration: Duration) {
+        let aggregate = self.views.entry((name, phase.as_str())).or_default();
+        let duration_ns = duration.as_nanos();
+        aggregate.count = aggregate.count.saturating_add(1);
+        aggregate.total_ns = aggregate.total_ns.saturating_add(duration_ns);
+        aggregate.max_ns = aggregate.max_ns.max(duration_ns);
+    }
 }
 
 #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
@@ -91,6 +134,122 @@ fn frame_pacing_window_size(value: Option<&str>) -> (f32, f32) {
 fn frame_pacing_should_request_redraw(elapsed: Duration, redraw_requests: usize) -> bool {
     elapsed < FRAME_PACING_DIAGNOSTICS_DURATION
         && redraw_requests < FRAME_PACING_DIAGNOSTICS_MAX_REDRAWS
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn summarize_foreground_journal(
+    collector: &mut gpui::profiler::journal::ForegroundJournalCollector,
+) -> GpuiJournalDiagnostics {
+    use gpui::profiler::journal::{ForegroundEvent, ForegroundJournalEntry};
+
+    let mut diagnostics = GpuiJournalDiagnostics::default();
+    let drained = collector.collect_unseen();
+    diagnostics.lost_entries = drained.lost;
+    for entry in drained.entries {
+        match entry {
+            ForegroundJournalEntry::Event(ForegroundEvent::Draw(draw)) => {
+                diagnostics.record_draw(draw.phases);
+            }
+            ForegroundJournalEntry::Event(ForegroundEvent::View(view)) => {
+                diagnostics.record_view(view.name, view.phase, view.self_duration);
+            }
+            ForegroundJournalEntry::Discontinuity { lost } => {
+                diagnostics.lost_entries = diagnostics.lost_entries.max(lost);
+            }
+            ForegroundJournalEntry::Event(_)
+            | ForegroundJournalEntry::Boundary(_)
+            | ForegroundJournalEntry::FrameState(_)
+            | ForegroundJournalEntry::PlatformSignal(_)
+            | ForegroundJournalEntry::ReentrantFrameSkipped { .. } => {}
+        }
+    }
+    diagnostics
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn format_gpui_journal_diagnostics(diagnostics: &GpuiJournalDiagnostics) -> String {
+    const NS_PER_MS: f64 = 1_000_000.0;
+    let mut output = format!(" gpui_draw_journal_events={}", diagnostics.draw_count);
+    for (name, phase_index) in [("request_layout", 0), ("prepaint", 1), ("paint", 2)] {
+        let mut samples: Vec<_> = diagnostics
+            .draw_phase_samples_ns
+            .iter()
+            .map(|phases| phases[phase_index])
+            .collect();
+        samples.sort_unstable();
+        if samples.is_empty() {
+            use std::fmt::Write as _;
+            let _ = write!(output, " gpui_draw_phase_{name}[n=0]=n/a");
+            continue;
+        }
+        let p50_index = quantile_index_nearest_rank(samples.len(), 50);
+        let p95_index = quantile_index_nearest_rank(samples.len(), 95);
+        let mean_ns = samples.iter().copied().sum::<u128>() as f64 / samples.len() as f64;
+        use std::fmt::Write as _;
+        let _ = write!(
+            output,
+            " gpui_draw_phase_{name}[n={}]_ms[mean/p50/p95/max]={:.3}/{:.3}/{:.3}/{:.3}",
+            samples.len(),
+            mean_ns / NS_PER_MS,
+            samples[p50_index] as f64 / NS_PER_MS,
+            samples[p95_index] as f64 / NS_PER_MS,
+            samples[samples.len() - 1] as f64 / NS_PER_MS,
+        );
+    }
+    if diagnostics.draw_phase_samples_dropped > 0 {
+        use std::fmt::Write as _;
+        let _ = write!(
+            output,
+            " gpui_draw_phase_samples_dropped={}",
+            diagnostics.draw_phase_samples_dropped
+        );
+    }
+
+    let mut top_views: Vec<_> = diagnostics.views.iter().collect();
+    top_views.sort_by(|(left_key, left), (right_key, right)| {
+        right
+            .total_ns
+            .cmp(&left.total_ns)
+            .then_with(|| left_key.cmp(right_key))
+    });
+    use std::fmt::Write as _;
+    let _ = write!(output, " gpui_view_self_floor_us=500 gpui_view_self_top=");
+    if top_views.is_empty() {
+        output.push_str("n/a");
+    } else {
+        for (index, ((name, phase), aggregate)) in top_views.iter().take(8).enumerate() {
+            if index > 0 {
+                output.push('|');
+            }
+            let mean_ns = aggregate.total_ns as f64 / aggregate.count as f64;
+            let _ = write!(
+                output,
+                "{name}.{phase}[n={}]_ms[total/mean/max]={:.3}/{:.3}/{:.3}",
+                aggregate.count,
+                aggregate.total_ns as f64 / NS_PER_MS,
+                mean_ns / NS_PER_MS,
+                aggregate.max_ns as f64 / NS_PER_MS,
+            );
+        }
+    }
+    if top_views.len() > 8 {
+        let _ = write!(output, " gpui_view_self_omitted={}", top_views.len() - 8);
+    }
+    if diagnostics.lost_entries > 0 {
+        let _ = write!(
+            output,
+            " gpui_journal_entries_lost={}",
+            diagnostics.lost_entries
+        );
+    }
+    output
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn quantile_index_nearest_rank(sample_count: usize, percentile: usize) -> usize {
+    debug_assert!(sample_count > 0);
+    debug_assert!((1..=100).contains(&percentile));
+    (sample_count * percentile).div_ceil(100) - 1
 }
 
 #[cfg(all(test, debug_assertions, feature = "frame-pacing-profiler"))]
@@ -143,6 +302,113 @@ mod frame_pacing_diagnostics_tests {
             ),
             "draw[n=3]_ms[min/mean/p50/p95/max]=1.000/2.000/2.000/3.000/4.000"
         );
+    }
+
+    #[test]
+    fn journal_summary_accumulates_draw_phases_in_milliseconds() {
+        let mut diagnostics = GpuiJournalDiagnostics::default();
+        diagnostics.record_draw(gpui::DrawPhases {
+            request_layout: Duration::from_millis(2),
+            prepaint: Duration::from_millis(3),
+            paint: Duration::from_millis(5),
+        });
+        diagnostics.record_draw(gpui::DrawPhases {
+            request_layout: Duration::from_millis(1),
+            prepaint: Duration::from_millis(2),
+            paint: Duration::from_millis(1),
+        });
+
+        assert_eq!(
+            format_gpui_journal_diagnostics(&diagnostics),
+            " gpui_draw_journal_events=2 gpui_draw_phase_request_layout[n=2]_ms[mean/p50/p95/max]=1.500/1.000/2.000/2.000 gpui_draw_phase_prepaint[n=2]_ms[mean/p50/p95/max]=2.500/2.000/3.000/3.000 gpui_draw_phase_paint[n=2]_ms[mean/p50/p95/max]=3.000/1.000/5.000/5.000 gpui_view_self_floor_us=500 gpui_view_self_top=n/a"
+        );
+    }
+
+    #[test]
+    fn journal_summary_aggregates_and_orders_view_self_time_deterministically() {
+        let mut diagnostics = GpuiJournalDiagnostics::default();
+        diagnostics.record_view(
+            "Workbench",
+            gpui::ViewPhase::RequestLayout,
+            Duration::from_millis(2),
+        );
+        diagnostics.record_view(
+            "Workbench",
+            gpui::ViewPhase::RequestLayout,
+            Duration::from_millis(4),
+        );
+        diagnostics.record_view(
+            "Workbench",
+            gpui::ViewPhase::Paint,
+            Duration::from_millis(3),
+        );
+
+        assert_eq!(
+            format_gpui_journal_diagnostics(&diagnostics),
+            " gpui_draw_journal_events=0 gpui_draw_phase_request_layout[n=0]=n/a gpui_draw_phase_prepaint[n=0]=n/a gpui_draw_phase_paint[n=0]=n/a gpui_view_self_floor_us=500 gpui_view_self_top=Workbench.request_layout[n=2]_ms[total/mean/max]=6.000/3.000/4.000|Workbench.paint[n=1]_ms[total/mean/max]=3.000/3.000/3.000"
+        );
+    }
+
+    #[test]
+    fn journal_summary_labels_missing_view_and_draw_samples() {
+        assert_eq!(
+            format_gpui_journal_diagnostics(&GpuiJournalDiagnostics::default()),
+            " gpui_draw_journal_events=0 gpui_draw_phase_request_layout[n=0]=n/a gpui_draw_phase_prepaint[n=0]=n/a gpui_draw_phase_paint[n=0]=n/a gpui_view_self_floor_us=500 gpui_view_self_top=n/a"
+        );
+    }
+
+    #[test]
+    fn journal_summary_caps_view_rows_and_reports_gaps() {
+        let mut diagnostics = GpuiJournalDiagnostics {
+            lost_entries: 2,
+            ..GpuiJournalDiagnostics::default()
+        };
+        for (name, millis) in [
+            ("ViewA", 10),
+            ("ViewB", 9),
+            ("ViewC", 8),
+            ("ViewD", 7),
+            ("ViewE", 6),
+            ("ViewF", 5),
+            ("ViewG", 4),
+            ("ViewH", 3),
+            ("ViewI", 2),
+        ] {
+            diagnostics.record_view(
+                name,
+                gpui::ViewPhase::RequestLayout,
+                Duration::from_millis(millis),
+            );
+        }
+
+        let report = format_gpui_journal_diagnostics(&diagnostics);
+        assert!(report.contains("ViewA.request_layout"));
+        assert!(report.contains("ViewH.request_layout"));
+        assert!(!report.contains("ViewI.request_layout"));
+        assert!(report.contains("gpui_view_self_omitted=1"));
+        assert!(report.ends_with("gpui_journal_entries_lost=2"));
+    }
+
+    #[test]
+    fn phase_quantiles_use_the_nearest_rank_index() {
+        assert_eq!(quantile_index_nearest_rank(1, 95), 0);
+        assert_eq!(quantile_index_nearest_rank(2, 50), 0);
+        assert_eq!(quantile_index_nearest_rank(2, 95), 1);
+        assert_eq!(quantile_index_nearest_rank(100, 95), 94);
+    }
+
+    #[test]
+    fn draw_phase_samples_keep_the_same_240_sample_bound_as_redraws() {
+        let mut diagnostics = GpuiJournalDiagnostics::default();
+        for _ in 0..=FRAME_PACING_DIAGNOSTICS_MAX_REDRAWS {
+            diagnostics.record_draw(gpui::DrawPhases::default());
+        }
+
+        assert_eq!(diagnostics.draw_count, 241);
+        assert_eq!(diagnostics.draw_phase_samples_ns.len(), 240);
+        assert_eq!(diagnostics.draw_phase_samples_dropped, 1);
+        assert!(format_gpui_journal_diagnostics(&diagnostics)
+            .contains("gpui_draw_phase_samples_dropped=1"));
     }
 }
 
@@ -207,12 +473,14 @@ fn report_frame_pacing_diagnostics(
     baseline: &gpui::FrameDurationSnapshot,
     elapsed: Duration,
     redraw_requests: usize,
+    journal_diagnostics: &GpuiJournalDiagnostics,
 ) -> String {
+    let journal_report = format_gpui_journal_diagnostics(journal_diagnostics);
     let snapshot = match frame_pacing_snapshot_since(window, baseline) {
         Ok(snapshot) => snapshot,
         Err(error) => {
             return format!(
-                "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw elapsed_ms={} redraw_requests={} baseline_delta_error={error} compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured",
+                "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw elapsed_ms={} redraw_requests={} baseline_delta_error={error} compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured{journal_report}",
                 elapsed.as_millis(),
                 redraw_requests,
             );
@@ -241,7 +509,7 @@ fn report_frame_pacing_diagnostics(
     }
     let bounds = window.bounds();
     let mut report = format!(
-        "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px={}x{} elapsed_ms={} redraw_requests={} gpui_animated_present_call_interval={} gpui_window_draw_wall_time={} gpui_dirty_to_host_submission_wall_time={} compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured",
+        "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px={}x{} elapsed_ms={} redraw_requests={} gpui_animated_present_call_interval={} gpui_window_draw_wall_time={} gpui_dirty_to_host_submission_wall_time={} compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured{journal_report}",
         bounds.size.width.0.round() as u32,
         bounds.size.height.0.round() as u32,
         elapsed.as_millis(),
@@ -270,7 +538,7 @@ fn report_frame_pacing_diagnostics(
 }
 
 #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
-fn advance_frame_pacing_diagnostics(window: &mut Window) {
+fn advance_frame_pacing_diagnostics(window: &mut Window, cx: &mut Context<Workbench>) {
     use std::io::Write as _;
 
     let state = FRAME_PACING_DIAGNOSTIC_STATE.get_or_init(|| {
@@ -279,6 +547,7 @@ fn advance_frame_pacing_diagnostics(window: &mut Window) {
             started_at: None,
             redraw_requests: 0,
             baseline: None,
+            journal_collector: None,
         })
     });
     let Ok(mut state) = state.lock() else {
@@ -296,6 +565,8 @@ fn advance_frame_pacing_diagnostics(window: &mut Window) {
         if state.mode == FramePacingDiagnosticMode::Running {
             state.started_at = Some(std::time::Instant::now());
             state.baseline = Some(window.frame_duration_snapshot());
+            let app = std::borrow::Borrow::<App>::borrow(cx);
+            state.journal_collector = Some(app.foreground_journal().collector());
         }
     }
     if state.mode != FramePacingDiagnosticMode::Running {
@@ -310,10 +581,21 @@ fn advance_frame_pacing_diagnostics(window: &mut Window) {
         window.request_animation_frame();
         return;
     }
+    let journal_diagnostics = state
+        .journal_collector
+        .as_mut()
+        .map(summarize_foreground_journal)
+        .unwrap_or_default();
     let Some(baseline) = state.baseline.as_ref() else {
         return;
     };
-    let report = report_frame_pacing_diagnostics(window, baseline, elapsed, state.redraw_requests);
+    let report = report_frame_pacing_diagnostics(
+        window,
+        baseline,
+        elapsed,
+        state.redraw_requests,
+        &journal_diagnostics,
+    );
     let _ = writeln!(std::io::stderr().lock(), "{report}");
     state.mode = FramePacingDiagnosticMode::Finished;
 }
@@ -10482,7 +10764,7 @@ fn save_picker_location(current_path: &str) -> (PathBuf, String) {
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
-        advance_frame_pacing_diagnostics(window);
+        advance_frame_pacing_diagnostics(window, cx);
         let title = native_window_title(&self.project_name);
         if self.last_native_window_title.as_deref() != Some(title.as_str()) {
             window.set_window_title(&title);

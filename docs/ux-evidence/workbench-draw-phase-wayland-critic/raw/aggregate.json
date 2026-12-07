@@ -1,0 +1,538 @@
+{
+  "runs": [
+    {
+      "run": "1000x700-run1",
+      "size": "1000x700",
+      "draw_n": 67,
+      "window_draw": {
+        "min": 41.222,
+        "mean": 42.574,
+        "p50": 41.615,
+        "p95": 42.402,
+        "max": 104.53
+      },
+      "phases": {
+        "request_layout": {
+          "n": 67,
+          "mean": 3.687,
+          "p50": 3.609,
+          "p95": 3.661,
+          "max": 8.721
+        },
+        "prepaint": {
+          "n": 67,
+          "mean": 26.131,
+          "p50": 25.681,
+          "p95": 26.073,
+          "max": 59.981
+        },
+        "paint": {
+          "n": 67,
+          "mean": 11.839,
+          "p50": 11.43,
+          "p95": 11.699,
+          "max": 34.965
+        }
+      },
+      "animated_present_interval": {
+        "n": 62,
+        "min": 42.828,
+        "mean": 44.406,
+        "p50": 43.549,
+        "p95": 49.775,
+        "max": 50.397
+      },
+      "journal_events": 67,
+      "journal_loss_or_overflow": false,
+      "idle_cpu_seconds": 0.0,
+      "idle_cpu_percent_one_core": 0.0,
+      "actual_size_matches": true,
+      "native_wayland": true,
+      "refresh_hz": 60.0,
+      "scale": 1,
+      "frame_classification": [
+        "67",
+        "0",
+        "64",
+        "128",
+        "1"
+      ]
+    },
+    {
+      "run": "1000x700-run2",
+      "size": "1000x700",
+      "draw_n": 67,
+      "window_draw": {
+        "min": 40.796,
+        "mean": 42.404,
+        "p50": 41.288,
+        "p95": 43.352,
+        "max": 107.151
+      },
+      "phases": {
+        "request_layout": {
+          "n": 67,
+          "mean": 3.729,
+          "p50": 3.584,
+          "p95": 4.318,
+          "max": 8.82
+        },
+        "prepaint": {
+          "n": 67,
+          "mean": 25.977,
+          "p50": 25.353,
+          "p95": 26.083,
+          "max": 61.939
+        },
+        "paint": {
+          "n": 67,
+          "mean": 11.775,
+          "p50": 11.357,
+          "p95": 11.894,
+          "max": 35.478
+        }
+      },
+      "animated_present_interval": {
+        "n": 62,
+        "min": 42.5,
+        "mean": 44.275,
+        "p50": 43.254,
+        "p95": 50.463,
+        "max": 52.199
+      },
+      "journal_events": 67,
+      "journal_loss_or_overflow": false,
+      "idle_cpu_seconds": 0.01,
+      "idle_cpu_percent_one_core": 0.3333219550551036,
+      "actual_size_matches": true,
+      "native_wayland": true,
+      "refresh_hz": 60.0,
+      "scale": 1,
+      "frame_classification": [
+        "67",
+        "0",
+        "64",
+        "128",
+        "1"
+      ]
+    },
+    {
+      "run": "1000x700-run3",
+      "size": "1000x700",
+      "draw_n": 66,
+      "window_draw": {
+        "min": 41.189,
+        "mean": 42.874,
+        "p50": 41.746,
+        "p95": 43.614,
+        "max": 105.578
+      },
+      "phases": {
+        "request_layout": {
+          "n": 66,
+          "mean": 3.683,
+          "p50": 3.564,
+          "p95": 3.9,
+          "max": 8.707
+        },
+        "prepaint": {
+          "n": 66,
+          "mean": 26.389,
+          "p50": 25.779,
+          "p95": 27.111,
+          "max": 60.709
+        },
+        "paint": {
+          "n": 66,
+          "mean": 11.861,
+          "p50": 11.423,
+          "p95": 12.406,
+          "max": 35.275
+        }
+      },
+      "animated_present_interval": {
+        "n": 61,
+        "min": 42.762,
+        "mean": 44.741,
+        "p50": 43.68,
+        "p95": 49.971,
+        "max": 58.655
+      },
+      "journal_events": 66,
+      "journal_loss_or_overflow": false,
+      "idle_cpu_seconds": 0.0,
+      "idle_cpu_percent_one_core": 0.0,
+      "actual_size_matches": true,
+      "native_wayland": true,
+      "refresh_hz": 60.0,
+      "scale": 1,
+      "frame_classification": [
+        "66",
+        "0",
+        "63",
+        "126",
+        "1"
+      ]
+    },
+    {
+      "run": "1256x756-run1",
+      "size": "1256x756",
+      "draw_n": 63,
+      "window_draw": {
+        "min": 43.221,
+        "mean": 45.064,
+        "p50": 43.614,
+        "p95": 45.646,
+        "max": 115.54
+      },
+      "phases": {
+        "request_layout": {
+          "n": 63,
+          "mean": 3.844,
+          "p50": 3.709,
+          "p95": 4.301,
+          "max": 8.957
+        },
+        "prepaint": {
+          "n": 63,
+          "mean": 26.661,
+          "p50": 25.871,
+          "p95": 27.07,
+          "max": 67.008
+        },
+        "paint": {
+          "n": 63,
+          "mean": 13.318,
+          "p50": 12.821,
+          "p95": 13.841,
+          "max": 38.335
+        }
+      },
+      "animated_present_interval": {
+        "n": 58,
+        "min": 44.99,
+        "mean": 46.57,
+        "p50": 45.613,
+        "p95": 50.364,
+        "max": 59.048
+      },
+      "journal_events": 63,
+      "journal_loss_or_overflow": false,
+      "idle_cpu_seconds": 0.01,
+      "idle_cpu_percent_one_core": 0.3333223395848251,
+      "actual_size_matches": true,
+      "native_wayland": true,
+      "refresh_hz": 60.0,
+      "scale": 1,
+      "frame_classification": [
+        "63",
+        "0",
+        "60",
+        "120",
+        "1"
+      ]
+    },
+    {
+      "run": "1256x756-run2",
+      "size": "1256x756",
+      "draw_n": 65,
+      "window_draw": {
+        "min": 42.271,
+        "mean": 43.791,
+        "p50": 42.631,
+        "p95": 43.745,
+        "max": 112.787
+      },
+      "phases": {
+        "request_layout": {
+          "n": 65,
+          "mean": 3.731,
+          "p50": 3.648,
+          "p95": 3.682,
+          "max": 8.813
+        },
+        "prepaint": {
+          "n": 65,
+          "mean": 25.909,
+          "p50": 25.269,
+          "p95": 25.857,
+          "max": 65.005
+        },
+        "paint": {
+          "n": 65,
+          "mean": 12.907,
+          "p50": 12.464,
+          "p95": 12.74,
+          "max": 37.703
+        }
+      },
+      "animated_present_interval": {
+        "n": 60,
+        "min": 43.975,
+        "mean": 45.369,
+        "p50": 44.564,
+        "p95": 50.332,
+        "max": 51.675
+      },
+      "journal_events": 65,
+      "journal_loss_or_overflow": false,
+      "idle_cpu_seconds": 0.01,
+      "idle_cpu_percent_one_core": 0.33332230480935904,
+      "actual_size_matches": true,
+      "native_wayland": true,
+      "refresh_hz": 60.0,
+      "scale": 1,
+      "frame_classification": [
+        "65",
+        "0",
+        "62",
+        "124",
+        "1"
+      ]
+    },
+    {
+      "run": "1256x756-run3",
+      "size": "1256x756",
+      "draw_n": 63,
+      "window_draw": {
+        "min": 43.483,
+        "mean": 45.461,
+        "p50": 43.975,
+        "p95": 47.645,
+        "max": 115.737
+      },
+      "phases": {
+        "request_layout": {
+          "n": 63,
+          "mean": 3.92,
+          "p50": 3.79,
+          "p95": 4.386,
+          "max": 8.907
+        },
+        "prepaint": {
+          "n": 63,
+          "mean": 27.017,
+          "p50": 26.219,
+          "p95": 28.534,
+          "max": 67.068
+        },
+        "paint": {
+          "n": 63,
+          "mean": 13.286,
+          "p50": 12.755,
+          "p95": 13.821,
+          "max": 38.509
+        }
+      },
+      "animated_present_interval": {
+        "n": 58,
+        "min": 45.449,
+        "mean": 46.797,
+        "p50": 45.908,
+        "p95": 50.528,
+        "max": 63.668
+      },
+      "journal_events": 63,
+      "journal_loss_or_overflow": false,
+      "idle_cpu_seconds": 0.01,
+      "idle_cpu_percent_one_core": 0.33332327552571805,
+      "actual_size_matches": true,
+      "native_wayland": true,
+      "refresh_hz": 60.0,
+      "scale": 1,
+      "frame_classification": [
+        "63",
+        "0",
+        "60",
+        "121",
+        "1"
+      ]
+    }
+  ],
+  "aggregate": {
+    "1000x700": {
+      "runs": 3,
+      "draw_samples_total": 200,
+      "draw_samples_per_run": [
+        67,
+        67,
+        66
+      ],
+      "window_draw_mean_across_run_summaries": 42.617333333333335,
+      "window_draw_p50_across_run_summaries": 41.54966666666667,
+      "phase_summary": {
+        "request_layout": {
+          "mean_across_run_summaries_mean": 3.6996666666666664,
+          "mean_range": [
+            3.683,
+            3.729
+          ],
+          "p50_across_run_summaries_mean": 3.5856666666666666,
+          "p50_range": [
+            3.564,
+            3.609
+          ],
+          "p95_across_run_summaries_mean": 3.9596666666666667,
+          "p95_range": [
+            3.661,
+            4.318
+          ],
+          "max_across_run_summaries_mean": 8.749333333333334,
+          "max_range": [
+            8.707,
+            8.82
+          ]
+        },
+        "prepaint": {
+          "mean_across_run_summaries_mean": 26.165666666666667,
+          "mean_range": [
+            25.977,
+            26.389
+          ],
+          "p50_across_run_summaries_mean": 25.604333333333333,
+          "p50_range": [
+            25.353,
+            25.779
+          ],
+          "p95_across_run_summaries_mean": 26.422333333333334,
+          "p95_range": [
+            26.073,
+            27.111
+          ],
+          "max_across_run_summaries_mean": 60.876333333333335,
+          "max_range": [
+            59.981,
+            61.939
+          ]
+        },
+        "paint": {
+          "mean_across_run_summaries_mean": 11.825000000000001,
+          "mean_range": [
+            11.775,
+            11.861
+          ],
+          "p50_across_run_summaries_mean": 11.403333333333332,
+          "p50_range": [
+            11.357,
+            11.43
+          ],
+          "p95_across_run_summaries_mean": 11.999666666666666,
+          "p95_range": [
+            11.699,
+            12.406
+          ],
+          "max_across_run_summaries_mean": 35.239333333333335,
+          "max_range": [
+            34.965,
+            35.478
+          ]
+        }
+      },
+      "all_draw_journal_counts_match": true,
+      "all_no_loss_or_overflow": true,
+      "idle_cpu_seconds": [
+        0.0,
+        0.01,
+        0.0
+      ],
+      "idle_cpu_percent_one_core": [
+        0.0,
+        0.3333219550551036,
+        0.0
+      ],
+      "all_exact_size_native_wayland": true
+    },
+    "1256x756": {
+      "runs": 3,
+      "draw_samples_total": 191,
+      "draw_samples_per_run": [
+        63,
+        65,
+        63
+      ],
+      "window_draw_mean_across_run_summaries": 44.772,
+      "window_draw_p50_across_run_summaries": 43.406666666666666,
+      "phase_summary": {
+        "request_layout": {
+          "mean_across_run_summaries_mean": 3.8316666666666666,
+          "mean_range": [
+            3.731,
+            3.92
+          ],
+          "p50_across_run_summaries_mean": 3.715666666666667,
+          "p50_range": [
+            3.648,
+            3.79
+          ],
+          "p95_across_run_summaries_mean": 4.123,
+          "p95_range": [
+            3.682,
+            4.386
+          ],
+          "max_across_run_summaries_mean": 8.892333333333333,
+          "max_range": [
+            8.813,
+            8.957
+          ]
+        },
+        "prepaint": {
+          "mean_across_run_summaries_mean": 26.529,
+          "mean_range": [
+            25.909,
+            27.017
+          ],
+          "p50_across_run_summaries_mean": 25.78633333333333,
+          "p50_range": [
+            25.269,
+            26.219
+          ],
+          "p95_across_run_summaries_mean": 27.153666666666666,
+          "p95_range": [
+            25.857,
+            28.534
+          ],
+          "max_across_run_summaries_mean": 66.36033333333333,
+          "max_range": [
+            65.005,
+            67.068
+          ]
+        },
+        "paint": {
+          "mean_across_run_summaries_mean": 13.170333333333334,
+          "mean_range": [
+            12.907,
+            13.318
+          ],
+          "p50_across_run_summaries_mean": 12.68,
+          "p50_range": [
+            12.464,
+            12.821
+          ],
+          "p95_across_run_summaries_mean": 13.467333333333332,
+          "p95_range": [
+            12.74,
+            13.841
+          ],
+          "max_across_run_summaries_mean": 38.18233333333333,
+          "max_range": [
+            37.703,
+            38.509
+          ]
+        }
+      },
+      "all_draw_journal_counts_match": true,
+      "all_no_loss_or_overflow": true,
+      "idle_cpu_seconds": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "idle_cpu_percent_one_core": [
+        0.3333223395848251,
+        0.33332230480935904,
+        0.33332327552571805
+      ],
+      "all_exact_size_native_wayland": true
+    }
+  }
+}

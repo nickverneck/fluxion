@@ -43,16 +43,30 @@ that a frame reached the display. The profiler adds instrumentation overhead.
 
 ## Remaining P1 #4 work
 
-- Profile the full-window 41–44 ms `Window::draw` cost into Workbench render,
-  layout/paint, and viewport callback phases. Measure an idle/static baseline
-  separately from a controlled redraw, identify the expensive path, and reduce
-  it where practical. Keep the frame-budget classification distinct from
-  actual presentation timing.
+The bounded native Wayland captures now attribute the full `Window::draw`
+cost to request-layout, prepaint, and paint and include named view self-time.
+Across three runs each at 1000×700 and 1256×756, prepaint averaged 26.166 ms
+and 26.529 ms; paint averaged 11.825 ms and 13.170 ms; request-layout
+averaged 3.700 ms and 3.832 ms. Static process CPU samples were 0–0.01 s over
+three seconds. The Workbench view accounts for only about 1.5–1.6 ms of
+prepaint, leaving GPUI element/layout prepaint as the next CPU attribution
+task. These are instrumented debug CPU timings; compositor presentation and
+GPU execution remain unavailable. See the [native report and evidence
+review](workbench-draw-phase-wayland-critic/report.md), [source
+investigation](workbench-draw-cost-investigation.md), and [source
+review](workbench-draw-phase-source-review.md).
+
+Remaining performance follow-ups:
+
+- Add a bounded CPU summary around the `gpu_canvas` callback and `Viewport::draw`
+  to compare their cost with GPUI paint.
+- Attribute GPUI element/layout prepaint work and optimize one measured
+  contributor, with before/after capture and UI state checks.
 - Investigate an app-facing Wayland presentation-feedback path and a
   capability-checked timestamp-query request for GPUI's shared wgpu device.
-  The current stack exposes neither exact compositor presentation feedback nor
-  GPU execution timestamps. Keep both explicitly unavailable until such a path
-  is added and validated.
+  The current stack exposes neither exact compositor presentation feedback
+  nor GPU execution timestamps. Keep both explicitly unavailable until such a
+  path is added and validated.
 
 These open items remain under P1 #4 in [the backlog](../backlog.md).
 
