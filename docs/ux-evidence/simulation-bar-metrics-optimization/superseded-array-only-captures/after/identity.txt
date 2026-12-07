@@ -1,0 +1,4 @@
+main.rs 005997a41c085e4ed261a66c787333a8b39fcd2d280942231db094ff5273462f  prototypes/workbench-ui/src/main.rs
+binary 7452d56dd411dfd64e767bea067687407aa7b026d82ad8fed55626474775c63c  prototypes/workbench-ui/target/debug/electrocad-workbench-prototype
+rustc 1.97.1 (8bab26f4f 2026-07-14)
+cargo 1.97.1 (c980f4866 2026-06-30)

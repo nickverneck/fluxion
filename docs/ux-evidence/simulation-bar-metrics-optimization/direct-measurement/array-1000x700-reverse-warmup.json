@@ -1,0 +1,29 @@
+{
+  "variant": "array",
+  "label": "reverse-warmup",
+  "native_wayland": true,
+  "xwayland": false,
+  "window_logical_px": [
+    1000,
+    700
+  ],
+  "workspace": "3",
+  "pid": 374407,
+  "client_address": "0x55a675cc26b0",
+  "client_origin": [
+    1420,
+    730
+  ],
+  "started_utc": "2026-12-07T15:57:39.098117+00:00",
+  "source_sha256": "cee26712197524e2cb8ea363393054b73a0149d2e9e1972adef2cb0c85b4f90d",
+  "binary_sha256": "e43446d32ad008a7fea6f03027fef2113f7b51a563a7753cbb5bcfe509d1c30b",
+  "environment": {
+    "ELECTROCAD_FRAME_PACING_DIAGNOSTICS": "1",
+    "ELECTROCAD_FRAME_PACING_WINDOW_SIZE": "1000x700",
+    "ELECTROCAD_METRIC_CONSTRUCTION_DIAGNOSTICS": "1"
+  },
+  "metric_timing_samples": 64,
+  "frame_diagnostics_line": "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px=1000x700 elapsed_ms=3036 redraw_requests=64 gpui_animated_present_call_interval=present_call_interval[n=59]_ms[min/mean/p50/p95/max]=43.385/46.516/43.909/66.617/66.978 gpui_window_draw_wall_time=window_draw[n=64]_ms[min/mean/p50/p95/max]=41.746/43.238/42.238/42.926/106.430 gpui_dirty_to_host_submission_wall_time=dirty_to_host_submission[n=62]_ms[min/mean/p50/p95/max]=42.369/42.982/42.828/43.647/51.413 compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured gpui_draw_journal_events=64 gpui_draw_phase_request_layout[n=64]_ms[mean/p50/p95/max]=3.889/3.802/3.876/8.970 gpui_draw_phase_prepaint[n=64]_ms[mean/p50/p95/max]=26.385/25.860/26.330/60.861 gpui_draw_phase_paint[n=64]_ms[mean/p50/p95/max]=12.025/11.578/11.940/35.737 gpui_view_self_floor_us=500 gpui_view_self_top=electrocad_workbench_prototype::Workbench.paint[n=64]_ms[total/mean/max]=769.038/12.016/35.725|electrocad_workbench_prototype::Workbench.request_layout[n=64]_ms[total/mean/max]=248.126/3.877/8.949|electrocad_workbench_prototype::Workbench.prepaint[n=64]_ms[total/mean/max]=100.510/1.570/1.769 refresh_ms=33.333:frames_drawn=64,frames_on_time=0,frames_late=61,missed_refreshes=61,frames_unmeasured=1",
+  "metrics_construction_line": "[simulation-metrics-construction] scope=result-map-or-else samples=64 ns[min/mean/p50/p95/max]=1001/1185.6/1140/1470/1800",
+  "log_file": "array-1000x700-reverse-warmup.log"
+}

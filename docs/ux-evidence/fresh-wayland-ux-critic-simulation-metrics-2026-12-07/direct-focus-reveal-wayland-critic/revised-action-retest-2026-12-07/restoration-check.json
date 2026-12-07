@@ -1,0 +1,14 @@
+{
+  "active_workspace": true,
+  "active_window": true,
+  "cursor": true,
+  "client_set_and_geometry": true,
+  "workspace_set": true,
+  "monitor_layout": true,
+  "atspi_exact": true,
+  "external_atspi_disabled_after_exit": true,
+  "toolkit_accessibility": true,
+  "screen_reader_enabled": true,
+  "workbench_closed": true,
+  "cleanup_errors": []
+}

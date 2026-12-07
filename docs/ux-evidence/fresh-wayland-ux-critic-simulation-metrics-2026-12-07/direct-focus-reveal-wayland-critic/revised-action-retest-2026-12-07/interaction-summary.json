@@ -1,0 +1,591 @@
+{
+  "selected_return_state": {
+    "tree_items": [
+      {
+        "name": "Return wire: Cu · AWG 12 · 2.00 m",
+        "role": "tree item",
+        "focused": true,
+        "selected": true,
+        "showing": true,
+        "focusable": true,
+        "enabled": true,
+        "extents": [
+          15,
+          373,
+          146,
+          62
+        ]
+      }
+    ],
+    "inspector_headings": [
+      "Properties for Return wire"
+    ]
+  },
+  "compact_scroll_actions": 20,
+  "compact_before_focus": {
+    "name": "Return wire initial temperature in °C",
+    "role": "entry",
+    "focused": false,
+    "selected": false,
+    "showing": true,
+    "focusable": true,
+    "enabled": true,
+    "extents": [
+      797,
+      -432,
+      100,
+      37
+    ]
+  },
+  "compact_direct_focus": {
+    "grab_focus_returned": true,
+    "before": {
+      "field": {
+        "name": "Return wire initial temperature in °C",
+        "role": "entry",
+        "focused": false,
+        "selected": false,
+        "showing": true,
+        "focusable": true,
+        "enabled": true,
+        "extents": [
+          797,
+          -432,
+          100,
+          37
+        ]
+      },
+      "heading": {
+        "name": "Properties for Return wire",
+        "role": "panel",
+        "focused": false,
+        "selected": false,
+        "showing": true,
+        "focusable": false,
+        "enabled": true,
+        "extents": [
+          797,
+          69,
+          132,
+          23
+        ]
+      }
+    },
+    "after": {
+      "field": {
+        "name": "Return wire initial temperature in °C",
+        "role": "entry",
+        "focused": true,
+        "selected": false,
+        "showing": true,
+        "focusable": true,
+        "enabled": true,
+        "extents": [
+          797,
+          132,
+          100,
+          39
+        ]
+      },
+      "heading": {
+        "name": "Properties for Return wire",
+        "role": "panel",
+        "focused": false,
+        "selected": false,
+        "showing": true,
+        "focusable": false,
+        "enabled": true,
+        "extents": [
+          797,
+          69,
+          132,
+          23
+        ]
+      }
+    },
+    "client_size": [
+      1000,
+      700
+    ],
+    "properties_panel_bounds_window_local": [
+      784,
+      55,
+      1000,
+      480
+    ],
+    "field_bounds_inside_properties_panel": true,
+    "focus_ring_pixels_near_accent": {
+      "pixels_within_8_rgb": 496,
+      "sample_coordinates": [
+        [
+          802,
+          132
+        ],
+        [
+          803,
+          132
+        ],
+        [
+          804,
+          132
+        ],
+        [
+          805,
+          132
+        ],
+        [
+          806,
+          132
+        ],
+        [
+          807,
+          132
+        ],
+        [
+          808,
+          132
+        ],
+        [
+          809,
+          132
+        ],
+        [
+          810,
+          132
+        ],
+        [
+          811,
+          132
+        ],
+        [
+          812,
+          132
+        ],
+        [
+          813,
+          132
+        ],
+        [
+          814,
+          132
+        ],
+        [
+          815,
+          132
+        ],
+        [
+          816,
+          132
+        ],
+        [
+          817,
+          132
+        ],
+        [
+          818,
+          132
+        ],
+        [
+          819,
+          132
+        ],
+        [
+          820,
+          132
+        ],
+        [
+          821,
+          132
+        ],
+        [
+          822,
+          132
+        ],
+        [
+          823,
+          132
+        ],
+        [
+          824,
+          132
+        ],
+        [
+          825,
+          132
+        ]
+      ],
+      "accent_rgb": [
+        98,
+        214,
+        208
+      ]
+    },
+    "screenshot": "direct-focus-revealed-1000x700.png",
+    "screenshot_dimensions": [
+      1000,
+      700
+    ]
+  },
+  "resize_held_focus": {
+    "field": {
+      "name": "Return wire initial temperature in °C",
+      "role": "entry",
+      "focused": true,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents": [
+        977,
+        75,
+        172,
+        39
+      ]
+    },
+    "panel_bounds_window_local": [
+      964,
+      55,
+      1256,
+      533
+    ],
+    "field_bounds_inside_properties_panel": true,
+    "focus_ring_pixels_near_accent": {
+      "pixels_within_8_rgb": 350,
+      "sample_coordinates": [
+        [
+          977,
+          105
+        ],
+        [
+          978,
+          105
+        ],
+        [
+          1147,
+          105
+        ],
+        [
+          1148,
+          105
+        ],
+        [
+          977,
+          106
+        ],
+        [
+          978,
+          106
+        ],
+        [
+          1147,
+          106
+        ],
+        [
+          1148,
+          106
+        ],
+        [
+          977,
+          107
+        ],
+        [
+          978,
+          107
+        ],
+        [
+          1147,
+          107
+        ],
+        [
+          1148,
+          107
+        ],
+        [
+          977,
+          108
+        ],
+        [
+          978,
+          108
+        ],
+        [
+          1147,
+          108
+        ],
+        [
+          1148,
+          108
+        ],
+        [
+          978,
+          109
+        ],
+        [
+          1147,
+          109
+        ],
+        [
+          978,
+          110
+        ],
+        [
+          1147,
+          110
+        ],
+        [
+          979,
+          111
+        ],
+        [
+          1146,
+          111
+        ],
+        [
+          980,
+          112
+        ],
+        [
+          981,
+          112
+        ]
+      ],
+      "accent_rgb": [
+        98,
+        214,
+        208
+      ]
+    },
+    "screenshot": "resize-held-focus-1256x756.png"
+  },
+  "wide_scroll_actions": 6,
+  "wide_before_focus": {
+    "name": "Return wire initial temperature in °C",
+    "role": "entry",
+    "focused": false,
+    "selected": false,
+    "showing": true,
+    "focusable": true,
+    "enabled": true,
+    "extents": [
+      977,
+      -275,
+      172,
+      37
+    ]
+  },
+  "wide_direct_focus": {
+    "grab_focus_returned": true,
+    "before": {
+      "field": {
+        "name": "Return wire initial temperature in °C",
+        "role": "entry",
+        "focused": false,
+        "selected": false,
+        "showing": true,
+        "focusable": true,
+        "enabled": true,
+        "extents": [
+          977,
+          -275,
+          172,
+          37
+        ]
+      },
+      "heading": {
+        "name": "Properties for Return wire",
+        "role": "panel",
+        "focused": false,
+        "selected": false,
+        "showing": true,
+        "focusable": false,
+        "enabled": true,
+        "extents": [
+          977,
+          69,
+          167,
+          23
+        ]
+      }
+    },
+    "after": {
+      "field": {
+        "name": "Return wire initial temperature in °C",
+        "role": "entry",
+        "focused": true,
+        "selected": false,
+        "showing": true,
+        "focusable": true,
+        "enabled": true,
+        "extents": [
+          977,
+          132,
+          172,
+          39
+        ]
+      },
+      "heading": {
+        "name": "Properties for Return wire",
+        "role": "panel",
+        "focused": false,
+        "selected": false,
+        "showing": true,
+        "focusable": false,
+        "enabled": true,
+        "extents": [
+          977,
+          69,
+          167,
+          23
+        ]
+      }
+    },
+    "client_size": [
+      1256,
+      756
+    ],
+    "properties_panel_bounds_window_local": [
+      964,
+      55,
+      1256,
+      533
+    ],
+    "field_bounds_inside_properties_panel": true,
+    "focus_ring_pixels_near_accent": {
+      "pixels_within_8_rgb": 784,
+      "sample_coordinates": [
+        [
+          982,
+          132
+        ],
+        [
+          983,
+          132
+        ],
+        [
+          984,
+          132
+        ],
+        [
+          985,
+          132
+        ],
+        [
+          986,
+          132
+        ],
+        [
+          987,
+          132
+        ],
+        [
+          988,
+          132
+        ],
+        [
+          989,
+          132
+        ],
+        [
+          990,
+          132
+        ],
+        [
+          991,
+          132
+        ],
+        [
+          992,
+          132
+        ],
+        [
+          993,
+          132
+        ],
+        [
+          994,
+          132
+        ],
+        [
+          995,
+          132
+        ],
+        [
+          996,
+          132
+        ],
+        [
+          997,
+          132
+        ],
+        [
+          998,
+          132
+        ],
+        [
+          999,
+          132
+        ],
+        [
+          1000,
+          132
+        ],
+        [
+          1001,
+          132
+        ],
+        [
+          1002,
+          132
+        ],
+        [
+          1003,
+          132
+        ],
+        [
+          1004,
+          132
+        ],
+        [
+          1005,
+          132
+        ]
+      ],
+      "accent_rgb": [
+        98,
+        214,
+        208
+      ]
+    },
+    "screenshot": "direct-focus-revealed-1256x756.png",
+    "screenshot_dimensions": [
+      1256,
+      756
+    ]
+  },
+  "selection_unchanged": false,
+  "labels_fingerprint": "ff59edbdbdd53bd1759271ab2577af1b93dc3b5cec2310307edebd8c206bceb2",
+  "project_edit_or_save": false,
+  "simulation_started": false,
+  "selection_after": {
+    "tree_items": [
+      {
+        "name": "Return wire: Cu · AWG 12 · 2.00 m",
+        "role": "tree item",
+        "focused": false,
+        "selected": true,
+        "showing": true,
+        "focusable": true,
+        "enabled": true,
+        "extents": [
+          19,
+          375,
+          208,
+          60
+        ]
+      }
+    ],
+    "inspector_headings": [
+      "Properties for Return wire"
+    ]
+  }
+}

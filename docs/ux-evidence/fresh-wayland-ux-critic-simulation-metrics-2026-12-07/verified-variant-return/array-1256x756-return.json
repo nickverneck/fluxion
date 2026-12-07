@@ -1,0 +1,37 @@
+{
+  "variant": "array",
+  "source_sha256": "cee26712197524e2cb8ea363393054b73a0149d2e9e1972adef2cb0c85b4f90d",
+  "binary_sha256": "e43446d32ad008a7fea6f03027fef2113f7b51a563a7753cbb5bcfe509d1c30b",
+  "native_wayland": true,
+  "xwayland": false,
+  "logical_client_size": [
+    1256,
+    756
+  ],
+  "workspace": "3",
+  "selected_tree_item": {
+    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "focused": true,
+    "selected": true,
+    "enabled": true,
+    "showing": true,
+    "focusable": true,
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "extents": [
+      19,
+      373,
+      208,
+      62
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  "matching_inspector": "Properties for Return wire",
+  "selected_route_visible": true,
+  "no_project_edit_or_save": true,
+  "simulation_started": false,
+  "screenshot": "array-1256x756-return.png",
+  "atspi_snapshot": "array-1256x756-return-tree.json"
+}

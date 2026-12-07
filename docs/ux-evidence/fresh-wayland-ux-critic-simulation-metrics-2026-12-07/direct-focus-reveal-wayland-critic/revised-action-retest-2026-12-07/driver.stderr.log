@@ -1,0 +1,9 @@
+Original native test driver process exit status: 1.
+The driver reached all three native focus measurements and completed its finally cleanup, then failed only in the over-broad selection/inspector equality check. Exact terminal exception:
+
+Traceback (most recent call last):
+  File "/home/nick/dev/fluxion/docs/ux-evidence/fresh-wayland-ux-critic-simulation-metrics-2026-12-07/direct-focus-reveal-wayland-critic/revised-action-retest-2026-12-07/critic.py", line 381, in <module>
+    raise RuntimeError("design selection/inspector changed during focus check")
+RuntimeError: design selection/inspector changed during focus check
+
+The raw comparison included transient focused state and AT-SPI extents. The selected Return tree item and inspector heading were unchanged. At wide size, the scroll affordance names also changed as the inspector moved; the corrected comparison explicitly excludes focus, geometry, and those scroll-only labels. See normalized-comparison.json and report.md. The Python AT-SPI adapter emitted repeated unknown-signature warnings during the live session; native tree/action calls completed and screenshots were captured.

@@ -1,0 +1,20 @@
+--- a/prototypes/workbench-ui/src/main.rs
++++ b/prototypes/workbench-ui/src/main.rs
+@@ -27588,7 +27588,7 @@
+         .then(std::time::Instant::now);
+     let metrics = result.map_or_else(
+         || {
+-            [
++            vec![
+                 ("CURRENT", DashboardMetricValue::Text("— A".to_owned())),
+                 ("TERMINAL", DashboardMetricValue::Text("— V".to_owned())),
+                 (
+@@ -27603,7 +27603,7 @@
+             ]
+         },
+         |result| {
+-            [
++            vec![
+                 (
+                     "CURRENT",
+                     DashboardMetricValue::Text(format!("{:.3} A", result.current_a)),

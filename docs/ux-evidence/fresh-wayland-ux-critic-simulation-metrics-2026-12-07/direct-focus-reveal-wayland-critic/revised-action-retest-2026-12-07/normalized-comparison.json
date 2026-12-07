@@ -1,0 +1,152 @@
+{
+  "normalization": "Accessible identity is compared using name, role, and selected state only. Focus state and bounds are excluded because AT focus moves to the input and the reveal intentionally scrolls. Viewport-only names More properties … and Scroll Properties … are excluded because their status follows the scroll position.",
+  "selection": {
+    "before": {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "focused": true,
+      "selected": true,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents": [
+        15,
+        373,
+        146,
+        62
+      ]
+    },
+    "after": {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents": [
+        19,
+        375,
+        208,
+        60
+      ]
+    },
+    "normalized_identity_equal": true,
+    "inspector_heading_before": [
+      "Properties for Return wire"
+    ],
+    "inspector_heading_after": [
+      "Properties for Return wire"
+    ],
+    "inspector_heading_unchanged": true
+  },
+  "stable_identity_pre_post": [
+    {
+      "case": "1000x700 direct focus",
+      "pre_node_count": 53,
+      "post_node_count": 53,
+      "identity_unchanged": true,
+      "pre_sha256": "568c72b3ae90b8f5983bd75e2afdeada895578c8f6b832ec150895e1022a690a",
+      "post_sha256": "568c72b3ae90b8f5983bd75e2afdeada895578c8f6b832ec150895e1022a690a",
+      "excluded": "focus state, bounds, and names of scroll-only More properties/Scroll Properties cues"
+    },
+    {
+      "case": "1256x756 direct focus",
+      "pre_node_count": 53,
+      "post_node_count": 53,
+      "identity_unchanged": true,
+      "pre_sha256": "865ed3692db2c8ab9562b57d3264398e95d9177e23e52020ab6f00e61635d4d2",
+      "post_sha256": "865ed3692db2c8ab9562b57d3264398e95d9177e23e52020ab6f00e61635d4d2",
+      "excluded": "focus state, bounds, and names of scroll-only More properties/Scroll Properties cues"
+    }
+  ],
+  "native_focus": {
+    "1000x700": {
+      "grab_focus_returned": true,
+      "focused_after": true,
+      "showing_after": true,
+      "bounds_before": [
+        797,
+        -432,
+        100,
+        37
+      ],
+      "bounds_after": [
+        797,
+        132,
+        100,
+        39
+      ],
+      "panel_bounds": [
+        784,
+        55,
+        1000,
+        480
+      ],
+      "inside_panel": true,
+      "accent_pixels_within_8_rgb": 496
+    },
+    "resize_held_1256x756": {
+      "focused": true,
+      "bounds": [
+        977,
+        75,
+        172,
+        39
+      ],
+      "panel_bounds": [
+        964,
+        55,
+        1256,
+        533
+      ],
+      "inside_panel": true,
+      "accent_pixels_within_8_rgb": 350
+    },
+    "1256x756_repeated_from_offscreen": {
+      "grab_focus_returned": true,
+      "focused_after": true,
+      "showing_after": true,
+      "bounds_before": [
+        977,
+        -275,
+        172,
+        37
+      ],
+      "bounds_after": [
+        977,
+        132,
+        172,
+        39
+      ],
+      "panel_bounds": [
+        964,
+        55,
+        1256,
+        533
+      ],
+      "inside_panel": true,
+      "accent_pixels_within_8_rgb": 784
+    }
+  },
+  "project_edit_or_save": false,
+  "simulation_started": false,
+  "desktop_restoration": {
+    "active_workspace": true,
+    "active_window": true,
+    "cursor": true,
+    "client_set_and_geometry": true,
+    "workspace_set": true,
+    "monitor_layout": true,
+    "atspi_exact": true,
+    "external_atspi_disabled_after_exit": true,
+    "toolkit_accessibility": true,
+    "screen_reader_enabled": true,
+    "workbench_closed": true,
+    "cleanup_errors": []
+  },
+  "source_sha256": "f58192ef70fe223b5a95dd55d744c29cd293c789673a43beeb2f46180140b085",
+  "binary_sha256": "b7a13fcf6aed19111af9675dcec1eca804ab833c31c34101d3b47f4e4062d89b",
+  "original_driver_exit_status": 1,
+  "driver_exit_explanation": "The native focus probes and cleanup completed. The first driver’s final raw equality compared expected focused-state and bounds changes, then returned exit 1. The comparison was corrected after the run and applied offline to captured AT-SPI trees. No UI rerun was made."
+}

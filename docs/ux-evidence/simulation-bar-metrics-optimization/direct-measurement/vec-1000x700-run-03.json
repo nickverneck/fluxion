@@ -1,0 +1,29 @@
+{
+  "variant": "vec",
+  "label": "run-03",
+  "native_wayland": true,
+  "xwayland": false,
+  "window_logical_px": [
+    1000,
+    700
+  ],
+  "workspace": "3",
+  "pid": 373666,
+  "client_address": "0x55a675cc26b0",
+  "client_origin": [
+    1420,
+    730
+  ],
+  "started_utc": "2026-12-07T15:55:26.696362+00:00",
+  "source_sha256": "9d80ca0995cd0a3337d8623602dbbd0e8631591b54fc768eab150d6195d6842d",
+  "binary_sha256": "2d51208bae75784a077590a3f341911b9c2eff387b2ab2be1c421a2bd3dd0d54",
+  "environment": {
+    "ELECTROCAD_FRAME_PACING_DIAGNOSTICS": "1",
+    "ELECTROCAD_FRAME_PACING_WINDOW_SIZE": "1000x700",
+    "ELECTROCAD_METRIC_CONSTRUCTION_DIAGNOSTICS": "1"
+  },
+  "metric_timing_samples": 63,
+  "frame_diagnostics_line": "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px=1000x700 elapsed_ms=3033 redraw_requests=63 gpui_animated_present_call_interval=present_call_interval[n=58]_ms[min/mean/p50/p95/max]=43.942/47.218/44.335/66.879/75.497 gpui_window_draw_wall_time=window_draw[n=63]_ms[min/mean/p50/p95/max]=41.910/43.528/42.402/43.844/107.020 gpui_dirty_to_host_submission_wall_time=dirty_to_host_submission[n=61]_ms[min/mean/p50/p95/max]=42.631/43.311/43.057/44.270/52.101 compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured gpui_draw_journal_events=63 gpui_draw_phase_request_layout[n=63]_ms[mean/p50/p95/max]=3.930/3.837/3.921/9.093 gpui_draw_phase_prepaint[n=63]_ms[mean/p50/p95/max]=26.699/26.105/26.700/61.502 gpui_draw_phase_paint[n=63]_ms[mean/p50/p95/max]=11.961/11.511/12.065/35.554 gpui_view_self_floor_us=500 gpui_view_self_top=electrocad_workbench_prototype::Workbench.paint[n=63]_ms[total/mean/max]=753.012/11.953/35.543|electrocad_workbench_prototype::Workbench.request_layout[n=63]_ms[total/mean/max]=246.863/3.918/9.072|electrocad_workbench_prototype::Workbench.prepaint[n=63]_ms[total/mean/max]=97.786/1.552/1.764 refresh_ms=33.333:frames_drawn=63,frames_on_time=0,frames_late=60,missed_refreshes=60,frames_unmeasured=1",
+  "metrics_construction_line": "[simulation-metrics-construction] scope=result-map-or-else samples=63 ns[min/mean/p50/p95/max]=1070/1198.9/1180/1400/1890",
+  "log_file": "vec-1000x700-run-03.log"
+}

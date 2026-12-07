@@ -1,0 +1,6 @@
+Date local: 2026-12-07T11:18:58.894026-05:00
+WAYLAND_DISPLAY=wayland-1
+DISPLAY=:0
+XDG_SESSION_TYPE=None
+Orca path: None
+Python AT-SPI: available through PyGObject

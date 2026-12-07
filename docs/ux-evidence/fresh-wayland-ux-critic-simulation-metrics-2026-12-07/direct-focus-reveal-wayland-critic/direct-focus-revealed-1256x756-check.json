@@ -1,0 +1,139 @@
+{
+  "grab_focus_returned": true,
+  "before": {
+    "field": {
+      "name": "Return wire initial temperature in \u00b0C",
+      "role": "entry",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        -275,
+        172,
+        37
+      ]
+    },
+    "inspector_heading_bounds": [
+      977,
+      69,
+      167,
+      23
+    ],
+    "ancestor_chain": [
+      {
+        "name": "ElectroCAD - 48 V discharge bench",
+        "role": "frame",
+        "focused": false,
+        "selected": false,
+        "showing": true,
+        "focusable": false,
+        "enabled": true,
+        "extents_screen": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "name": "electrocad-workbench-prototype",
+        "role": "application",
+        "focused": false,
+        "selected": false,
+        "showing": false,
+        "focusable": false,
+        "enabled": false,
+        "extents_screen": null
+      },
+      {
+        "name": "main",
+        "role": "desktop frame",
+        "focused": false,
+        "selected": false,
+        "showing": false,
+        "focusable": false,
+        "enabled": false,
+        "extents_screen": [
+          0,
+          0,
+          1024,
+          768
+        ]
+      }
+    ]
+  },
+  "after": {
+    "field": {
+      "name": "Return wire initial temperature in \u00b0C",
+      "role": "entry",
+      "focused": true,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        -275,
+        172,
+        37
+      ]
+    },
+    "inspector_heading_bounds": [
+      977,
+      69,
+      167,
+      23
+    ],
+    "ancestor_chain": [
+      {
+        "name": "ElectroCAD - 48 V discharge bench",
+        "role": "frame",
+        "focused": false,
+        "selected": false,
+        "showing": true,
+        "focusable": false,
+        "enabled": true,
+        "extents_screen": [
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "name": "electrocad-workbench-prototype",
+        "role": "application",
+        "focused": false,
+        "selected": false,
+        "showing": false,
+        "focusable": false,
+        "enabled": false,
+        "extents_screen": null
+      },
+      {
+        "name": "main",
+        "role": "desktop frame",
+        "focused": false,
+        "selected": false,
+        "showing": false,
+        "focusable": false,
+        "enabled": false,
+        "extents_screen": [
+          0,
+          0,
+          1024,
+          768
+        ]
+      }
+    ]
+  },
+  "field_inside_accessible_container": false,
+  "field_showing": true,
+  "client_size": [
+    1256,
+    756
+  ]
+}

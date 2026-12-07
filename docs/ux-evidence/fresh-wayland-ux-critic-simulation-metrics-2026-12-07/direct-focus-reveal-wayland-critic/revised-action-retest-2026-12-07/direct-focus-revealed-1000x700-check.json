@@ -1,0 +1,189 @@
+{
+  "grab_focus_returned": true,
+  "before": {
+    "field": {
+      "name": "Return wire initial temperature in \u00b0C",
+      "role": "entry",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents": [
+        797,
+        -432,
+        100,
+        37
+      ]
+    },
+    "heading": {
+      "name": "Properties for Return wire",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents": [
+        797,
+        69,
+        132,
+        23
+      ]
+    }
+  },
+  "after": {
+    "field": {
+      "name": "Return wire initial temperature in \u00b0C",
+      "role": "entry",
+      "focused": true,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents": [
+        797,
+        132,
+        100,
+        39
+      ]
+    },
+    "heading": {
+      "name": "Properties for Return wire",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents": [
+        797,
+        69,
+        132,
+        23
+      ]
+    }
+  },
+  "client_size": [
+    1000,
+    700
+  ],
+  "properties_panel_bounds_window_local": [
+    784,
+    55,
+    1000,
+    480
+  ],
+  "field_bounds_inside_properties_panel": true,
+  "focus_ring_pixels_near_accent": {
+    "pixels_within_8_rgb": 496,
+    "sample_coordinates": [
+      [
+        802,
+        132
+      ],
+      [
+        803,
+        132
+      ],
+      [
+        804,
+        132
+      ],
+      [
+        805,
+        132
+      ],
+      [
+        806,
+        132
+      ],
+      [
+        807,
+        132
+      ],
+      [
+        808,
+        132
+      ],
+      [
+        809,
+        132
+      ],
+      [
+        810,
+        132
+      ],
+      [
+        811,
+        132
+      ],
+      [
+        812,
+        132
+      ],
+      [
+        813,
+        132
+      ],
+      [
+        814,
+        132
+      ],
+      [
+        815,
+        132
+      ],
+      [
+        816,
+        132
+      ],
+      [
+        817,
+        132
+      ],
+      [
+        818,
+        132
+      ],
+      [
+        819,
+        132
+      ],
+      [
+        820,
+        132
+      ],
+      [
+        821,
+        132
+      ],
+      [
+        822,
+        132
+      ],
+      [
+        823,
+        132
+      ],
+      [
+        824,
+        132
+      ],
+      [
+        825,
+        132
+      ]
+    ],
+    "accent_rgb": [
+      98,
+      214,
+      208
+    ]
+  },
+  "screenshot": "direct-focus-revealed-1000x700.png",
+  "screenshot_dimensions": [
+    1000,
+    700
+  ]
+}

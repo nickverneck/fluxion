@@ -1,0 +1,153 @@
+{
+  "scope": "Fresh native Hyprland Wayland direct-focus reveal verification; current source and existing built binary; no project edits, save, or simulation.",
+  "results": {
+    "compact_1000x700": {
+      "grab_focus_returned": true,
+      "focused_after": true,
+      "showing_state_after": true,
+      "bounds_before": [
+        797,
+        -432,
+        100,
+        37
+      ],
+      "bounds_after": [
+        797,
+        -432,
+        100,
+        37
+      ],
+      "visible_in_properties_panel": false,
+      "visible_focus_ring": false
+    },
+    "resize_while_focus_held_1256x756": {
+      "focused_after_resize": true,
+      "showing_state_after": true,
+      "bounds_after_resize": [
+        977,
+        132,
+        172,
+        37
+      ],
+      "field_visible_in_properties_panel": true,
+      "visible_focus_ring": false
+    },
+    "wide_direct_focus_1256x756": {
+      "grab_focus_returned": true,
+      "focused_after": true,
+      "showing_state_after": true,
+      "bounds_before": [
+        977,
+        -275,
+        172,
+        37
+      ],
+      "bounds_after": [
+        977,
+        -275,
+        172,
+        37
+      ],
+      "visible_in_properties_panel": false,
+      "visible_focus_ring": false
+    }
+  },
+  "accessibility_limit": "No usable scroll-pane/panel ancestor exposed for the field; the “Properties for Return wire” node is only a heading, so it was not treated as viewport bounds. The AT-SPI SHOWING state remained true even when target extents were above the visible panel; screenshots and explicit bounds were used to judge actual visibility.",
+  "project_run_selection": {
+    "project_edit_or_save": false,
+    "simulation_started": false,
+    "selected_item_and_inspector_unchanged": true,
+    "selected_captures": [
+      {
+        "capture": "compact-properties-bottom-1000x700.json",
+        "selected_tree_items": [
+          "Return wire: Cu · AWG 12 · 2.00 m"
+        ],
+        "inspector_headings": [
+          "Properties for Return wire"
+        ]
+      },
+      {
+        "capture": "direct-focus-revealed-1000x700.json",
+        "selected_tree_items": [
+          "Return wire: Cu · AWG 12 · 2.00 m"
+        ],
+        "inspector_headings": [
+          "Properties for Return wire"
+        ]
+      },
+      {
+        "capture": "resize-held-focus-1256x756.json",
+        "selected_tree_items": [
+          "Return wire: Cu · AWG 12 · 2.00 m"
+        ],
+        "inspector_headings": [
+          "Properties for Return wire"
+        ]
+      },
+      {
+        "capture": "wide-properties-bottom-1256x756.json",
+        "selected_tree_items": [
+          "Return wire: Cu · AWG 12 · 2.00 m"
+        ],
+        "inspector_headings": [
+          "Properties for Return wire"
+        ]
+      },
+      {
+        "capture": "direct-focus-revealed-1256x756.json",
+        "selected_tree_items": [
+          "Return wire: Cu · AWG 12 · 2.00 m"
+        ],
+        "inspector_headings": [
+          "Properties for Return wire"
+        ]
+      }
+    ],
+    "selection_fingerprint_sha256": "55f1705cdc2706c5ff60fea115f26f13097ba3b73dfa50271c50a7130d115d2b",
+    "atspi_visible_design_and_run_labels_fingerprint_sha256_per_capture": [
+      {
+        "capture": "compact-properties-bottom-1000x700.json",
+        "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+        "row_count": 52
+      },
+      {
+        "capture": "direct-focus-revealed-1000x700.json",
+        "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+        "row_count": 52
+      },
+      {
+        "capture": "resize-held-focus-1256x756.json",
+        "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+        "row_count": 52
+      },
+      {
+        "capture": "wide-properties-bottom-1256x756.json",
+        "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+        "row_count": 52
+      },
+      {
+        "capture": "direct-focus-revealed-1256x756.json",
+        "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+        "row_count": 52
+      }
+    ],
+    "fingerprint_definition": "AT-SPI accessible names, roles, and selected states; excludes focus, geometry, viewport preview label, and scroll-position cues. UI-visible fingerprint only; this prototype exposes no private in-memory project-model hash API."
+  },
+  "screen_reader_speech_tested": false,
+  "orca_installed": false,
+  "app_source_or_backlog_modified": false,
+  "app_process_closed": true,
+  "restoration_check": {
+    "workspace": true,
+    "original_focused_window": true,
+    "cursor": true,
+    "client_set": true,
+    "monitor_geometry_and_layout": true,
+    "atspi_disabled_after_driver_exit": true,
+    "toolkit_accessibility": true,
+    "screen_reader_enabled": true,
+    "cleanup_errors": []
+  },
+  "driver_note": "The executed capture driver exited after its final exact selected-row comparison included geometry, which changes on resize. Captured trees were independently normalized above; all five captures retain the same selected Return item and inspector heading and identical normalized design/run fingerprint."
+}

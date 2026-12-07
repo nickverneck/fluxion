@@ -1,0 +1,885 @@
+{
+  "label": "resize-held-focus-1256x756",
+  "client": {
+    "address": "0x55a6756f2e60",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      1292,
+      702
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "workspace": {
+      "address": "3",
+      "id": 3,
+      "type": "normal",
+      "name": "3"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 392622,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "180000eb"
+  },
+  "nodes": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "focused": false,
+      "selected": false,
+      "showing": false,
+      "focusable": false,
+      "enabled": false,
+      "extents_screen": null
+    },
+    {
+      "name": "ElectroCAD - 48 V discharge bench",
+      "role": "frame",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1077,
+        13,
+        163,
+        29
+      ]
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        63,
+        89,
+        164,
+        30
+      ]
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        124,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        125,
+        124,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        158,
+        208,
+        29
+      ]
+    },
+    {
+      "name": "Show project path",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        191,
+        192,
+        36,
+        29
+      ]
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        234,
+        208,
+        29
+      ]
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        234,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        125,
+        234,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "More component roles above and below; scroll in either direction.",
+      "role": "comment",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        324,
+        43,
+        19
+      ]
+    },
+    {
+      "name": "Scroll hierarchy upward",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        124,
+        322,
+        24,
+        24
+      ]
+    },
+    {
+      "name": "Scroll hierarchy downward",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        150,
+        322,
+        24,
+        24
+      ]
+    },
+    {
+      "name": "Select Battery",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        176,
+        323,
+        51,
+        21
+      ]
+    },
+    {
+      "name": "Design panel",
+      "role": "scroll pane",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        375,
+        208,
+        149
+      ]
+    },
+    {
+      "name": "Physical component hierarchy",
+      "role": "tree",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        255,
+        208,
+        240
+      ]
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        255,
+        208,
+        60
+      ]
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        315,
+        208,
+        60
+      ]
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        375,
+        208,
+        60
+      ]
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        19,
+        435,
+        208,
+        60
+      ]
+    },
+    {
+      "name": "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        257,
+        111,
+        420,
+        29
+      ]
+    },
+    {
+      "name": "Fit scene to viewport",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        785,
+        111,
+        70,
+        29
+      ]
+    },
+    {
+      "name": "Reset camera to default view",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        863,
+        111,
+        80,
+        29
+      ]
+    },
+    {
+      "name": "Show camera view controls",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        831,
+        490,
+        112,
+        30
+      ]
+    },
+    {
+      "name": "Properties for Return wire",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        69,
+        167,
+        23
+      ]
+    },
+    {
+      "name": "More properties above and below; scroll in either direction.",
+      "role": "comment",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        1132,
+        69,
+        12,
+        23
+      ]
+    },
+    {
+      "name": "Scroll Properties upward",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1181,
+        69,
+        24,
+        24
+      ]
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1209,
+        69,
+        24,
+        24
+      ]
+    },
+    {
+      "name": "Material for Return wire",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        -294,
+        256,
+        37
+      ]
+    },
+    {
+      "name": "Copper selected for Return wire",
+      "role": "radio button",
+      "focused": false,
+      "selected": true,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        -294,
+        124,
+        37
+      ]
+    },
+    {
+      "name": "Select Aluminum for Return wire",
+      "role": "radio button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1109,
+        -294,
+        124,
+        37
+      ]
+    },
+    {
+      "name": "Return wire conductor size in AWG",
+      "role": "entry",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        -222,
+        155,
+        37
+      ]
+    },
+    {
+      "name": "Apply Return wire conductor size",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1182,
+        -222,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Return wire bare conductor diameter: 2.0525253884939479e-3 m",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        -173,
+        256,
+        42
+      ]
+    },
+    {
+      "name": "Return wire 2D conductor cross-section diagram",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        -119,
+        184,
+        144
+      ]
+    },
+    {
+      "name": "Return wire conductor length in m",
+      "role": "entry",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        60,
+        176,
+        37
+      ]
+    },
+    {
+      "name": "Apply Return wire conductor length",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1182,
+        60,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Return wire initial temperature in °C",
+      "role": "entry",
+      "focused": true,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        132,
+        172,
+        37
+      ]
+    },
+    {
+      "name": "Apply Return wire initial temperature",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1182,
+        132,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Shared ambient temperature in °C",
+      "role": "entry",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        204,
+        172,
+        37
+      ]
+    },
+    {
+      "name": "Apply shared ambient temperature",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1182,
+        204,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Shared convection coefficient in W/(m²·K)",
+      "role": "entry",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        276,
+        128,
+        37
+      ]
+    },
+    {
+      "name": "Apply shared convection coefficient",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        1182,
+        276,
+        51,
+        37
+      ]
+    },
+    {
+      "name": "Symbolic route endpoint associations for Return wire",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        977,
+        445,
+        256,
+        281
+      ]
+    },
+    {
+      "name": "No saved Return wire route",
+      "role": "status bar",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        986,
+        679,
+        238,
+        38
+      ]
+    },
+    {
+      "name": "Ready · 1 s fixed steps · 1 h run",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        94,
+        594,
+        571,
+        19
+      ]
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        12,
+        635,
+        78,
+        37
+      ]
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        118,
+        635,
+        84,
+        37
+      ]
+    },
+    {
+      "name": "Run Until",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        221,
+        635,
+        70,
+        37
+      ]
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": false,
+      "extents_screen": [
+        299,
+        635,
+        53,
+        37
+      ]
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": false,
+      "extents_screen": [
+        360,
+        635,
+        64,
+        37
+      ]
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": true,
+      "enabled": true,
+      "extents_screen": [
+        432,
+        635,
+        83,
+        37
+      ]
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": false,
+      "extents_screen": [
+        523,
+        635,
+        58,
+        37
+      ]
+    },
+    {
+      "name": "Simulation result metrics",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        12,
+        675,
+        1232,
+        57
+      ]
+    },
+    {
+      "name": "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C",
+      "role": "panel",
+      "focused": false,
+      "selected": false,
+      "showing": true,
+      "focusable": false,
+      "enabled": true,
+      "extents_screen": [
+        756,
+        675,
+        240,
+        57
+      ]
+    }
+  ]
+}

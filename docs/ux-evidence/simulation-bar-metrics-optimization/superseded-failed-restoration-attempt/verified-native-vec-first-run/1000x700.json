@@ -1,0 +1,43 @@
+{
+  "variant": "vec",
+  "source_sha256": "9d80ca0995cd0a3337d8623602dbbd0e8631591b54fc768eab150d6195d6842d",
+  "binary_sha256": "2d51208bae75784a077590a3f341911b9c2eff387b2ab2be1c421a2bd3dd0d54",
+  "native_wayland": true,
+  "xwayland": false,
+  "window_logical_px": [
+    1000,
+    700
+  ],
+  "workspace": "3",
+  "requested_role": "Outbound wire",
+  "observed_role": "Outbound wire",
+  "selected_tree_item": {
+    "name": "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m",
+    "role": "tree item",
+    "selected": true,
+    "focused": true,
+    "showing": true,
+    "focusable": true,
+    "extents": [
+      15,
+      375,
+      146,
+      62
+    ]
+  },
+  "inspector_title": "Properties for Outbound wire",
+  "selection_input": "Hyprland-injected pointer move and button down/up",
+  "selection_input_offset_from_client": [
+    74,
+    456
+  ],
+  "selection_state_verified_before_screenshot": true,
+  "client_origin": [
+    1420,
+    730
+  ],
+  "client_address": "0x55a675cc26b0",
+  "frame_diagnostic": "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px=1000x700 elapsed_ms=3034 redraw_requests=62 gpui_animated_present_call_interval=present_call_interval[n=57]_ms[min/mean/p50/p95/max]=44.040/48.076/45.023/69.534/72.090 gpui_window_draw_wall_time=window_draw[n=62]_ms[min/mean/p50/p95/max]=42.336/44.661/43.319/46.236/105.513 gpui_dirty_to_host_submission_wall_time=dirty_to_host_submission[n=60]_ms[min/mean/p50/p95/max]=42.959/44.453/43.942/46.891/53.117 compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured gpui_draw_journal_events=62 gpui_draw_phase_request_layout[n=62]_ms[mean/p50/p95/max]=3.989/3.769/4.853/8.889 gpui_draw_phase_prepaint[n=62]_ms[mean/p50/p95/max]=27.440/26.771/28.743/60.501 gpui_draw_phase_paint[n=62]_ms[mean/p50/p95/max]=11.949/11.478/12.300/35.223 gpui_view_self_floor_us=500 gpui_view_self_top=electrocad_workbench_prototype::Workbench.paint[n=62]_ms[total/mean/max]=740.295/11.940/35.212|electrocad_workbench_prototype::Workbench.request_layout[n=62]_ms[total/mean/max]=246.570/3.977/8.867|electrocad_workbench_prototype::Workbench.prepaint[n=62]_ms[total/mean/max]=136.428/2.200/2.791 refresh_ms=33.333:frames_drawn=62,frames_on_time=0,frames_late=59,missed_refreshes=59,frames_unmeasured=1",
+  "project_edit_or_save": false,
+  "simulation_started": false
+}

@@ -1,0 +1,3 @@
+AT-SPI IsEnabled: false
+toolkit-accessibility: false
+screen-reader-enabled: false

@@ -1,0 +1,41 @@
+{
+  "source_sha256": "f4f35afc4569613a1f3725a46e5f64ea74f1cdc0b2f714acb215ce3c7904e517",
+  "binary_sha256": "40f4e9db4488202029317112bfb065a5ece526aad39471dc040160b6bc160f7f",
+  "selection_sha256": "55f1705cdc2706c5ff60fea115f26f13097ba3b73dfa50271c50a7130d115d2b",
+  "ui_visible_design_run_sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+  "ui_visible_design_run_sha256_per_capture": [
+    {
+      "capture": "compact-properties-bottom-1000x700.json",
+      "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+      "row_count": 52
+    },
+    {
+      "capture": "direct-focus-revealed-1000x700.json",
+      "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+      "row_count": 52
+    },
+    {
+      "capture": "resize-held-focus-1256x756.json",
+      "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+      "row_count": 52
+    },
+    {
+      "capture": "wide-properties-bottom-1256x756.json",
+      "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+      "row_count": 52
+    },
+    {
+      "capture": "direct-focus-revealed-1256x756.json",
+      "sha256": "8ad49113ef73bc54c2a9e19e809d644fefc29623ca7497ad2be0bdbb691abea3",
+      "row_count": 52
+    }
+  ],
+  "screenshots": {
+    "compact-properties-bottom-1000x700.png": "4349db90af0e4a33929897f757ca33b2b1bf95fce0e91af24c26efc6e6234c68",
+    "direct-focus-revealed-1000x700.png": "4349db90af0e4a33929897f757ca33b2b1bf95fce0e91af24c26efc6e6234c68",
+    "resize-held-focus-1256x756.png": "1f486a3cedea0779cecbd73024ade947b0631af81bc98881dd559d177d7d9347",
+    "wide-properties-bottom-1256x756.png": "8380f61254898800e98365a1f1ce849248af82e327c854c3cd466431b906c9bc",
+    "direct-focus-revealed-1256x756.png": "8380f61254898800e98365a1f1ce849248af82e327c854c3cd466431b906c9bc"
+  },
+  "note": "Hashes cover captured bytes or the specifically defined normalized AT-SPI UI state; the UI fingerprint is not a private project-model checksum."
+}

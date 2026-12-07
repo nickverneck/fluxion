@@ -6545,6 +6545,20 @@ fn request_inspector_target_reveal(
     cx.notify();
 }
 
+fn focus_wire_editor_for_accessibility(
+    focus: &FocusHandle,
+    target: &WireInspectorScrollTarget,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    // AccessKit's Focus action sets GPUI's focused handle without going through
+    // the keyboard event path. Request the reveal here so native Component.Focus
+    // does not depend on a later GPUI focus-path notification.
+    target.request_reveal_after_prepaint();
+    window.focus(focus, cx);
+    window.refresh();
+}
+
 impl Workbench {
     fn begin_route_attachment_edit(
         &mut self,
@@ -7663,6 +7677,49 @@ impl Workbench {
             cx.on_focus(&focus, window, move |this, window, cx| {
                 if this.show_results {
                     scroll_results_content_anchor(&anchor, window, cx);
+                }
+            })
+            .detach();
+        }
+
+        for (focus, stop) in [
+            (&workbench.wire_awg_focus, WireFocusStop::AwgInput),
+            (&workbench.wire_awg_apply_focus, WireFocusStop::AwgApply),
+            (&workbench.wire_length_focus, WireFocusStop::LengthInput),
+            (
+                &workbench.wire_length_apply_focus,
+                WireFocusStop::LengthApply,
+            ),
+            (
+                &workbench.wire_initial_temperature_focus,
+                WireFocusStop::InitialTemperatureInput,
+            ),
+            (
+                &workbench.wire_initial_temperature_apply_focus,
+                WireFocusStop::InitialTemperatureApply,
+            ),
+            (
+                &workbench.wire_ambient_temperature_focus,
+                WireFocusStop::AmbientTemperatureInput,
+            ),
+            (
+                &workbench.wire_ambient_temperature_apply_focus,
+                WireFocusStop::AmbientTemperatureApply,
+            ),
+            (
+                &workbench.wire_convection_focus,
+                WireFocusStop::ConvectionInput,
+            ),
+            (
+                &workbench.wire_convection_apply_focus,
+                WireFocusStop::ConvectionApply,
+            ),
+        ] {
+            let focus = focus.clone();
+            let target = workbench.wire_inspector_scroll_targets[stop.row()].clone();
+            cx.on_focus_in(&focus, window, move |this, window, cx| {
+                if this.selected.get().conductor_index().is_some() {
+                    request_inspector_target_reveal(target.clone(), window, cx);
                 }
             })
             .detach();
@@ -20076,6 +20133,8 @@ fn wire_numeric_editor(
     };
     let accessible_value = value.to_owned();
     let input_focus_for_click = input_focus.clone();
+    let input_focus_for_a11y = input_focus.clone();
+    let input_scroll_target_for_a11y = scroll_target.clone();
     let input = div()
         .flex_1()
         .min_w(px(0.0))
@@ -20106,7 +20165,15 @@ fn wire_numeric_editor(
             input
                 .tab_index(input_tab_index)
                 .track_focus(&input_focus)
-                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .focus(|style| style.border_2().border_color(rgb(ACCENT)))
+                .on_a11y_action(gpui::accesskit::Action::Focus, move |_, window, app| {
+                    focus_wire_editor_for_accessibility(
+                        &input_focus_for_a11y,
+                        &input_scroll_target_for_a11y,
+                        window,
+                        app,
+                    );
+                })
                 .on_click(cx.listener(move |_, _, window, cx| {
                     window.focus(&input_focus_for_click, cx);
                 }))
@@ -20188,10 +20255,25 @@ fn wire_numeric_editor(
             set_simulation_action_accessibility_disabled(builder.parent_node(), !field_enabled);
         })
         .when(field_enabled, |button| {
+            let apply_focus_for_a11y = apply_focus.clone();
+            let apply_scroll_target_for_a11y = scroll_target.clone();
+            button.on_a11y_action(
+                gpui::accesskit::Action::Focus,
+                move |_, window, app| {
+                    focus_wire_editor_for_accessibility(
+                        &apply_focus_for_a11y,
+                        &apply_scroll_target_for_a11y,
+                        window,
+                        app,
+                    );
+                },
+            )
+        })
+        .when(field_enabled, |button| {
             button
                 .tab_index(apply_tab_index)
                 .track_focus(&apply_focus)
-                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .focus(|style| style.border_2().border_color(rgb(ACCENT)))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     let edit = match field {
                         WireField::Awg => WireEdit::Awg,
@@ -20233,6 +20315,7 @@ fn wire_numeric_editor(
         .child(apply)
         .id(format!("{input_id}-row"));
     let reveal_target = scroll_target.clone();
+    let editor_selector = format!("{input_id}-editor");
     let mut editor = div()
         .flex()
         .w_full()
@@ -20241,16 +20324,18 @@ fn wire_numeric_editor(
         .gap_1()
         .child(div().text_xs().text_color(rgb(MUTED)).child(label))
         .child(row)
-        .on_children_prepainted(move |children, _, _| {
+        .on_children_prepainted(move |children, window, _| {
             if let (Some(label_bounds), Some(control_bounds)) = (children.first(), children.get(1))
             {
-                reveal_target.remember_editor_bounds(labeled_editor_reveal_bounds(
+                let bounds = labeled_editor_reveal_bounds(
                     *label_bounds,
                     *control_bounds,
-                ));
+                );
+                reveal_target.reveal_if_requested(bounds, window);
             }
         })
-        .id(format!("{input_id}-editor"));
+        .id(format!("{input_id}-editor"))
+        .debug_selector(move || editor_selector.clone());
     if let Some(error) = error {
         editor = editor.child(
             div()
@@ -27520,7 +27605,7 @@ fn simulation_bar(
         result.map(|result| simulation_snapshot_sample_scope(&result.finish, result.canceled));
     let metrics = result.map_or_else(
         || {
-            vec![
+            [
                 ("CURRENT", DashboardMetricValue::Text("— A".to_owned())),
                 ("TERMINAL", DashboardMetricValue::Text("— V".to_owned())),
                 (
@@ -27535,7 +27620,7 @@ fn simulation_bar(
             ]
         },
         |result| {
-            vec![
+            [
                 (
                     "CURRENT",
                     DashboardMetricValue::Text(format!("{:.3} A", result.current_a)),
@@ -28957,14 +29042,16 @@ mod route_inspector_visibility_layout_tests {
         route_segment_display_label, step, viewport, DeliveredRun, DischargeRoleId, Point3,
         Polyline3, Project, ProjectGeometry, ResultSnapshot, RolePresentation,
         RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop, RunSession,
-        Workbench, WorkerCommand, WorkerFinish, ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION,
-        ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION, ROUTE_MEASUREMENT_RUN_TAB_INDEX,
-        ROUTE_POINT_CONTROLS_BUTTON_LABEL, ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX,
-        ROUTE_POINT_TABLE_PREVIEW_LIMIT,
+        WireField, WireFocusStop, Workbench, WorkerCommand, WorkerFinish,
+        focus_wire_editor_for_accessibility,
+        ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION, ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION,
+        ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_POINT_CONTROLS_BUTTON_LABEL,
+        ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, ROUTE_POINT_TABLE_PREVIEW_LIMIT,
     };
     use electrocad_units::Seconds;
     use gpui::{
-        point, px, size, AppContext, Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext,
+        point, px, size, AppContext, Bounds, FocusHandle, Modifiers, Pixels, TestAppContext,
+        VisualTestContext,
     };
     use std::sync::{atomic::AtomicU8, Arc};
 
@@ -29055,6 +29142,231 @@ mod route_inspector_visibility_layout_tests {
     fn draw_settled(visual: &mut VisualTestContext) {
         for _ in 0..3 {
             draw(visual);
+        }
+    }
+
+    fn wire_field_focus(workbench: &Workbench, field: WireField, apply: bool) -> FocusHandle {
+        match (field, apply) {
+            (WireField::Awg, false) => workbench.wire_awg_focus.clone(),
+            (WireField::Length, false) => workbench.wire_length_focus.clone(),
+            (WireField::InitialTemperature, false) => {
+                workbench.wire_initial_temperature_focus.clone()
+            }
+            (WireField::AmbientTemperature, false) => {
+                workbench.wire_ambient_temperature_focus.clone()
+            }
+            (WireField::Convection, false) => workbench.wire_convection_focus.clone(),
+            (WireField::Awg, true) => workbench.wire_awg_apply_focus.clone(),
+            (WireField::Length, true) => workbench.wire_length_apply_focus.clone(),
+            (WireField::InitialTemperature, true) => {
+                workbench.wire_initial_temperature_apply_focus.clone()
+            }
+            (WireField::AmbientTemperature, true) => {
+                workbench.wire_ambient_temperature_apply_focus.clone()
+            }
+            (WireField::Convection, true) => workbench.wire_convection_apply_focus.clone(),
+        }
+    }
+
+    fn wire_field_editor_selector(field: WireField) -> &'static str {
+        match field {
+            WireField::Awg => "wire-awg-input-editor",
+            WireField::Length => "wire-length-input-editor",
+            WireField::InitialTemperature => "wire-initial-temperature-input-editor",
+            WireField::AmbientTemperature => "wire-ambient-temperature-input-editor",
+            WireField::Convection => "wire-convection-coefficient-input-editor",
+        }
+    }
+
+    fn hide_wire_field_in_properties(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        selector: &'static str,
+    ) {
+        for bottom in [true, false] {
+            let maximum = visual.read_entity(view, |workbench, _| {
+                workbench.inspector_scroll.max_offset().y
+            });
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench
+                        .inspector_scroll
+                        .set_offset(point(px(0.0), if bottom { -maximum } else { px(0.0) }));
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            let bounds = visual
+                .debug_bounds(selector)
+                .unwrap_or_else(|| panic!("{selector} is mounted for the selected wire"));
+            if bounds.top().0 < properties.top().0 - 1.0
+                || bounds.bottom().0 > properties.bottom().0 + 1.0
+            {
+                return;
+            }
+        }
+        panic!("{selector} stayed visible at both Properties scroll extremes");
+    }
+
+    #[gpui::test]
+    fn accessibility_focus_action_reveals_offscreen_wire_fields_without_changing_design_or_run_state() {
+        let fields = [
+            WireField::Awg,
+            WireField::Length,
+            WireField::InitialTemperature,
+            WireField::AmbientTemperature,
+            WireField::Convection,
+        ];
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            for role in [
+                DischargeRoleId::OutboundConductor,
+                DischargeRoleId::ReturnConductor,
+            ] {
+                let mut app = TestAppContext::single();
+                let (view, visual) = app.add_window_view(Workbench::new);
+                visual.simulate_resize(size(px(width), px(height)));
+                draw_settled(visual);
+                visual.update(|window, _| window.activate_window());
+                visual.run_until_parked();
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        workbench.left_sidebar_tab = super::LeftSidebarTab::Design;
+                        workbench.selected.set(role);
+                        workbench.show_results = false;
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
+
+                for field in fields.iter().copied() {
+                    let selector = wire_field_editor_selector(field);
+                    for apply in [false, true] {
+                        hide_wire_field_in_properties(visual, &view, selector);
+                        let before_properties =
+                            visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                        let offscreen_bounds = visual
+                            .debug_bounds(selector)
+                            .expect("the selected wire field has painted bounds");
+                        assert!(
+                            offscreen_bounds.top().0 < before_properties.top().0 - 1.0
+                                || offscreen_bounds.bottom().0 > before_properties.bottom().0 + 1.0,
+                            "the target is outside the Properties viewport before focus"
+                        );
+                        let before = visual.read_entity(&view, |workbench, _| {
+                            (
+                                workbench.project_revision,
+                                workbench
+                                    .model
+                                    .as_ref()
+                                    .expect("the default project remains loaded")
+                                    .config()
+                                    .clone(),
+                                workbench.project_geometry.clone(),
+                                workbench.selected.get(),
+                                workbench.run_counter,
+                                workbench.visible_run_id,
+                                workbench.run.status.clone(),
+                                workbench.run.result.is_some(),
+                            )
+                        });
+                        let focus = visual.read_entity(&view, |workbench, _| {
+                            wire_field_focus(workbench, field, apply)
+                        });
+                        let target = visual.read_entity(&view, |workbench, _| {
+                            workbench.wire_inspector_scroll_targets
+                                [WireFocusStop::field(field, apply).row()]
+                                .clone()
+                        });
+                        visual.update(|window, cx| {
+                            focus_wire_editor_for_accessibility(&focus, &target, window, cx)
+                        });
+                        draw_settled(visual);
+
+                        let (focused, after) = visual.update(|window, cx| {
+                            let workbench = view.read(cx);
+                            (
+                                focus.is_focused(window),
+                                (
+                                    workbench.project_revision,
+                                    workbench
+                                        .model
+                                        .as_ref()
+                                        .expect("the default project remains loaded")
+                                        .config()
+                                        .clone(),
+                                    workbench.project_geometry.clone(),
+                                    workbench.selected.get(),
+                                    workbench.run_counter,
+                                    workbench.visible_run_id,
+                                    workbench.run.status.clone(),
+                                    workbench.run.result.is_some(),
+                                ),
+                            )
+                        });
+                        assert!(
+                            focused,
+                            "direct focus remains on {role:?} {field:?} (apply {apply}) at {width}×{height}"
+                        );
+                        let properties =
+                            visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                        assert_visible_in_properties(visual, selector, properties);
+                        assert_eq!(
+                            after, before,
+                            "focus/reveal does not edit design or run state"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn accessibility_focus_action_does_not_scroll_already_visible_wire_field() {
+        for (width, height) in [(1_000.0, 1_000.0), (1_256.0, 1_000.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            visual.update(|window, _| window.activate_window());
+            visual.run_until_parked();
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.selected.set(DischargeRoleId::OutboundConductor);
+                    workbench.show_results = false;
+                    workbench
+                        .inspector_scroll
+                        .set_offset(point(px(0.0), px(0.0)));
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+            assert_visible_in_properties(visual, "wire-awg-input-editor", properties);
+            let before_offset =
+                visual.read_entity(&view, |workbench, _| workbench.inspector_scroll.offset());
+            let (focus, target) = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.wire_awg_focus.clone(),
+                    workbench.wire_inspector_scroll_targets[WireFocusStop::AwgInput.row()].clone(),
+                )
+            });
+            visual.update(|window, cx| {
+                focus_wire_editor_for_accessibility(&focus, &target, window, cx)
+            });
+            draw_settled(visual);
+            let (focused, after_offset) = visual.update(|window, cx| {
+                let workbench = view.read(cx);
+                (
+                    workbench.wire_awg_focus.is_focused(window),
+                    workbench.inspector_scroll.offset(),
+                )
+            });
+            assert!(focused, "the visible AWG control receives focus");
+            assert_eq!(
+                after_offset, before_offset,
+                "focusing a visible wire property does not scroll Properties"
+            );
         }
     }
 

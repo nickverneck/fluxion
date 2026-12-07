@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "original_focused_window": true,
+  "cursor": true,
+  "client_set": true,
+  "monitor_geometry_and_layout": true,
+  "atspi_disabled_after_driver_exit": true,
+  "toolkit_accessibility": true,
+  "screen_reader_enabled": true,
+  "cleanup_errors": []
+}
