@@ -231,10 +231,10 @@ cutoff timestamp.
 
 electrocad-circuit implements headless linear DC MNA, fixed-temperature ideal
 Shockley DC analysis, fixed-step backward-Euler transient paths, and local
-step-doubled error control for linear RLC circuits. LinearRlcCircuit remains
-linear-only; ShockleyRlcCircuit is a separate, fixed-step bounded nonlinear
-path described below. Neither transient type is a general DAE solver or a
-SPICE-compatible netlist implementation.
+step-doubled error control for linear RLC and fixed-temperature Shockley
+circuits. LinearRlcCircuit remains linear-only; ShockleyRlcCircuit is a
+separate bounded nonlinear path described below. Neither transient type is a
+general DAE solver or a SPICE-compatible netlist implementation.
 
 For non-ground node potentials `v`, ideal voltage-source branch currents `i`,
 conductance matrix `G`, source incidence matrix `B`, and current injections
@@ -998,11 +998,49 @@ storage change, backward-Euler dissipation, and the conservation residual. It
 uses the same `2e-12 V`, `2e-15 A`, and `2e-19 J` fixture tolerances as the
 zero-resistance reference.
 
-This path excludes diode capacitance and charge storage, reverse breakdown,
-temperature-dependent diode properties, electrothermal feedback, source
-waveforms, switching events, adaptive time stepping, and unconstrained initial
-diode voltage differences. It does not establish general nonlinear transient
-convergence or SPICE equivalence.
+The fixed-step constant-source runner excludes diode capacitance and charge
+storage, reverse breakdown, temperature-dependent diode properties,
+electrothermal feedback, switching events, and unconstrained initial diode
+voltage differences. Its PWL variant supports only continuous, bounded source
+waveforms with endpoint work quadrature. Neither establishes general nonlinear
+transient convergence or SPICE equivalence.
+
+## Adaptive fixed-temperature Shockley transients
+
+`ShockleyRlcCircuit` also exposes `run_adaptive_backward_euler` and
+`run_adaptive_backward_euler_with_waveforms`, plus explicitly named variants
+that accept `DcNewtonOptions`. These methods use the same local full-step versus
+two-half-step estimator and typed voltage/current tolerance norm as the linear
+runner, while enabling the existing fixed-temperature Shockley solve for every
+coarse and fine step. The nonlinear solver options are the same for all three
+trial solves. MNA/Newton failures propagate directly; timestep adaptation does
+not reinterpret nonlinear convergence failure as ordinary truncation error.
+
+Only accepted fine paths are returned. Each accepted trial emits two actual
+half-step samples, and its energy ledger separately records source delivery,
+resistor heat, junction heat, series-resistance heat, reactive storage change,
+backward-Euler numerical dissipation, and residual. PWL source work continues
+to use endpoint quadrature for each accepted half-step. The estimate remains a
+local step-control signal, not a global error guarantee or a general nonlinear
+DAE solver.
+
+The nonlinear RC reference uses a 1 V source, 1 kΩ series resistor, 1 µF
+capacitor, and a fixed 300 K Shockley diode with `Is=1e-12 A`, `n=1`, and
+`Rs=18 Ω`. Every returned half-step is checked against an independent scalar
+bisection of the backward-Euler KCL equation, carrying terminal capacitor
+voltage `Vj + Rs*I` between steps. Branch signs, MNA error, each energy term,
+and residual are checked. Loose and tight adaptive runs are compared with a
+separate 0.1 µs scalar BE recurrence to show tolerance refinement for this
+fixture; this fine discrete reference is not an exact continuous-time
+solution. A mixed nonlinear fixture uses distinct voltage and current PWL
+knots, checks exact synchronization and coverage errors, and retains a ledger
+residual at every accepted sample. Tests also verify minimum-step rejection
+and explicit Newton failure propagation.
+
+The adaptive Shockley path retains the fixed-temperature ideal diode limits:
+no junction capacitance or charge storage, reverse breakdown, temperature
+dependence, electrothermal feedback, or switching events. It does not extend
+the model to general nonlinear DAE or SPICE behavior.
 
 ## Methods to investigate by phase
 

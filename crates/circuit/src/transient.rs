@@ -6,12 +6,14 @@
 //! backward-Euler companion models and history terms at each step. The linear
 //! path supports fixed schedules and local error-controlled stepping for
 //! constant or bounded piecewise-linear independent voltage/current sources.
-//! Adaptive trials commit two actual half-step samples on acceptance. Each
+//! The same adaptive loop supports the bounded fixed-temperature Shockley
+//! path, with explicit Newton controls. Adaptive trials commit two actual
+//! half-step samples on acceptance. Each
 //! sample exposes its interval energy balance, including backward-Euler
 //! numerical dissipation. LinearRlcCircuit remains linear-only. The separate
 //! ShockleyRlcCircuit adds fixed-temperature Shockley diodes with optional
 //! lumped series resistance, without junction capacitance, reverse breakdown,
-//! charge storage, or thermal coupling.
+//! charge storage, temperature feedback, or thermal coupling.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -329,15 +331,17 @@ impl PiecewiseLinearCurrentWaveform {
 /// remains as a source-compatible alias.
 pub type LinearRcCircuit = LinearRlcCircuit;
 
-/// A fixed-step backward-Euler RLC circuit with fixed-temperature Shockley
-/// diodes and optional lumped series resistance.
+/// A backward-Euler RLC circuit with fixed-temperature Shockley diodes and
+/// optional lumped series resistance.
 ///
 /// This separate type preserves the linear-only contract of
 /// LinearRlcCircuit. Diode voltage differences at the initial state must be
 /// fixed by ideal voltage sources and/or declared capacitor initial voltages.
 /// Bounded continuous PWL source waveforms are supported by the waveform
-/// runner; switching events are not. The model has no junction capacitance,
-/// charge storage, reverse breakdown, or temperature dependence.
+/// runner. It also supports local step-doubled error control; accepted trials
+/// emit two backward-Euler half-step samples. Switching events are not
+/// supported. The model has no junction capacitance, charge storage, reverse
+/// breakdown, or temperature dependence.
 #[derive(Clone, Debug, Default)]
 pub struct ShockleyRlcCircuit {
     circuit: LinearRlcCircuit,
@@ -571,6 +575,70 @@ impl ShockleyRlcCircuit {
             DcNewtonOptions::default(),
             true,
         )
+    }
+
+    /// Runs an error-controlled backward-Euler simulation of the bounded
+    /// fixed-temperature Shockley model with constant sources. Each accepted
+    /// trial commits two real half-step samples, including separate diode
+    /// junction and series-resistance heat. The step-doubling estimate is a
+    /// local error control, not a global accuracy guarantee or general
+    /// nonlinear DAE solver. Newton or MNA failures are returned directly.
+    pub fn run_adaptive_backward_euler(
+        &self,
+        end_time: Seconds,
+        options: AdaptiveBackwardEulerOptions,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.run_adaptive_backward_euler_with_newton_options(
+            end_time,
+            options,
+            DcNewtonOptions::default(),
+        )
+    }
+
+    /// Runs adaptive backward Euler with explicit safeguarded-Newton options.
+    pub fn run_adaptive_backward_euler_with_newton_options(
+        &self,
+        end_time: Seconds,
+        options: AdaptiveBackwardEulerOptions,
+        newton_options: DcNewtonOptions,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.circuit.run_adaptive_backward_euler_impl(
+            end_time,
+            options,
+            false,
+            true,
+            newton_options,
+        )
+    }
+
+    /// Runs adaptive backward Euler for bounded PWL voltage/current sources
+    /// and the fixed-temperature Shockley model. Trials stop at each exact
+    /// waveform knot and the requested end time. Every waveform must cover the
+    /// run, and source work uses backward-Euler endpoint quadrature on each
+    /// accepted half-step.
+    pub fn run_adaptive_backward_euler_with_waveforms(
+        &self,
+        end_time: Seconds,
+        options: AdaptiveBackwardEulerOptions,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.run_adaptive_backward_euler_with_waveforms_and_newton_options(
+            end_time,
+            options,
+            DcNewtonOptions::default(),
+        )
+    }
+
+    /// Runs adaptive waveform transients with explicit safeguarded-Newton
+    /// options. Newton/MNA failures propagate and are not reclassified as
+    /// timestep rejections.
+    pub fn run_adaptive_backward_euler_with_waveforms_and_newton_options(
+        &self,
+        end_time: Seconds,
+        options: AdaptiveBackwardEulerOptions,
+        newton_options: DcNewtonOptions,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.circuit
+            .run_adaptive_backward_euler_impl(end_time, options, true, true, newton_options)
     }
 }
 
@@ -828,7 +896,13 @@ impl LinearRlcCircuit {
         end_time: Seconds,
         options: AdaptiveBackwardEulerOptions,
     ) -> Result<Vec<TransientSample>, TransientError> {
-        self.run_adaptive_backward_euler_impl(end_time, options, false)
+        self.run_adaptive_backward_euler_impl(
+            end_time,
+            options,
+            false,
+            false,
+            DcNewtonOptions::default(),
+        )
     }
 
     /// Runs adaptive linear backward Euler with bounded piecewise-linear
@@ -842,7 +916,13 @@ impl LinearRlcCircuit {
         end_time: Seconds,
         options: AdaptiveBackwardEulerOptions,
     ) -> Result<Vec<TransientSample>, TransientError> {
-        self.run_adaptive_backward_euler_impl(end_time, options, true)
+        self.run_adaptive_backward_euler_impl(
+            end_time,
+            options,
+            true,
+            false,
+            DcNewtonOptions::default(),
+        )
     }
 
     fn run_adaptive_backward_euler_impl(
@@ -850,6 +930,8 @@ impl LinearRlcCircuit {
         end_time: Seconds,
         options: AdaptiveBackwardEulerOptions,
         allow_waveforms: bool,
+        allow_shockley: bool,
+        nonlinear_options: DcNewtonOptions,
     ) -> Result<Vec<TransientSample>, TransientError> {
         let end_time = end_time.get();
         if !end_time.is_finite() || end_time <= 0.0 {
@@ -881,8 +963,8 @@ impl LinearRlcCircuit {
         if self.capacitors.is_empty() && self.inductors.is_empty() {
             return Err(TransientError::NoReactiveElements);
         }
-        self.validate_topology(false)?;
-        self.validate_initial_run_state(false)?;
+        self.validate_topology(allow_shockley)?;
+        self.validate_initial_run_state(allow_shockley)?;
 
         let mut capacitor_voltages: BTreeMap<String, f64> = self
             .capacitors
@@ -958,8 +1040,8 @@ impl LinearRlcCircuit {
                 &capacitor_voltages,
                 &inductor_currents,
                 StepOptions {
-                    nonlinear_options: DcNewtonOptions::default(),
-                    allow_shockley: false,
+                    nonlinear_options,
+                    allow_shockley,
                     voltage_source_values: Some(&coarse_voltages),
                     current_source_values: Some(&coarse_currents),
                 },
@@ -972,8 +1054,8 @@ impl LinearRlcCircuit {
                 &capacitor_voltages,
                 &inductor_currents,
                 StepOptions {
-                    nonlinear_options: DcNewtonOptions::default(),
-                    allow_shockley: false,
+                    nonlinear_options,
+                    allow_shockley,
                     voltage_source_values: Some(&midpoint_source_voltages),
                     current_source_values: Some(&midpoint_source_currents),
                 },
@@ -987,8 +1069,8 @@ impl LinearRlcCircuit {
                 &midpoint_capacitor_voltages,
                 &midpoint_inductor_currents,
                 StepOptions {
-                    nonlinear_options: DcNewtonOptions::default(),
-                    allow_shockley: false,
+                    nonlinear_options,
+                    allow_shockley,
                     voltage_source_values: Some(&endpoint_source_voltages),
                     current_source_values: Some(&endpoint_source_currents),
                 },
@@ -3170,7 +3252,9 @@ mod tests {
         assert_eq!(tight_samples.last().unwrap().time().get(), end_time);
         assert!(
             tight_error < loose_error,
-            "tight={tight_error:e}, loose={loose_error:e}"
+            "tight={tight_error:e} ({} V), loose={loose_error:e} ({} V), reference={reference_voltage} V",
+            tight_samples.last().unwrap().node_voltage(&output).unwrap().get(),
+            loose_samples.last().unwrap().node_voltage(&output).unwrap().get(),
         );
         assert!(tight_error < 5.0e-3, "endpoint error {tight_error:e} V");
         for samples in [&loose_samples, &tight_samples] {
@@ -3792,6 +3876,7 @@ mod tests {
         );
     }
 
+    #[derive(Clone, Copy)]
     struct ShockleyClampReference {
         dt: f64,
         capacitance: f64,
@@ -4578,6 +4663,317 @@ mod tests {
             assert_energy_residual_within_mna_tolerance(energy);
             previous_terminal_voltage = terminal_voltage;
         }
+    }
+
+    #[test]
+    fn adaptive_shockley_matches_scalar_be_reference_and_energy_ledger() {
+        let series_resistance = 18.0;
+        let (circuit, supply, output) = shockley_rc_clamp(series_resistance);
+        let end_time = 1.2e-3;
+        let loose = adaptive_options(3.0e-4, 2.0e-6, 5.0e-4, 2.0e-2, 2.0e-5, 2.0e-2);
+        let tight = adaptive_options(3.0e-4, 5.0e-7, 5.0e-4, 1.0e-3, 5.0e-7, 1.0e-3);
+        let loose_samples = circuit
+            .run_adaptive_backward_euler(seconds(end_time), loose)
+            .unwrap();
+        let tight_samples = circuit
+            .run_adaptive_backward_euler(seconds(end_time), tight)
+            .unwrap();
+
+        // Independent reference: repeatedly bisect scalar backward-Euler KCL
+        // at a 0.1 µs fixed interval. This is a fine discrete reference for
+        // this nonlinear RC fixture, not a continuous-time solution.
+        let reference_step = 1.0e-7;
+        let reference_steps = (end_time / reference_step).round() as usize;
+        assert_eq!(reference_steps, 12_000);
+        let mut reference_voltage = 0.0;
+        for _ in 0..reference_steps {
+            let reference = ShockleyClampReference {
+                dt: reference_step,
+                capacitance: 1.0e-6,
+                source_voltage: 1.0,
+                resistance: 1.0e3,
+                saturation_current: 1.0e-12,
+                emission_coefficient: 1.0,
+                temperature_k: 300.0,
+                series_resistance,
+            };
+            let junction_voltage = bisect_be_shockley_clamp_voltage(reference_voltage, &reference);
+            let diode_current = reference.saturation_current
+                * (junction_voltage
+                    / (reference.emission_coefficient
+                        * 8.617_333_262_145_179e-5
+                        * reference.temperature_k))
+                    .exp_m1();
+            reference_voltage = junction_voltage + series_resistance * diode_current;
+        }
+        let endpoint_error = |samples: &[TransientSample]| {
+            (samples.last().unwrap().node_voltage(&output).unwrap().get() - reference_voltage).abs()
+        };
+        let loose_error = endpoint_error(&loose_samples);
+        let tight_error = endpoint_error(&tight_samples);
+        assert_eq!(loose_samples.last().unwrap().time().get(), end_time);
+        assert_eq!(tight_samples.last().unwrap().time().get(), end_time);
+        assert!(
+            tight_error < loose_error,
+            "tight={tight_error:e}, loose={loose_error:e}"
+        );
+        assert!(
+            tight_error < 1.0e-4,
+            "tight endpoint error {tight_error:e} V"
+        );
+        assert!(
+            tight_samples[0].time().get() < tight.initial_step().get() * 0.5,
+            "the initial coarse trial should be rejected before committing samples"
+        );
+
+        let reference_base = ShockleyClampReference {
+            dt: 0.0,
+            capacitance: 1.0e-6,
+            source_voltage: 1.0,
+            resistance: 1.0e3,
+            saturation_current: 1.0e-12,
+            emission_coefficient: 1.0,
+            temperature_k: 300.0,
+            series_resistance,
+        };
+        let mut previous_time = 0.0;
+        let mut previous_voltage = 0.0;
+        for sample in &tight_samples {
+            let dt = sample.time().get() - previous_time;
+            let mut reference = reference_base;
+            reference.dt = dt;
+            let junction_voltage = bisect_be_shockley_clamp_voltage(previous_voltage, &reference);
+            let diode_current = reference.saturation_current
+                * (junction_voltage
+                    / (reference.emission_coefficient
+                        * 8.617_333_262_145_179e-5
+                        * reference.temperature_k))
+                    .exp_m1();
+            let terminal_voltage = junction_voltage + series_resistance * diode_current;
+            let resistor_current =
+                (reference.source_voltage - terminal_voltage) / reference.resistance;
+            let capacitor_current =
+                reference.capacitance * (terminal_voltage - previous_voltage) / dt;
+
+            close(sample.node_voltage(&supply).unwrap().get(), 1.0, 1.0e-14);
+            close(
+                sample.node_voltage(&output).unwrap().get(),
+                terminal_voltage,
+                3.0e-11,
+            );
+            close(
+                sample.branch_current("R1").unwrap().get(),
+                resistor_current,
+                3.0e-13,
+            );
+            close(
+                sample.branch_current("D1").unwrap().get(),
+                diode_current,
+                3.0e-13,
+            );
+            close(
+                sample.branch_current("C1").unwrap().get(),
+                capacitor_current,
+                3.0e-13,
+            );
+            close(
+                sample.branch_current("V1").unwrap().get(),
+                -resistor_current,
+                3.0e-13,
+            );
+            assert!((resistor_current - diode_current - capacitor_current).abs() < 1.0e-12);
+            assert!(sample.componentwise_backward_error() <= MAX_COMPONENTWISE_BACKWARD_ERROR);
+
+            let energy = sample.energy_balance();
+            close(
+                energy.source_energy_delivered().get(),
+                reference.source_voltage * resistor_current * dt,
+                5.0e-19,
+            );
+            close(
+                energy.resistor_energy_dissipated().get(),
+                resistor_current.powi(2) * reference.resistance * dt,
+                5.0e-19,
+            );
+            close(
+                energy.diode_conduction_heat().get(),
+                junction_voltage * diode_current * dt,
+                5.0e-19,
+            );
+            close(
+                energy.diode_series_resistance_heat().get(),
+                series_resistance * diode_current.powi(2) * dt,
+                5.0e-19,
+            );
+            close(
+                energy.capacitor_energy_change().get(),
+                0.5 * reference.capacitance * (terminal_voltage.powi(2) - previous_voltage.powi(2)),
+                5.0e-19,
+            );
+            close(
+                energy.backward_euler_numerical_dissipation().get(),
+                0.5 * reference.capacitance * (terminal_voltage - previous_voltage).powi(2),
+                5.0e-19,
+            );
+            assert_adaptive_energy_residual(energy);
+            previous_time = sample.time().get();
+            previous_voltage = terminal_voltage;
+        }
+    }
+
+    #[test]
+    fn adaptive_shockley_waveforms_use_distinct_knots_and_reject_insufficient_coverage() {
+        let voltage_knot = 4.0e-4;
+        let current_knot = 7.0e-4;
+        let end_time = 1.2e-3;
+        let mut circuit = ShockleyRlcCircuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let voltage_output = circuit.add_node("voltage-output").unwrap();
+        circuit
+            .add_piecewise_linear_voltage_source(
+                "V1",
+                supply.clone(),
+                NodeId::ground(),
+                PiecewiseLinearVoltageWaveform::new(vec![
+                    (seconds(0.0), volts(0.0)),
+                    (seconds(voltage_knot), volts(1.0)),
+                    (seconds(end_time), volts(1.0)),
+                ])
+                .unwrap(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply.clone(), voltage_output.clone(), ohms(1.0e3))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                voltage_output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        circuit
+            .add_shockley_diode_with_series_resistance(
+                "D1",
+                voltage_output,
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                Kelvins::new(300.0).unwrap(),
+                ohms(18.0),
+            )
+            .unwrap();
+
+        let current_output = circuit.add_node("current-output").unwrap();
+        circuit
+            .add_piecewise_linear_current_source(
+                "I1",
+                NodeId::ground(),
+                current_output.clone(),
+                PiecewiseLinearCurrentWaveform::new(vec![
+                    (seconds(0.0), amps(0.0)),
+                    (seconds(current_knot), amps(5.0e-4)),
+                    (seconds(end_time), amps(2.0e-4)),
+                ])
+                .unwrap(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("R2", current_output.clone(), NodeId::ground(), ohms(1.0e3))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C2",
+                current_output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        circuit
+            .add_shockley_diode_with_series_resistance(
+                "D2",
+                current_output,
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                Kelvins::new(300.0).unwrap(),
+                ohms(18.0),
+            )
+            .unwrap();
+
+        let options = adaptive_options(2.0e-4, 1.0e-7, 3.0e-4, 2.0e-2, 1.0e-4, 5.0e-2);
+        let samples = circuit
+            .run_adaptive_backward_euler_with_waveforms(seconds(end_time), options)
+            .unwrap();
+        assert!(samples
+            .iter()
+            .any(|sample| sample.time().get() == voltage_knot));
+        assert!(samples
+            .iter()
+            .any(|sample| sample.time().get() == current_knot));
+        assert_eq!(samples.last().unwrap().time().get(), end_time);
+        close(
+            samples
+                .iter()
+                .find(|sample| sample.time().get() == voltage_knot)
+                .unwrap()
+                .node_voltage(&supply)
+                .unwrap()
+                .get(),
+            1.0,
+            1.0e-14,
+        );
+        close(
+            samples
+                .iter()
+                .find(|sample| sample.time().get() == current_knot)
+                .unwrap()
+                .branch_current("I1")
+                .unwrap()
+                .get(),
+            5.0e-4,
+            1.0e-15,
+        );
+        let mut previous_time = 0.0;
+        for sample in &samples {
+            let sample_time = sample.time().get();
+            assert!(!(previous_time < voltage_knot && sample_time > voltage_knot));
+            assert!(!(previous_time < current_knot && sample_time > current_knot));
+            assert_adaptive_energy_residual(sample.energy_balance());
+            previous_time = sample_time;
+        }
+        assert!(matches!(
+            circuit.run_adaptive_backward_euler_with_waveforms(seconds(end_time + 1.0e-4), options),
+            Err(TransientError::RunEndsBeyondWaveform { .. })
+        ));
+    }
+
+    #[test]
+    fn adaptive_shockley_returns_newton_and_minimum_step_failures() {
+        let (circuit, _, _) = shockley_rc_clamp(18.0);
+        let strict = adaptive_options(1.0e-3, 1.0e-3, 1.0e-3, 1.0e-20, 1.0e-22, 1.0e-20);
+        assert!(matches!(
+            circuit.run_adaptive_backward_euler(seconds(1.0e-3), strict),
+            Err(TransientError::AdaptiveStepRejectedAtMinimum { .. })
+        ));
+
+        let one_update = DcNewtonOptions {
+            max_iterations: 1,
+            maximum_voltage_step: volts(1.0e-3),
+            ..DcNewtonOptions::default()
+        };
+        assert!(matches!(
+            circuit.run_adaptive_backward_euler_with_newton_options(
+                seconds(1.0e-3),
+                adaptive_options(1.0e-3, 1.0e-6, 1.0e-3, 1.0, 1.0e-2, 1.0),
+                one_update,
+            ),
+            Err(TransientError::NonlinearDidNotConverge { .. })
+                | Err(TransientError::NonlinearLineSearchFailed { .. })
+        ));
     }
 
     #[test]

@@ -36,8 +36,11 @@ step doubling with separate voltage/current tolerances, commits two half-step
 samples on acceptance, and stops trials at exact source knots. This local error
 estimate is not a global guarantee or general DAE solver. A separate
 fixed-temperature Shockley transient path has optional lumped diode series
-resistance and the same bounded PWL sources; both circuit types retain their
-fixed-step constant-source and knot-synchronized waveform runners.
+resistance, fixed-step runners, and the same adaptive constant/PWL runners with
+explicit Newton-option variants. It retains separate junction and series-loss
+energy terms, and Newton/MNA failures propagate instead of becoming timestep
+rejections. Both circuit types retain fixed-step constant-source and
+knot-synchronized waveform runners.
 LinearRlcCircuit remains linear-only. PWL source work uses backward-Euler
 endpoint power quadrature, which closes each discrete ledger but approximates
 continuous work for varying sources. The detailed algorithm and analytical
@@ -49,7 +52,8 @@ heat, reactive storage change, and backward-Euler numerical dissipation.
 Diode capacitance, charge storage, reverse breakdown, temperature dependence,
 and electrothermal feedback are not modeled. This is not a general SPICE or
 nonlinear DAE solver; the detailed equations and scalar reference checks are in
-[numerical methods](numerical-methods.md#fixed-temperature-shockley-backward-euler-transient-slice).
+[numerical methods](numerical-methods.md#fixed-temperature-shockley-backward-euler-transient-slice)
+and [adaptive Shockley transients](numerical-methods.md#adaptive-fixed-temperature-shockley-transients).
 
 ## Wire temperature
 
