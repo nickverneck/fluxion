@@ -1,0 +1,4 @@
+Result: passed
+Compiler: rustc/cargo 1.97.1
+Elapsed: 5.56 s
+Command is recorded in build-command.txt.

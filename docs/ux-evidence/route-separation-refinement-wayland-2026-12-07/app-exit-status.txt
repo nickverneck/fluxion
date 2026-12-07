@@ -1,0 +1,7 @@
+Workbench PID: 322867
+Exec session exit code: 143
+Captured stdout: empty
+Captured stderr: empty
+Termination cause: unknown
+Last visible capture: outbound-scroll-down-8-1000x700.png
+The application exited before native observation of the route endpoint rows. It was not relaunched.

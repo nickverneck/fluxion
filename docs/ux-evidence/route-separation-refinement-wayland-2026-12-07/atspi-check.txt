@@ -1,0 +1,7 @@
+Command: python3 driver.py tree
+
+Result: failed before listing nodes because the Workbench process was absent from the AT-SPI desktop tree:
+
+`RuntimeError: Workbench PID 322867 is absent from AT-SPI tree`
+
+The empty `startup-a11y-tree.json` redirect artifact was removed. This is an environment/runtime limitation for this walkthrough, not evidence that the accessible name or description is correct or incorrect.
