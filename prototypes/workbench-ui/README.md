@@ -66,6 +66,29 @@ instrumented host and callback behavior rather than uninstrumented performance.
 This mode is debug-only and disabled unless both the Cargo feature and the
 environment variable are set.
 
+When this fixed-scene mode is enabled, the same feature and environment gate
+also arms a bounded recorder for up to 60 `Viewport::draw` calls, without
+pointer input. Its summary is buffered and printed alongside the final
+three-second GPUI report, so the measured draw calls do not perform summary
+I/O. If fewer than 60 calls occur, the output labels the batch `partial`; if
+the viewport was never initialized or no calls were recorded, it reports the
+viewport summary as unavailable. The viewport summary reports successful and
+failed calls and CPU wall time for `Viewport::draw`, preparation/encoding, the
+queue-submit call, and `paint_texture`. Timing begins just after the
+diagnostic lookup near the start of `Viewport::draw`; it excludes that lookup
+and earlier work in the surrounding `gpu_canvas` callback.
+These call timings do not measure GPU execution, compositor presentation, or
+presented FPS; a queue-submit call duration is CPU time spent making that call.
+
+Two independent fixed-scene native Wayland captures at each client size
+produced complete 60-call batches. `Viewport::draw` averaged 0.652 ms at
+1000×700 and 0.656 ms at 1256×756, about 5% of the GPUI paint phase as a
+scale comparison; the summaries are not paired per frame. The brief selection
+check preserved the clean project and Ready simulation state. See the [native
+capture report](../../docs/ux-evidence/viewport-cpu-wayland-critic/report.md),
+[source review](../../docs/ux-evidence/viewport-cpu-capture-source-review.md),
+and [evidence audit](../../docs/ux-evidence/viewport-cpu-capture-evidence-audit.md).
+
 ## What the slice does
 
 The Project panel exposes Save, Save As, and Open as visible controls; Save As

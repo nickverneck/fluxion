@@ -1,0 +1,22 @@
+[
+  {
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "workspace": {
+      "address": "1",
+      "id": 1,
+      "type": "normal",
+      "name": "1"
+    },
+    "floating": true,
+    "at": [
+      460,
+      190
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "xwayland": false
+  }
+]

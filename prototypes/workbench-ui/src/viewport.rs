@@ -54,6 +54,8 @@ const DEGENERATE_ANCHOR_FIT_RADIUS_DISPLAY_UNITS: f32 = 1.0;
 // compositor presentation intervals or GPU execution timings.
 #[cfg(debug_assertions)]
 const FRAME_DIAGNOSTICS_ENV: &str = "ELECTROCAD_FRAME_DIAGNOSTICS";
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+const FRAME_PACING_DIAGNOSTICS_ENV: &str = "ELECTROCAD_FRAME_PACING_DIAGNOSTICS";
 #[cfg(debug_assertions)]
 const FRAME_DIAGNOSTICS_BATCH_SIZE: usize = 60;
 // Marker dimensions are specified in window-logical pixels and converted to
@@ -905,39 +907,119 @@ struct FrameDiagnostics {
     samples: Vec<FrameTimingSample>,
     previous_draw_start: Option<Instant>,
     collecting: bool,
+    scope: FrameDiagnosticsScope,
+    defer_summary: bool,
+    completed_summary: Option<String>,
+    failed_draws: usize,
+}
+
+#[cfg(debug_assertions)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FrameDiagnosticsScope {
+    PointerGesture,
+    FixedSceneContinuousRedraw,
 }
 
 #[cfg(debug_assertions)]
 impl FrameDiagnostics {
     fn from_environment() -> Option<Self> {
-        frame_diagnostics_enabled(std::env::var(FRAME_DIAGNOSTICS_ENV).ok().as_deref()).then(|| {
-            Self {
-                samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
-                previous_draw_start: None,
-                collecting: false,
-            }
-        })
+        let pointer_capture =
+            frame_diagnostics_enabled(std::env::var(FRAME_DIAGNOSTICS_ENV).ok().as_deref());
+        #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+        let fixed_scene_capture = frame_pacing_diagnostics_enabled(
+            std::env::var(FRAME_PACING_DIAGNOSTICS_ENV).ok().as_deref(),
+        );
+        #[cfg(not(all(debug_assertions, feature = "frame-pacing-profiler")))]
+        let fixed_scene_capture = false;
+
+        if fixed_scene_capture {
+            Some(Self::new(FrameDiagnosticsScope::FixedSceneContinuousRedraw))
+        } else if pointer_capture {
+            Some(Self::new(FrameDiagnosticsScope::PointerGesture))
+        } else {
+            None
+        }
+    }
+
+    fn new(scope: FrameDiagnosticsScope) -> Self {
+        let fixed_scene_capture = scope == FrameDiagnosticsScope::FixedSceneContinuousRedraw;
+        Self {
+            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
+            previous_draw_start: None,
+            collecting: fixed_scene_capture,
+            scope,
+            defer_summary: fixed_scene_capture,
+            completed_summary: None,
+            failed_draws: 0,
+        }
     }
 
     fn begin_interaction(&mut self) {
         self.samples.clear();
         self.previous_draw_start = None;
         self.collecting = true;
+        self.scope = FrameDiagnosticsScope::PointerGesture;
+        self.defer_summary = false;
+        self.completed_summary = None;
+        self.failed_draws = 0;
     }
 
     fn end_interaction(&mut self) {
         self.samples.clear();
         self.previous_draw_start = None;
         self.collecting = false;
+        self.completed_summary = None;
+        self.failed_draws = 0;
     }
 
     fn record(&mut self, draw_started: Instant, sample: FrameTimingSample) {
         if let Some(summary) =
             self.record_sample(draw_started, sample, FRAME_DIAGNOSTICS_BATCH_SIZE)
         {
-            use std::io::Write as _;
-            let _ = writeln!(std::io::stderr().lock(), "{summary}");
+            if self.defer_summary {
+                self.completed_summary = Some(summary);
+            } else {
+                use std::io::Write as _;
+                let _ = writeln!(std::io::stderr().lock(), "{summary}");
+            }
         }
+    }
+
+    fn record_failed_draw(&mut self, draw_started: Instant, mut sample: FrameTimingSample) {
+        self.previous_draw_start = None;
+        if !self.collecting || self.scope != FrameDiagnosticsScope::FixedSceneContinuousRedraw {
+            return;
+        }
+        sample.draw_interval = None;
+        sample.cpu_viewport_draw_total = Some(draw_started.elapsed());
+        self.failed_draws = self.failed_draws.saturating_add(1);
+        self.samples.push(sample);
+        if self.samples.len() >= FRAME_DIAGNOSTICS_BATCH_SIZE {
+            let summary =
+                format_frame_diagnostics_for_scope(&self.samples, self.scope, self.failed_draws);
+            self.samples.clear();
+            self.previous_draw_start = None;
+            self.collecting = false;
+            self.completed_summary = Some(summary);
+        }
+    }
+
+    #[cfg(feature = "frame-pacing-profiler")]
+    fn take_summary_or_finish(&mut self) -> Option<String> {
+        if let Some(summary) = self.completed_summary.take() {
+            self.failed_draws = 0;
+            return Some(summary);
+        }
+        if !self.collecting || self.samples.is_empty() {
+            return None;
+        }
+        self.collecting = false;
+        self.previous_draw_start = None;
+        let summary =
+            format_frame_diagnostics_for_scope(&self.samples, self.scope, self.failed_draws);
+        self.samples.clear();
+        self.failed_draws = 0;
+        Some(summary)
     }
 
     fn record_sample(
@@ -959,7 +1041,8 @@ impl FrameDiagnostics {
         self.samples.push(sample);
 
         if self.samples.len() == batch_size {
-            let summary = format_frame_diagnostics(&self.samples);
+            let summary =
+                format_frame_diagnostics_for_scope(&self.samples, self.scope, self.failed_draws);
             self.samples.clear();
             // Writing the summary can delay the UI thread. Do not let that
             // diagnostic overhead appear in the next draw-interval sample.
@@ -975,6 +1058,11 @@ impl FrameDiagnostics {
 #[cfg(debug_assertions)]
 fn frame_diagnostics_enabled(value: Option<&str>) -> bool {
     matches!(value, Some("1" | "true"))
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn frame_pacing_diagnostics_enabled(value: Option<&str>) -> bool {
+    frame_diagnostics_enabled(value)
 }
 
 #[cfg(debug_assertions)]
@@ -1023,7 +1111,17 @@ fn summarize_metric(
 }
 
 #[cfg(debug_assertions)]
+#[cfg(test)]
 fn format_frame_diagnostics(samples: &[FrameTimingSample]) -> String {
+    format_frame_diagnostics_for_scope(samples, FrameDiagnosticsScope::PointerGesture, 0)
+}
+
+#[cfg(debug_assertions)]
+fn format_frame_diagnostics_for_scope(
+    samples: &[FrameTimingSample],
+    scope: FrameDiagnosticsScope,
+    failed_draws: usize,
+) -> String {
     fn format_metric(label: &str, summary: Option<DurationSummary>) -> String {
         let Some(summary) = summary else {
             return format!("{label}=n/a");
@@ -1044,10 +1142,22 @@ fn format_frame_diagnostics(samples: &[FrameTimingSample]) -> String {
     let queue_submit = summarize_metric(samples, |sample| sample.cpu_queue_submit);
     let paint_texture = summarize_metric(samples, |sample| sample.cpu_paint_texture);
     let draw_total = summarize_metric(samples, |sample| sample.cpu_viewport_draw_total);
+    let scope_label = match scope {
+        FrameDiagnosticsScope::PointerGesture => "active-viewport-pointer-gesture",
+        FrameDiagnosticsScope::FixedSceneContinuousRedraw => "fixed-scene-continuous-redraw",
+    };
+    let batch_label = if samples.len() < FRAME_DIAGNOSTICS_BATCH_SIZE {
+        "partial"
+    } else {
+        "complete"
+    };
+    let successful_draws = samples.len().saturating_sub(failed_draws);
 
     format!(
-        "[frame-diagnostics] viewport_draw_calls={} scope=active-viewport-pointer-gesture; interval=Viewport::draw-entry-not-presentation; timings=CPU-wall-time-not-GPU-duration {} {} {} {} {}",
+        "[frame-diagnostics] viewport_draw_calls={} viewport_draw_successes={} viewport_draw_failures={} batch={batch_label}[limit={FRAME_DIAGNOSTICS_BATCH_SIZE}] scope={scope_label}; interval=Viewport::draw-entry-not-presentation; timings=CPU-wall-time-not-GPU-duration {} {} {} {} {}",
         samples.len(),
+        successful_draws,
+        failed_draws,
         format_metric("draw_interval", interval),
         format_metric("cpu_prepare_encode", prepare_encode),
         format_metric("cpu_queue_submit_call", queue_submit),
@@ -1107,8 +1217,8 @@ impl Drop for DrawTimingRecorder<'_> {
             self.sample.cpu_viewport_draw_total = Some(self.started.elapsed());
             self.diagnostics.record(self.started, self.sample);
         } else {
-            // Keep valid samples from this gesture, but never bridge the interval across a failed draw.
-            self.diagnostics.previous_draw_start = None;
+            self.diagnostics
+                .record_failed_draw(self.started, self.sample);
         }
     }
 }
@@ -1126,6 +1236,16 @@ impl Viewport {
         if let Some(diagnostics) = self.frame_diagnostics.as_mut() {
             diagnostics.end_interaction();
         }
+    }
+
+    #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+    pub fn take_frame_pacing_diagnostics(&mut self) -> Option<String> {
+        self.frame_diagnostics
+            .as_mut()
+            .filter(|diagnostics| {
+                diagnostics.scope == FrameDiagnosticsScope::FixedSceneContinuousRedraw
+            })
+            .and_then(FrameDiagnostics::take_summary_or_finish)
     }
 
     pub fn new(gpu: &mut GpuCanvasContext, width: u32, height: u32) -> Result<Self> {
@@ -2884,10 +3004,13 @@ mod tests {
     #[cfg(debug_assertions)]
     use std::time::{Duration, Instant};
 
+    #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+    use super::frame_pacing_diagnostics_enabled;
     #[cfg(debug_assertions)]
     use super::{
         format_frame_diagnostics, frame_diagnostics_enabled, summarize_metric, DrawTimingRecorder,
-        DurationSummary, FrameDiagnostics, FrameTimingSample, FRAME_DIAGNOSTICS_BATCH_SIZE,
+        DurationSummary, FrameDiagnostics, FrameDiagnosticsScope, FrameTimingSample,
+        FRAME_DIAGNOSTICS_BATCH_SIZE,
     };
 
     #[cfg(debug_assertions)]
@@ -2899,6 +3022,16 @@ mod tests {
         assert!(!frame_diagnostics_enabled(Some("")));
         assert!(!frame_diagnostics_enabled(Some("0")));
         assert!(!frame_diagnostics_enabled(Some("TRUE")));
+    }
+
+    #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+    #[test]
+    fn frame_pacing_diagnostics_environment_gate_requires_an_explicit_true_value() {
+        assert!(frame_pacing_diagnostics_enabled(Some("1")));
+        assert!(frame_pacing_diagnostics_enabled(Some("true")));
+        assert!(!frame_pacing_diagnostics_enabled(None));
+        assert!(!frame_pacing_diagnostics_enabled(Some("0")));
+        assert!(!frame_pacing_diagnostics_enabled(Some("TRUE")));
     }
 
     #[cfg(debug_assertions)]
@@ -2947,6 +3080,8 @@ mod tests {
 
         let summary = format_frame_diagnostics(&samples);
         assert!(summary.contains("viewport_draw_calls=2"));
+        assert!(summary.contains("viewport_draw_successes=2"));
+        assert!(summary.contains("viewport_draw_failures=0"));
         assert!(summary.contains("draw_interval[n=1]_ms"));
         assert!(summary.contains("cpu_prepare_encode[n=2]_ms"));
         assert!(summary.contains("cpu_viewport_draw_total[n=2]_ms"));
@@ -2960,11 +3095,7 @@ mod tests {
     #[test]
     fn frame_diagnostics_exclude_idle_time_before_and_between_gestures() {
         let base = Instant::now();
-        let mut diagnostics = FrameDiagnostics {
-            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
-            previous_draw_start: None,
-            collecting: false,
-        };
+        let mut diagnostics = FrameDiagnostics::new(FrameDiagnosticsScope::PointerGesture);
 
         assert!(diagnostics
             .record_sample(
@@ -3021,11 +3152,7 @@ mod tests {
     #[test]
     fn frame_diagnostics_emit_one_batch_after_sixty_draw_calls_with_fifty_nine_intervals() {
         let base = Instant::now();
-        let mut diagnostics = FrameDiagnostics {
-            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
-            previous_draw_start: None,
-            collecting: false,
-        };
+        let mut diagnostics = FrameDiagnostics::new(FrameDiagnosticsScope::PointerGesture);
         diagnostics.begin_interaction();
 
         let mut summary = None;
@@ -3061,11 +3188,7 @@ mod tests {
     #[test]
     fn frame_diagnostics_discard_partial_batch_and_reset_at_gesture_end() {
         let base = Instant::now();
-        let mut diagnostics = FrameDiagnostics {
-            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
-            previous_draw_start: None,
-            collecting: false,
-        };
+        let mut diagnostics = FrameDiagnostics::new(FrameDiagnosticsScope::PointerGesture);
         diagnostics.begin_interaction();
         for draw_index in 0..4 {
             diagnostics.record_sample(
@@ -3100,15 +3223,81 @@ mod tests {
         assert_eq!(diagnostics.samples[0].draw_interval, None);
     }
 
+    #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+    #[test]
+    fn fixed_scene_capture_buffers_complete_summary_until_final_drain() {
+        let base = Instant::now();
+        let mut diagnostics =
+            FrameDiagnostics::new(FrameDiagnosticsScope::FixedSceneContinuousRedraw);
+        assert!(diagnostics.collecting);
+        assert!(diagnostics.defer_summary);
+
+        for draw_index in 0..FRAME_DIAGNOSTICS_BATCH_SIZE {
+            diagnostics.record(
+                base + Duration::from_millis(draw_index as u64 * 40),
+                FrameTimingSample {
+                    cpu_prepare_encode: Some(Duration::from_millis(2)),
+                    cpu_queue_submit: Some(Duration::from_millis(1)),
+                    cpu_paint_texture: Some(Duration::from_millis(1)),
+                    cpu_viewport_draw_total: Some(Duration::from_millis(4)),
+                    ..FrameTimingSample::default()
+                },
+            );
+        }
+
+        assert!(!diagnostics.collecting);
+        assert!(diagnostics.samples.is_empty());
+        assert!(diagnostics.completed_summary.is_some());
+        let summary = diagnostics.take_summary_or_finish().unwrap();
+        assert!(summary.contains("viewport_draw_calls=60"));
+        assert!(summary.contains("viewport_draw_successes=60"));
+        assert!(summary.contains("viewport_draw_failures=0"));
+        assert!(summary.contains("batch=complete[limit=60]"));
+        assert!(summary.contains("scope=fixed-scene-continuous-redraw"));
+        assert!(summary.contains("CPU-wall-time-not-GPU-duration"));
+        assert!(diagnostics.completed_summary.is_none());
+    }
+
+    #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+    #[test]
+    fn fixed_scene_capture_flushes_partial_batch_and_counts_failed_calls() {
+        let base = Instant::now();
+        let mut diagnostics =
+            FrameDiagnostics::new(FrameDiagnosticsScope::FixedSceneContinuousRedraw);
+
+        let failed = DrawTimingRecorder::new_at(&mut diagnostics, base + Duration::from_millis(1));
+        drop(failed);
+        diagnostics.record(
+            base + Duration::from_millis(40),
+            FrameTimingSample {
+                cpu_prepare_encode: Some(Duration::from_millis(2)),
+                cpu_queue_submit: Some(Duration::from_millis(1)),
+                cpu_paint_texture: Some(Duration::from_millis(1)),
+                cpu_viewport_draw_total: Some(Duration::from_millis(4)),
+                ..FrameTimingSample::default()
+            },
+        );
+        diagnostics.record(
+            base + Duration::from_millis(80),
+            FrameTimingSample::default(),
+        );
+
+        let summary = diagnostics.take_summary_or_finish().unwrap();
+        assert!(summary.contains("viewport_draw_calls=3"));
+        assert!(summary.contains("viewport_draw_successes=2"));
+        assert!(summary.contains("viewport_draw_failures=1"));
+        assert!(summary.contains("batch=partial[limit=60]"));
+        assert!(summary.contains("draw_interval[n=1]_ms"));
+        assert!(!diagnostics.collecting);
+        assert!(diagnostics.samples.is_empty());
+    }
+
     #[cfg(debug_assertions)]
     #[test]
     fn draw_timing_recorder_excludes_failures_and_starts_a_new_interval_segment() {
         let base = Instant::now();
-        let mut diagnostics = FrameDiagnostics {
-            samples: Vec::with_capacity(FRAME_DIAGNOSTICS_BATCH_SIZE),
-            previous_draw_start: None,
-            collecting: true,
-        };
+        let mut diagnostics = FrameDiagnostics::new(FrameDiagnosticsScope::PointerGesture);
+        diagnostics.collecting = true;
 
         let mut first = DrawTimingRecorder::new_at(&mut diagnostics, base);
         first.mark_success();

@@ -538,7 +538,11 @@ fn report_frame_pacing_diagnostics(
 }
 
 #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
-fn advance_frame_pacing_diagnostics(window: &mut Window, cx: &mut Context<Workbench>) {
+fn advance_frame_pacing_diagnostics(
+    window: &mut Window,
+    cx: &mut Context<Workbench>,
+    viewport_scene: &viewport::SharedViewport,
+) {
     use std::io::Write as _;
 
     let state = FRAME_PACING_DIAGNOSTIC_STATE.get_or_init(|| {
@@ -596,6 +600,18 @@ fn advance_frame_pacing_diagnostics(window: &mut Window, cx: &mut Context<Workbe
         state.redraw_requests,
         &journal_diagnostics,
     );
+    let viewport_report = viewport_scene
+        .borrow_mut()
+        .as_mut()
+        .and_then(viewport::Viewport::take_frame_pacing_diagnostics);
+    if let Some(viewport_report) = viewport_report {
+        let _ = writeln!(std::io::stderr().lock(), "{viewport_report}");
+    } else {
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "[frame-diagnostics] scope=fixed-scene-continuous-redraw viewport_cpu_summary=unavailable"
+        );
+    }
     let _ = writeln!(std::io::stderr().lock(), "{report}");
     state.mode = FramePacingDiagnosticMode::Finished;
 }
@@ -10764,7 +10780,7 @@ fn save_picker_location(current_path: &str) -> (PathBuf, String) {
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
-        advance_frame_pacing_diagnostics(window, cx);
+        advance_frame_pacing_diagnostics(window, cx, &self.viewport_scene);
         let title = native_window_title(&self.project_name);
         if self.last_native_window_title.as_deref() != Some(title.as_str()) {
             window.set_window_title(&title);

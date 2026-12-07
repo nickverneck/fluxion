@@ -58,8 +58,18 @@ review](workbench-draw-phase-source-review.md).
 
 Remaining performance follow-ups:
 
-- Add a bounded CPU summary around the `gpu_canvas` callback and `Viewport::draw`
-  to compare their cost with GPUI paint.
+- The fixed-scene viewport recorder and its independent source, Wayland, and
+  evidence reviews are complete. Two native runs at each client size produced
+  complete 60-call batches with no failures. `Viewport::draw` averaged
+  0.652/0.656 ms at 1000×700/1256×756, while GPUI paint averaged
+  11.832/13.268 ms; the viewport accounts for about 5% as an unpaired scale
+  comparison. These are CPU method timings, not GPU execution or presentation
+  measurements. The brief interaction check preserved clean project and Ready
+  simulation state, and the capture restored the original desktop. See the
+  [prototype diagnostics notes](../../prototypes/workbench-ui/README.md#bounded-wayland-frame-pacing-diagnostic),
+  [capture report](viewport-cpu-wayland-critic/report.md), [source
+  review](viewport-cpu-capture-source-review.md), and [evidence
+  audit](viewport-cpu-capture-evidence-audit.md).
 - Attribute GPUI element/layout prepaint work and optimize one measured
   contributor, with before/after capture and UI state checks.
 - Investigate an app-facing Wayland presentation-feedback path and a
