@@ -22,6 +22,42 @@ ELECTROCAD_FRAME_DIAGNOSTICS=1 ./prototypes/workbench-ui/run.sh
 
 The recorder emits at most one batch of 60 successful `Viewport::draw` calls during an active viewport pointer gesture. It reports 59 intervals between draw-entry timestamps plus CPU wall times for preparation/encoding, the queue-submit call, `paint_texture`, and the full `Viewport::draw` method. Draw-entry intervals are not compositor presentation intervals or FPS, and CPU timings are not GPU execution times. The recorder does not add frame scheduling. It is compiled out of release builds. If the operating system cancels a pointer gesture without delivering `PointerUp`, collection can remain active until the next pointer interaction; this is a debug-only limitation.
 
+### Bounded Wayland frame-pacing diagnostic
+
+Run the prototype with this opt-in debug mode:
+
+```sh
+ELECTROCAD_FRAME_PACING_DIAGNOSTICS=1 ./prototypes/workbench-ui/run.sh
+```
+
+The wrapper enables the optional `frame-pacing-profiler` Cargo feature only for
+this launch. To set the client size before the first measured frame, use one of
+the two capture presets:
+
+```sh
+ELECTROCAD_FRAME_PACING_DIAGNOSTICS=1 ELECTROCAD_FRAME_PACING_WINDOW_SIZE=1000x700 ./prototypes/workbench-ui/run.sh
+ELECTROCAD_FRAME_PACING_DIAGNOSTICS=1 ELECTROCAD_FRAME_PACING_WINDOW_SIZE=1256x756 ./prototypes/workbench-ui/run.sh
+```
+
+Without that size variable, the diagnostic uses the usual 1440×900 startup
+size. On the first workbench frame, the diagnostic requests repeated
+redraws of the unchanged scene for at most three wall-clock seconds or 240
+redraw requests. It does not alter the project, camera, selection, or simulation
+state. It prints one `[gpui-frame-pacing]` summary to stderr. Unknown size values
+fall back to 1440×900.
+
+The report includes GPUI window-draw wall time, time from invalidation through
+host submission, callback-driven intervals between GPUI present calls while
+animation is scheduled, and GPUI's per-refresh work counts. On Wayland, the
+backend's `wl_surface.frame` callback paces the next redraw. These are useful
+frame-pacing indicators, but they are not compositor presentation timestamps or
+proof of presented FPS. GPU execution duration is unmeasured: the shared GPUI
+wgpu device does not enable timestamp queries. Enabling `gpui/profiler` adds
+instrumentation overhead, so the report describes instrumented host and
+callback behavior rather than uninstrumented performance. This mode is
+debug-only and disabled unless both the Cargo feature and the environment
+variable are set.
+
 ## What the slice does
 
 The Project panel exposes Save, Save As, and Open as visible controls; Save As

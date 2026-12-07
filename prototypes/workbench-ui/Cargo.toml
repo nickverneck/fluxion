@@ -13,6 +13,7 @@ resolver = "2"
 # Optional GPUI harness support for headless element hit-testing tests. Kept
 # disabled in ordinary and release builds.
 gpui-test-support = ["gpui/test-support"]
+frame-pacing-profiler = ["gpui/profiler"]
 
 [dependencies]
 anyhow = "=1.0.100"

@@ -48,6 +48,275 @@ const GOLD: u32 = 0xf3c969;
 const BLUE: u32 = 0x55b9ea;
 const HIERARCHY_FOCUS_BACKGROUND: u32 = 0x1b2f40;
 const HIERARCHY_FOCUS_MARKER: u32 = GOLD;
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+const FRAME_PACING_DIAGNOSTICS_ENV: &str = "ELECTROCAD_FRAME_PACING_DIAGNOSTICS";
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+const FRAME_PACING_WINDOW_SIZE_ENV: &str = "ELECTROCAD_FRAME_PACING_WINDOW_SIZE";
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+const FRAME_PACING_DIAGNOSTICS_DURATION: Duration = Duration::from_secs(3);
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+const FRAME_PACING_DIAGNOSTICS_MAX_REDRAWS: usize = 240;
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FramePacingDiagnosticMode {
+    Uninitialized,
+    Disabled,
+    Running,
+    Finished,
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+struct FramePacingDiagnosticState {
+    mode: FramePacingDiagnosticMode,
+    started_at: Option<std::time::Instant>,
+    redraw_requests: usize,
+    baseline: Option<gpui::FrameDurationSnapshot>,
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+static FRAME_PACING_DIAGNOSTIC_STATE: OnceLock<Mutex<FramePacingDiagnosticState>> = OnceLock::new();
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn frame_pacing_window_size(value: Option<&str>) -> (f32, f32) {
+    match value {
+        Some("1000x700") => (1_000.0, 700.0),
+        Some("1256x756") => (1_256.0, 756.0),
+        _ => (1_440.0, 900.0),
+    }
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn frame_pacing_should_request_redraw(elapsed: Duration, redraw_requests: usize) -> bool {
+    elapsed < FRAME_PACING_DIAGNOSTICS_DURATION
+        && redraw_requests < FRAME_PACING_DIAGNOSTICS_MAX_REDRAWS
+}
+
+#[cfg(all(test, debug_assertions, feature = "frame-pacing-profiler"))]
+mod frame_pacing_diagnostics_tests {
+    use super::*;
+
+    #[test]
+    fn initial_size_accepts_only_the_documented_capture_presets() {
+        assert_eq!(frame_pacing_window_size(Some("1000x700")), (1_000.0, 700.0));
+        assert_eq!(frame_pacing_window_size(Some("1256x756")), (1_256.0, 756.0));
+        assert_eq!(frame_pacing_window_size(None), (1_440.0, 900.0));
+        assert_eq!(frame_pacing_window_size(Some("0x0")), (1_440.0, 900.0));
+        assert_eq!(
+            frame_pacing_window_size(Some("1256x999999")),
+            (1_440.0, 900.0)
+        );
+    }
+
+    #[test]
+    fn redraw_loop_stops_at_its_time_or_request_bound() {
+        assert!(frame_pacing_should_request_redraw(
+            Duration::from_millis(2_999),
+            FRAME_PACING_DIAGNOSTICS_MAX_REDRAWS - 1
+        ));
+        assert!(!frame_pacing_should_request_redraw(
+            FRAME_PACING_DIAGNOSTICS_DURATION,
+            0
+        ));
+        assert!(!frame_pacing_should_request_redraw(
+            Duration::from_millis(1),
+            FRAME_PACING_DIAGNOSTICS_MAX_REDRAWS
+        ));
+    }
+
+    #[test]
+    fn histogram_formatter_labels_empty_and_formats_milliseconds() {
+        assert_eq!(
+            format_gpui_histogram("draw", 0, 0, 0.0, 0, 0, 0),
+            "draw[n=0]=n/a"
+        );
+        assert_eq!(
+            format_gpui_histogram(
+                "draw",
+                3,
+                1_000_000,
+                2_000_000.0,
+                2_000_000,
+                3_000_000,
+                4_000_000
+            ),
+            "draw[n=3]_ms[min/mean/p50/p95/max]=1.000/2.000/2.000/3.000/4.000"
+        );
+    }
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn format_gpui_histogram(
+    label: &str,
+    count: u64,
+    min_ns: u64,
+    mean_ns: f64,
+    p50_ns: u64,
+    p95_ns: u64,
+    max_ns: u64,
+) -> String {
+    if count == 0 {
+        return format!("{label}[n=0]=n/a");
+    }
+    const NS_PER_MS: f64 = 1_000_000.0;
+    format!(
+        "{label}[n={count}]_ms[min/mean/p50/p95/max]={:.3}/{:.3}/{:.3}/{:.3}/{:.3}",
+        min_ns as f64 / NS_PER_MS,
+        mean_ns / NS_PER_MS,
+        p50_ns as f64 / NS_PER_MS,
+        p95_ns as f64 / NS_PER_MS,
+        max_ns as f64 / NS_PER_MS,
+    )
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn frame_pacing_snapshot_since(
+    window: &Window,
+    baseline: &gpui::FrameDurationSnapshot,
+) -> Result<gpui::FrameDurationSnapshot, String> {
+    let mut snapshot = window.frame_duration_snapshot();
+    macro_rules! subtract_histogram {
+        ($field:ident) => {
+            snapshot
+                .$field
+                .subtract(&baseline.$field)
+                .map_err(|error| error.to_string())?;
+        };
+    }
+    subtract_histogram!(dirty_to_present_histogram);
+    subtract_histogram!(draw_duration_histogram);
+    subtract_histogram!(present_interval_histogram);
+    snapshot.by_refresh_interval = snapshot
+        .by_refresh_interval
+        .iter()
+        .map(|current| {
+            baseline
+                .by_refresh_interval
+                .iter()
+                .find(|earlier| earlier.refresh_interval == current.refresh_interval)
+                .map_or_else(|| current.clone(), |earlier| current.since(earlier))
+        })
+        .collect();
+    Ok(snapshot)
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn report_frame_pacing_diagnostics(
+    window: &Window,
+    baseline: &gpui::FrameDurationSnapshot,
+    elapsed: Duration,
+    redraw_requests: usize,
+) -> String {
+    let snapshot = match frame_pacing_snapshot_since(window, baseline) {
+        Ok(snapshot) => snapshot,
+        Err(error) => {
+            return format!(
+                "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw elapsed_ms={} redraw_requests={} baseline_delta_error={error} compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured",
+                elapsed.as_millis(),
+                redraw_requests,
+            );
+        }
+    };
+    let interval = &snapshot.present_interval_histogram;
+    let draw = &snapshot.draw_duration_histogram;
+    let dirty_to_submit = &snapshot.dirty_to_present_histogram;
+    macro_rules! ns_summary {
+        ($label:literal, $histogram:expr) => {{
+            let histogram = $histogram;
+            if histogram.is_empty() {
+                format_gpui_histogram($label, 0, 0, 0.0, 0, 0, 0)
+            } else {
+                format_gpui_histogram(
+                    $label,
+                    histogram.len(),
+                    histogram.min(),
+                    histogram.mean(),
+                    histogram.value_at_quantile(0.50),
+                    histogram.value_at_quantile(0.95),
+                    histogram.max(),
+                )
+            }
+        }};
+    }
+    let bounds = window.bounds();
+    let mut report = format!(
+        "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px={}x{} elapsed_ms={} redraw_requests={} gpui_animated_present_call_interval={} gpui_window_draw_wall_time={} gpui_dirty_to_host_submission_wall_time={} compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured",
+        bounds.size.width.0.round() as u32,
+        bounds.size.height.0.round() as u32,
+        elapsed.as_millis(),
+        redraw_requests,
+        ns_summary!("present_call_interval", interval),
+        ns_summary!("window_draw", draw),
+        ns_summary!("dirty_to_host_submission", dirty_to_submit),
+    );
+    for refresh in snapshot.by_refresh_interval {
+        let refresh_ms = refresh
+            .refresh_interval
+            .map(|interval| format!("{:.3}", interval.as_secs_f64() * 1_000.0))
+            .unwrap_or_else(|| "unknown".to_owned());
+        use std::fmt::Write as _;
+        let _ = write!(
+            report,
+            " refresh_ms={refresh_ms}:frames_drawn={},frames_on_time={},frames_late={},missed_refreshes={},frames_unmeasured={}",
+            refresh.frames_drawn,
+            refresh.frames_on_time,
+            refresh.frames_late,
+            refresh.missed_refreshes,
+            refresh.frames_unmeasured,
+        );
+    }
+    report
+}
+
+#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+fn advance_frame_pacing_diagnostics(window: &mut Window) {
+    use std::io::Write as _;
+
+    let state = FRAME_PACING_DIAGNOSTIC_STATE.get_or_init(|| {
+        Mutex::new(FramePacingDiagnosticState {
+            mode: FramePacingDiagnosticMode::Uninitialized,
+            started_at: None,
+            redraw_requests: 0,
+            baseline: None,
+        })
+    });
+    let Ok(mut state) = state.lock() else {
+        return;
+    };
+    if state.mode == FramePacingDiagnosticMode::Uninitialized {
+        state.mode = if matches!(
+            std::env::var(FRAME_PACING_DIAGNOSTICS_ENV).as_deref(),
+            Ok("1" | "true")
+        ) {
+            FramePacingDiagnosticMode::Running
+        } else {
+            FramePacingDiagnosticMode::Disabled
+        };
+        if state.mode == FramePacingDiagnosticMode::Running {
+            state.started_at = Some(std::time::Instant::now());
+            state.baseline = Some(window.frame_duration_snapshot());
+        }
+    }
+    if state.mode != FramePacingDiagnosticMode::Running {
+        return;
+    }
+    let started_at = state
+        .started_at
+        .expect("running diagnostic has a start time");
+    let elapsed = started_at.elapsed();
+    if frame_pacing_should_request_redraw(elapsed, state.redraw_requests) {
+        state.redraw_requests += 1;
+        window.request_animation_frame();
+        return;
+    }
+    let Some(baseline) = state.baseline.as_ref() else {
+        return;
+    };
+    let report = report_frame_pacing_diagnostics(window, baseline, elapsed, state.redraw_requests);
+    let _ = writeln!(std::io::stderr().lock(), "{report}");
+    state.mode = FramePacingDiagnosticMode::Finished;
+}
 const ORANGE: u32 = 0xf0a365;
 const PURPLE: u32 = 0xa895ee;
 const GOOD: u32 = 0x76d7a5;
@@ -10212,6 +10481,8 @@ fn save_picker_location(current_path: &str) -> (PathBuf, String) {
 
 impl Render for Workbench {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+        advance_frame_pacing_diagnostics(window);
         let title = native_window_title(&self.project_name);
         if self.last_native_window_title.as_deref() != Some(title.as_str()) {
             window.set_window_title(&title);
@@ -11729,7 +12000,12 @@ fn main() {
     }
     let app = gpui::application();
     app.run(|cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(1440.0), px(900.0)), cx);
+        #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+        let initial_size =
+            frame_pacing_window_size(std::env::var(FRAME_PACING_WINDOW_SIZE_ENV).ok().as_deref());
+        #[cfg(not(all(debug_assertions, feature = "frame-pacing-profiler")))]
+        let initial_size = (1_440.0, 900.0);
+        let bounds = Bounds::centered(None, size(px(initial_size.0), px(initial_size.1)), cx);
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),

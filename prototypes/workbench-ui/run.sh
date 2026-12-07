@@ -12,4 +12,9 @@ if ! rustup toolchain list | rg -q '^1\.97\.1'; then
     exit 1
 fi
 
-cargo +1.97.1 run --manifest-path "$app_dir/Cargo.toml" -- "$@"
+feature_args=()
+if [[ "${ELECTROCAD_FRAME_PACING_DIAGNOSTICS:-}" == "1" || "${ELECTROCAD_FRAME_PACING_DIAGNOSTICS:-}" == "true" ]]; then
+    feature_args+=(--features frame-pacing-profiler)
+fi
+
+cargo +1.97.1 run --manifest-path "$app_dir/Cargo.toml" "${feature_args[@]}" -- "$@"

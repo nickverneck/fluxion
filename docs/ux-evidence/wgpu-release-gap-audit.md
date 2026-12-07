@@ -16,19 +16,45 @@ per process was incorrect and is corrected. The hook restarts its sample batch
 for each pointer interaction; the original wide-client attempt missed the
 viewport canvas. The critic reproduced both batches in one process.
 
-## Recommended remaining P1 #4 task
+## Completed input-independent profiler slice
 
-Add a controlled, non-input-limited measurement path for actual viewport
-presentation cadence and GPU execution, or document why those measurements
-are unavailable on this GPUI/wgpu integration. The 60 Hz gesture reports have
-44–49 ms median draw-entry intervals while each 160-event synthetic gesture
-takes about 6.1 s; named CPU draw phases average below 0.7 ms. These values do
-not establish a renderer throughput regression, GPU duration, or 60 presented
-FPS. Use presentation feedback or supported wgpu timestamp queries where
-available; otherwise drive a controlled continuous animation independent of
-synthetic pointer events. Report idle and active results separately at both
-client sizes, and keep CPU, GPU, input, and presentation timings distinct. This
-open follow-up is recorded under P1 #4 in [the backlog](../backlog.md).
+The Workbench now has a debug-only `frame-pacing-profiler` feature and an
+environment-gated, three-second fixed-scene redraw. A pre-render size preset
+sets the client to 1000×700 or 1256×756. The feature-enabled source/test checks
+pass, and a fresh source review confirmed that each scheduled Workbench redraw
+rebuilds the `gpu_canvas` and runs the viewport draw callback. The mode does not
+change project, camera, selection, or simulation state. See the [profiler
+implementation report](frame-pacing-wayland-profiler/report.md) and [source
+review](frame-pacing-profiler-source-review.md).
+
+Root and independent critic runs were repeated on Hyprland 0.57.2 at
+1920×1080@60, scale 1, for both exact client sizes. `Window::draw` medians were
+41.2–41.4 ms at 1000×700 and 43.6–44.4 ms at 1256×756. In the critic runs,
+GPUI classified zero frames on time, 64/61 late, and 128/122 missed refreshes
+against the reported 16.667 ms interval. The independent critic also verified
+visible layout, post-run responsiveness, unchanged design/simulation state,
+and compositor/workspace/display cleanup. Raw summaries and screenshots are in
+the [critic evidence](frame-pacing-wayland-profiler/critic/report.md).
+
+This measures the full GPUI Workbench redraw, not an isolated GPU viewport
+pass. It reveals a likely CPU-side frame-work issue for continuously requested
+full-window redraws, but does not attribute the cost to any one view or prove
+that a frame reached the display. The profiler adds instrumentation overhead.
+
+## Remaining P1 #4 work
+
+- Profile the full-window 41–44 ms `Window::draw` cost into Workbench render,
+  layout/paint, and viewport callback phases. Measure an idle/static baseline
+  separately from a controlled redraw, identify the expensive path, and reduce
+  it where practical. Keep the frame-budget classification distinct from
+  actual presentation timing.
+- Investigate an app-facing Wayland presentation-feedback path and a
+  capability-checked timestamp-query request for GPUI's shared wgpu device.
+  The current stack exposes neither exact compositor presentation feedback nor
+  GPU execution timestamps. Keep both explicitly unavailable until such a path
+  is added and validated.
+
+These open items remain under P1 #4 in [the backlog](../backlog.md).
 
 ## Checks already covered; avoid repeating them
 
@@ -45,12 +71,9 @@ open follow-up is recorded under P1 #4 in [the backlog](../backlog.md).
 
 ## Limits and unavailable evidence
 
-This validation establishes only draw-entry cadence and CPU timings while the
-host display reports a 60 Hz mode. The current hook does not measure
-compositor presentation timestamps or GPU execution duration, so it cannot
-prove 60 presented frames per second. The session exposes only injected
-pointer input; physical mouse/trackpad behavior cannot be validated here. The
-RTX 3080 is the available adapter, so a lower-capability GPU comparison
-remains unavailable. GPUI/Bite distribution licensing, per-target notices,
-and release approval are separate source/package audits, not questions a
-Wayland run can close.
+The Workbench profiler reports `wl_surface.frame`-paced GPUI work and host
+submission intervals, not compositor presentation timestamps, presented FPS,
+or GPU duration. It cannot close the GPU/Wayland release question. Physical
+mouse/trackpad input remains unvalidated, the RTX 3080 is the only available
+adapter, and GPUI/Bite distribution licensing, per-target notices, and release
+approval are separate source/package audits.
