@@ -1,0 +1,4 @@
+WAYLAND_DISPLAY=wayland-1
+XDG_RUNTIME_DIR=/run/user/1000
+Hyprland 0.57.2
+Output capture mode 1920x1080@60, scale 1
