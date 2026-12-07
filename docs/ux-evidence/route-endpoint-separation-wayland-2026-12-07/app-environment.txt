@@ -1,0 +1,2 @@
+Command: env -u DISPLAY WAYLAND_DISPLAY=wayland-1 XDG_SESSION_TYPE=wayland target/workbench-ui/debug/electrocad-workbench-prototype
+DISPLAY was unset for the Workbench process.

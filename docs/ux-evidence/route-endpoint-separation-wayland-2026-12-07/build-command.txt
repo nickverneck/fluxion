@@ -1,0 +1,1 @@
+Build command: CARGO_TARGET_DIR=/home/nick/dev/fluxion/target/workbench-ui CARGO_BUILD_JOBS=1 TMPDIR=/home/nick/dev/fluxion/target/workbench-ui/tmp cargo +1.97.1 build --manifest-path prototypes/workbench-ui/Cargo.toml --bin electrocad-workbench-prototype

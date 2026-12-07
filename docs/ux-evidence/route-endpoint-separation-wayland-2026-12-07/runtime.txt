@@ -1,0 +1,5 @@
+Reviewed Workbench client PID: 292296
+Wayland surface: xdg-desktop native Wayland, Hyprland reported xwayland=false
+Launch: env -u DISPLAY WAYLAND_DISPLAY=wayland-1 XDG_SESSION_TYPE=wayland target/workbench-ui/debug/electrocad-workbench-prototype
+The first background launch attempt exited before review; the reviewed process was the direct live exec above.
+The reviewed process had exited by the time cleanup snapshots were taken; the saved baseline client list was already restored.
