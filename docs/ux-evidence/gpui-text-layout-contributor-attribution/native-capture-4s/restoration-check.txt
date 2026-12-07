@@ -1,0 +1,6 @@
+workspace: PASS
+active_window: PASS
+client_set: PASS
+monitor_state: PASS
+hyprland_config_hash: PASS
+wayland_environment: PASS

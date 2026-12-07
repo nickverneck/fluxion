@@ -1,0 +1,24 @@
+{
+  "condition": "instrumented",
+  "window_logical_px": [
+    1000,
+    700
+  ],
+  "process_pid": 321712,
+  "native_wayland": true,
+  "client_file": "run-instrumented-1000-04-client.json",
+  "log_file": "run-instrumented-1000-04.log",
+  "root_prepaint_samples": 60,
+  "root_prepaint_samples_dropped": 23,
+  "run_status": "complete",
+  "electrocad_base_commit": "058a8efdda127c1383c7f0ba0989b12f942715a2",
+  "gpui_patch_sha256": "feb774b5895bd0b223d78b96c0f4c7acdfbeb93a409ecabb1daba101b80059fc",
+  "binary_sha256": "022fd2dfafcbd820633d9bfd36c0eeec02ebda606787afc760d4fc48a7fe4013",
+  "observed_binary_sha256": "022fd2dfafcbd820633d9bfd36c0eeec02ebda606787afc760d4fc48a7fe4013",
+  "session_type": "wayland",
+  "wayland_display": "wayland-1",
+  "diagnostic_duration_seconds": 4,
+  "app_patch_sha256": "02c200eb7f63584923d0175e3168306f6ec4f53e7fb4150c374faedbbe3f95be",
+  "combined_patch_sha256": "c9242aea27cde48778b659b4927ded1864012a63ecfb65f131fda17acdf05b26",
+  "wall_elapsed_seconds_including_startup_and_close": 4.621
+}

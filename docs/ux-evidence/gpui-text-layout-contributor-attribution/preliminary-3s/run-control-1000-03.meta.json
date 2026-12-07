@@ -1,0 +1,19 @@
+{
+  "condition": "control",
+  "window_logical_px": [
+    1000,
+    700
+  ],
+  "process_pid": 317398,
+  "native_wayland": true,
+  "client_file": "run-control-1000-03-client.json",
+  "log_file": "run-control-1000-03.log",
+  "root_prepaint_samples": 0,
+  "run_status": "complete",
+  "electrocad_base_commit": "058a8efdda127c1383c7f0ba0989b12f942715a2",
+  "gpui_patch_sha256": "feb774b5895bd0b223d78b96c0f4c7acdfbeb93a409ecabb1daba101b80059fc",
+  "binary_sha256": "f73636fb4740273ec1ef5f8d028c69097db48a9c3151ed64eb4642d81f1813fd",
+  "session_type": "wayland",
+  "wayland_display": "wayland-1",
+  "wall_elapsed_seconds_including_startup_and_close": 3.483
+}

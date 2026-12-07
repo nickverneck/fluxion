@@ -1,0 +1,21 @@
+{
+  "captured_utc": "2026-12-07T12:58:44.349557+00:00",
+  "status": "rejected_below_predeclared_minimum",
+  "condition": "instrumented",
+  "window_logical_px": [
+    1256,
+    756
+  ],
+  "root_prepaint_samples": 58,
+  "predeclared_acceptance_minimum": 59,
+  "runner_exit_reason": "Second unchanged 3-second instrumented attempt returned 58 samples; preserved as failed evidence. 59\u201360 threshold was not lowered.",
+  "root_samples_dropped": 0,
+  "root_samples_unavailable": 0,
+  "text_closure_mismatches": 0,
+  "raw_log": "failed-attempt-instrumented-1256-01-retry-02.log",
+  "raw_log_sha256": "472bff979771cd5eda3c58cfacce290fff86102f2f25e50e25065c5f2d1ea3ab",
+  "client_file": "failed-attempt-instrumented-1256-01-retry-02-client.json",
+  "client_sha256": "04e3a4a4714416fe645d6895c3e19fcd3c26e92dcdc6dbd2f133a277024a01c5",
+  "binary_sha256": "f73636fb4740273ec1ef5f8d028c69097db48a9c3151ed64eb4642d81f1813fd",
+  "gpui_patch_sha256": "feb774b5895bd0b223d78b96c0f4c7acdfbeb93a409ecabb1daba101b80059fc"
+}

@@ -1,0 +1,1371 @@
+--- a/bite-gp-authoring/src/window.rs
++++ b/bite-gp-authoring/src/window.rs
+@@ -54,6 +54,8 @@
+ use scheduler::Instant;
+ use slotmap::SlotMap;
+ use smallvec::SmallVec;
++#[cfg(all(debug_assertions, feature = "profiler"))]
++use std::sync::OnceLock;
+ use std::{
+     any::{Any, TypeId},
+     borrow::Cow,
+@@ -89,6 +91,544 @@
+     atomic_incr_if_not_zero, ceil_to_device_pixel, floor_to_device_pixel, round_half_toward_zero,
+     round_half_toward_zero_f64, round_stroke_to_device_pixel, round_to_device_pixel,
+ };
++
++#[cfg(feature = "profiler")]
++fn root_prepaint_breakdown_enabled() -> bool {
++    #[cfg(debug_assertions)]
++    {
++        static ENABLED: OnceLock<bool> = OnceLock::new();
++        *ENABLED.get_or_init(|| {
++            matches!(
++                std::env::var("ELECTROCAD_GPUI_PREPAINT_DIAGNOSTICS").as_deref(),
++                Ok("1" | "true")
++            )
++        })
++    }
++    #[cfg(not(debug_assertions))]
++    {
++        false
++    }
++}
++
++/// Hash GPUI's stable GlobalElementId path with two independent FNV-1a seeds.
++/// The non-cryptographic digests are opaque diagnostic keys: raw IDs, debug
++/// strings, and text are never emitted. The high bit of the primary digest
++/// distinguishes direct Text IDs from keyed ancestor groups. A primary-hash
++/// collision with a different fingerprint stays separate and is counted.
++#[cfg(all(debug_assertions, feature = "profiler"))]
++fn stable_text_contributor_key(
++    global_id: &GlobalElementId,
++    keyed_ancestor_group: bool,
++) -> (u64, u64) {
++    struct Fnv1a(u64);
++
++    impl Hasher for Fnv1a {
++        fn finish(&self) -> u64 {
++            self.0
++        }
++
++        fn write(&mut self, bytes: &[u8]) {
++            for byte in bytes {
++                self.0 ^= u64::from(*byte);
++                self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
++            }
++        }
++
++        fn write_u64(&mut self, value: u64) {
++            self.write(&value.to_le_bytes());
++        }
++    }
++
++    let path: &[crate::ElementId] = global_id;
++    let mut primary = Fnv1a(0xcbf2_9ce4_8422_2325);
++    path.hash(&mut primary);
++    let mut fingerprint = Fnv1a(0x8422_2325_cbf2_9ce4);
++    path.hash(&mut fingerprint);
++
++    const ANCESTOR_GROUP_BIT: u64 = 1 << 63;
++    let id_hash = primary.finish() & !ANCESTOR_GROUP_BIT;
++    let id = if keyed_ancestor_group {
++        id_hash | ANCESTOR_GROUP_BIT
++    } else {
++        id_hash
++    };
++    (id, fingerprint.finish())
++}
++
++#[cfg(all(debug_assertions, feature = "profiler"))]
++fn text_contributor_key_for_paths(
++    direct_text_id: Option<&GlobalElementId>,
++    keyed_ancestor_path: Option<&GlobalElementId>,
++) -> Option<(u64, u64)> {
++    if let Some(global_id) = direct_text_id {
++        Some(stable_text_contributor_key(global_id, false))
++    } else {
++        keyed_ancestor_path.map(|global_id| stable_text_contributor_key(global_id, true))
++    }
++}
++
++/// Temporary diagnostic tags for the small set of internal measured-layout
++/// call sites. Public custom-element calls remain classified as `Other`.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum MeasureCallbackFamily {
++    Text,
++    List,
++    UniformList,
++    Other,
++}
++
++impl MeasureCallbackFamily {
++    #[cfg(feature = "profiler")]
++    const fn index(self) -> usize {
++        match self {
++            Self::Text => 0,
++            Self::List => 1,
++            Self::UniformList => 2,
++            Self::Other => 3,
++        }
++    }
++}
++
++/// Bounded attribution state for the temporary measured-layout diagnostic.
++/// Duration belongs to the outermost callback's family, while invocations are
++/// counted under each callback's own family.
++#[cfg(feature = "profiler")]
++#[derive(Debug)]
++struct RootMeasureCallbackAccounting {
++    depth: usize,
++    started: Option<Instant>,
++    outermost_family: Option<MeasureCallbackFamily>,
++    union_duration: Duration,
++    invocation_count: u64,
++    nested_invocation_count: u64,
++    family_durations: [Duration; 4],
++    family_invocations: [u64; 4],
++    #[cfg(debug_assertions)]
++    text_measure_contributors:
++        [profiler::TextMeasureContributor; profiler::TEXT_MEASURE_CONTRIBUTOR_LIMIT],
++    #[cfg(debug_assertions)]
++    text_measure_contributor_count: usize,
++    #[cfg(debug_assertions)]
++    text_measure_unlabelled_duration: Duration,
++    #[cfg(debug_assertions)]
++    text_measure_unlabelled_invocations: u64,
++    #[cfg(debug_assertions)]
++    text_measure_overflow_duration: Duration,
++    #[cfg(debug_assertions)]
++    text_measure_overflow_invocations: u64,
++    #[cfg(debug_assertions)]
++    text_measure_overflow_direct_invocations: u64,
++    #[cfg(debug_assertions)]
++    text_measure_overflow_ancestor_invocations: u64,
++    #[cfg(debug_assertions)]
++    text_measure_hash_collision_discoveries: u64,
++    #[cfg(debug_assertions)]
++    outermost_text_contributor_key: Option<(u64, u64)>,
++}
++
++#[cfg(feature = "profiler")]
++impl Default for RootMeasureCallbackAccounting {
++    fn default() -> Self {
++        Self {
++            depth: 0,
++            started: None,
++            outermost_family: None,
++            union_duration: Duration::ZERO,
++            invocation_count: 0,
++            nested_invocation_count: 0,
++            family_durations: [Duration::ZERO; 4],
++            family_invocations: [0; 4],
++            #[cfg(debug_assertions)]
++            text_measure_contributors: [profiler::TextMeasureContributor::default();
++                profiler::TEXT_MEASURE_CONTRIBUTOR_LIMIT],
++            #[cfg(debug_assertions)]
++            text_measure_contributor_count: 0,
++            #[cfg(debug_assertions)]
++            text_measure_unlabelled_duration: Duration::ZERO,
++            #[cfg(debug_assertions)]
++            text_measure_unlabelled_invocations: 0,
++            #[cfg(debug_assertions)]
++            text_measure_overflow_duration: Duration::ZERO,
++            #[cfg(debug_assertions)]
++            text_measure_overflow_invocations: 0,
++            #[cfg(debug_assertions)]
++            text_measure_overflow_direct_invocations: 0,
++            #[cfg(debug_assertions)]
++            text_measure_overflow_ancestor_invocations: 0,
++            #[cfg(debug_assertions)]
++            text_measure_hash_collision_discoveries: 0,
++            #[cfg(debug_assertions)]
++            outermost_text_contributor_key: None,
++        }
++    }
++}
++
++#[cfg(feature = "profiler")]
++impl RootMeasureCallbackAccounting {
++    fn enter(
++        &mut self,
++        family: MeasureCallbackFamily,
++        text_contributor_key: Option<(u64, u64)>,
++        started: Instant,
++    ) {
++        self.invocation_count = self.invocation_count.saturating_add(1);
++        let family_index = family.index();
++        self.family_invocations[family_index] =
++            self.family_invocations[family_index].saturating_add(1);
++
++        if self.depth == 0 {
++            self.started = Some(started);
++            self.outermost_family = Some(family);
++            #[cfg(debug_assertions)]
++            {
++                self.outermost_text_contributor_key = text_contributor_key;
++            }
++        } else {
++            self.nested_invocation_count = self.nested_invocation_count.saturating_add(1);
++        }
++        #[cfg(debug_assertions)]
++        {
++            if family == MeasureCallbackFamily::Text {
++                match text_contributor_key {
++                    Some((id, fingerprint)) => {
++                        if let Some(contributor) = self.text_measure_contributors
++                            [..self.text_measure_contributor_count]
++                            .iter_mut()
++                            .find(|contributor| {
++                                contributor.id == id && contributor.fingerprint == fingerprint
++                            })
++                        {
++                            contributor.invocations = contributor.invocations.saturating_add(1);
++                        } else if self.text_measure_contributor_count
++                            < profiler::TEXT_MEASURE_CONTRIBUTOR_LIMIT
++                        {
++                            if self.text_measure_contributors[..self.text_measure_contributor_count]
++                                .iter()
++                                .any(|contributor| contributor.id == id)
++                            {
++                                self.text_measure_hash_collision_discoveries = self
++                                    .text_measure_hash_collision_discoveries
++                                    .saturating_add(1);
++                            }
++                            self.text_measure_contributors[self.text_measure_contributor_count] =
++                                profiler::TextMeasureContributor {
++                                    id,
++                                    fingerprint,
++                                    duration: Duration::ZERO,
++                                    invocations: 1,
++                                };
++                            self.text_measure_contributor_count += 1;
++                        } else {
++                            self.text_measure_overflow_invocations =
++                                self.text_measure_overflow_invocations.saturating_add(1);
++                            const ANCESTOR_GROUP_BIT: u64 = 1 << 63;
++                            if id & ANCESTOR_GROUP_BIT == 0 {
++                                self.text_measure_overflow_direct_invocations = self
++                                    .text_measure_overflow_direct_invocations
++                                    .saturating_add(1);
++                            } else {
++                                self.text_measure_overflow_ancestor_invocations = self
++                                    .text_measure_overflow_ancestor_invocations
++                                    .saturating_add(1);
++                            }
++                        }
++                    }
++                    None => {
++                        self.text_measure_unlabelled_invocations =
++                            self.text_measure_unlabelled_invocations.saturating_add(1);
++                    }
++                }
++            }
++        }
++        #[cfg(not(debug_assertions))]
++        let _ = text_contributor_key;
++        self.depth = self.depth.saturating_add(1);
++    }
++
++    fn exit(&mut self, ended: Instant) {
++        debug_assert!(self.depth > 0, "measure callback exit without entry");
++        self.depth = self.depth.saturating_sub(1);
++        if self.depth != 0 {
++            return;
++        }
++
++        let Some(started) = self.started.take() else {
++            return;
++        };
++        let callback_duration = ended.duration_since(started);
++        if let Some(family) = self.outermost_family.take() {
++            let family_index = family.index();
++            self.family_durations[family_index] =
++                self.family_durations[family_index].saturating_add(callback_duration);
++            #[cfg(debug_assertions)]
++            {
++                if family == MeasureCallbackFamily::Text {
++                    match self.outermost_text_contributor_key.take() {
++                        Some((id, fingerprint)) => {
++                            if let Some(contributor) = self.text_measure_contributors
++                                [..self.text_measure_contributor_count]
++                                .iter_mut()
++                                .find(|contributor| {
++                                    contributor.id == id && contributor.fingerprint == fingerprint
++                                })
++                            {
++                                contributor.duration =
++                                    contributor.duration.saturating_add(callback_duration);
++                            } else {
++                                self.text_measure_overflow_duration = self
++                                    .text_measure_overflow_duration
++                                    .saturating_add(callback_duration);
++                            }
++                        }
++                        None => {
++                            self.text_measure_unlabelled_duration = self
++                                .text_measure_unlabelled_duration
++                                .saturating_add(callback_duration);
++                        }
++                    }
++                } else {
++                    self.outermost_text_contributor_key = None;
++                }
++            }
++        }
++        self.union_duration = self.union_duration.saturating_add(callback_duration);
++    }
++
++    #[cfg(debug_assertions)]
++    fn text_attribution(&self) -> profiler::TextMeasureAttribution {
++        profiler::TextMeasureAttribution {
++            contributors: self.text_measure_contributors,
++            contributor_count: self.text_measure_contributor_count,
++            unlabelled_duration: self.text_measure_unlabelled_duration,
++            unlabelled_invocations: self.text_measure_unlabelled_invocations,
++            overflow_duration: self.text_measure_overflow_duration,
++            overflow_invocations: self.text_measure_overflow_invocations,
++            overflow_direct_invocations: self.text_measure_overflow_direct_invocations,
++            overflow_ancestor_invocations: self.text_measure_overflow_ancestor_invocations,
++            hash_collision_discoveries: self.text_measure_hash_collision_discoveries,
++        }
++    }
++}
++
++#[cfg(feature = "profiler")]
++struct RootPrepaintMeasurements {
++    root_total: Duration,
++    compute_layout: Duration,
++    callback_duration: Duration,
++    callback_count: u64,
++    nested_count: u64,
++    family_durations: [Duration; 4],
++    family_invocations: [u64; 4],
++    #[cfg(debug_assertions)]
++    text_measure_attribution: profiler::TextMeasureAttribution,
++}
++
++#[cfg(feature = "profiler")]
++#[derive(Clone, Copy)]
++struct RootPrepaintBreakdown {
++    compute_layout: Duration,
++    callback_duration: Duration,
++    compute_layout_outside_callbacks: Duration,
++    callback_count: u64,
++    nested_count: u64,
++    bounds_recursive_prepaint: Duration,
++    surrounding_prepaint_remainder: Duration,
++    family_durations: [Duration; 4],
++    family_invocations: [u64; 4],
++    #[cfg(debug_assertions)]
++    text_measure_attribution: profiler::TextMeasureAttribution,
++}
++
++#[cfg(all(test, debug_assertions, feature = "profiler"))]
++mod root_measure_callback_accounting_tests {
++    use super::{Instant, MeasureCallbackFamily, RootMeasureCallbackAccounting};
++    use std::time::Duration;
++
++    #[test]
++    fn nested_mixed_family_time_is_counted_once_under_the_outermost_family() {
++        let started = Instant::now();
++        let mut accounting = RootMeasureCallbackAccounting::default();
++
++        accounting.enter(MeasureCallbackFamily::Text, Some((7, 9)), started);
++        accounting.enter(
++            MeasureCallbackFamily::List,
++            None,
++            started + Duration::from_millis(2),
++        );
++        accounting.exit(started + Duration::from_millis(6));
++        assert_eq!(accounting.depth, 1);
++        assert_eq!(accounting.family_durations, [Duration::ZERO; 4]);
++
++        accounting.exit(started + Duration::from_millis(10));
++        accounting.enter(
++            MeasureCallbackFamily::UniformList,
++            None,
++            started + Duration::from_millis(12),
++        );
++        accounting.exit(started + Duration::from_millis(17));
++
++        assert_eq!(accounting.depth, 0);
++        assert_eq!(accounting.invocation_count, 3);
++        assert_eq!(accounting.nested_invocation_count, 1);
++        assert_eq!(accounting.family_invocations, [1, 1, 1, 0]);
++        assert_eq!(accounting.union_duration, Duration::from_millis(15));
++        assert_eq!(
++            accounting.family_durations,
++            [
++                Duration::from_millis(10),
++                Duration::ZERO,
++                Duration::from_millis(5),
++                Duration::ZERO,
++            ]
++        );
++        assert_eq!(
++            accounting
++                .family_durations
++                .iter()
++                .copied()
++                .sum::<Duration>(),
++            accounting.union_duration,
++            "family durations partition the callback union without double-counting nested time"
++        );
++        let text_attribution = accounting.text_attribution();
++        assert_eq!(text_attribution.contributor_count, 1);
++        assert_eq!(text_attribution.contributors[0].id, 7);
++        assert_eq!(text_attribution.contributors[0].fingerprint, 9);
++        assert_eq!(text_attribution.contributors[0].invocations, 1);
++        assert_eq!(
++            text_attribution.contributors[0].duration,
++            Duration::from_millis(10)
++        );
++    }
++
++    #[test]
++    fn text_attribution_separates_unlabelled_and_capacity_overflow() {
++        let started = Instant::now();
++        let mut accounting = RootMeasureCallbackAccounting::default();
++        for index in 0..crate::profiler::TEXT_MEASURE_CONTRIBUTOR_LIMIT {
++            let offset = Duration::from_millis(index as u64);
++            let low_id = index as u64 + 1;
++            let id = if index % 2 == 0 {
++                low_id
++            } else {
++                (1_u64 << 63) | low_id
++            };
++            accounting.enter(
++                MeasureCallbackFamily::Text,
++                Some((id, index as u64 + 100)),
++                started + offset,
++            );
++            accounting.exit(started + offset + Duration::from_millis(1));
++        }
++        let ancestor_overflow_offset = Duration::from_millis(64);
++        accounting.enter(
++            MeasureCallbackFamily::Text,
++            Some((1_u64 << 63 | 65, 165)),
++            started + ancestor_overflow_offset,
++        );
++        accounting.exit(started + ancestor_overflow_offset + Duration::from_millis(1));
++        let direct_overflow_offset = Duration::from_millis(65);
++        accounting.enter(
++            MeasureCallbackFamily::Text,
++            Some((66, 166)),
++            started + direct_overflow_offset,
++        );
++        accounting.exit(started + direct_overflow_offset + Duration::from_millis(1));
++        let offset = Duration::from_millis(66);
++        accounting.enter(MeasureCallbackFamily::Text, None, started + offset);
++        accounting.exit(started + offset + Duration::from_micros(500));
++
++        let attribution = accounting.text_attribution();
++        assert_eq!(
++            attribution.contributor_count,
++            crate::profiler::TEXT_MEASURE_CONTRIBUTOR_LIMIT
++        );
++        assert_eq!(attribution.contributors[0].id, 1);
++        assert_eq!(attribution.contributors[0].invocations, 1);
++        assert_eq!(attribution.overflow_invocations, 2);
++        assert_eq!(attribution.overflow_duration, Duration::from_millis(2));
++        assert_eq!(attribution.overflow_direct_invocations, 1);
++        assert_eq!(attribution.overflow_ancestor_invocations, 1);
++        assert_eq!(attribution.unlabelled_invocations, 1);
++        assert_eq!(attribution.unlabelled_duration, Duration::from_micros(500));
++        let attributed_duration = attribution.contributors[..attribution.contributor_count]
++            .iter()
++            .map(|entry| entry.duration)
++            .sum::<Duration>()
++            + attribution.unlabelled_duration
++            + attribution.overflow_duration;
++        assert_eq!(
++            attributed_duration,
++            accounting.family_durations[MeasureCallbackFamily::Text.index()],
++            "per-ID, unlabelled, and overflow totals close to the Text family union"
++        );
++        assert_eq!(attribution.overflow_direct_invocations, 1);
++        assert_eq!(attribution.overflow_ancestor_invocations, 0);
++    }
++
++    #[test]
++    fn stable_text_identity_is_opaque_repeatable_and_scope_disjoint() {
++        use crate::{ElementId, GlobalElementId};
++
++        let first = GlobalElementId::new(&[ElementId::Integer(0x1234)]);
++        let same = GlobalElementId::new(&[ElementId::Integer(0x1234)]);
++        let different = GlobalElementId::new(&[ElementId::Integer(0x5678)]);
++        let direct = super::stable_text_contributor_key(&first, false);
++        assert_eq!(direct, super::stable_text_contributor_key(&same, false));
++        assert_ne!(
++            direct,
++            super::stable_text_contributor_key(&different, false)
++        );
++        let ancestor = super::stable_text_contributor_key(&first, true);
++        assert_ne!(direct.0, ancestor.0, "scope tag prevents identity merging");
++        assert_eq!(
++            direct.1, ancestor.1,
++            "fingerprint hashes the same full path"
++        );
++        assert_eq!(
++            super::text_contributor_key_for_paths(Some(&first), Some(&different)),
++            Some(direct),
++            "a Text element's own ID takes precedence over its parent group"
++        );
++        assert_eq!(
++            super::text_contributor_key_for_paths(None, Some(&first)),
++            Some(ancestor),
++            "an unkeyed Text under a keyed parent uses the group scope"
++        );
++        assert_eq!(
++            super::text_contributor_key_for_paths(None, None),
++            None,
++            "a Text element without its own or an ancestor ID remains unlabelled"
++        );
++    }
++
++    #[test]
++    fn primary_hash_collision_uses_fingerprint_and_is_counted() {
++        let started = Instant::now();
++        let mut accounting = RootMeasureCallbackAccounting::default();
++        accounting.enter(MeasureCallbackFamily::Text, Some((17, 100)), started);
++        accounting.exit(started + Duration::from_micros(100));
++        accounting.enter(
++            MeasureCallbackFamily::Text,
++            Some((17, 200)),
++            started + Duration::from_millis(1),
++        );
++        accounting.exit(started + Duration::from_millis(1) + Duration::from_micros(200));
++
++        let attribution = accounting.text_attribution();
++        assert_eq!(attribution.contributor_count, 2);
++        assert_eq!(attribution.hash_collision_discoveries, 1);
++        assert_eq!(attribution.overflow_invocations, 0);
++        assert_eq!(
++            attribution.contributors[0].duration,
++            Duration::from_micros(100)
++        );
++        assert_eq!(
++            attribution.contributors[1].duration,
++            Duration::from_micros(200)
++        );
++    }
++}
+ pub use prompts::*;
+ 
+ /// A 6:5 aspect ratio minimum window size to be used for functional,
+@@ -1358,6 +1898,17 @@
+     /// When the frame's prepaint pass began, for `record_draw_phases`.
+     #[cfg(feature = "profiler")]
+     draw_prepaint_start: Option<Instant>,
++    /// Temporary opt-in root layout/prepaint attribution state.
++    #[cfg(feature = "profiler")]
++    root_prepaint_breakdown_enabled: bool,
++    #[cfg(feature = "profiler")]
++    root_layout_compute_depth: usize,
++    #[cfg(feature = "profiler")]
++    root_layout_compute_duration: Duration,
++    #[cfg(feature = "profiler")]
++    root_layout_measure_callbacks: RootMeasureCallbackAccounting,
++    #[cfg(feature = "profiler")]
++    root_prepaint_measurements: Option<RootPrepaintMeasurements>,
+ }
+ 
+ /// State a window keeps across frames.
+@@ -2506,6 +3057,17 @@
+                 draw_request_layout_start: None,
+                 #[cfg(feature = "profiler")]
+                 draw_prepaint_start: None,
++                #[cfg(feature = "profiler")]
++                root_prepaint_breakdown_enabled: false,
++                #[cfg(feature = "profiler")]
++                root_layout_compute_depth: 0,
++                #[cfg(feature = "profiler")]
++                root_layout_compute_duration: Duration::ZERO,
++                #[cfg(feature = "profiler")]
++                #[cfg(feature = "profiler")]
++                root_layout_measure_callbacks: RootMeasureCallbackAccounting::default(),
++                #[cfg(feature = "profiler")]
++                root_prepaint_measurements: None,
+             },
+         })
+     }
+@@ -4163,6 +4725,16 @@
+         self.core.invalidator.set_phase(DrawPhase::Prepaint);
+         self.frame_state.tooltip_bounds.take();
+ 
++        #[cfg(feature = "profiler")]
++        {
++            self.frame_state.root_prepaint_breakdown_enabled = root_prepaint_breakdown_enabled();
++            self.frame_state.root_layout_compute_depth = 0;
++            self.frame_state.root_layout_compute_duration = Duration::ZERO;
++            self.frame_state.root_layout_measure_callbacks =
++                RootMeasureCallbackAccounting::default();
++            self.frame_state.root_prepaint_measurements = None;
++        }
++
+         self.core.a11y.sync_active_flag();
+         if self.core.a11y.is_active() {
+             self.core.a11y.begin_frame();
+@@ -4205,9 +4777,46 @@
+             root_size,
+             scale_factor,
+         );
++        #[cfg(feature = "profiler")]
++        let root_prepaint_started = self
++            .frame_state
++            .root_prepaint_breakdown_enabled
++            .then(Instant::now);
+         roots
+             .root
+             .prepaint_as_root(Point::default(), root_size.into(), self, cx);
++        #[cfg(feature = "profiler")]
++        if let Some(started) = root_prepaint_started {
++            self.frame_state.root_prepaint_measurements = Some(RootPrepaintMeasurements {
++                root_total: started.elapsed(),
++                compute_layout: self.frame_state.root_layout_compute_duration,
++                callback_duration: self
++                    .frame_state
++                    .root_layout_measure_callbacks
++                    .union_duration,
++                callback_count: self
++                    .frame_state
++                    .root_layout_measure_callbacks
++                    .invocation_count,
++                nested_count: self
++                    .frame_state
++                    .root_layout_measure_callbacks
++                    .nested_invocation_count,
++                family_durations: self
++                    .frame_state
++                    .root_layout_measure_callbacks
++                    .family_durations,
++                family_invocations: self
++                    .frame_state
++                    .root_layout_measure_callbacks
++                    .family_invocations,
++                #[cfg(debug_assertions)]
++                text_measure_attribution: self
++                    .frame_state
++                    .root_layout_measure_callbacks
++                    .text_attribution(),
++            });
++        }
+ 
+         #[cfg(any(feature = "inspector", debug_assertions))]
+         {
+@@ -4277,12 +4886,60 @@
+                 .draw_prepaint_start
+                 .take()
+                 .unwrap_or(paint_start);
++            let prepaint = paint_start.duration_since(prepaint_start);
++            let root_prepaint_breakdown = self
++                .frame_state
++                .root_prepaint_measurements
++                .take()
++                .and_then(|measurements| {
++                    let bounds_recursive_prepaint = measurements
++                        .root_total
++                        .checked_sub(measurements.compute_layout)?;
++                    let compute_layout_outside_callbacks = measurements
++                        .compute_layout
++                        .checked_sub(measurements.callback_duration)?;
++                    let surrounding_remainder = prepaint.checked_sub(measurements.root_total)?;
++                    Some(RootPrepaintBreakdown {
++                        compute_layout: measurements.compute_layout,
++                        callback_duration: measurements.callback_duration,
++                        compute_layout_outside_callbacks,
++                        callback_count: measurements.callback_count,
++                        nested_count: measurements.nested_count,
++                        bounds_recursive_prepaint,
++                        surrounding_prepaint_remainder: surrounding_remainder,
++                        family_durations: measurements.family_durations,
++                        family_invocations: measurements.family_invocations,
++                        #[cfg(debug_assertions)]
++                        text_measure_attribution: measurements.text_measure_attribution,
++                    })
++                });
+             self.core
+                 .window_profiler
+                 .record_draw_phases(profiler::DrawPhases {
+                     request_layout: prepaint_start.duration_since(request_layout_start),
+-                    prepaint: paint_start.duration_since(prepaint_start),
++                    prepaint,
+                     paint: Instant::now().duration_since(paint_start),
++                    root_compute_layout: root_prepaint_breakdown
++                        .map(|values| values.compute_layout),
++                    root_measure_callback_duration: root_prepaint_breakdown
++                        .map(|values| values.callback_duration),
++                    root_compute_layout_outside_callbacks: root_prepaint_breakdown
++                        .map(|values| values.compute_layout_outside_callbacks),
++                    root_measure_callback_count: root_prepaint_breakdown
++                        .map(|values| values.callback_count),
++                    root_measure_callback_nested_count: root_prepaint_breakdown
++                        .map(|values| values.nested_count),
++                    root_bounds_recursive_prepaint: root_prepaint_breakdown
++                        .map(|values| values.bounds_recursive_prepaint),
++                    surrounding_prepaint_remainder: root_prepaint_breakdown
++                        .map(|values| values.surrounding_prepaint_remainder),
++                    root_measure_callback_family_durations: root_prepaint_breakdown
++                        .map(|values| values.family_durations),
++                    root_measure_callback_family_invocations: root_prepaint_breakdown
++                        .map(|values| values.family_invocations),
++                    #[cfg(debug_assertions)]
++                    root_text_measure_attribution: root_prepaint_breakdown
++                        .map(|values| values.text_measure_attribution),
+                 });
+         }
+ 
+@@ -5870,7 +6527,46 @@
+         F: Fn(Size<Option<Pixels>>, Size<AvailableSpace>, &mut Window, &mut App) -> Size<Pixels>
+             + 'static,
+     {
++        self.request_measured_layout_for_family(style, MeasureCallbackFamily::Other, None, measure)
++    }
++
++    /// Return an opaque key only when the temporary debug/profiler attribution
++    /// is enabled. Prefer a Text element's own GlobalElementId; otherwise use
++    /// the current non-empty keyed ancestor path as a separately tagged group.
++    /// A Text element with neither remains unlabelled. No path is formatted.
++    #[cfg(all(debug_assertions, feature = "profiler"))]
++    pub(crate) fn text_measure_contributor_key(
++        &self,
++        global_id: Option<&GlobalElementId>,
++    ) -> Option<(u64, u64)> {
++        #[cfg(all(debug_assertions, feature = "profiler"))]
++        if self.frame_state.root_prepaint_breakdown_enabled {
++            let keyed_ancestor_path = (!self.frame_state.element_id_stack.is_empty())
++                .then(|| self.frame_state.element_id_stack.global_id());
++            return text_contributor_key_for_paths(global_id, keyed_ancestor_path.as_ref());
++        }
++
++        let _ = global_id;
++        None
++    }
++
++    /// Temporary internal classification hook used only by the bounded layout
++    /// diagnostic. It does not change the public custom-element API.
++    pub(crate) fn request_measured_layout_for_family<F>(
++        &mut self,
++        style: Style,
++        family: MeasureCallbackFamily,
++        text_contributor_key: Option<(u64, u64)>,
++        measure: F,
++    ) -> LayoutId
++    where
++        F: Fn(Size<Option<Pixels>>, Size<AvailableSpace>, &mut Window, &mut App) -> Size<Pixels>
++            + 'static,
++    {
+         self.core.invalidator.debug_assert_prepaint();
++
++        #[cfg(not(feature = "profiler"))]
++        let _ = (family, text_contributor_key);
+ 
+         let rem_size = self.rem_size();
+         let scale_factor = self.scale_factor();
+@@ -5884,15 +6580,35 @@
+             let frame_state = frame_state
+                 .downcast_mut::<WindowFrameState>()
+                 .expect("measure context window half should be a window's frame state");
++
++            #[cfg(feature = "profiler")]
++            let root_callback_tracked = frame_state.root_prepaint_breakdown_enabled
++                && frame_state.root_layout_compute_depth > 0;
++
++            #[cfg(feature = "profiler")]
++            if root_callback_tracked {
++                frame_state.root_layout_measure_callbacks.enter(
++                    family,
++                    text_contributor_key,
++                    Instant::now(),
++                );
++            }
++
+             let cx = app
+                 .downcast_mut::<App>()
+                 .expect("measure context app should be an App");
+-            measure(
+-                known_dimensions,
+-                available_space,
+-                &mut Window { core, frame_state },
+-                cx,
+-            )
++            let mut window = Window { core, frame_state };
++            let measured_size = measure(known_dimensions, available_space, &mut window, cx);
++
++            #[cfg(feature = "profiler")]
++            if root_callback_tracked {
++                window
++                    .frame_state
++                    .root_layout_measure_callbacks
++                    .exit(Instant::now());
++            }
++
++            measured_size
+         };
+         self.frame_state.layout_session.request_measured_layout(
+             &engine_style,
+@@ -5914,6 +6630,14 @@
+         cx: &mut App,
+     ) {
+         self.core.invalidator.debug_assert_prepaint();
++
++        #[cfg(feature = "profiler")]
++        let outermost_root_compute_started = if self.frame_state.root_prepaint_breakdown_enabled {
++            self.frame_state.root_layout_compute_depth += 1;
++            (self.frame_state.root_layout_compute_depth == 1).then(Instant::now)
++        } else {
++            None
++        };
+ 
+         let scale_factor = self.scale_factor();
+         let layout_session = self.frame_state.layout_session.clone();
+@@ -5929,6 +6653,17 @@
+                 cx,
+             },
+         );
++
++        #[cfg(feature = "profiler")]
++        if self.frame_state.root_prepaint_breakdown_enabled {
++            self.frame_state.root_layout_compute_depth -= 1;
++            if let Some(started) = outermost_root_compute_started {
++                self.frame_state.root_layout_compute_duration = self
++                    .frame_state
++                    .root_layout_compute_duration
++                    .saturating_add(started.elapsed());
++            }
++        }
+     }
+ 
+     /// Obtain the bounds computed for the given LayoutId relative to the window. This method will usually be invoked by
+--- a/bite-gp-authoring/src/elements/text.rs
++++ b/bite-gp-authoring/src/elements/text.rs
+@@ -1,9 +1,9 @@
+ use crate::{
+     ActiveTooltip, AnyView, App, Bounds, DispatchPhase, Element, ElementId, GlobalElementId,
+-    HighlightStyle, Hitbox, HitboxBehavior, IntoElement, LayoutId, MouseDownEvent, MouseMoveEvent,
+-    MouseUpEvent, Pixels, Point, SharedString, Size, TextOverflow, TextRun, TextStyle, TooltipId,
+-    TruncateFrom, WhiteSpace, Window, WrappedLine, WrappedLineLayout,
+-    register_tooltip_mouse_handlers, set_tooltip_on_window,
++    HighlightStyle, Hitbox, HitboxBehavior, IntoElement, LayoutId, MeasureCallbackFamily,
++    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Size, TextOverflow,
++    TextRun, TextStyle, TooltipId, TruncateFrom, WhiteSpace, Window, WrappedLine,
++    WrappedLineLayout, register_tooltip_mouse_handlers, set_tooltip_on_window,
+ };
+ use anyhow::Context as _;
+ use gpui_util::ResultExt;
+@@ -254,12 +254,12 @@
+ 
+     fn request_layout(
+         &mut self,
+-        _id: Option<&GlobalElementId>,
++        id: Option<&GlobalElementId>,
+         window: &mut Window,
+         cx: &mut App,
+     ) -> (LayoutId, Self::RequestLayoutState) {
+         let mut state = TextLayout::default();
+-        let layout_id = state.layout(SharedString::from(*self), None, window, cx);
++        let layout_id = state.layout(SharedString::from(*self), None, id, window, cx);
+         (layout_id, state)
+     }
+ 
+@@ -325,12 +325,12 @@
+ 
+     fn request_layout(
+         &mut self,
+-        _id: Option<&GlobalElementId>,
++        id: Option<&GlobalElementId>,
+         window: &mut Window,
+         cx: &mut App,
+     ) -> (LayoutId, Self::RequestLayoutState) {
+         let mut state = TextLayout::default();
+-        let layout_id = state.layout(self.clone(), None, window, cx);
++        let layout_id = state.layout(self.clone(), None, id, window, cx);
+         (layout_id, state)
+     }
+ 
+@@ -536,7 +536,7 @@
+ 
+     fn request_layout(
+         &mut self,
+-        _id: Option<&GlobalElementId>,
++        id: Option<&GlobalElementId>,
+         window: &mut Window,
+         cx: &mut App,
+     ) -> (LayoutId, Self::RequestLayoutState) {
+@@ -553,7 +553,7 @@
+             Self::apply_font_family_overrides(runs, overrides);
+         }
+ 
+-        let layout_id = self.layout.layout(self.text.clone(), runs, window, cx);
++        let layout_id = self.layout.layout(self.text.clone(), runs, id, window, cx);
+         (layout_id, ())
+     }
+ 
+@@ -615,9 +615,17 @@
+         &self,
+         text: SharedString,
+         runs: Option<Vec<TextRun>>,
++        global_id: Option<&GlobalElementId>,
+         window: &mut Window,
+         _: &mut App,
+     ) -> LayoutId {
++        #[cfg(all(debug_assertions, feature = "profiler"))]
++        let text_contributor_key = window.text_measure_contributor_key(global_id);
++        #[cfg(not(all(debug_assertions, feature = "profiler")))]
++        let text_contributor_key = {
++            let _ = global_id;
++            None
++        };
+         let text_style = window.text_style();
+         let font_size = text_style.font_size.to_pixels(window.rem_size());
+         let line_height = window.pixel_snap(
+@@ -631,143 +639,148 @@
+         } else {
+             vec![text_style.to_run(text.len())]
+         };
+-        window.request_measured_layout(Default::default(), {
+-            let element_state = self.clone();
+-
+-            move |known_dimensions, available_space, window, cx| {
+-                let wrap_width = if text_style.white_space == WhiteSpace::Normal {
+-                    known_dimensions.width.or(match available_space.width {
+-                        crate::AvailableSpace::Definite(x) => Some(x),
+-                        _ => None,
+-                    })
+-                } else {
+-                    None
+-                };
+-
+-                let (truncate_width, truncation_affix, truncate_from) =
+-                    if let Some(text_overflow) = text_style.text_overflow.clone() {
+-                        let width = known_dimensions.width.or(match available_space.width {
+-                            crate::AvailableSpace::Definite(x) => match text_style.line_clamp {
+-                                Some(max_lines) => Some(x * max_lines),
+-                                None => Some(x),
+-                            },
++        window.request_measured_layout_for_family(
++            Default::default(),
++            MeasureCallbackFamily::Text,
++            text_contributor_key,
++            {
++                let element_state = self.clone();
++
++                move |known_dimensions, available_space, window, cx| {
++                    let wrap_width = if text_style.white_space == WhiteSpace::Normal {
++                        known_dimensions.width.or(match available_space.width {
++                            crate::AvailableSpace::Definite(x) => Some(x),
+                             _ => None,
+-                        });
+-
+-                        match text_overflow {
+-                            TextOverflow::Truncate(s) => (width, s, TruncateFrom::End),
+-                            TextOverflow::TruncateStart(s) => (width, s, TruncateFrom::Start),
+-                            TextOverflow::TruncateMiddle(s) => (width, s, TruncateFrom::Middle),
++                        })
++                    } else {
++                        None
++                    };
++
++                    let (truncate_width, truncation_affix, truncate_from) =
++                        if let Some(text_overflow) = text_style.text_overflow.clone() {
++                            let width = known_dimensions.width.or(match available_space.width {
++                                crate::AvailableSpace::Definite(x) => match text_style.line_clamp {
++                                    Some(max_lines) => Some(x * max_lines),
++                                    None => Some(x),
++                                },
++                                _ => None,
++                            });
++
++                            match text_overflow {
++                                TextOverflow::Truncate(s) => (width, s, TruncateFrom::End),
++                                TextOverflow::TruncateStart(s) => (width, s, TruncateFrom::Start),
++                                TextOverflow::TruncateMiddle(s) => (width, s, TruncateFrom::Middle),
++                            }
++                        } else {
++                            (None, "".into(), TruncateFrom::End)
++                        };
++
++                    // Only use cached layout if:
++                    // 1. We have a cached size
++                    // 2. wrap_width matches (or both are None)
++                    // 3. truncate_width is None (if truncate_width is Some, we need to re-layout
++                    //    because the previous layout may have been computed without truncation)
++                    // 4. the cached layout was not truncated (a truncated layout answers an
++                    //    unconstrained probe with the truncated size, which poisons intrinsic
++                    //    sizing with whatever width some earlier measure pass happened to use)
++                    if let Some(text_layout) = element_state.0.borrow().as_ref()
++                        && let Some(size) = text_layout.size
++                        && (wrap_width.is_none() || wrap_width == text_layout.wrap_width)
++                        && truncate_width.is_none()
++                        && text_layout.truncate_width.is_none()
++                    {
++                        return size;
++                    }
++
++                    let mut line_wrapper = cx
++                        .text_system()
++                        .clone()
++                        .line_wrapper(text_style.font(), font_size);
++                    let (text, runs) = if let Some(truncate_width) = truncate_width {
++                        if let Some(max_lines) = text_style.line_clamp
++                            && let Some(wrap_width) = wrap_width
++                        {
++                            line_wrapper.truncate_wrapped_line(
++                                text.clone(),
++                                wrap_width,
++                                max_lines,
++                                &truncation_affix,
++                                &runs,
++                                truncate_from,
++                            )
++                        } else if let Some(unclipped) = window
++                            .text_system()
++                            .shape_text(text.clone(), font_size, &runs, None, None)
++                            .log_err()
++                            && unclipped
++                                .iter()
++                                .all(|line| line.size(line_height).width <= truncate_width)
++                        {
++                            // The truncation decision below sums per-character advances,
++                            // which overestimates the shaped width (no kerning), truncating
++                            // text that fits exactly in its measured width. Skip truncation
++                            // whenever the honestly-shaped text fits; the shaping result
++                            // comes from the line layout cache when the same text was
++                            // already measured untruncated this frame.
++                            (text.clone(), Cow::Borrowed(&*runs))
++                        } else {
++                            line_wrapper.truncate_line(
++                                text.clone(),
++                                truncate_width,
++                                &truncation_affix,
++                                &runs,
++                                truncate_from,
++                            )
+                         }
+                     } else {
+-                        (None, "".into(), TruncateFrom::End)
++                        (text.clone(), Cow::Borrowed(&*runs))
+                     };
+-
+-                // Only use cached layout if:
+-                // 1. We have a cached size
+-                // 2. wrap_width matches (or both are None)
+-                // 3. truncate_width is None (if truncate_width is Some, we need to re-layout
+-                //    because the previous layout may have been computed without truncation)
+-                // 4. the cached layout was not truncated (a truncated layout answers an
+-                //    unconstrained probe with the truncated size, which poisons intrinsic
+-                //    sizing with whatever width some earlier measure pass happened to use)
+-                if let Some(text_layout) = element_state.0.borrow().as_ref()
+-                    && let Some(size) = text_layout.size
+-                    && (wrap_width.is_none() || wrap_width == text_layout.wrap_width)
+-                    && truncate_width.is_none()
+-                    && text_layout.truncate_width.is_none()
+-                {
+-                    return size;
+-                }
+-
+-                let mut line_wrapper = cx
+-                    .text_system()
+-                    .clone()
+-                    .line_wrapper(text_style.font(), font_size);
+-                let (text, runs) = if let Some(truncate_width) = truncate_width {
+-                    if let Some(max_lines) = text_style.line_clamp
+-                        && let Some(wrap_width) = wrap_width
+-                    {
+-                        line_wrapper.truncate_wrapped_line(
+-                            text.clone(),
++                    let len = text.len();
++
++                    let Some(lines) = window
++                        .text_system()
++                        .shape_text(
++                            text,
++                            font_size,
++                            &runs,
++                            wrap_width,            // Wrap if we know the width.
++                            text_style.line_clamp, // Limit the number of lines if line_clamp is set.
++                        )
++                        .log_err()
++                    else {
++                        element_state.0.borrow_mut().replace(TextLayoutInner {
++                            lines: Default::default(),
++                            len: 0,
++                            line_height,
+                             wrap_width,
+-                            max_lines,
+-                            &truncation_affix,
+-                            &runs,
+-                            truncate_from,
+-                        )
+-                    } else if let Some(unclipped) = window
+-                        .text_system()
+-                        .shape_text(text.clone(), font_size, &runs, None, None)
+-                        .log_err()
+-                        && unclipped
+-                            .iter()
+-                            .all(|line| line.size(line_height).width <= truncate_width)
+-                    {
+-                        // The truncation decision below sums per-character advances,
+-                        // which overestimates the shaped width (no kerning), truncating
+-                        // text that fits exactly in its measured width. Skip truncation
+-                        // whenever the honestly-shaped text fits; the shaping result
+-                        // comes from the line layout cache when the same text was
+-                        // already measured untruncated this frame.
+-                        (text.clone(), Cow::Borrowed(&*runs))
+-                    } else {
+-                        line_wrapper.truncate_line(
+-                            text.clone(),
+                             truncate_width,
+-                            &truncation_affix,
+-                            &runs,
+-                            truncate_from,
+-                        )
++                            size: Some(Size::default()),
++                            bounds: None,
++                        });
++                        return Size::default();
++                    };
++
++                    let mut size: Size<Pixels> = Size::default();
++                    for line in &lines {
++                        let line_size = line.size(line_height);
++                        size.height += line_size.height;
++                        size.width = size.width.max(line_size.width).ceil();
+                     }
+-                } else {
+-                    (text.clone(), Cow::Borrowed(&*runs))
+-                };
+-                let len = text.len();
+-
+-                let Some(lines) = window
+-                    .text_system()
+-                    .shape_text(
+-                        text,
+-                        font_size,
+-                        &runs,
+-                        wrap_width,            // Wrap if we know the width.
+-                        text_style.line_clamp, // Limit the number of lines if line_clamp is set.
+-                    )
+-                    .log_err()
+-                else {
++
+                     element_state.0.borrow_mut().replace(TextLayoutInner {
+-                        lines: Default::default(),
+-                        len: 0,
++                        lines,
++                        len,
+                         line_height,
+                         wrap_width,
+                         truncate_width,
+-                        size: Some(Size::default()),
++                        size: Some(size),
+                         bounds: None,
+                     });
+-                    return Size::default();
+-                };
+-
+-                let mut size: Size<Pixels> = Size::default();
+-                for line in &lines {
+-                    let line_size = line.size(line_height);
+-                    size.height += line_size.height;
+-                    size.width = size.width.max(line_size.width).ceil();
++
++                    size
+                 }
+-
+-                element_state.0.borrow_mut().replace(TextLayoutInner {
+-                    lines,
+-                    len,
+-                    line_height,
+-                    wrap_width,
+-                    truncate_width,
+-                    size: Some(size),
+-                    bounds: None,
+-                });
+-
+-                size
+-            }
+-        })
++            },
++        )
+     }
+ 
+     fn prepaint(&self, bounds: Bounds<Pixels>, text: &str) {
+--- a/bite-gp-authoring/src/elements/list.rs
++++ b/bite-gp-authoring/src/elements/list.rs
+@@ -9,8 +9,9 @@
+ 
+ use crate::{
+     AnyElement, App, AvailableSpace, Bounds, ContentMask, DispatchPhase, Edges, Element, EntityId,
+-    FocusHandle, GlobalElementId, Hitbox, HitboxBehavior, IntoElement, Overflow, Pixels, Point,
+-    ScrollDelta, ScrollWheelEvent, Size, Style, StyleRefinement, Styled, Window, point, px, size,
++    FocusHandle, GlobalElementId, Hitbox, HitboxBehavior, IntoElement, MeasureCallbackFamily,
++    Overflow, Pixels, Point, ScrollDelta, ScrollWheelEvent, Size, Style, StyleRefinement, Styled,
++    Window, point, px, size,
+ };
+ use collections::VecDeque;
+ use refineable::Refineable as _;
+@@ -1487,8 +1488,10 @@
+                     let summary = state.items.summary();
+                     let total_height = summary.height;
+ 
+-                    window.request_measured_layout(
++                    window.request_measured_layout_for_family(
+                         style,
++                        MeasureCallbackFamily::List,
++                        None,
+                         move |known_dimensions, available_space, _window, _cx| {
+                             let width =
+                                 known_dimensions
+--- a/bite-gp-authoring/src/elements/uniform_list.rs
++++ b/bite-gp-authoring/src/elements/uniform_list.rs
+@@ -7,8 +7,8 @@
+ use crate::{
+     AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, Entity,
+     GlobalElementId, Hitbox, InteractiveElement, Interactivity, IntoElement, IsZero, LayoutId,
+-    ListSizingBehavior, Overflow, Pixels, Point, ScrollHandle, Size, StyleRefinement, Styled,
+-    Window, point, px, size,
++    ListSizingBehavior, MeasureCallbackFamily, Overflow, Pixels, Point, ScrollHandle, Size,
++    StyleRefinement, Styled, Window, point, px, size,
+ };
+ use smallvec::SmallVec;
+ use std::{cell::RefCell, cmp, ops::Range, rc::Rc};
+@@ -287,8 +287,10 @@
+             |style, window, cx| match self.sizing_behavior {
+                 ListSizingBehavior::Infer => {
+                     window.with_text_style(style.text_style().cloned(), |window| {
+-                        window.request_measured_layout(
++                        window.request_measured_layout_for_family(
+                             style,
++                            MeasureCallbackFamily::UniformList,
++                            None,
+                             move |known_dimensions, available_space, _window, _cx| {
+                                 let desired_height = item_size.height * max_items;
+                                 let width = known_dimensions.width.unwrap_or(match available_space
+--- a/bite-gp-authoring/src/profiler.rs
++++ b/bite-gp-authoring/src/profiler.rs
+@@ -817,6 +817,76 @@
+     pub phases: DrawPhases,
+ }
+ 
++/// Temporary bound for per-frame Text callback identities in the layout
++/// diagnostic. This is not a retained profiler API contract.
++#[cfg(all(feature = "profiler", debug_assertions))]
++pub const TEXT_MEASURE_CONTRIBUTOR_LIMIT: usize = 64;
++
++/// Bounded timing summary for one stable, opaque Text callback identity.
++/// `id` is a temporary non-cryptographic digest of a GPUI element path; it is
++/// not a recoverable label and contains no user text. The high bit marks a
++/// keyed-ancestor group, whose duration describes group/subtree work rather
++/// than an individual Text node.
++#[cfg(all(feature = "profiler", debug_assertions))]
++#[derive(Debug, Copy, Clone, Default, PartialEq, Eq)]
++pub struct TextMeasureContributor {
++    /// FNV-1a hash of the full element path. The high bit marks an ancestor group.
++    pub id: u64,
++    /// Independent-seed hash used to separate detected primary-hash collisions.
++    pub fingerprint: u64,
++    /// Callback-union wall time attributed to this ID for the root prepaint.
++    pub duration: Duration,
++    /// Number of Text callback invocations carrying this ID, including nested.
++    pub invocations: u64,
++}
++
++/// Per-root-prepaint Text callback attribution. Duration follows the same
++/// outermost-callback union rule as `DrawPhases` family durations; invocation
++/// counts include nested callbacks. Missing element IDs are reported in the
++/// unlabelled bucket when neither a Text ID nor keyed ancestor path exists,
++/// and excess unique IDs in `overflow_*`.
++#[cfg(all(feature = "profiler", debug_assertions))]
++#[derive(Debug, Copy, Clone, PartialEq, Eq)]
++pub struct TextMeasureAttribution {
++    /// Contributors retained in first-seen order, up to the fixed limit.
++    pub contributors: [TextMeasureContributor; TEXT_MEASURE_CONTRIBUTOR_LIMIT],
++    /// Number of initialized entries in `contributors`.
++    pub contributor_count: usize,
++    /// Timing and invocation totals for callbacks with no Text ID or keyed ancestor.
++    pub unlabelled_duration: Duration,
++    /// Number of callbacks with neither a Text ID nor keyed ancestor path.
++    pub unlabelled_invocations: u64,
++    /// Timing and invocation totals excluded after the per-frame ID limit.
++    pub overflow_duration: Duration,
++    /// Number of Text callbacks excluded after the per-frame ID limit.
++    pub overflow_invocations: u64,
++    /// Number of overflowed callbacks identified by their own Text ID.
++    pub overflow_direct_invocations: u64,
++    /// Number of overflowed callbacks grouped under an enclosing stable ID.
++    pub overflow_ancestor_invocations: u64,
++    /// Number of newly observed paths whose primary hash matched an earlier
++    /// path while the independent fingerprint differed. Such paths are kept
++    /// separate in the bounded table.
++    pub hash_collision_discoveries: u64,
++}
++
++#[cfg(all(feature = "profiler", debug_assertions))]
++impl Default for TextMeasureAttribution {
++    fn default() -> Self {
++        Self {
++            contributors: [TextMeasureContributor::default(); TEXT_MEASURE_CONTRIBUTOR_LIMIT],
++            contributor_count: 0,
++            unlabelled_duration: Duration::ZERO,
++            unlabelled_invocations: 0,
++            overflow_duration: Duration::ZERO,
++            overflow_invocations: 0,
++            overflow_direct_invocations: 0,
++            overflow_ancestor_invocations: 0,
++            hash_collision_discoveries: 0,
++        }
++    }
++}
++
+ /// How long each phase of a window draw took.
+ #[cfg(feature = "profiler")]
+ #[derive(Debug, Copy, Clone, Default, PartialEq, Eq)]
+@@ -828,6 +898,46 @@
+     pub prepaint: Duration,
+     /// Painting elements into the scene.
+     pub paint: Duration,
++    /// CPU duration of outermost `Window::compute_layout` calls while the
++    /// root is being prepainted. Includes GPUI wrapper work, Taffy computation,
++    /// and measure callbacks. Present only when the temporary root-prepaint
++    /// diagnostic is enabled and its intervals reconcile.
++    pub root_compute_layout: Option<Duration>,
++    /// Union wall time occupied by synchronous layout measure callback calls
++    /// within the root `Window::compute_layout` intervals. Includes callback
++    /// body and GPUI context-wrapper time. Nested callbacks are included once
++    /// in this duration; their invocations remain included in the count.
++    pub root_measure_callback_duration: Option<Duration>,
++    /// Number of layout measure callback invocations inside root compute-layout
++    /// intervals, including nested invocations.
++    pub root_measure_callback_count: Option<u64>,
++    /// Number of callback invocations entered while another measure callback
++    /// was active. Nested time is not added twice to the duration.
++    pub root_measure_callback_nested_count: Option<u64>,
++    /// Callback family union durations in the fixed order Text, List,
++    /// UniformList, Other. Nested invocations are counted by their own family,
++    /// but their time remains within the outermost callback family's interval.
++    pub root_measure_callback_family_durations: Option<[Duration; 4]>,
++    /// Callback invocation counts in the same fixed family order, including
++    /// nested invocations.
++    pub root_measure_callback_family_invocations: Option<[u64; 4]>,
++    /// Temporary bounded per-Text contributor data. IDs are opaque stable
++    /// hashes of GPUI GlobalElementId paths; text content is never included.
++    #[cfg(debug_assertions)]
++    pub root_text_measure_attribution: Option<TextMeasureAttribution>,
++    /// Root `Window::compute_layout` duration after subtracting the callback
++    /// union duration. This residual includes layout-engine work and GPUI
++    /// wrapper work outside callbacks; it is not pure Taffy node time.
++    pub root_compute_layout_outside_callbacks: Option<Duration>,
++    /// Root `prepaint_as_root` duration after subtracting outermost
++    /// `Window::compute_layout` intervals. Includes root bounds resolution,
++    /// descendant lazy pixel-snapped bounds, recursive element hooks, and any
++    /// rebuilt-view layout work outside those measured intervals. This is not
++    /// pure element-hook time.
++    pub root_bounds_recursive_prepaint: Option<Duration>,
++    /// Whole-window prepaint duration after subtracting the root call above.
++    /// Includes root stretching and surrounding window work.
++    pub surrounding_prepaint_remainder: Option<Duration>,
+ }
+ 
+ /// A phase of drawing a view.

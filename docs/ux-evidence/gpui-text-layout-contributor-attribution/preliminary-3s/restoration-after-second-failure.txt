@@ -1,0 +1,5 @@
+workspace: PASS
+active_window: PASS
+clients: PASS
+monitors: PASS
+config_hash: PASS

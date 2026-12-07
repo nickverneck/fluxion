@@ -1,0 +1,13 @@
+Base commit: 058a8efdda127c1383c7f0ba0989b12f942715a2
+Validation: patch -p1 --fuzz=0 --dry-run, then patch -p1 --fuzz=0.
+Temporary verification tree: /tmp/electrocad-text-attribution-verify.poqvpru5
+Byte-identical patched files: 8
+  bite-gp-authoring/src/window.rs
+  bite-gp-authoring/src/elements/text.rs
+  bite-gp-authoring/src/elements/list.rs
+  bite-gp-authoring/src/elements/uniform_list.rs
+  bite-gp-authoring/src/profiler.rs
+  prototypes/workbench-ui/Cargo.toml
+  prototypes/workbench-ui/Cargo.lock
+  prototypes/workbench-ui/src/main.rs
+Result: PASS

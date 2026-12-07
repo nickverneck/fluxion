@@ -1,0 +1,5 @@
+active_workspace_restored: PASS
+active_window_restored: PASS
+client_set_restored: PASS
+monitor_state_restored: PASS
+hyprland_config_hash_unchanged: PASS

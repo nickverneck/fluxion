@@ -1,0 +1,18 @@
+ElectroCAD source base: 058a8efdda127c1383c7f0ba0989b12f942715a2
+Temporary GPUI source: bite-gp-authoring 1.25.203, Apache-2.0
+Pinned GPUI source VCS commit: ac14881fe55e95c7aa3d581a3a7493b4184a76d7
+Diagnostic capture window: 4 s; instrumented sample acceptance remains 59–60 root-prepaint samples; below-minimum runs are preserved but excluded.
+Tree hash algorithm: SHA-256 over sorted relative paths and per-file SHA-256 digests.
+Pristine cached GPUI package tree SHA-256: cf00a7bbd0095e3dfc7efa952d62998802b126e848b83fa2a47f79968b6ecaae
+Patched GPUI package tree SHA-256: 2c43d5663e6bfcb160ab3dc757f2f9b712baf9fe4409e1adcce3c96bfb78a672
+Rust compiler: rustc 1.97.1 (8bab26f4f 2026-07-14)
+Build command: CARGO_TARGET_DIR=/home/nick/dev/fluxion/target cargo build --manifest-path prototypes/workbench-ui/Cargo.toml --features frame-pacing-profiler
+Debug binary: /home/nick/dev/fluxion/target/debug/electrocad-workbench-prototype
+Debug binary SHA-256: 022fd2dfafcbd820633d9bfd36c0eeec02ebda606787afc760d4fc48a7fe4013
+GPUI patch SHA-256: feb774b5895bd0b223d78b96c0f4c7acdfbeb93a409ecabb1daba101b80059fc
+Workbench patch SHA-256: 02c200eb7f63584923d0175e3168306f6ec4f53e7fb4150c374faedbbe3f95be
+Combined temporary patch SHA-256: c9242aea27cde48778b659b4927ded1864012a63ecfb65f131fda17acdf05b26
+4 s capture runner SHA-256: 7620b32966458adcc5bec72c34cf5f52bcba0fdf9bd86b1c3fe050e919b77241
+4 s capture runner test SHA-256: 5fb7e07b14ae33773ed12c0ffa6ab07479a20b7adc6251f2fe2a7974962cfa54
+4 s capture summarizer SHA-256: ff660e4002deb36383d22cffb0a5d5b0ae8b6182f3407cc71624581a084782a0
+Instrumented-run gates: verify binary SHA-256 at startup and before every launch, recording the observed digest; require 59–60 retained samples, unavailable=0, 59 retained implies dropped=0 (post-cap drops are counted when 60 retained), Text and root callback-family closure counts equal retained sample count, root closure overflow=0, and both closure mismatch counters=0.

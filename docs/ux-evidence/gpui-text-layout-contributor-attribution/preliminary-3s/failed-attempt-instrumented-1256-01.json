@@ -1,0 +1,21 @@
+{
+  "captured_utc": "2026-12-07T12:57:17.311067+00:00",
+  "status": "rejected_below_predeclared_minimum",
+  "condition": "instrumented",
+  "window_logical_px": [
+    1256,
+    756
+  ],
+  "root_prepaint_samples": 58,
+  "predeclared_acceptance_minimum": 59,
+  "runner_exit_reason": "The diagnostic returned 58 samples, below the existing 59\u201360 rule; this attempt is retained only as failed raw evidence.",
+  "root_samples_dropped": 0,
+  "root_samples_unavailable": 0,
+  "text_closure_mismatches": 0,
+  "raw_log": "failed-attempt-instrumented-1256-01.log",
+  "raw_log_sha256": "c5e76ce7ca879e9b75b8235cc2499cd79a0450282c068ddd3e342f5c2e8a26bd",
+  "client_file": "failed-attempt-instrumented-1256-01-client.json",
+  "client_sha256": "53d716d7ff9934021e3602d46fdb4b0759700869270a155125ccd8a0b49a2326",
+  "binary_sha256": "f73636fb4740273ec1ef5f8d028c69097db48a9c3151ed64eb4642d81f1813fd",
+  "gpui_patch_sha256": "feb774b5895bd0b223d78b96c0f4c7acdfbeb93a409ecabb1daba101b80059fc"
+}

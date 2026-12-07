@@ -1,0 +1,5966 @@
+{
+  "cohort": {
+    "capture_window_seconds": 4,
+    "binary_sha256": "022fd2dfafcbd820633d9bfd36c0eeec02ebda606787afc760d4fc48a7fe4013",
+    "gpui_patch_sha256": "feb774b5895bd0b223d78b96c0f4c7acdfbeb93a409ecabb1daba101b80059fc",
+    "app_patch_sha256": "02c200eb7f63584923d0175e3168306f6ec4f53e7fb4150c374faedbbe3f95be",
+    "combined_patch_sha256": "c9242aea27cde48778b659b4927ded1864012a63ecfb65f131fda17acdf05b26",
+    "warmups_excluded": 2,
+    "measured_runs": 16,
+    "sizes": [
+      "1000x700",
+      "1256x756"
+    ],
+    "summary_basis": "aggregate diagnostic output; per-contributor median/range are calculated across run-level per-frame mean durations, without a per-sample time series"
+  },
+  "runs": [
+    {
+      "label": "control-1000-01",
+      "condition": "control",
+      "size": "1000x700",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 86,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 86,
+        "min": 41.452,
+        "mean": 42.65,
+        "p50": 41.91,
+        "p95": 42.303,
+        "max": 105.71
+      },
+      "draw_request_layout_ms": {
+        "n": 86,
+        "mean": 3.898,
+        "p50": 3.825,
+        "p95": 3.879,
+        "max": 8.935
+      },
+      "draw_prepaint_ms": {
+        "n": 86,
+        "mean": 26.129,
+        "p50": 25.764,
+        "p95": 25.952,
+        "max": 60.521
+      },
+      "draw_paint_ms": {
+        "n": 86,
+        "mean": 11.689,
+        "p50": 11.371,
+        "p95": 11.607,
+        "max": 35.323
+      },
+      "attribution": null
+    },
+    {
+      "label": "control-1000-02",
+      "condition": "control",
+      "size": "1000x700",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 87,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 87,
+        "min": 41.157,
+        "mean": 42.392,
+        "p50": 41.648,
+        "p95": 42.959,
+        "max": 104.137
+      },
+      "draw_request_layout_ms": {
+        "n": 87,
+        "mean": 3.845,
+        "p50": 3.788,
+        "p95": 3.818,
+        "max": 8.843
+      },
+      "draw_prepaint_ms": {
+        "n": 87,
+        "mean": 26.057,
+        "p50": 25.664,
+        "p95": 26.659,
+        "max": 59.826
+      },
+      "draw_paint_ms": {
+        "n": 87,
+        "mean": 11.572,
+        "p50": 11.234,
+        "p95": 12.163,
+        "max": 34.584
+      },
+      "attribution": null
+    },
+    {
+      "label": "control-1000-03",
+      "condition": "control",
+      "size": "1000x700",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 85,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 85,
+        "min": 41.779,
+        "mean": 43.66,
+        "p50": 42.631,
+        "p95": 45.22,
+        "max": 105.71
+      },
+      "draw_request_layout_ms": {
+        "n": 85,
+        "mean": 4.105,
+        "p50": 3.874,
+        "p95": 5.147,
+        "max": 8.876
+      },
+      "draw_prepaint_ms": {
+        "n": 85,
+        "mean": 26.725,
+        "p50": 26.153,
+        "p95": 28.422,
+        "max": 61.034
+      },
+      "draw_paint_ms": {
+        "n": 85,
+        "mean": 11.876,
+        "p50": 11.51,
+        "p95": 12.406,
+        "max": 34.91
+      },
+      "attribution": null
+    },
+    {
+      "label": "control-1000-04",
+      "condition": "control",
+      "size": "1000x700",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 87,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 87,
+        "min": 41.648,
+        "mean": 42.776,
+        "p50": 42.074,
+        "p95": 42.271,
+        "max": 106.234
+      },
+      "draw_request_layout_ms": {
+        "n": 87,
+        "mean": 3.912,
+        "p50": 3.853,
+        "p95": 3.884,
+        "max": 8.996
+      },
+      "draw_prepaint_ms": {
+        "n": 87,
+        "mean": 26.157,
+        "p50": 25.789,
+        "p95": 25.933,
+        "max": 60.751
+      },
+      "draw_paint_ms": {
+        "n": 87,
+        "mean": 11.751,
+        "p50": 11.435,
+        "p95": 11.636,
+        "max": 35.54
+      },
+      "attribution": null
+    },
+    {
+      "label": "control-1256-01",
+      "condition": "control",
+      "size": "1256x756",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 83,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 83,
+        "min": 43.581,
+        "mean": 44.874,
+        "p50": 44.007,
+        "p95": 44.63,
+        "max": 115.343
+      },
+      "draw_request_layout_ms": {
+        "n": 83,
+        "mean": 4.015,
+        "p50": 3.935,
+        "p95": 3.973,
+        "max": 9.868
+      },
+      "draw_prepaint_ms": {
+        "n": 83,
+        "mean": 26.619,
+        "p50": 26.164,
+        "p95": 26.465,
+        "max": 66.216
+      },
+      "draw_paint_ms": {
+        "n": 83,
+        "mean": 13.013,
+        "p50": 12.653,
+        "p95": 12.899,
+        "max": 38.028
+      },
+      "attribution": null
+    },
+    {
+      "label": "control-1256-02",
+      "condition": "control",
+      "size": "1256x756",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 81,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 81,
+        "min": 44.401,
+        "mean": 46.01,
+        "p50": 45.056,
+        "p95": 45.974,
+        "max": 116.72
+      },
+      "draw_request_layout_ms": {
+        "n": 81,
+        "mean": 4.175,
+        "p50": 4.078,
+        "p95": 4.159,
+        "max": 9.245
+      },
+      "draw_prepaint_ms": {
+        "n": 81,
+        "mean": 27.271,
+        "p50": 26.779,
+        "p95": 27.186,
+        "max": 67.592
+      },
+      "draw_paint_ms": {
+        "n": 81,
+        "mean": 13.312,
+        "p50": 12.945,
+        "p95": 13.308,
+        "max": 38.567
+      },
+      "attribution": null
+    },
+    {
+      "label": "control-1256-03",
+      "condition": "control",
+      "size": "1256x756",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 81,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 81,
+        "min": 44.532,
+        "mean": 45.939,
+        "p50": 45.023,
+        "p95": 46.203,
+        "max": 115.868
+      },
+      "draw_request_layout_ms": {
+        "n": 81,
+        "mean": 4.135,
+        "p50": 4.059,
+        "p95": 4.162,
+        "max": 9.255
+      },
+      "draw_prepaint_ms": {
+        "n": 81,
+        "mean": 27.336,
+        "p50": 26.834,
+        "p95": 27.318,
+        "max": 67.101
+      },
+      "draw_paint_ms": {
+        "n": 81,
+        "mean": 13.219,
+        "p50": 12.842,
+        "p95": 13.081,
+        "max": 38.227
+      },
+      "attribution": null
+    },
+    {
+      "label": "control-1256-04",
+      "condition": "control",
+      "size": "1256x756",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 84,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 84,
+        "min": 43.024,
+        "mean": 44.291,
+        "p50": 43.45,
+        "p95": 44.073,
+        "max": 112.656
+      },
+      "draw_request_layout_ms": {
+        "n": 84,
+        "mean": 4.008,
+        "p50": 3.936,
+        "p95": 3.98,
+        "max": 9.207
+      },
+      "draw_prepaint_ms": {
+        "n": 84,
+        "mean": 26.058,
+        "p50": 25.61,
+        "p95": 25.943,
+        "max": 64.7
+      },
+      "draw_paint_ms": {
+        "n": 84,
+        "mean": 12.997,
+        "p50": 12.648,
+        "p95": 12.919,
+        "max": 37.498
+      },
+      "attribution": null
+    },
+    {
+      "label": "instrumented-1000-01",
+      "condition": "instrumented",
+      "size": "1000x700",
+      "samples": 60,
+      "dropped": 25,
+      "unavailable": 0,
+      "text_closure_samples": 60,
+      "root_closure_samples": 60,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": 0,
+      "text_family_duration_ms": {
+        "n": 60,
+        "mean": 10.916,
+        "p50": 10.321,
+        "p95": 10.903,
+        "max": 43.883
+      },
+      "root_compute_layout_ms": {
+        "n": 60,
+        "mean": 25.582,
+        "p50": 24.851,
+        "p95": 26.45,
+        "max": 59.238
+      },
+      "window_draw_ms": {
+        "n": 85,
+        "min": 42.467,
+        "mean": 43.907,
+        "p50": 42.926,
+        "p95": 44.99,
+        "max": 106.365
+      },
+      "draw_request_layout_ms": {
+        "n": 85,
+        "mean": 4.448,
+        "p50": 4.321,
+        "p95": 5.108,
+        "max": 9.405
+      },
+      "draw_prepaint_ms": {
+        "n": 85,
+        "mean": 26.925,
+        "p50": 26.401,
+        "p95": 27.486,
+        "max": 61.065
+      },
+      "draw_paint_ms": {
+        "n": 85,
+        "mean": 11.586,
+        "p50": 11.263,
+        "p95": 11.587,
+        "max": 34.967
+      },
+      "attribution": {
+        "contributor_ids": 57,
+        "direct_text_id_invocations": 0,
+        "keyed_ancestor_group_invocations": 48416,
+        "unlabelled_invocations": 0,
+        "gpui_overflow_invocations": 0,
+        "capture_overflow_invocations": 0,
+        "primary_hash_collision_discoveries": 0,
+        "contributors": [
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+            "invocations": 9000,
+            "frames": 60,
+            "mean_ms": 1.953,
+            "p50_ms": 1.911,
+            "p95_ms": 1.995,
+            "max_ms": 3.785
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+            "invocations": 5460,
+            "frames": 60,
+            "mean_ms": 1.329,
+            "p50_ms": 1.185,
+            "p95_ms": 1.262,
+            "max_ms": 9.487
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+            "invocations": 5340,
+            "frames": 60,
+            "mean_ms": 1.24,
+            "p50_ms": 1.098,
+            "p95_ms": 1.124,
+            "max_ms": 9.753
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+            "invocations": 3120,
+            "frames": 60,
+            "mean_ms": 0.591,
+            "p50_ms": 0.583,
+            "p95_ms": 0.602,
+            "max_ms": 1.012
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+            "invocations": 1020,
+            "frames": 60,
+            "mean_ms": 0.583,
+            "p50_ms": 0.579,
+            "p95_ms": 0.595,
+            "max_ms": 0.797
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.358,
+            "p50_ms": 0.346,
+            "p95_ms": 0.36,
+            "max_ms": 0.986
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.356,
+            "p50_ms": 0.344,
+            "p95_ms": 0.353,
+            "max_ms": 1.092
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+            "invocations": 1200,
+            "frames": 60,
+            "mean_ms": 0.285,
+            "p50_ms": 0.27,
+            "p95_ms": 0.279,
+            "max_ms": 1.149
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+            "invocations": 1200,
+            "frames": 60,
+            "mean_ms": 0.268,
+            "p50_ms": 0.264,
+            "p95_ms": 0.274,
+            "max_ms": 0.53
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+            "invocations": 1140,
+            "frames": 60,
+            "mean_ms": 0.262,
+            "p50_ms": 0.256,
+            "p95_ms": 0.269,
+            "max_ms": 0.472
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f897440613e9b5b2_cb7bb51d6edae949",
+            "invocations": 600,
+            "frames": 60,
+            "mean_ms": 0.21,
+            "p50_ms": 0.198,
+            "p95_ms": 0.204,
+            "max_ms": 0.889
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0160404b98baadc_dd43017f34def2eb",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.188,
+            "p50_ms": 0.183,
+            "p95_ms": 0.193,
+            "max_ms": 0.335
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a758f7b7cfded313_a8f1b6d7edd7408a",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.185,
+            "p50_ms": 0.181,
+            "p95_ms": 0.192,
+            "max_ms": 0.336
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "dae27708e61d3509_6a7060902043c780",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.184,
+            "p50_ms": 0.182,
+            "p95_ms": 0.189,
+            "max_ms": 0.302
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b3a74d468439960a_db39cfaf5f08790b",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.184,
+            "p50_ms": 0.159,
+            "p95_ms": 0.167,
+            "max_ms": 1.623
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f749d5725d5261d8_387e49471c0a8f8b",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.183,
+            "p50_ms": 0.18,
+            "p95_ms": 0.188,
+            "max_ms": 0.302
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a5ca8b173de32ad5_074579cf7eba0176",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.162,
+            "p50_ms": 0.152,
+            "p95_ms": 0.16,
+            "max_ms": 0.653
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d8a394c90ee608de_b2562908585add0f",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.154,
+            "p50_ms": 0.148,
+            "p95_ms": 0.155,
+            "max_ms": 0.506
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a877b328a785ea52_b8667956ccf18941",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.143,
+            "p50_ms": 0.114,
+            "p95_ms": 0.126,
+            "max_ms": 1.826
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "eb18a14b35e097dd_a7b7f0832a445712",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.104,
+            "p50_ms": 0.096,
+            "p95_ms": 0.102,
+            "max_ms": 0.533
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6d05df4c61453af_eae24281ce230384",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.097,
+            "p50_ms": 0.094,
+            "p95_ms": 0.106,
+            "max_ms": 0.253
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "976f12785709bf9a_6c7e80e10c9eed17",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.093,
+            "p50_ms": 0.085,
+            "p95_ms": 0.09,
+            "max_ms": 0.528
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b265a624e7a487be_5f8b97461fd73727",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.089,
+            "p50_ms": 0.08,
+            "p95_ms": 0.087,
+            "max_ms": 0.54
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b4551a4bd44e3536_ee6ed5bd7cec0d4d",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.085,
+            "p50_ms": 0.081,
+            "p95_ms": 0.09,
+            "max_ms": 0.255
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "be301e1fa1403aa0_fc74a834238119eb",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.081,
+            "p50_ms": 0.075,
+            "p95_ms": 0.081,
+            "max_ms": 0.419
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f78e2b431a07d67a_d473959196156785",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.074,
+            "p50_ms": 0.072,
+            "p95_ms": 0.076,
+            "max_ms": 0.195
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b28f8ba8e32a2f87_113edbd73d8bf60a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.073,
+            "p50_ms": 0.069,
+            "p95_ms": 0.076,
+            "max_ms": 0.278
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fbcc982db757f8ac_3d9783025b7d23a7",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.071,
+            "p50_ms": 0.07,
+            "p95_ms": 0.076,
+            "max_ms": 0.078
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9863a70100f27fb6_7b0870f0add3a2c1",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.067,
+            "p50_ms": 0.067,
+            "p95_ms": 0.073,
+            "max_ms": 0.077
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fc70b8835e579efc_8c6115d6591caf57",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.059,
+            "p50_ms": 0.052,
+            "p95_ms": 0.059,
+            "max_ms": 0.319
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9a13ecd04a5d3f1a_d6fd5815b8b61127",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.058,
+            "p50_ms": 0.053,
+            "p95_ms": 0.058,
+            "max_ms": 0.261
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "80be93e789c7c87f_3b72d28f121a7782",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.052,
+            "p95_ms": 0.058,
+            "max_ms": 0.278
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91af552104c5b3d3_e0bbcfe9a4d540ba",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.055,
+            "p50_ms": 0.052,
+            "p95_ms": 0.056,
+            "max_ms": 0.269
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91ad6aff4606af8d_03c3f9566fce65c0",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.055,
+            "p50_ms": 0.05,
+            "p95_ms": 0.052,
+            "max_ms": 0.313
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "92ded8f40bfde43a_735de8ef4eeb859b",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.047,
+            "p95_ms": 0.05,
+            "max_ms": 0.225
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f791425b11bbe06a_9ed59a546ea7b5df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.047,
+            "p95_ms": 0.055,
+            "max_ms": 0.243
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "def0a3c09e0fa819_f5212a53dafceb78",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.046,
+            "p95_ms": 0.051,
+            "max_ms": 0.283
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8f9f947263bc4963_8f352415fe7a6ea2",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.047,
+            "p95_ms": 0.05,
+            "max_ms": 0.263
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fca4c0720602f4c0_85577cf464f78d67",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.047,
+            "p95_ms": 0.054,
+            "max_ms": 0.192
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d976424cc34f41f6_e12326289022e0cf",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.047,
+            "p95_ms": 0.051,
+            "max_ms": 0.193
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "df1a8ac8bbe62dd1_c5fdb0ebdbac734a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.046,
+            "p95_ms": 0.048,
+            "max_ms": 0.218
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d38ce0aa2b4668bc_5b27a7f243f719df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.047,
+            "p95_ms": 0.048,
+            "max_ms": 0.188
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "db751bb05612e90f_586e85a455a03fdc",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.045,
+            "p95_ms": 0.051,
+            "max_ms": 0.149
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8a38d17d11cd0f9c_1c2ae596e7e3d133",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.045,
+            "p95_ms": 0.048,
+            "max_ms": 0.139
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bf639e2cb9a0c97f_c44bd088d9c232a8",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.046,
+            "p50_ms": 0.046,
+            "p95_ms": 0.047,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "81ceb1366603e2d9_e8b2f1e981231070",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.047,
+            "max_ms": 0.052
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e93c0b89b91747c7_00b58905806332ee",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.047,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b276afdd02e128d4_ff8c156c8490d3af",
+            "invocations": 236,
+            "frames": 59,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.05,
+            "max_ms": 0.051
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d5cb32fb1d4a3b68_b2fcefba283f8d7f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.043,
+            "p95_ms": 0.044,
+            "max_ms": 0.048
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a27be471227b53ec_ee04ad44f80a5807",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.042,
+            "p50_ms": 0.042,
+            "p95_ms": 0.042,
+            "max_ms": 0.056
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d4baa01e7baefe51_c64deb3baed96972",
+            "invocations": 120,
+            "frames": 60,
+            "mean_ms": 0.04,
+            "p50_ms": 0.031,
+            "p95_ms": 0.031,
+            "max_ms": 0.573
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b142b0453b869dea_eb50050b3eded5e5",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.034,
+            "p50_ms": 0.031,
+            "p95_ms": 0.032,
+            "max_ms": 0.183
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6c0e58040b047eb_1cc26155c4d3a9f4",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.03,
+            "p95_ms": 0.034,
+            "max_ms": 0.161
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8cfb216ba3cafe97_7f373e1ac0da7f9c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.032,
+            "p50_ms": 0.03,
+            "p95_ms": 0.033,
+            "max_ms": 0.154
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bd7723dc6461adb6_a17ed1a70808f019",
+            "invocations": 180,
+            "frames": 60,
+            "mean_ms": 0.029,
+            "p50_ms": 0.024,
+            "p95_ms": 0.031,
+            "max_ms": 0.186
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "93bd5d85efaed511_0b2a410efd2fdc1c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.028,
+            "p50_ms": 0.025,
+            "p95_ms": 0.03,
+            "max_ms": 0.204
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a98ad9a5057f2877_ff0135284d0f769a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.026,
+            "p50_ms": 0.024,
+            "p95_ms": 0.026,
+            "max_ms": 0.148
+          }
+        ]
+      }
+    },
+    {
+      "label": "instrumented-1000-02",
+      "condition": "instrumented",
+      "size": "1000x700",
+      "samples": 60,
+      "dropped": 23,
+      "unavailable": 0,
+      "text_closure_samples": 60,
+      "root_closure_samples": 60,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": 0,
+      "text_family_duration_ms": {
+        "n": 60,
+        "mean": 11.126,
+        "p50": 10.564,
+        "p95": 11.007,
+        "max": 44.532
+      },
+      "root_compute_layout_ms": {
+        "n": 60,
+        "mean": 25.728,
+        "p50": 25.114,
+        "p95": 25.915,
+        "max": 59.593
+      },
+      "window_draw_ms": {
+        "n": 83,
+        "min": 42.598,
+        "mean": 44.294,
+        "p50": 43.254,
+        "p95": 45.384,
+        "max": 106.299
+      },
+      "draw_request_layout_ms": {
+        "n": 83,
+        "mean": 4.547,
+        "p50": 4.315,
+        "p95": 5.86,
+        "max": 9.296
+      },
+      "draw_prepaint_ms": {
+        "n": 83,
+        "mean": 27.103,
+        "p50": 26.654,
+        "p95": 27.417,
+        "max": 61.326
+      },
+      "draw_paint_ms": {
+        "n": 83,
+        "mean": 11.694,
+        "p50": 11.363,
+        "p95": 11.695,
+        "max": 34.798
+      },
+      "attribution": {
+        "contributor_ids": 57,
+        "direct_text_id_invocations": 0,
+        "keyed_ancestor_group_invocations": 48416,
+        "unlabelled_invocations": 0,
+        "gpui_overflow_invocations": 0,
+        "capture_overflow_invocations": 0,
+        "primary_hash_collision_discoveries": 0,
+        "contributors": [
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+            "invocations": 9000,
+            "frames": 60,
+            "mean_ms": 2.002,
+            "p50_ms": 1.964,
+            "p95_ms": 2.039,
+            "max_ms": 3.872
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+            "invocations": 5460,
+            "frames": 60,
+            "mean_ms": 1.354,
+            "p50_ms": 1.213,
+            "p95_ms": 1.241,
+            "max_ms": 9.567
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+            "invocations": 5340,
+            "frames": 60,
+            "mean_ms": 1.261,
+            "p50_ms": 1.116,
+            "p95_ms": 1.142,
+            "max_ms": 9.814
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+            "invocations": 3120,
+            "frames": 60,
+            "mean_ms": 0.593,
+            "p50_ms": 0.587,
+            "p95_ms": 0.612,
+            "max_ms": 0.782
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+            "invocations": 1020,
+            "frames": 60,
+            "mean_ms": 0.592,
+            "p50_ms": 0.588,
+            "p95_ms": 0.603,
+            "max_ms": 0.802
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.366,
+            "p50_ms": 0.355,
+            "p95_ms": 0.366,
+            "max_ms": 1.009
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.365,
+            "p50_ms": 0.353,
+            "p95_ms": 0.368,
+            "max_ms": 1.117
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+            "invocations": 1200,
+            "frames": 60,
+            "mean_ms": 0.29,
+            "p50_ms": 0.275,
+            "p95_ms": 0.289,
+            "max_ms": 1.172
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+            "invocations": 1200,
+            "frames": 60,
+            "mean_ms": 0.276,
+            "p50_ms": 0.27,
+            "p95_ms": 0.284,
+            "max_ms": 0.538
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+            "invocations": 1140,
+            "frames": 60,
+            "mean_ms": 0.268,
+            "p50_ms": 0.263,
+            "p95_ms": 0.274,
+            "max_ms": 0.487
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f897440613e9b5b2_cb7bb51d6edae949",
+            "invocations": 600,
+            "frames": 60,
+            "mean_ms": 0.216,
+            "p50_ms": 0.203,
+            "p95_ms": 0.213,
+            "max_ms": 0.898
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0160404b98baadc_dd43017f34def2eb",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.19,
+            "p50_ms": 0.186,
+            "p95_ms": 0.196,
+            "max_ms": 0.342
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a758f7b7cfded313_a8f1b6d7edd7408a",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.19,
+            "p50_ms": 0.186,
+            "p95_ms": 0.194,
+            "max_ms": 0.344
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "dae27708e61d3509_6a7060902043c780",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.187,
+            "p50_ms": 0.184,
+            "p95_ms": 0.194,
+            "max_ms": 0.306
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b3a74d468439960a_db39cfaf5f08790b",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.187,
+            "p50_ms": 0.162,
+            "p95_ms": 0.168,
+            "max_ms": 1.649
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f749d5725d5261d8_387e49471c0a8f8b",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.186,
+            "p50_ms": 0.184,
+            "p95_ms": 0.19,
+            "max_ms": 0.301
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a5ca8b173de32ad5_074579cf7eba0176",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.164,
+            "p50_ms": 0.156,
+            "p95_ms": 0.163,
+            "max_ms": 0.663
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d8a394c90ee608de_b2562908585add0f",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.16,
+            "p50_ms": 0.153,
+            "p95_ms": 0.161,
+            "max_ms": 0.521
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a877b328a785ea52_b8667956ccf18941",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.146,
+            "p50_ms": 0.116,
+            "p95_ms": 0.122,
+            "max_ms": 1.86
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "eb18a14b35e097dd_a7b7f0832a445712",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.106,
+            "p50_ms": 0.098,
+            "p95_ms": 0.104,
+            "max_ms": 0.536
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6d05df4c61453af_eae24281ce230384",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.1,
+            "p50_ms": 0.096,
+            "p95_ms": 0.104,
+            "max_ms": 0.262
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "976f12785709bf9a_6c7e80e10c9eed17",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.095,
+            "p50_ms": 0.087,
+            "p95_ms": 0.093,
+            "max_ms": 0.546
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b265a624e7a487be_5f8b97461fd73727",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.09,
+            "p50_ms": 0.082,
+            "p95_ms": 0.088,
+            "max_ms": 0.569
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b4551a4bd44e3536_ee6ed5bd7cec0d4d",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.085,
+            "p50_ms": 0.082,
+            "p95_ms": 0.088,
+            "max_ms": 0.261
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "be301e1fa1403aa0_fc74a834238119eb",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.082,
+            "p50_ms": 0.076,
+            "p95_ms": 0.082,
+            "max_ms": 0.425
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f78e2b431a07d67a_d473959196156785",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.076,
+            "p50_ms": 0.073,
+            "p95_ms": 0.08,
+            "max_ms": 0.206
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b28f8ba8e32a2f87_113edbd73d8bf60a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.073,
+            "p50_ms": 0.069,
+            "p95_ms": 0.074,
+            "max_ms": 0.286
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fbcc982db757f8ac_3d9783025b7d23a7",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.072,
+            "p50_ms": 0.071,
+            "p95_ms": 0.077,
+            "max_ms": 0.081
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9863a70100f27fb6_7b0870f0add3a2c1",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.068,
+            "p50_ms": 0.068,
+            "p95_ms": 0.072,
+            "max_ms": 0.075
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fc70b8835e579efc_8c6115d6591caf57",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.06,
+            "p50_ms": 0.053,
+            "p95_ms": 0.058,
+            "max_ms": 0.326
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "80be93e789c7c87f_3b72d28f121a7782",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.053,
+            "p95_ms": 0.058,
+            "max_ms": 0.291
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9a13ecd04a5d3f1a_d6fd5815b8b61127",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.053,
+            "p95_ms": 0.055,
+            "max_ms": 0.273
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91ad6aff4606af8d_03c3f9566fce65c0",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.052,
+            "p95_ms": 0.057,
+            "max_ms": 0.319
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91af552104c5b3d3_e0bbcfe9a4d540ba",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.056,
+            "p50_ms": 0.052,
+            "p95_ms": 0.057,
+            "max_ms": 0.274
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f791425b11bbe06a_9ed59a546ea7b5df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.053,
+            "max_ms": 0.25
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "92ded8f40bfde43a_735de8ef4eeb859b",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.056,
+            "max_ms": 0.231
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "def0a3c09e0fa819_f5212a53dafceb78",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.047,
+            "p95_ms": 0.054,
+            "max_ms": 0.289
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8f9f947263bc4963_8f352415fe7a6ea2",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.05,
+            "max_ms": 0.275
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d976424cc34f41f6_e12326289022e0cf",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.048,
+            "p95_ms": 0.054,
+            "max_ms": 0.198
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "df1a8ac8bbe62dd1_c5fdb0ebdbac734a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.047,
+            "p95_ms": 0.054,
+            "max_ms": 0.209
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fca4c0720602f4c0_85577cf464f78d67",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.048,
+            "p95_ms": 0.049,
+            "max_ms": 0.196
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d38ce0aa2b4668bc_5b27a7f243f719df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.047,
+            "p95_ms": 0.051,
+            "max_ms": 0.194
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "db751bb05612e90f_586e85a455a03fdc",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.046,
+            "p95_ms": 0.057,
+            "max_ms": 0.147
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8a38d17d11cd0f9c_1c2ae596e7e3d133",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.046,
+            "p95_ms": 0.052,
+            "max_ms": 0.144
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bf639e2cb9a0c97f_c44bd088d9c232a8",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.047,
+            "p95_ms": 0.051,
+            "max_ms": 0.053
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "81ceb1366603e2d9_e8b2f1e981231070",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.045,
+            "p50_ms": 0.044,
+            "p95_ms": 0.051,
+            "max_ms": 0.058
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e93c0b89b91747c7_00b58905806332ee",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.049,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b276afdd02e128d4_ff8c156c8490d3af",
+            "invocations": 236,
+            "frames": 59,
+            "mean_ms": 0.045,
+            "p50_ms": 0.044,
+            "p95_ms": 0.048,
+            "max_ms": 0.052
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d5cb32fb1d4a3b68_b2fcefba283f8d7f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.043,
+            "p95_ms": 0.046,
+            "max_ms": 0.061
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a27be471227b53ec_ee04ad44f80a5807",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.043,
+            "p95_ms": 0.049,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d4baa01e7baefe51_c64deb3baed96972",
+            "invocations": 120,
+            "frames": 60,
+            "mean_ms": 0.04,
+            "p50_ms": 0.031,
+            "p95_ms": 0.032,
+            "max_ms": 0.575
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b142b0453b869dea_eb50050b3eded5e5",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.035,
+            "p50_ms": 0.032,
+            "p95_ms": 0.039,
+            "max_ms": 0.187
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6c0e58040b047eb_1cc26155c4d3a9f4",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.031,
+            "p95_ms": 0.036,
+            "max_ms": 0.153
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8cfb216ba3cafe97_7f373e1ac0da7f9c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.03,
+            "p95_ms": 0.035,
+            "max_ms": 0.158
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "93bd5d85efaed511_0b2a410efd2fdc1c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.028,
+            "p50_ms": 0.025,
+            "p95_ms": 0.028,
+            "max_ms": 0.21
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bd7723dc6461adb6_a17ed1a70808f019",
+            "invocations": 180,
+            "frames": 60,
+            "mean_ms": 0.028,
+            "p50_ms": 0.024,
+            "p95_ms": 0.03,
+            "max_ms": 0.189
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a98ad9a5057f2877_ff0135284d0f769a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.026,
+            "p50_ms": 0.024,
+            "p95_ms": 0.028,
+            "max_ms": 0.151
+          }
+        ]
+      }
+    },
+    {
+      "label": "instrumented-1000-03",
+      "condition": "instrumented",
+      "size": "1000x700",
+      "samples": 60,
+      "dropped": 24,
+      "unavailable": 0,
+      "text_closure_samples": 60,
+      "root_closure_samples": 60,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": 0,
+      "text_family_duration_ms": {
+        "n": 60,
+        "mean": 11.198,
+        "p50": 10.62,
+        "p95": 11.336,
+        "max": 44.308
+      },
+      "root_compute_layout_ms": {
+        "n": 60,
+        "mean": 25.685,
+        "p50": 25.081,
+        "p95": 26.07,
+        "max": 59.373
+      },
+      "window_draw_ms": {
+        "n": 84,
+        "min": 42.697,
+        "mean": 44.337,
+        "p50": 43.45,
+        "p95": 46.006,
+        "max": 106.496
+      },
+      "draw_request_layout_ms": {
+        "n": 84,
+        "mean": 4.476,
+        "p50": 4.384,
+        "p95": 4.545,
+        "max": 9.45
+      },
+      "draw_prepaint_ms": {
+        "n": 84,
+        "mean": 27.132,
+        "p50": 26.704,
+        "p95": 27.682,
+        "max": 61.149
+      },
+      "draw_paint_ms": {
+        "n": 84,
+        "mean": 11.787,
+        "p50": 11.396,
+        "p95": 12.38,
+        "max": 34.981
+      },
+      "attribution": {
+        "contributor_ids": 57,
+        "direct_text_id_invocations": 0,
+        "keyed_ancestor_group_invocations": 48416,
+        "unlabelled_invocations": 0,
+        "gpui_overflow_invocations": 0,
+        "capture_overflow_invocations": 0,
+        "primary_hash_collision_discoveries": 0,
+        "contributors": [
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+            "invocations": 9000,
+            "frames": 60,
+            "mean_ms": 2.006,
+            "p50_ms": 1.966,
+            "p95_ms": 2.058,
+            "max_ms": 3.864
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+            "invocations": 5460,
+            "frames": 60,
+            "mean_ms": 1.358,
+            "p50_ms": 1.22,
+            "p95_ms": 1.261,
+            "max_ms": 9.482
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+            "invocations": 5340,
+            "frames": 60,
+            "mean_ms": 1.271,
+            "p50_ms": 1.129,
+            "p95_ms": 1.161,
+            "max_ms": 9.792
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+            "invocations": 3120,
+            "frames": 60,
+            "mean_ms": 0.604,
+            "p50_ms": 0.6,
+            "p95_ms": 0.624,
+            "max_ms": 0.707
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+            "invocations": 1020,
+            "frames": 60,
+            "mean_ms": 0.594,
+            "p50_ms": 0.588,
+            "p95_ms": 0.608,
+            "max_ms": 0.814
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.369,
+            "p50_ms": 0.356,
+            "p95_ms": 0.379,
+            "max_ms": 0.99
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.367,
+            "p50_ms": 0.356,
+            "p95_ms": 0.368,
+            "max_ms": 1.115
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+            "invocations": 1200,
+            "frames": 60,
+            "mean_ms": 0.292,
+            "p50_ms": 0.276,
+            "p95_ms": 0.296,
+            "max_ms": 1.162
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+            "invocations": 1200,
+            "frames": 60,
+            "mean_ms": 0.277,
+            "p50_ms": 0.271,
+            "p95_ms": 0.288,
+            "max_ms": 0.533
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+            "invocations": 1140,
+            "frames": 60,
+            "mean_ms": 0.269,
+            "p50_ms": 0.264,
+            "p95_ms": 0.275,
+            "max_ms": 0.48
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f897440613e9b5b2_cb7bb51d6edae949",
+            "invocations": 600,
+            "frames": 60,
+            "mean_ms": 0.218,
+            "p50_ms": 0.207,
+            "p95_ms": 0.213,
+            "max_ms": 0.903
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0160404b98baadc_dd43017f34def2eb",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.191,
+            "p50_ms": 0.189,
+            "p95_ms": 0.194,
+            "max_ms": 0.344
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b3a74d468439960a_db39cfaf5f08790b",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.19,
+            "p50_ms": 0.164,
+            "p95_ms": 0.173,
+            "max_ms": 1.654
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a758f7b7cfded313_a8f1b6d7edd7408a",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.189,
+            "p50_ms": 0.187,
+            "p95_ms": 0.193,
+            "max_ms": 0.346
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f749d5725d5261d8_387e49471c0a8f8b",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.189,
+            "p50_ms": 0.186,
+            "p95_ms": 0.197,
+            "max_ms": 0.303
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "dae27708e61d3509_6a7060902043c780",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.188,
+            "p50_ms": 0.186,
+            "p95_ms": 0.193,
+            "max_ms": 0.316
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a5ca8b173de32ad5_074579cf7eba0176",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.166,
+            "p50_ms": 0.157,
+            "p95_ms": 0.164,
+            "max_ms": 0.677
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d8a394c90ee608de_b2562908585add0f",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.159,
+            "p50_ms": 0.154,
+            "p95_ms": 0.161,
+            "max_ms": 0.509
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a877b328a785ea52_b8667956ccf18941",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.146,
+            "p50_ms": 0.118,
+            "p95_ms": 0.125,
+            "max_ms": 1.839
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "eb18a14b35e097dd_a7b7f0832a445712",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.107,
+            "p50_ms": 0.098,
+            "p95_ms": 0.105,
+            "max_ms": 0.533
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6d05df4c61453af_eae24281ce230384",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.1,
+            "p50_ms": 0.096,
+            "p95_ms": 0.103,
+            "max_ms": 0.265
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "976f12785709bf9a_6c7e80e10c9eed17",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.096,
+            "p50_ms": 0.088,
+            "p95_ms": 0.094,
+            "max_ms": 0.537
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b265a624e7a487be_5f8b97461fd73727",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.091,
+            "p50_ms": 0.083,
+            "p95_ms": 0.088,
+            "max_ms": 0.55
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b4551a4bd44e3536_ee6ed5bd7cec0d4d",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.087,
+            "p50_ms": 0.083,
+            "p95_ms": 0.09,
+            "max_ms": 0.258
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "be301e1fa1403aa0_fc74a834238119eb",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.083,
+            "p50_ms": 0.077,
+            "p95_ms": 0.08,
+            "max_ms": 0.43
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f78e2b431a07d67a_d473959196156785",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.076,
+            "p50_ms": 0.074,
+            "p95_ms": 0.082,
+            "max_ms": 0.2
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b28f8ba8e32a2f87_113edbd73d8bf60a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.074,
+            "p50_ms": 0.07,
+            "p95_ms": 0.078,
+            "max_ms": 0.272
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fbcc982db757f8ac_3d9783025b7d23a7",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.072,
+            "p50_ms": 0.072,
+            "p95_ms": 0.077,
+            "max_ms": 0.083
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9863a70100f27fb6_7b0870f0add3a2c1",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.068,
+            "p50_ms": 0.068,
+            "p95_ms": 0.072,
+            "max_ms": 0.078
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fc70b8835e579efc_8c6115d6591caf57",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.062,
+            "p50_ms": 0.054,
+            "p95_ms": 0.059,
+            "max_ms": 0.333
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9a13ecd04a5d3f1a_d6fd5815b8b61127",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.059,
+            "p50_ms": 0.054,
+            "p95_ms": 0.06,
+            "max_ms": 0.266
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "80be93e789c7c87f_3b72d28f121a7782",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.058,
+            "p50_ms": 0.053,
+            "p95_ms": 0.058,
+            "max_ms": 0.288
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91ad6aff4606af8d_03c3f9566fce65c0",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.052,
+            "p95_ms": 0.057,
+            "max_ms": 0.313
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91af552104c5b3d3_e0bbcfe9a4d540ba",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.053,
+            "p95_ms": 0.057,
+            "max_ms": 0.274
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f791425b11bbe06a_9ed59a546ea7b5df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.053,
+            "p50_ms": 0.049,
+            "p95_ms": 0.056,
+            "max_ms": 0.258
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d976424cc34f41f6_e12326289022e0cf",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.053,
+            "p50_ms": 0.048,
+            "p95_ms": 0.052,
+            "max_ms": 0.196
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "def0a3c09e0fa819_f5212a53dafceb78",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.047,
+            "p95_ms": 0.054,
+            "max_ms": 0.286
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "92ded8f40bfde43a_735de8ef4eeb859b",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.055,
+            "max_ms": 0.228
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fca4c0720602f4c0_85577cf464f78d67",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.055,
+            "max_ms": 0.201
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "df1a8ac8bbe62dd1_c5fdb0ebdbac734a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.054,
+            "max_ms": 0.208
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8f9f947263bc4963_8f352415fe7a6ea2",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.047,
+            "p95_ms": 0.053,
+            "max_ms": 0.276
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d38ce0aa2b4668bc_5b27a7f243f719df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.048,
+            "p95_ms": 0.052,
+            "max_ms": 0.192
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "db751bb05612e90f_586e85a455a03fdc",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.046,
+            "p95_ms": 0.054,
+            "max_ms": 0.145
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8a38d17d11cd0f9c_1c2ae596e7e3d133",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.046,
+            "p95_ms": 0.048,
+            "max_ms": 0.142
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bf639e2cb9a0c97f_c44bd088d9c232a8",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.047,
+            "p95_ms": 0.049,
+            "max_ms": 0.058
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "81ceb1366603e2d9_e8b2f1e981231070",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.045,
+            "p50_ms": 0.045,
+            "p95_ms": 0.048,
+            "max_ms": 0.051
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e93c0b89b91747c7_00b58905806332ee",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.046,
+            "max_ms": 0.048
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b276afdd02e128d4_ff8c156c8490d3af",
+            "invocations": 236,
+            "frames": 59,
+            "mean_ms": 0.045,
+            "p50_ms": 0.045,
+            "p95_ms": 0.048,
+            "max_ms": 0.051
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d5cb32fb1d4a3b68_b2fcefba283f8d7f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.045,
+            "max_ms": 0.051
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a27be471227b53ec_ee04ad44f80a5807",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.043,
+            "p95_ms": 0.045,
+            "max_ms": 0.049
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d4baa01e7baefe51_c64deb3baed96972",
+            "invocations": 120,
+            "frames": 60,
+            "mean_ms": 0.041,
+            "p50_ms": 0.032,
+            "p95_ms": 0.033,
+            "max_ms": 0.574
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b142b0453b869dea_eb50050b3eded5e5",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.035,
+            "p50_ms": 0.032,
+            "p95_ms": 0.038,
+            "max_ms": 0.193
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6c0e58040b047eb_1cc26155c4d3a9f4",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.034,
+            "p50_ms": 0.031,
+            "p95_ms": 0.037,
+            "max_ms": 0.151
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8cfb216ba3cafe97_7f373e1ac0da7f9c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.03,
+            "p95_ms": 0.036,
+            "max_ms": 0.157
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "93bd5d85efaed511_0b2a410efd2fdc1c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.03,
+            "p50_ms": 0.025,
+            "p95_ms": 0.032,
+            "max_ms": 0.208
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bd7723dc6461adb6_a17ed1a70808f019",
+            "invocations": 180,
+            "frames": 60,
+            "mean_ms": 0.027,
+            "p50_ms": 0.024,
+            "p95_ms": 0.028,
+            "max_ms": 0.188
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a98ad9a5057f2877_ff0135284d0f769a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.027,
+            "p50_ms": 0.024,
+            "p95_ms": 0.026,
+            "max_ms": 0.15
+          }
+        ]
+      }
+    },
+    {
+      "label": "instrumented-1000-04",
+      "condition": "instrumented",
+      "size": "1000x700",
+      "samples": 60,
+      "dropped": 23,
+      "unavailable": 0,
+      "text_closure_samples": 60,
+      "root_closure_samples": 60,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": 0,
+      "text_family_duration_ms": {
+        "n": 60,
+        "mean": 11.283,
+        "p50": 10.629,
+        "p95": 11.482,
+        "max": 44.542
+      },
+      "root_compute_layout_ms": {
+        "n": 60,
+        "mean": 26.09,
+        "p50": 25.33,
+        "p95": 27.104,
+        "max": 59.909
+      },
+      "window_draw_ms": {
+        "n": 83,
+        "min": 42.992,
+        "mean": 44.78,
+        "p50": 43.68,
+        "p95": 46.039,
+        "max": 108.462
+      },
+      "draw_request_layout_ms": {
+        "n": 83,
+        "mean": 4.571,
+        "p50": 4.398,
+        "p95": 5.508,
+        "max": 10.38
+      },
+      "draw_prepaint_ms": {
+        "n": 83,
+        "mean": 27.484,
+        "p50": 26.893,
+        "p95": 28.796,
+        "max": 61.714
+      },
+      "draw_paint_ms": {
+        "n": 83,
+        "mean": 11.774,
+        "p50": 11.416,
+        "p95": 11.727,
+        "max": 35.434
+      },
+      "attribution": {
+        "contributor_ids": 57,
+        "direct_text_id_invocations": 0,
+        "keyed_ancestor_group_invocations": 48416,
+        "unlabelled_invocations": 0,
+        "gpui_overflow_invocations": 0,
+        "capture_overflow_invocations": 0,
+        "primary_hash_collision_discoveries": 0,
+        "contributors": [
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+            "invocations": 9000,
+            "frames": 60,
+            "mean_ms": 2.022,
+            "p50_ms": 1.981,
+            "p95_ms": 2.094,
+            "max_ms": 3.871
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+            "invocations": 5460,
+            "frames": 60,
+            "mean_ms": 1.367,
+            "p50_ms": 1.218,
+            "p95_ms": 1.303,
+            "max_ms": 9.703
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+            "invocations": 5340,
+            "frames": 60,
+            "mean_ms": 1.27,
+            "p50_ms": 1.125,
+            "p95_ms": 1.163,
+            "max_ms": 9.745
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+            "invocations": 3120,
+            "frames": 60,
+            "mean_ms": 0.605,
+            "p50_ms": 0.601,
+            "p95_ms": 0.633,
+            "max_ms": 0.809
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+            "invocations": 1020,
+            "frames": 60,
+            "mean_ms": 0.595,
+            "p50_ms": 0.589,
+            "p95_ms": 0.615,
+            "max_ms": 0.806
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.382,
+            "p50_ms": 0.359,
+            "p95_ms": 0.482,
+            "max_ms": 1.015
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.378,
+            "p50_ms": 0.357,
+            "p95_ms": 0.447,
+            "max_ms": 1.128
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+            "invocations": 1200,
+            "frames": 60,
+            "mean_ms": 0.302,
+            "p50_ms": 0.279,
+            "p95_ms": 0.352,
+            "max_ms": 1.172
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+            "invocations": 1200,
+            "frames": 60,
+            "mean_ms": 0.288,
+            "p50_ms": 0.273,
+            "p95_ms": 0.383,
+            "max_ms": 0.532
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+            "invocations": 1140,
+            "frames": 60,
+            "mean_ms": 0.271,
+            "p50_ms": 0.266,
+            "p95_ms": 0.285,
+            "max_ms": 0.478
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f897440613e9b5b2_cb7bb51d6edae949",
+            "invocations": 600,
+            "frames": 60,
+            "mean_ms": 0.218,
+            "p50_ms": 0.206,
+            "p95_ms": 0.215,
+            "max_ms": 0.882
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0160404b98baadc_dd43017f34def2eb",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.193,
+            "p50_ms": 0.189,
+            "p95_ms": 0.199,
+            "max_ms": 0.351
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a758f7b7cfded313_a8f1b6d7edd7408a",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.19,
+            "p50_ms": 0.187,
+            "p95_ms": 0.196,
+            "max_ms": 0.341
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b3a74d468439960a_db39cfaf5f08790b",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.189,
+            "p50_ms": 0.163,
+            "p95_ms": 0.175,
+            "max_ms": 1.646
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f749d5725d5261d8_387e49471c0a8f8b",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.189,
+            "p50_ms": 0.187,
+            "p95_ms": 0.194,
+            "max_ms": 0.299
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "dae27708e61d3509_6a7060902043c780",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.188,
+            "p50_ms": 0.185,
+            "p95_ms": 0.193,
+            "max_ms": 0.304
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a5ca8b173de32ad5_074579cf7eba0176",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.167,
+            "p50_ms": 0.158,
+            "p95_ms": 0.166,
+            "max_ms": 0.666
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d8a394c90ee608de_b2562908585add0f",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.161,
+            "p50_ms": 0.154,
+            "p95_ms": 0.163,
+            "max_ms": 0.518
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a877b328a785ea52_b8667956ccf18941",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.147,
+            "p50_ms": 0.117,
+            "p95_ms": 0.124,
+            "max_ms": 1.854
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "eb18a14b35e097dd_a7b7f0832a445712",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.106,
+            "p50_ms": 0.098,
+            "p95_ms": 0.104,
+            "max_ms": 0.538
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6d05df4c61453af_eae24281ce230384",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.1,
+            "p50_ms": 0.096,
+            "p95_ms": 0.104,
+            "max_ms": 0.256
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "976f12785709bf9a_6c7e80e10c9eed17",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.096,
+            "p50_ms": 0.088,
+            "p95_ms": 0.095,
+            "max_ms": 0.545
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b265a624e7a487be_5f8b97461fd73727",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.091,
+            "p50_ms": 0.082,
+            "p95_ms": 0.091,
+            "max_ms": 0.556
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b4551a4bd44e3536_ee6ed5bd7cec0d4d",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.087,
+            "p50_ms": 0.082,
+            "p95_ms": 0.089,
+            "max_ms": 0.262
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "be301e1fa1403aa0_fc74a834238119eb",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.084,
+            "p50_ms": 0.077,
+            "p95_ms": 0.083,
+            "max_ms": 0.421
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f78e2b431a07d67a_d473959196156785",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.077,
+            "p50_ms": 0.074,
+            "p95_ms": 0.08,
+            "max_ms": 0.198
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b28f8ba8e32a2f87_113edbd73d8bf60a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.076,
+            "p50_ms": 0.07,
+            "p95_ms": 0.08,
+            "max_ms": 0.276
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fbcc982db757f8ac_3d9783025b7d23a7",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.072,
+            "p50_ms": 0.072,
+            "p95_ms": 0.077,
+            "max_ms": 0.082
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9863a70100f27fb6_7b0870f0add3a2c1",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.069,
+            "p50_ms": 0.068,
+            "p95_ms": 0.072,
+            "max_ms": 0.08
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fc70b8835e579efc_8c6115d6591caf57",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.063,
+            "p50_ms": 0.053,
+            "p95_ms": 0.081,
+            "max_ms": 0.332
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9a13ecd04a5d3f1a_d6fd5815b8b61127",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.058,
+            "p50_ms": 0.054,
+            "p95_ms": 0.058,
+            "max_ms": 0.268
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "80be93e789c7c87f_3b72d28f121a7782",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.058,
+            "p50_ms": 0.053,
+            "p95_ms": 0.057,
+            "max_ms": 0.29
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91af552104c5b3d3_e0bbcfe9a4d540ba",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.053,
+            "p95_ms": 0.06,
+            "max_ms": 0.271
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91ad6aff4606af8d_03c3f9566fce65c0",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.052,
+            "p95_ms": 0.057,
+            "max_ms": 0.317
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f791425b11bbe06a_9ed59a546ea7b5df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.054,
+            "p50_ms": 0.048,
+            "p95_ms": 0.069,
+            "max_ms": 0.248
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "92ded8f40bfde43a_735de8ef4eeb859b",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.049,
+            "p95_ms": 0.055,
+            "max_ms": 0.231
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8f9f947263bc4963_8f352415fe7a6ea2",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.051,
+            "max_ms": 0.265
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "def0a3c09e0fa819_f5212a53dafceb78",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.047,
+            "p95_ms": 0.051,
+            "max_ms": 0.289
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fca4c0720602f4c0_85577cf464f78d67",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.048,
+            "p95_ms": 0.055,
+            "max_ms": 0.203
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "df1a8ac8bbe62dd1_c5fdb0ebdbac734a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.048,
+            "p95_ms": 0.054,
+            "max_ms": 0.215
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d976424cc34f41f6_e12326289022e0cf",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.048,
+            "p95_ms": 0.054,
+            "max_ms": 0.197
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d38ce0aa2b4668bc_5b27a7f243f719df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.047,
+            "p95_ms": 0.054,
+            "max_ms": 0.189
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "db751bb05612e90f_586e85a455a03fdc",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.046,
+            "p95_ms": 0.055,
+            "max_ms": 0.147
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8a38d17d11cd0f9c_1c2ae596e7e3d133",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.046,
+            "p95_ms": 0.054,
+            "max_ms": 0.15
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bf639e2cb9a0c97f_c44bd088d9c232a8",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.047,
+            "p95_ms": 0.053,
+            "max_ms": 0.071
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e93c0b89b91747c7_00b58905806332ee",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.046,
+            "p50_ms": 0.044,
+            "p95_ms": 0.051,
+            "max_ms": 0.075
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "81ceb1366603e2d9_e8b2f1e981231070",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.045,
+            "p50_ms": 0.044,
+            "p95_ms": 0.051,
+            "max_ms": 0.053
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b276afdd02e128d4_ff8c156c8490d3af",
+            "invocations": 236,
+            "frames": 59,
+            "mean_ms": 0.045,
+            "p50_ms": 0.045,
+            "p95_ms": 0.049,
+            "max_ms": 0.077
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d5cb32fb1d4a3b68_b2fcefba283f8d7f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.046,
+            "max_ms": 0.054
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a27be471227b53ec_ee04ad44f80a5807",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.043,
+            "p95_ms": 0.049,
+            "max_ms": 0.065
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d4baa01e7baefe51_c64deb3baed96972",
+            "invocations": 120,
+            "frames": 60,
+            "mean_ms": 0.041,
+            "p50_ms": 0.031,
+            "p95_ms": 0.036,
+            "max_ms": 0.576
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b142b0453b869dea_eb50050b3eded5e5",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.035,
+            "p50_ms": 0.032,
+            "p95_ms": 0.037,
+            "max_ms": 0.186
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8cfb216ba3cafe97_7f373e1ac0da7f9c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.034,
+            "p50_ms": 0.03,
+            "p95_ms": 0.037,
+            "max_ms": 0.168
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6c0e58040b047eb_1cc26155c4d3a9f4",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.034,
+            "p50_ms": 0.031,
+            "p95_ms": 0.032,
+            "max_ms": 0.153
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "93bd5d85efaed511_0b2a410efd2fdc1c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.029,
+            "p50_ms": 0.025,
+            "p95_ms": 0.026,
+            "max_ms": 0.21
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bd7723dc6461adb6_a17ed1a70808f019",
+            "invocations": 180,
+            "frames": 60,
+            "mean_ms": 0.027,
+            "p50_ms": 0.024,
+            "p95_ms": 0.025,
+            "max_ms": 0.191
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a98ad9a5057f2877_ff0135284d0f769a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.027,
+            "p50_ms": 0.024,
+            "p95_ms": 0.03,
+            "max_ms": 0.157
+          }
+        ]
+      }
+    },
+    {
+      "label": "instrumented-1256-01",
+      "condition": "instrumented",
+      "size": "1256x756",
+      "samples": 60,
+      "dropped": 19,
+      "unavailable": 0,
+      "text_closure_samples": 60,
+      "root_closure_samples": 60,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": 0,
+      "text_family_duration_ms": {
+        "n": 60,
+        "mean": 11.596,
+        "p50": 10.953,
+        "p95": 11.097,
+        "max": 50.671
+      },
+      "root_compute_layout_ms": {
+        "n": 60,
+        "mean": 26.477,
+        "p50": 25.822,
+        "p95": 26.094,
+        "max": 66.281
+      },
+      "window_draw_ms": {
+        "n": 79,
+        "min": 45.842,
+        "mean": 47.135,
+        "p50": 46.203,
+        "p95": 47.055,
+        "max": 117.768
+      },
+      "draw_request_layout_ms": {
+        "n": 79,
+        "mean": 4.715,
+        "p50": 4.647,
+        "p95": 4.701,
+        "max": 9.937
+      },
+      "draw_prepaint_ms": {
+        "n": 79,
+        "mean": 27.988,
+        "p50": 27.505,
+        "p95": 27.887,
+        "max": 68.116
+      },
+      "draw_paint_ms": {
+        "n": 79,
+        "mean": 13.19,
+        "p50": 12.815,
+        "p95": 13.142,
+        "max": 38.436
+      },
+      "attribution": {
+        "contributor_ids": 59,
+        "direct_text_id_invocations": 0,
+        "keyed_ancestor_group_invocations": 50097,
+        "unlabelled_invocations": 0,
+        "gpui_overflow_invocations": 0,
+        "capture_overflow_invocations": 0,
+        "primary_hash_collision_discoveries": 0,
+        "contributors": [
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+            "invocations": 9000,
+            "frames": 60,
+            "mean_ms": 2.007,
+            "p50_ms": 1.972,
+            "p95_ms": 2.017,
+            "max_ms": 4.077
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+            "invocations": 5340,
+            "frames": 60,
+            "mean_ms": 1.269,
+            "p50_ms": 1.126,
+            "p95_ms": 1.153,
+            "max_ms": 9.794
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+            "invocations": 4620,
+            "frames": 60,
+            "mean_ms": 1.218,
+            "p50_ms": 1.007,
+            "p95_ms": 1.027,
+            "max_ms": 13.595
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+            "invocations": 4800,
+            "frames": 60,
+            "mean_ms": 0.911,
+            "p50_ms": 0.912,
+            "p95_ms": 0.932,
+            "max_ms": 0.981
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+            "invocations": 1020,
+            "frames": 60,
+            "mean_ms": 0.594,
+            "p50_ms": 0.591,
+            "p95_ms": 0.612,
+            "max_ms": 0.823
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.368,
+            "p50_ms": 0.354,
+            "p95_ms": 0.367,
+            "max_ms": 1.142
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.365,
+            "p50_ms": 0.355,
+            "p95_ms": 0.369,
+            "max_ms": 1.009
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+            "invocations": 1320,
+            "frames": 60,
+            "mean_ms": 0.318,
+            "p50_ms": 0.303,
+            "p95_ms": 0.312,
+            "max_ms": 1.226
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+            "invocations": 1320,
+            "frames": 60,
+            "mean_ms": 0.302,
+            "p50_ms": 0.297,
+            "p95_ms": 0.307,
+            "max_ms": 0.576
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+            "invocations": 1140,
+            "frames": 60,
+            "mean_ms": 0.269,
+            "p50_ms": 0.266,
+            "p95_ms": 0.274,
+            "max_ms": 0.502
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f897440613e9b5b2_cb7bb51d6edae949",
+            "invocations": 600,
+            "frames": 60,
+            "mean_ms": 0.228,
+            "p50_ms": 0.216,
+            "p95_ms": 0.223,
+            "max_ms": 0.915
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0160404b98baadc_dd43017f34def2eb",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.19,
+            "p50_ms": 0.189,
+            "p95_ms": 0.196,
+            "max_ms": 0.317
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a758f7b7cfded313_a8f1b6d7edd7408a",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.189,
+            "p50_ms": 0.187,
+            "p95_ms": 0.194,
+            "max_ms": 0.354
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b3a74d468439960a_db39cfaf5f08790b",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.189,
+            "p50_ms": 0.163,
+            "p95_ms": 0.177,
+            "max_ms": 1.696
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "dae27708e61d3509_6a7060902043c780",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.189,
+            "p50_ms": 0.186,
+            "p95_ms": 0.195,
+            "max_ms": 0.309
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f749d5725d5261d8_387e49471c0a8f8b",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.187,
+            "p50_ms": 0.186,
+            "p95_ms": 0.19,
+            "max_ms": 0.303
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a5ca8b173de32ad5_074579cf7eba0176",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.165,
+            "p50_ms": 0.157,
+            "p95_ms": 0.165,
+            "max_ms": 0.7
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d8a394c90ee608de_b2562908585add0f",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.159,
+            "p50_ms": 0.153,
+            "p95_ms": 0.158,
+            "max_ms": 0.513
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a877b328a785ea52_b8667956ccf18941",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.146,
+            "p50_ms": 0.117,
+            "p95_ms": 0.125,
+            "max_ms": 1.842
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ee11513e8439421c_18ff6aa950fa9ff5",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.112,
+            "p50_ms": 0.107,
+            "p95_ms": 0.115,
+            "max_ms": 0.441
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "eb18a14b35e097dd_a7b7f0832a445712",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.106,
+            "p50_ms": 0.098,
+            "p95_ms": 0.105,
+            "max_ms": 0.539
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6d05df4c61453af_eae24281ce230384",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.099,
+            "p50_ms": 0.096,
+            "p95_ms": 0.104,
+            "max_ms": 0.259
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "976f12785709bf9a_6c7e80e10c9eed17",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.096,
+            "p50_ms": 0.088,
+            "p95_ms": 0.093,
+            "max_ms": 0.539
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b265a624e7a487be_5f8b97461fd73727",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.09,
+            "p50_ms": 0.082,
+            "p95_ms": 0.09,
+            "max_ms": 0.55
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b4551a4bd44e3536_ee6ed5bd7cec0d4d",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.087,
+            "p50_ms": 0.083,
+            "p95_ms": 0.089,
+            "max_ms": 0.258
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "be301e1fa1403aa0_fc74a834238119eb",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.083,
+            "p50_ms": 0.077,
+            "p95_ms": 0.084,
+            "max_ms": 0.426
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f78e2b431a07d67a_d473959196156785",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.076,
+            "p50_ms": 0.074,
+            "p95_ms": 0.079,
+            "max_ms": 0.208
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b28f8ba8e32a2f87_113edbd73d8bf60a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.075,
+            "p50_ms": 0.071,
+            "p95_ms": 0.077,
+            "max_ms": 0.285
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fbcc982db757f8ac_3d9783025b7d23a7",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.073,
+            "p50_ms": 0.072,
+            "p95_ms": 0.079,
+            "max_ms": 0.085
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9863a70100f27fb6_7b0870f0add3a2c1",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.069,
+            "p50_ms": 0.069,
+            "p95_ms": 0.073,
+            "max_ms": 0.077
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "92ded8f40bfde43a_735de8ef4eeb859b",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.067,
+            "p50_ms": 0.056,
+            "p95_ms": 0.063,
+            "max_ms": 0.656
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fc70b8835e579efc_8c6115d6591caf57",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.061,
+            "p50_ms": 0.053,
+            "p95_ms": 0.06,
+            "max_ms": 0.326
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "80be93e789c7c87f_3b72d28f121a7782",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.058,
+            "p50_ms": 0.053,
+            "p95_ms": 0.059,
+            "max_ms": 0.289
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9a13ecd04a5d3f1a_d6fd5815b8b61127",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.054,
+            "p95_ms": 0.056,
+            "max_ms": 0.269
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91af552104c5b3d3_e0bbcfe9a4d540ba",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.053,
+            "p95_ms": 0.055,
+            "max_ms": 0.282
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91ad6aff4606af8d_03c3f9566fce65c0",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.052,
+            "p95_ms": 0.059,
+            "max_ms": 0.313
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0e749c5e7026c26_8cc82f71f7d4d50f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.053,
+            "p50_ms": 0.053,
+            "p95_ms": 0.059,
+            "max_ms": 0.063
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d976424cc34f41f6_e12326289022e0cf",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.051,
+            "max_ms": 0.288
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8f9f947263bc4963_8f352415fe7a6ea2",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.049,
+            "max_ms": 0.273
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f791425b11bbe06a_9ed59a546ea7b5df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.049,
+            "p95_ms": 0.052,
+            "max_ms": 0.236
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "def0a3c09e0fa819_f5212a53dafceb78",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.048,
+            "p95_ms": 0.051,
+            "max_ms": 0.29
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fca4c0720602f4c0_85577cf464f78d67",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.048,
+            "p95_ms": 0.055,
+            "max_ms": 0.197
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "df1a8ac8bbe62dd1_c5fdb0ebdbac734a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.048,
+            "p95_ms": 0.052,
+            "max_ms": 0.21
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d38ce0aa2b4668bc_5b27a7f243f719df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.048,
+            "p95_ms": 0.052,
+            "max_ms": 0.193
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d4baa01e7baefe51_c64deb3baed96972",
+            "invocations": 120,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.032,
+            "p95_ms": 0.033,
+            "max_ms": 1.016
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "db751bb05612e90f_586e85a455a03fdc",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.046,
+            "p95_ms": 0.053,
+            "max_ms": 0.147
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b276afdd02e128d4_ff8c156c8490d3af",
+            "invocations": 177,
+            "frames": 59,
+            "mean_ms": 0.049,
+            "p50_ms": 0.047,
+            "p95_ms": 0.053,
+            "max_ms": 0.138
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8a38d17d11cd0f9c_1c2ae596e7e3d133",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.046,
+            "p95_ms": 0.05,
+            "max_ms": 0.145
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "81ceb1366603e2d9_e8b2f1e981231070",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.045,
+            "p50_ms": 0.045,
+            "p95_ms": 0.051,
+            "max_ms": 0.052
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e93c0b89b91747c7_00b58905806332ee",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.045,
+            "p50_ms": 0.045,
+            "p95_ms": 0.047,
+            "max_ms": 0.049
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d5cb32fb1d4a3b68_b2fcefba283f8d7f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.046,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bf639e2cb9a0c97f_c44bd088d9c232a8",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.049,
+            "max_ms": 0.051
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a27be471227b53ec_ee04ad44f80a5807",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.043,
+            "p95_ms": 0.045,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b142b0453b869dea_eb50050b3eded5e5",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.035,
+            "p50_ms": 0.032,
+            "p95_ms": 0.037,
+            "max_ms": 0.175
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8cfb216ba3cafe97_7f373e1ac0da7f9c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.031,
+            "p95_ms": 0.036,
+            "max_ms": 0.168
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6c0e58040b047eb_1cc26155c4d3a9f4",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.031,
+            "p95_ms": 0.032,
+            "max_ms": 0.161
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "93bd5d85efaed511_0b2a410efd2fdc1c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.029,
+            "p50_ms": 0.025,
+            "p95_ms": 0.031,
+            "max_ms": 0.21
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bd7723dc6461adb6_a17ed1a70808f019",
+            "invocations": 180,
+            "frames": 60,
+            "mean_ms": 0.028,
+            "p50_ms": 0.025,
+            "p95_ms": 0.03,
+            "max_ms": 0.197
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a98ad9a5057f2877_ff0135284d0f769a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.026,
+            "p50_ms": 0.024,
+            "p95_ms": 0.025,
+            "max_ms": 0.151
+          }
+        ]
+      }
+    },
+    {
+      "label": "instrumented-1256-02",
+      "condition": "instrumented",
+      "size": "1256x756",
+      "samples": 60,
+      "dropped": 21,
+      "unavailable": 0,
+      "text_closure_samples": 60,
+      "root_closure_samples": 60,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": 0,
+      "text_family_duration_ms": {
+        "n": 60,
+        "mean": 10.972,
+        "p50": 10.313,
+        "p95": 10.57,
+        "max": 48.985
+      },
+      "root_compute_layout_ms": {
+        "n": 60,
+        "mean": 25.519,
+        "p50": 24.813,
+        "p95": 25.206,
+        "max": 64.136
+      },
+      "window_draw_ms": {
+        "n": 81,
+        "min": 44.27,
+        "mean": 45.807,
+        "p50": 44.696,
+        "p95": 47.383,
+        "max": 114.098
+      },
+      "draw_request_layout_ms": {
+        "n": 81,
+        "mean": 4.55,
+        "p50": 4.442,
+        "p95": 4.951,
+        "max": 9.431
+      },
+      "draw_prepaint_ms": {
+        "n": 81,
+        "mean": 27.085,
+        "p50": 26.493,
+        "p95": 27.586,
+        "max": 65.868
+      },
+      "draw_paint_ms": {
+        "n": 81,
+        "mean": 12.939,
+        "p50": 12.554,
+        "p95": 13.026,
+        "max": 37.56
+      },
+      "attribution": {
+        "contributor_ids": 59,
+        "direct_text_id_invocations": 0,
+        "keyed_ancestor_group_invocations": 50097,
+        "unlabelled_invocations": 0,
+        "gpui_overflow_invocations": 0,
+        "capture_overflow_invocations": 0,
+        "primary_hash_collision_discoveries": 0,
+        "contributors": [
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+            "invocations": 9000,
+            "frames": 60,
+            "mean_ms": 1.884,
+            "p50_ms": 1.847,
+            "p95_ms": 1.907,
+            "max_ms": 3.858
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+            "invocations": 5340,
+            "frames": 60,
+            "mean_ms": 1.205,
+            "p50_ms": 1.062,
+            "p95_ms": 1.098,
+            "max_ms": 9.52
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+            "invocations": 4620,
+            "frames": 60,
+            "mean_ms": 1.156,
+            "p50_ms": 0.951,
+            "p95_ms": 0.982,
+            "max_ms": 13.241
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+            "invocations": 4800,
+            "frames": 60,
+            "mean_ms": 0.86,
+            "p50_ms": 0.86,
+            "p95_ms": 0.879,
+            "max_ms": 0.943
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+            "invocations": 1020,
+            "frames": 60,
+            "mean_ms": 0.558,
+            "p50_ms": 0.555,
+            "p95_ms": 0.569,
+            "max_ms": 0.773
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.348,
+            "p50_ms": 0.336,
+            "p95_ms": 0.35,
+            "max_ms": 0.972
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.348,
+            "p50_ms": 0.334,
+            "p95_ms": 0.348,
+            "max_ms": 1.083
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+            "invocations": 1320,
+            "frames": 60,
+            "mean_ms": 0.303,
+            "p50_ms": 0.288,
+            "p95_ms": 0.3,
+            "max_ms": 1.188
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+            "invocations": 1320,
+            "frames": 60,
+            "mean_ms": 0.286,
+            "p50_ms": 0.282,
+            "p95_ms": 0.289,
+            "max_ms": 0.548
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+            "invocations": 1140,
+            "frames": 60,
+            "mean_ms": 0.254,
+            "p50_ms": 0.251,
+            "p95_ms": 0.261,
+            "max_ms": 0.458
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f897440613e9b5b2_cb7bb51d6edae949",
+            "invocations": 600,
+            "frames": 60,
+            "mean_ms": 0.214,
+            "p50_ms": 0.202,
+            "p95_ms": 0.213,
+            "max_ms": 0.884
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b3a74d468439960a_db39cfaf5f08790b",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.181,
+            "p50_ms": 0.155,
+            "p95_ms": 0.163,
+            "max_ms": 1.656
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0160404b98baadc_dd43017f34def2eb",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.18,
+            "p50_ms": 0.178,
+            "p95_ms": 0.184,
+            "max_ms": 0.296
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a758f7b7cfded313_a8f1b6d7edd7408a",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.179,
+            "p50_ms": 0.177,
+            "p95_ms": 0.184,
+            "max_ms": 0.333
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f749d5725d5261d8_387e49471c0a8f8b",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.178,
+            "p50_ms": 0.175,
+            "p95_ms": 0.184,
+            "max_ms": 0.293
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "dae27708e61d3509_6a7060902043c780",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.178,
+            "p50_ms": 0.175,
+            "p95_ms": 0.182,
+            "max_ms": 0.295
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a5ca8b173de32ad5_074579cf7eba0176",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.158,
+            "p50_ms": 0.148,
+            "p95_ms": 0.154,
+            "max_ms": 0.665
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d8a394c90ee608de_b2562908585add0f",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.153,
+            "p50_ms": 0.146,
+            "p95_ms": 0.153,
+            "max_ms": 0.506
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a877b328a785ea52_b8667956ccf18941",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.14,
+            "p50_ms": 0.111,
+            "p95_ms": 0.116,
+            "max_ms": 1.806
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ee11513e8439421c_18ff6aa950fa9ff5",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.107,
+            "p50_ms": 0.101,
+            "p95_ms": 0.107,
+            "max_ms": 0.433
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "eb18a14b35e097dd_a7b7f0832a445712",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.1,
+            "p50_ms": 0.092,
+            "p95_ms": 0.099,
+            "max_ms": 0.52
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6d05df4c61453af_eae24281ce230384",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.093,
+            "p50_ms": 0.09,
+            "p95_ms": 0.097,
+            "max_ms": 0.245
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "976f12785709bf9a_6c7e80e10c9eed17",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.091,
+            "p50_ms": 0.083,
+            "p95_ms": 0.089,
+            "max_ms": 0.532
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b265a624e7a487be_5f8b97461fd73727",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.086,
+            "p50_ms": 0.078,
+            "p95_ms": 0.082,
+            "max_ms": 0.538
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b4551a4bd44e3536_ee6ed5bd7cec0d4d",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.082,
+            "p50_ms": 0.079,
+            "p95_ms": 0.084,
+            "max_ms": 0.248
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "be301e1fa1403aa0_fc74a834238119eb",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.078,
+            "p50_ms": 0.072,
+            "p95_ms": 0.078,
+            "max_ms": 0.412
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f78e2b431a07d67a_d473959196156785",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.072,
+            "p50_ms": 0.07,
+            "p95_ms": 0.076,
+            "max_ms": 0.194
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b28f8ba8e32a2f87_113edbd73d8bf60a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.071,
+            "p50_ms": 0.067,
+            "p95_ms": 0.075,
+            "max_ms": 0.278
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fbcc982db757f8ac_3d9783025b7d23a7",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.068,
+            "p50_ms": 0.068,
+            "p95_ms": 0.074,
+            "max_ms": 0.075
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9863a70100f27fb6_7b0870f0add3a2c1",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.065,
+            "p50_ms": 0.065,
+            "p95_ms": 0.069,
+            "max_ms": 0.074
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "92ded8f40bfde43a_735de8ef4eeb859b",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.064,
+            "p50_ms": 0.054,
+            "p95_ms": 0.06,
+            "max_ms": 0.641
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fc70b8835e579efc_8c6115d6591caf57",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.058,
+            "p50_ms": 0.051,
+            "p95_ms": 0.056,
+            "max_ms": 0.323
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9a13ecd04a5d3f1a_d6fd5815b8b61127",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.055,
+            "p50_ms": 0.051,
+            "p95_ms": 0.056,
+            "max_ms": 0.257
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "80be93e789c7c87f_3b72d28f121a7782",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.054,
+            "p50_ms": 0.05,
+            "p95_ms": 0.054,
+            "max_ms": 0.278
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91af552104c5b3d3_e0bbcfe9a4d540ba",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.054,
+            "p50_ms": 0.05,
+            "p95_ms": 0.053,
+            "max_ms": 0.266
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91ad6aff4606af8d_03c3f9566fce65c0",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.054,
+            "p50_ms": 0.049,
+            "p95_ms": 0.054,
+            "max_ms": 0.308
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0e749c5e7026c26_8cc82f71f7d4d50f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.05,
+            "p95_ms": 0.051,
+            "max_ms": 0.056
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8f9f947263bc4963_8f352415fe7a6ea2",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.045,
+            "p95_ms": 0.051,
+            "max_ms": 0.263
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f791425b11bbe06a_9ed59a546ea7b5df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.046,
+            "p95_ms": 0.052,
+            "max_ms": 0.225
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d976424cc34f41f6_e12326289022e0cf",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.045,
+            "p95_ms": 0.05,
+            "max_ms": 0.265
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "def0a3c09e0fa819_f5212a53dafceb78",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.045,
+            "p95_ms": 0.048,
+            "max_ms": 0.278
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "df1a8ac8bbe62dd1_c5fdb0ebdbac734a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.045,
+            "p95_ms": 0.05,
+            "max_ms": 0.205
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d38ce0aa2b4668bc_5b27a7f243f719df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.045,
+            "p95_ms": 0.05,
+            "max_ms": 0.187
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fca4c0720602f4c0_85577cf464f78d67",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.045,
+            "p95_ms": 0.047,
+            "max_ms": 0.188
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d4baa01e7baefe51_c64deb3baed96972",
+            "invocations": 120,
+            "frames": 60,
+            "mean_ms": 0.046,
+            "p50_ms": 0.03,
+            "p95_ms": 0.031,
+            "max_ms": 0.989
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "db751bb05612e90f_586e85a455a03fdc",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.046,
+            "p50_ms": 0.044,
+            "p95_ms": 0.048,
+            "max_ms": 0.141
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8a38d17d11cd0f9c_1c2ae596e7e3d133",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.046,
+            "p50_ms": 0.044,
+            "p95_ms": 0.048,
+            "max_ms": 0.14
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b276afdd02e128d4_ff8c156c8490d3af",
+            "invocations": 177,
+            "frames": 59,
+            "mean_ms": 0.046,
+            "p50_ms": 0.044,
+            "p95_ms": 0.051,
+            "max_ms": 0.128
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e93c0b89b91747c7_00b58905806332ee",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.042,
+            "p95_ms": 0.048,
+            "max_ms": 0.051
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "81ceb1366603e2d9_e8b2f1e981231070",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.042,
+            "p50_ms": 0.042,
+            "p95_ms": 0.046,
+            "max_ms": 0.048
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d5cb32fb1d4a3b68_b2fcefba283f8d7f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.042,
+            "p50_ms": 0.041,
+            "p95_ms": 0.046,
+            "max_ms": 0.048
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bf639e2cb9a0c97f_c44bd088d9c232a8",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.042,
+            "p50_ms": 0.041,
+            "p95_ms": 0.045,
+            "max_ms": 0.049
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a27be471227b53ec_ee04ad44f80a5807",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.041,
+            "p50_ms": 0.04,
+            "p95_ms": 0.044,
+            "max_ms": 0.047
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b142b0453b869dea_eb50050b3eded5e5",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.03,
+            "p95_ms": 0.034,
+            "max_ms": 0.171
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6c0e58040b047eb_1cc26155c4d3a9f4",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.032,
+            "p50_ms": 0.03,
+            "p95_ms": 0.031,
+            "max_ms": 0.157
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8cfb216ba3cafe97_7f373e1ac0da7f9c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.031,
+            "p50_ms": 0.029,
+            "p95_ms": 0.033,
+            "max_ms": 0.154
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "93bd5d85efaed511_0b2a410efd2fdc1c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.027,
+            "p50_ms": 0.024,
+            "p95_ms": 0.03,
+            "max_ms": 0.205
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bd7723dc6461adb6_a17ed1a70808f019",
+            "invocations": 180,
+            "frames": 60,
+            "mean_ms": 0.026,
+            "p50_ms": 0.023,
+            "p95_ms": 0.024,
+            "max_ms": 0.194
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a98ad9a5057f2877_ff0135284d0f769a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.025,
+            "p50_ms": 0.023,
+            "p95_ms": 0.024,
+            "max_ms": 0.146
+          }
+        ]
+      }
+    },
+    {
+      "label": "instrumented-1256-03",
+      "condition": "instrumented",
+      "size": "1256x756",
+      "samples": 60,
+      "dropped": 20,
+      "unavailable": 0,
+      "text_closure_samples": 60,
+      "root_closure_samples": 60,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": 0,
+      "text_family_duration_ms": {
+        "n": 60,
+        "mean": 11.443,
+        "p50": 10.758,
+        "p95": 11.04,
+        "max": 49.99
+      },
+      "root_compute_layout_ms": {
+        "n": 60,
+        "mean": 26.165,
+        "p50": 25.474,
+        "p95": 26.276,
+        "max": 65.261
+      },
+      "window_draw_ms": {
+        "n": 80,
+        "min": 44.663,
+        "mean": 46.695,
+        "p50": 45.711,
+        "p95": 47.186,
+        "max": 115.737
+      },
+      "draw_request_layout_ms": {
+        "n": 80,
+        "mean": 4.624,
+        "p50": 4.55,
+        "p95": 4.655,
+        "max": 9.396
+      },
+      "draw_prepaint_ms": {
+        "n": 80,
+        "mean": 27.672,
+        "p50": 27.144,
+        "p95": 27.58,
+        "max": 67.058
+      },
+      "draw_paint_ms": {
+        "n": 80,
+        "mean": 13.147,
+        "p50": 12.736,
+        "p95": 13.625,
+        "max": 37.976
+      },
+      "attribution": {
+        "contributor_ids": 59,
+        "direct_text_id_invocations": 0,
+        "keyed_ancestor_group_invocations": 50097,
+        "unlabelled_invocations": 0,
+        "gpui_overflow_invocations": 0,
+        "capture_overflow_invocations": 0,
+        "primary_hash_collision_discoveries": 0,
+        "contributors": [
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+            "invocations": 9000,
+            "frames": 60,
+            "mean_ms": 1.979,
+            "p50_ms": 1.936,
+            "p95_ms": 2.0,
+            "max_ms": 3.998
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+            "invocations": 5340,
+            "frames": 60,
+            "mean_ms": 1.249,
+            "p50_ms": 1.105,
+            "p95_ms": 1.139,
+            "max_ms": 9.696
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+            "invocations": 4620,
+            "frames": 60,
+            "mean_ms": 1.205,
+            "p50_ms": 0.995,
+            "p95_ms": 1.031,
+            "max_ms": 13.451
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+            "invocations": 4800,
+            "frames": 60,
+            "mean_ms": 0.903,
+            "p50_ms": 0.906,
+            "p95_ms": 0.923,
+            "max_ms": 0.97
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+            "invocations": 1020,
+            "frames": 60,
+            "mean_ms": 0.584,
+            "p50_ms": 0.577,
+            "p95_ms": 0.601,
+            "max_ms": 0.799
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.361,
+            "p50_ms": 0.349,
+            "p95_ms": 0.364,
+            "max_ms": 1.008
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.36,
+            "p50_ms": 0.348,
+            "p95_ms": 0.358,
+            "max_ms": 1.111
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+            "invocations": 1320,
+            "frames": 60,
+            "mean_ms": 0.314,
+            "p50_ms": 0.297,
+            "p95_ms": 0.309,
+            "max_ms": 1.202
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+            "invocations": 1320,
+            "frames": 60,
+            "mean_ms": 0.297,
+            "p50_ms": 0.293,
+            "p95_ms": 0.302,
+            "max_ms": 0.56
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+            "invocations": 1140,
+            "frames": 60,
+            "mean_ms": 0.266,
+            "p50_ms": 0.262,
+            "p95_ms": 0.274,
+            "max_ms": 0.476
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f897440613e9b5b2_cb7bb51d6edae949",
+            "invocations": 600,
+            "frames": 60,
+            "mean_ms": 0.224,
+            "p50_ms": 0.211,
+            "p95_ms": 0.226,
+            "max_ms": 0.901
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a758f7b7cfded313_a8f1b6d7edd7408a",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.188,
+            "p50_ms": 0.185,
+            "p95_ms": 0.198,
+            "max_ms": 0.339
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0160404b98baadc_dd43017f34def2eb",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.188,
+            "p50_ms": 0.186,
+            "p95_ms": 0.193,
+            "max_ms": 0.301
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b3a74d468439960a_db39cfaf5f08790b",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.186,
+            "p50_ms": 0.161,
+            "p95_ms": 0.17,
+            "max_ms": 1.665
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "dae27708e61d3509_6a7060902043c780",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.186,
+            "p50_ms": 0.183,
+            "p95_ms": 0.194,
+            "max_ms": 0.309
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f749d5725d5261d8_387e49471c0a8f8b",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.185,
+            "p50_ms": 0.183,
+            "p95_ms": 0.191,
+            "max_ms": 0.303
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a5ca8b173de32ad5_074579cf7eba0176",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.163,
+            "p50_ms": 0.155,
+            "p95_ms": 0.16,
+            "max_ms": 0.691
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d8a394c90ee608de_b2562908585add0f",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.158,
+            "p50_ms": 0.151,
+            "p95_ms": 0.164,
+            "max_ms": 0.498
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a877b328a785ea52_b8667956ccf18941",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.144,
+            "p50_ms": 0.115,
+            "p95_ms": 0.122,
+            "max_ms": 1.836
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ee11513e8439421c_18ff6aa950fa9ff5",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.11,
+            "p50_ms": 0.105,
+            "p95_ms": 0.111,
+            "max_ms": 0.432
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "eb18a14b35e097dd_a7b7f0832a445712",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.106,
+            "p50_ms": 0.096,
+            "p95_ms": 0.106,
+            "max_ms": 0.537
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6d05df4c61453af_eae24281ce230384",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.098,
+            "p50_ms": 0.095,
+            "p95_ms": 0.099,
+            "max_ms": 0.255
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "976f12785709bf9a_6c7e80e10c9eed17",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.094,
+            "p50_ms": 0.087,
+            "p95_ms": 0.092,
+            "max_ms": 0.534
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b265a624e7a487be_5f8b97461fd73727",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.09,
+            "p50_ms": 0.082,
+            "p95_ms": 0.088,
+            "max_ms": 0.544
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b4551a4bd44e3536_ee6ed5bd7cec0d4d",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.086,
+            "p50_ms": 0.082,
+            "p95_ms": 0.088,
+            "max_ms": 0.247
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "be301e1fa1403aa0_fc74a834238119eb",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.081,
+            "p50_ms": 0.075,
+            "p95_ms": 0.082,
+            "max_ms": 0.434
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f78e2b431a07d67a_d473959196156785",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.075,
+            "p50_ms": 0.073,
+            "p95_ms": 0.079,
+            "max_ms": 0.197
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b28f8ba8e32a2f87_113edbd73d8bf60a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.073,
+            "p50_ms": 0.069,
+            "p95_ms": 0.075,
+            "max_ms": 0.284
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fbcc982db757f8ac_3d9783025b7d23a7",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.071,
+            "p50_ms": 0.071,
+            "p95_ms": 0.077,
+            "max_ms": 0.082
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9863a70100f27fb6_7b0870f0add3a2c1",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.067,
+            "p50_ms": 0.067,
+            "p95_ms": 0.069,
+            "max_ms": 0.073
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "92ded8f40bfde43a_735de8ef4eeb859b",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.067,
+            "p50_ms": 0.056,
+            "p95_ms": 0.062,
+            "max_ms": 0.661
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fc70b8835e579efc_8c6115d6591caf57",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.06,
+            "p50_ms": 0.053,
+            "p95_ms": 0.058,
+            "max_ms": 0.325
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9a13ecd04a5d3f1a_d6fd5815b8b61127",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.058,
+            "p50_ms": 0.053,
+            "p95_ms": 0.059,
+            "max_ms": 0.266
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "80be93e789c7c87f_3b72d28f121a7782",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.057,
+            "p50_ms": 0.052,
+            "p95_ms": 0.058,
+            "max_ms": 0.284
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91af552104c5b3d3_e0bbcfe9a4d540ba",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.056,
+            "p50_ms": 0.052,
+            "p95_ms": 0.057,
+            "max_ms": 0.272
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91ad6aff4606af8d_03c3f9566fce65c0",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.055,
+            "p50_ms": 0.051,
+            "p95_ms": 0.054,
+            "max_ms": 0.312
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0e749c5e7026c26_8cc82f71f7d4d50f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.052,
+            "p95_ms": 0.058,
+            "max_ms": 0.066
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d976424cc34f41f6_e12326289022e0cf",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.052,
+            "p50_ms": 0.047,
+            "p95_ms": 0.052,
+            "max_ms": 0.275
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8f9f947263bc4963_8f352415fe7a6ea2",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.047,
+            "p95_ms": 0.051,
+            "max_ms": 0.276
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "def0a3c09e0fa819_f5212a53dafceb78",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.046,
+            "p95_ms": 0.051,
+            "max_ms": 0.286
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f791425b11bbe06a_9ed59a546ea7b5df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.051,
+            "p50_ms": 0.047,
+            "p95_ms": 0.054,
+            "max_ms": 0.229
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fca4c0720602f4c0_85577cf464f78d67",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.047,
+            "p95_ms": 0.05,
+            "max_ms": 0.195
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "df1a8ac8bbe62dd1_c5fdb0ebdbac734a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.047,
+            "p95_ms": 0.049,
+            "max_ms": 0.214
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d38ce0aa2b4668bc_5b27a7f243f719df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.047,
+            "p95_ms": 0.052,
+            "max_ms": 0.19
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d4baa01e7baefe51_c64deb3baed96972",
+            "invocations": 120,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.031,
+            "p95_ms": 0.033,
+            "max_ms": 1.008
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8a38d17d11cd0f9c_1c2ae596e7e3d133",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.045,
+            "p95_ms": 0.05,
+            "max_ms": 0.152
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b276afdd02e128d4_ff8c156c8490d3af",
+            "invocations": 177,
+            "frames": 59,
+            "mean_ms": 0.048,
+            "p50_ms": 0.046,
+            "p95_ms": 0.052,
+            "max_ms": 0.132
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "db751bb05612e90f_586e85a455a03fdc",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.045,
+            "p95_ms": 0.047,
+            "max_ms": 0.144
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "81ceb1366603e2d9_e8b2f1e981231070",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.044,
+            "p95_ms": 0.048,
+            "max_ms": 0.051
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e93c0b89b91747c7_00b58905806332ee",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.044,
+            "p50_ms": 0.043,
+            "p95_ms": 0.047,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d5cb32fb1d4a3b68_b2fcefba283f8d7f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.043,
+            "p95_ms": 0.045,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bf639e2cb9a0c97f_c44bd088d9c232a8",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.043,
+            "p95_ms": 0.046,
+            "max_ms": 0.053
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a27be471227b53ec_ee04ad44f80a5807",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.042,
+            "p95_ms": 0.048,
+            "max_ms": 0.072
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b142b0453b869dea_eb50050b3eded5e5",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.034,
+            "p50_ms": 0.032,
+            "p95_ms": 0.032,
+            "max_ms": 0.173
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6c0e58040b047eb_1cc26155c4d3a9f4",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.031,
+            "p95_ms": 0.032,
+            "max_ms": 0.16
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8cfb216ba3cafe97_7f373e1ac0da7f9c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.031,
+            "p95_ms": 0.032,
+            "max_ms": 0.155
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "93bd5d85efaed511_0b2a410efd2fdc1c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.029,
+            "p50_ms": 0.026,
+            "p95_ms": 0.028,
+            "max_ms": 0.209
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bd7723dc6461adb6_a17ed1a70808f019",
+            "invocations": 180,
+            "frames": 60,
+            "mean_ms": 0.028,
+            "p50_ms": 0.024,
+            "p95_ms": 0.03,
+            "max_ms": 0.196
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a98ad9a5057f2877_ff0135284d0f769a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.026,
+            "p50_ms": 0.024,
+            "p95_ms": 0.026,
+            "max_ms": 0.148
+          }
+        ]
+      }
+    },
+    {
+      "label": "instrumented-1256-04",
+      "condition": "instrumented",
+      "size": "1256x756",
+      "samples": 60,
+      "dropped": 21,
+      "unavailable": 0,
+      "text_closure_samples": 60,
+      "root_closure_samples": 60,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": 0,
+      "text_family_duration_ms": {
+        "n": 60,
+        "mean": 11.14,
+        "p50": 10.449,
+        "p95": 10.723,
+        "max": 50.152
+      },
+      "root_compute_layout_ms": {
+        "n": 60,
+        "mean": 25.773,
+        "p50": 25.08,
+        "p95": 25.482,
+        "max": 65.369
+      },
+      "window_draw_ms": {
+        "n": 81,
+        "min": 44.63,
+        "mean": 46.001,
+        "p50": 44.99,
+        "p95": 45.941,
+        "max": 115.868
+      },
+      "draw_request_layout_ms": {
+        "n": 81,
+        "mean": 4.591,
+        "p50": 4.519,
+        "p95": 4.577,
+        "max": 9.664
+      },
+      "draw_prepaint_ms": {
+        "n": 81,
+        "mean": 27.205,
+        "p50": 26.67,
+        "p95": 27.144,
+        "max": 67.142
+      },
+      "draw_paint_ms": {
+        "n": 81,
+        "mean": 12.975,
+        "p50": 12.588,
+        "p95": 12.957,
+        "max": 37.819
+      },
+      "attribution": {
+        "contributor_ids": 59,
+        "direct_text_id_invocations": 0,
+        "keyed_ancestor_group_invocations": 50097,
+        "unlabelled_invocations": 0,
+        "gpui_overflow_invocations": 0,
+        "capture_overflow_invocations": 0,
+        "primary_hash_collision_discoveries": 0,
+        "contributors": [
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+            "invocations": 9000,
+            "frames": 60,
+            "mean_ms": 1.921,
+            "p50_ms": 1.88,
+            "p95_ms": 1.944,
+            "max_ms": 3.977
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+            "invocations": 5340,
+            "frames": 60,
+            "mean_ms": 1.224,
+            "p50_ms": 1.078,
+            "p95_ms": 1.115,
+            "max_ms": 9.726
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+            "invocations": 4620,
+            "frames": 60,
+            "mean_ms": 1.174,
+            "p50_ms": 0.961,
+            "p95_ms": 0.998,
+            "max_ms": 13.552
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+            "invocations": 4800,
+            "frames": 60,
+            "mean_ms": 0.875,
+            "p50_ms": 0.875,
+            "p95_ms": 0.9,
+            "max_ms": 0.954
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+            "invocations": 1020,
+            "frames": 60,
+            "mean_ms": 0.567,
+            "p50_ms": 0.562,
+            "p95_ms": 0.579,
+            "max_ms": 0.793
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.352,
+            "p50_ms": 0.34,
+            "p95_ms": 0.353,
+            "max_ms": 1.102
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+            "invocations": 1560,
+            "frames": 60,
+            "mean_ms": 0.351,
+            "p50_ms": 0.341,
+            "p95_ms": 0.351,
+            "max_ms": 0.988
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+            "invocations": 1320,
+            "frames": 60,
+            "mean_ms": 0.308,
+            "p50_ms": 0.292,
+            "p95_ms": 0.305,
+            "max_ms": 1.201
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+            "invocations": 1320,
+            "frames": 60,
+            "mean_ms": 0.289,
+            "p50_ms": 0.285,
+            "p95_ms": 0.295,
+            "max_ms": 0.559
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+            "invocations": 1140,
+            "frames": 60,
+            "mean_ms": 0.258,
+            "p50_ms": 0.253,
+            "p95_ms": 0.271,
+            "max_ms": 0.472
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f897440613e9b5b2_cb7bb51d6edae949",
+            "invocations": 600,
+            "frames": 60,
+            "mean_ms": 0.218,
+            "p50_ms": 0.204,
+            "p95_ms": 0.222,
+            "max_ms": 0.913
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0160404b98baadc_dd43017f34def2eb",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.183,
+            "p50_ms": 0.181,
+            "p95_ms": 0.188,
+            "max_ms": 0.298
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b3a74d468439960a_db39cfaf5f08790b",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.183,
+            "p50_ms": 0.157,
+            "p95_ms": 0.164,
+            "max_ms": 1.686
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a758f7b7cfded313_a8f1b6d7edd7408a",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.182,
+            "p50_ms": 0.179,
+            "p95_ms": 0.186,
+            "max_ms": 0.336
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f749d5725d5261d8_387e49471c0a8f8b",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.181,
+            "p50_ms": 0.178,
+            "p95_ms": 0.186,
+            "max_ms": 0.3
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "dae27708e61d3509_6a7060902043c780",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.18,
+            "p50_ms": 0.178,
+            "p95_ms": 0.19,
+            "max_ms": 0.299
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a5ca8b173de32ad5_074579cf7eba0176",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.161,
+            "p50_ms": 0.151,
+            "p95_ms": 0.162,
+            "max_ms": 0.676
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d8a394c90ee608de_b2562908585add0f",
+            "invocations": 840,
+            "frames": 60,
+            "mean_ms": 0.154,
+            "p50_ms": 0.147,
+            "p95_ms": 0.156,
+            "max_ms": 0.51
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a877b328a785ea52_b8667956ccf18941",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.141,
+            "p50_ms": 0.112,
+            "p95_ms": 0.118,
+            "max_ms": 1.843
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "ee11513e8439421c_18ff6aa950fa9ff5",
+            "invocations": 420,
+            "frames": 60,
+            "mean_ms": 0.108,
+            "p50_ms": 0.102,
+            "p95_ms": 0.109,
+            "max_ms": 0.445
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "eb18a14b35e097dd_a7b7f0832a445712",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.102,
+            "p50_ms": 0.094,
+            "p95_ms": 0.101,
+            "max_ms": 0.541
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6d05df4c61453af_eae24281ce230384",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.095,
+            "p50_ms": 0.091,
+            "p95_ms": 0.098,
+            "max_ms": 0.254
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "976f12785709bf9a_6c7e80e10c9eed17",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.092,
+            "p50_ms": 0.085,
+            "p95_ms": 0.089,
+            "max_ms": 0.553
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b265a624e7a487be_5f8b97461fd73727",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.087,
+            "p50_ms": 0.079,
+            "p95_ms": 0.084,
+            "max_ms": 0.554
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b4551a4bd44e3536_ee6ed5bd7cec0d4d",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.083,
+            "p50_ms": 0.08,
+            "p95_ms": 0.081,
+            "max_ms": 0.258
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "be301e1fa1403aa0_fc74a834238119eb",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.08,
+            "p50_ms": 0.074,
+            "p95_ms": 0.079,
+            "max_ms": 0.417
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f78e2b431a07d67a_d473959196156785",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.073,
+            "p50_ms": 0.071,
+            "p95_ms": 0.076,
+            "max_ms": 0.196
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b28f8ba8e32a2f87_113edbd73d8bf60a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.072,
+            "p50_ms": 0.067,
+            "p95_ms": 0.078,
+            "max_ms": 0.284
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fbcc982db757f8ac_3d9783025b7d23a7",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.07,
+            "p50_ms": 0.069,
+            "p95_ms": 0.075,
+            "max_ms": 0.116
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9863a70100f27fb6_7b0870f0add3a2c1",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.065,
+            "p50_ms": 0.065,
+            "p95_ms": 0.068,
+            "max_ms": 0.072
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "92ded8f40bfde43a_735de8ef4eeb859b",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.064,
+            "p50_ms": 0.054,
+            "p95_ms": 0.057,
+            "max_ms": 0.661
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fc70b8835e579efc_8c6115d6591caf57",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.059,
+            "p50_ms": 0.051,
+            "p95_ms": 0.058,
+            "max_ms": 0.323
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "9a13ecd04a5d3f1a_d6fd5815b8b61127",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.056,
+            "p50_ms": 0.052,
+            "p95_ms": 0.058,
+            "max_ms": 0.273
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "80be93e789c7c87f_3b72d28f121a7782",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.055,
+            "p50_ms": 0.051,
+            "p95_ms": 0.058,
+            "max_ms": 0.285
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91af552104c5b3d3_e0bbcfe9a4d540ba",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.055,
+            "p50_ms": 0.05,
+            "p95_ms": 0.057,
+            "max_ms": 0.281
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "91ad6aff4606af8d_03c3f9566fce65c0",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.054,
+            "p50_ms": 0.049,
+            "p95_ms": 0.054,
+            "max_ms": 0.311
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b0e749c5e7026c26_8cc82f71f7d4d50f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.05,
+            "p95_ms": 0.052,
+            "max_ms": 0.055
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d976424cc34f41f6_e12326289022e0cf",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.046,
+            "p95_ms": 0.051,
+            "max_ms": 0.277
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "f791425b11bbe06a_9ed59a546ea7b5df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.047,
+            "p95_ms": 0.054,
+            "max_ms": 0.23
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "def0a3c09e0fa819_f5212a53dafceb78",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.046,
+            "p95_ms": 0.049,
+            "max_ms": 0.287
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8f9f947263bc4963_8f352415fe7a6ea2",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.05,
+            "p50_ms": 0.046,
+            "p95_ms": 0.051,
+            "max_ms": 0.269
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "fca4c0720602f4c0_85577cf464f78d67",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.046,
+            "p95_ms": 0.053,
+            "max_ms": 0.2
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "df1a8ac8bbe62dd1_c5fdb0ebdbac734a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.049,
+            "p50_ms": 0.045,
+            "p95_ms": 0.053,
+            "max_ms": 0.208
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d38ce0aa2b4668bc_5b27a7f243f719df",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.048,
+            "p50_ms": 0.045,
+            "p95_ms": 0.05,
+            "max_ms": 0.197
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d4baa01e7baefe51_c64deb3baed96972",
+            "invocations": 120,
+            "frames": 60,
+            "mean_ms": 0.047,
+            "p50_ms": 0.031,
+            "p95_ms": 0.032,
+            "max_ms": 1.022
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b276afdd02e128d4_ff8c156c8490d3af",
+            "invocations": 177,
+            "frames": 59,
+            "mean_ms": 0.047,
+            "p50_ms": 0.045,
+            "p95_ms": 0.052,
+            "max_ms": 0.132
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "db751bb05612e90f_586e85a455a03fdc",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.046,
+            "p50_ms": 0.044,
+            "p95_ms": 0.048,
+            "max_ms": 0.144
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8a38d17d11cd0f9c_1c2ae596e7e3d133",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.046,
+            "p50_ms": 0.044,
+            "p95_ms": 0.048,
+            "max_ms": 0.142
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "81ceb1366603e2d9_e8b2f1e981231070",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.043,
+            "p95_ms": 0.049,
+            "max_ms": 0.05
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e93c0b89b91747c7_00b58905806332ee",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.042,
+            "p95_ms": 0.048,
+            "max_ms": 0.052
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bf639e2cb9a0c97f_c44bd088d9c232a8",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.043,
+            "p50_ms": 0.042,
+            "p95_ms": 0.047,
+            "max_ms": 0.049
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "d5cb32fb1d4a3b68_b2fcefba283f8d7f",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.042,
+            "p50_ms": 0.042,
+            "p95_ms": 0.044,
+            "max_ms": 0.049
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a27be471227b53ec_ee04ad44f80a5807",
+            "invocations": 300,
+            "frames": 60,
+            "mean_ms": 0.041,
+            "p50_ms": 0.041,
+            "p95_ms": 0.044,
+            "max_ms": 0.052
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "b142b0453b869dea_eb50050b3eded5e5",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.033,
+            "p50_ms": 0.031,
+            "p95_ms": 0.035,
+            "max_ms": 0.174
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "e6c0e58040b047eb_1cc26155c4d3a9f4",
+            "invocations": 540,
+            "frames": 60,
+            "mean_ms": 0.032,
+            "p50_ms": 0.03,
+            "p95_ms": 0.031,
+            "max_ms": 0.16
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "8cfb216ba3cafe97_7f373e1ac0da7f9c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.031,
+            "p50_ms": 0.029,
+            "p95_ms": 0.03,
+            "max_ms": 0.163
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "93bd5d85efaed511_0b2a410efd2fdc1c",
+            "invocations": 480,
+            "frames": 60,
+            "mean_ms": 0.027,
+            "p50_ms": 0.024,
+            "p95_ms": 0.025,
+            "max_ms": 0.211
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "bd7723dc6461adb6_a17ed1a70808f019",
+            "invocations": 180,
+            "frames": 60,
+            "mean_ms": 0.026,
+            "p50_ms": 0.023,
+            "p95_ms": 0.025,
+            "max_ms": 0.196
+          },
+          {
+            "kind": "keyed_ancestor_group",
+            "opaque_id": "a98ad9a5057f2877_ff0135284d0f769a",
+            "invocations": 240,
+            "frames": 60,
+            "mean_ms": 0.025,
+            "p50_ms": 0.023,
+            "p95_ms": 0.025,
+            "max_ms": 0.15
+          }
+        ]
+      }
+    },
+    {
+      "label": "warmup-1000-00",
+      "condition": "warmup",
+      "size": "1000x700",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 86,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 86,
+        "min": 41.714,
+        "mean": 42.93,
+        "p50": 42.14,
+        "p95": 42.828,
+        "max": 106.562
+      },
+      "draw_request_layout_ms": {
+        "n": 86,
+        "mean": 3.941,
+        "p50": 3.882,
+        "p95": 3.914,
+        "max": 8.88
+      },
+      "draw_prepaint_ms": {
+        "n": 86,
+        "mean": 26.265,
+        "p50": 25.878,
+        "p95": 26.294,
+        "max": 59.873
+      },
+      "draw_paint_ms": {
+        "n": 86,
+        "mean": 11.778,
+        "p50": 11.436,
+        "p95": 11.758,
+        "max": 36.902
+      },
+      "attribution": null
+    },
+    {
+      "label": "warmup-1256-00",
+      "condition": "warmup",
+      "size": "1256x756",
+      "samples": 0,
+      "dropped": 0,
+      "unavailable": 82,
+      "text_closure_samples": null,
+      "root_closure_samples": 0,
+      "root_closure_overflow_samples": 0,
+      "root_closure_mismatch_samples": 0,
+      "text_closure_mismatch_samples": null,
+      "text_family_duration_ms": null,
+      "root_compute_layout_ms": null,
+      "window_draw_ms": {
+        "n": 82,
+        "min": 44.171,
+        "mean": 45.582,
+        "p50": 44.663,
+        "p95": 45.384,
+        "max": 116.326
+      },
+      "draw_request_layout_ms": {
+        "n": 82,
+        "mean": 4.301,
+        "p50": 4.146,
+        "p95": 4.617,
+        "max": 9.479
+      },
+      "draw_prepaint_ms": {
+        "n": 82,
+        "mean": 26.855,
+        "p50": 26.347,
+        "p95": 26.675,
+        "max": 67.188
+      },
+      "draw_paint_ms": {
+        "n": 82,
+        "mean": 13.185,
+        "p50": 12.823,
+        "p95": 13.083,
+        "max": 38.353
+      },
+      "attribution": null
+    }
+  ],
+  "groups": [
+    {
+      "size": "1000x700",
+      "condition": "control",
+      "run_count": 4,
+      "retained_root_sample_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "post_cap_dropped_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "median_per_run_text_family_mean_ms": null,
+      "range_per_run_text_family_mean_ms": null,
+      "median_per_run_root_compute_layout_mean_ms": null,
+      "median_per_run_window_draw_mean_ms": 42.713,
+      "median_per_run_draw_prepaint_mean_ms": 26.143
+    },
+    {
+      "size": "1000x700",
+      "condition": "instrumented",
+      "run_count": 4,
+      "retained_root_sample_counts": [
+        60,
+        60,
+        60,
+        60
+      ],
+      "post_cap_dropped_counts": [
+        25,
+        23,
+        24,
+        23
+      ],
+      "median_per_run_text_family_mean_ms": 11.161999999999999,
+      "range_per_run_text_family_mean_ms": [
+        10.916,
+        11.283
+      ],
+      "median_per_run_root_compute_layout_mean_ms": 25.7065,
+      "median_per_run_window_draw_mean_ms": 44.3155,
+      "median_per_run_draw_prepaint_mean_ms": 27.1175
+    },
+    {
+      "size": "1256x756",
+      "condition": "control",
+      "run_count": 4,
+      "retained_root_sample_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "post_cap_dropped_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "median_per_run_text_family_mean_ms": null,
+      "range_per_run_text_family_mean_ms": null,
+      "median_per_run_root_compute_layout_mean_ms": null,
+      "median_per_run_window_draw_mean_ms": 45.4065,
+      "median_per_run_draw_prepaint_mean_ms": 26.945
+    },
+    {
+      "size": "1256x756",
+      "condition": "instrumented",
+      "run_count": 4,
+      "retained_root_sample_counts": [
+        60,
+        60,
+        60,
+        60
+      ],
+      "post_cap_dropped_counts": [
+        19,
+        21,
+        20,
+        21
+      ],
+      "median_per_run_text_family_mean_ms": 11.2915,
+      "range_per_run_text_family_mean_ms": [
+        10.972,
+        11.596
+      ],
+      "median_per_run_root_compute_layout_mean_ms": 25.969,
+      "median_per_run_window_draw_mean_ms": 46.348,
+      "median_per_run_draw_prepaint_mean_ms": 27.438499999999998
+    }
+  ],
+  "top_contributors": {
+    "1000x700": [
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 2.0039999999999996,
+        "range_per_run_frame_mean_ms": [
+          1.953,
+          2.022
+        ],
+        "median_invocations_per_run": 9000.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 1.356,
+        "range_per_run_frame_mean_ms": [
+          1.329,
+          1.367
+        ],
+        "median_invocations_per_run": 5460.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 1.2654999999999998,
+        "range_per_run_frame_mean_ms": [
+          1.24,
+          1.271
+        ],
+        "median_invocations_per_run": 5340.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.5985,
+        "range_per_run_frame_mean_ms": [
+          0.591,
+          0.605
+        ],
+        "median_invocations_per_run": 3120.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.593,
+        "range_per_run_frame_mean_ms": [
+          0.583,
+          0.595
+        ],
+        "median_invocations_per_run": 1020.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.3675,
+        "range_per_run_frame_mean_ms": [
+          0.358,
+          0.382
+        ],
+        "median_invocations_per_run": 1560.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.366,
+        "range_per_run_frame_mean_ms": [
+          0.356,
+          0.378
+        ],
+        "median_invocations_per_run": 1560.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.291,
+        "range_per_run_frame_mean_ms": [
+          0.285,
+          0.302
+        ],
+        "median_invocations_per_run": 1200.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.2765,
+        "range_per_run_frame_mean_ms": [
+          0.268,
+          0.288
+        ],
+        "median_invocations_per_run": 1200.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.2685,
+        "range_per_run_frame_mean_ms": [
+          0.262,
+          0.271
+        ],
+        "median_invocations_per_run": 1140.0
+      }
+    ],
+    "1256x756": [
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "ca5923ce79131447_825d91aeea4221c8",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 1.9500000000000002,
+        "range_per_run_frame_mean_ms": [
+          1.884,
+          2.007
+        ],
+        "median_invocations_per_run": 9000.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "9d41e95aee388587_d1f3f87f6ca27412",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 1.2365,
+        "range_per_run_frame_mean_ms": [
+          1.205,
+          1.269
+        ],
+        "median_invocations_per_run": 5340.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "ab6fd67932a87196_a073057f98ccd459",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 1.1895,
+        "range_per_run_frame_mean_ms": [
+          1.156,
+          1.218
+        ],
+        "median_invocations_per_run": 4620.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "e7af7d17d0e56efa_1722a58be0994a97",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.889,
+        "range_per_run_frame_mean_ms": [
+          0.86,
+          0.911
+        ],
+        "median_invocations_per_run": 4800.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "9f998a4ef833c5e6_d7357da993d42951",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.5754999999999999,
+        "range_per_run_frame_mean_ms": [
+          0.558,
+          0.594
+        ],
+        "median_invocations_per_run": 1020.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.356,
+        "range_per_run_frame_mean_ms": [
+          0.348,
+          0.365
+        ],
+        "median_invocations_per_run": 1560.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "f4cf009e68605cdf_e1b8a64d53ca9002",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.356,
+        "range_per_run_frame_mean_ms": [
+          0.348,
+          0.368
+        ],
+        "median_invocations_per_run": 1560.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "fadbf5137adfe3a8_5c0dfd437311805f",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.311,
+        "range_per_run_frame_mean_ms": [
+          0.303,
+          0.318
+        ],
+        "median_invocations_per_run": 1320.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "9da94b5854f22162_b10c6fa0f29fc19d",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.293,
+        "range_per_run_frame_mean_ms": [
+          0.286,
+          0.302
+        ],
+        "median_invocations_per_run": 1320.0
+      },
+      {
+        "kind": "keyed_ancestor_group",
+        "opaque_id": "b5dfd199bd31ea2d_06e1ad1a175c079a",
+        "runs_present": 4,
+        "median_per_run_frame_mean_ms": 0.262,
+        "range_per_run_frame_mean_ms": [
+          0.254,
+          0.269
+        ],
+        "median_invocations_per_run": 1140.0
+      }
+    ]
+  }
+}
