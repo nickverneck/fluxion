@@ -33,7 +33,15 @@
     "test_binary_sha256": "9fc67d866ca8aea5dc03e4ec107756cbfd30760906c36fbf72201deee53668c5",
     "captured_top_key_pairs_all_present": true,
     "all_top_pairs_mapped_unambiguously": true,
-    "output_file": "headless-run-output.txt"
+    "output_file": "headless-run-output.txt",
+    "source_location_translation": {
+      "file": "source-line-map.json",
+      "sha256": "327ee6e17ec7843c3ac2bad916e6a83a0155d2e14c286d63e55ea2f91ed41c06",
+      "bytes": 3102,
+      "method": "Python difflib.SequenceMatcher equal-block alignment with autojunk=false; source hashes and line counts recorded in the artifact",
+      "raw_output_locations_refer_to": "the instrumented Workbench main.rs",
+      "translated_locations_refer_to": "prototypes/workbench-ui/src/main.rs at source_base_commit"
+    }
   },
   "supplemental_patches": [
     {
@@ -68,6 +76,6 @@
   "limitations": [
     "The native capture and TestPlatform mapping build use different commits and binaries.",
     "The fresh run confirms identical hash pairs in the three-frame Workbench UI tree; it is not a native rerun.",
-    "Source lines identify static call sites in the current worktree source and do not distinguish runtime rows or content."
+    "Raw output source lines identify static call sites in the instrumented worktree source; the source-line-map.json artifact translates the listed sites to the exact unpatched source_base_commit. These locations do not distinguish runtime rows or content."
   ]
 }

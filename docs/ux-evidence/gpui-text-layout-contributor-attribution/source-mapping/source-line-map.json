@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "purpose": "Translate source line coordinates emitted by the instrumented headless mapping run to the exact unpatched Workbench source at base commit 89bb9bb.",
+  "base_source": {
+    "commit": "89bb9bb3528b7b6297f056b088a86df26870c715",
+    "path": "prototypes/workbench-ui/src/main.rs",
+    "sha256": "020ae8af4be4f2f414c13210b5bef209faaebda913f05ad986bc08920b0b3be6",
+    "line_count": 42247
+  },
+  "instrumented_source": {
+    "description": "Workbench main.rs in the source-mapping worktree when headless-run-output.txt was captured; includes the temporary source-site diagnostics.",
+    "path": "prototypes/workbench-ui/src/main.rs",
+    "sha256": "23fa2cce1bd24b06489a174d8ec77cde581ab670d634ac8f46bd2dde66fe9c69",
+    "line_count": 43403,
+    "net_line_count_increase": 1156
+  },
+  "alignment": {
+    "algorithm": "Python standard-library difflib.SequenceMatcher over splitlines() output with autojunk=false. For each equal opcode, map corresponding 1-based instrumented and base line numbers by their offset. A listed site is accepted only when its instrumented line is in an equal opcode and its complete decoded line text matches the base line exactly.",
+    "reproduction": "Read the base bytes with git show 89bb9bb:prototypes/workbench-ui/src/main.rs and the instrumented worktree file; decode UTF-8 and call splitlines() on both. Construct SequenceMatcher(None, base_lines, instrumented_lines, autojunk=False). For each (tag, i1, i2, j1, j2) in get_opcodes(), when tag == 'equal', map instrumented line j1 + offset + 1 to base line i1 + offset + 1 for each offset in range(i2 - i1). Verify the source SHA-256 values and line counts above before using this map.",
+    "mapped_columns_preserved": true
+  },
+  "mapped_sites": [
+    {
+      "hash_pairs": ["ca5923ce79131447_825d91aeea4221c8"],
+      "instrumented": {"line": 28861, "column": 13},
+      "base": {"line": 27705, "column": 13}
+    },
+    {
+      "hash_pairs": ["ab6fd67932a87196_a073057f98ccd459"],
+      "instrumented": {"line": 12638, "column": 9},
+      "base": {"line": 11620, "column": 9}
+    },
+    {
+      "hash_pairs": ["9d41e95aee388587_d1f3f87f6ca27412"],
+      "instrumented": {"line": 22869, "column": 13},
+      "base": {"line": 21713, "column": 13}
+    },
+    {
+      "hash_pairs": ["e7af7d17d0e56efa_1722a58be0994a97"],
+      "instrumented": {"line": 14720, "column": 17},
+      "base": {"line": 13702, "column": 17}
+    },
+    {
+      "hash_pairs": ["9f998a4ef833c5e6_d7357da993d42951"],
+      "instrumented": {"line": 19924, "column": 13},
+      "base": {"line": 18768, "column": 13}
+    },
+    {
+      "hash_pairs": [
+        "a8fbdbc739d9c28c_06c8b7b3f4043ee3",
+        "f4cf009e68605cdf_e1b8a64d53ca9002",
+        "fadbf5137adfe3a8_5c0dfd437311805f",
+        "9da94b5854f22162_b10c6fa0f29fc19d"
+      ],
+      "instrumented": {"line": 13657, "column": 5},
+      "base": {"line": 12639, "column": 5}
+    },
+    {
+      "hash_pairs": ["b5dfd199bd31ea2d_06e1ad1a175c079a"],
+      "instrumented": {"line": 28729, "column": 13},
+      "base": {"line": 27573, "column": 13}
+    }
+  ]
+}

@@ -4,20 +4,22 @@
 
 A three-frame, 1000×700 GPUI TestPlatform run reproduced all ten top opaque hash pairs from the native 1000×700 capture. Every pair mapped to one allowlisted Workbench `main.rs` call site in all three frames. No pair was marked ambiguous or unmapped. All ten retain `keyed_ancestor_group` scope; these durations remain subtree/group measurements, not individual Text self-time.
 
-The four distinct hashes mapped to `tree_row` share one static call site. This identifies the source region; it does not identify a particular runtime row or reveal its content.
+The raw `Location` lines in the headless output refer to the instrumented Workbench `main.rs`, which includes the temporary source-site diagnostic changes. The four distinct hashes mapped to `tree_row` share one static call site. This identifies the source region; it does not identify a particular runtime row or reveal its content.
 
-| Native capture rank | Opaque hash pair | Static source site in this run | Owning source region |
+| Native capture rank | Opaque hash pair | Instrumented location emitted by this run | Unpatched `89bb9bb` location | Owning source region |
 |---:|---|---|---|
-| 1 | `ca5923ce79131447_825d91aeea4221c8` | `main.rs:28861:13` | `simulation_bar`, `simulation-result-metrics` group |
-| 2 | `ab6fd67932a87196_a073057f98ccd459` | `main.rs:12638:9` | `Workbench::render`, root `electrocad-workbench` region |
-| 3 | `9d41e95aee388587_d1f3f87f6ca27412` | `main.rs:22869:13` | `side_panel` region |
-| 4 | `e7af7d17d0e56efa_1722a58be0994a97` | `main.rs:14720:17` | `project_text_field` input region |
-| 5 | `9f998a4ef833c5e6_d7357da993d42951` | `main.rs:19924:13` | `inspector_panel` label/value region |
-| 6 | `a8fbdbc739d9c28c_06c8b7b3f4043ee3` | `main.rs:13657:5` | `tree_row` region |
-| 7 | `f4cf009e68605cdf_e1b8a64d53ca9002` | `main.rs:13657:5` | `tree_row` region |
-| 8 | `fadbf5137adfe3a8_5c0dfd437311805f` | `main.rs:13657:5` | `tree_row` region |
-| 9 | `9da94b5854f22162_b10c6fa0f29fc19d` | `main.rs:13657:5` | `tree_row` region |
-| 10 | `b5dfd199bd31ea2d_06e1ad1a175c079a` | `main.rs:28729:13` | `simulation_bar` metric tile region |
+| 1 | `ca5923ce79131447_825d91aeea4221c8` | `main.rs:28861:13` | `main.rs:27705:13` | `simulation_bar`, `simulation-result-metrics` group |
+| 2 | `ab6fd67932a87196_a073057f98ccd459` | `main.rs:12638:9` | `main.rs:11620:9` | `Workbench::render`, root `electrocad-workbench` region |
+| 3 | `9d41e95aee388587_d1f3f87f6ca27412` | `main.rs:22869:13` | `main.rs:21713:13` | `side_panel` region |
+| 4 | `e7af7d17d0e56efa_1722a58be0994a97` | `main.rs:14720:17` | `main.rs:13702:17` | `project_text_field` input region |
+| 5 | `9f998a4ef833c5e6_d7357da993d42951` | `main.rs:19924:13` | `main.rs:18768:13` | `inspector_panel` label/value region |
+| 6 | `a8fbdbc739d9c28c_06c8b7b3f4043ee3` | `main.rs:13657:5` | `main.rs:12639:5` | `tree_row` region |
+| 7 | `f4cf009e68605cdf_e1b8a64d53ca9002` | `main.rs:13657:5` | `main.rs:12639:5` | `tree_row` region |
+| 8 | `fadbf5137adfe3a8_5c0dfd437311805f` | `main.rs:13657:5` | `main.rs:12639:5` | `tree_row` region |
+| 9 | `9da94b5854f22162_b10c6fa0f29fc19d` | `main.rs:13657:5` | `main.rs:12639:5` | `tree_row` region |
+| 10 | `b5dfd199bd31ea2d_06e1ad1a175c079a` | `main.rs:28729:13` | `main.rs:27573:13` | `simulation_bar` metric tile region |
+
+The line translation is recorded in [source-line-map.json](source-line-map.json). It aligns the exact `89bb9bb` source file to the instrumented worktree file using Python's standard-library `difflib.SequenceMatcher` with `autojunk=False`. Each listed line belongs to an equal alignment block, and its full line text is identical in both files; the column is therefore preserved. The base and instrumented source SHA-256 digests and line counts are in the artifact so the mapping can be reproduced and checked. The instrumented file has 1,156 more lines than the base file.
 
 The original capture's 1256×756 top-ten set contains the same ten hash pairs. The bounded mapping run used 1000×700 only.
 
@@ -33,7 +35,7 @@ Direct Text IDs keep their existing low-bit scope and receive no ancestor source
 
 The native capture referenced here is from ElectroCAD base commit `058a8efdda127c1383c7f0ba0989b12f942715a2`, native Wayland, 1000×700; its recorded binary SHA-256 is `022fd2dfafcbd820633d9bfd36c0eeec02ebda606787afc760d4fc48a7fe4013`.
 
-The fresh mapping run is a headless TestPlatform test based on source commit `89bb9bb3528b7b6297f056b088a86df26870c715`, with the original diagnostic patch and this source-map delta applied. Its test executable SHA-256 is `9fc67d866ca8aea5dc03e4ec107756cbfd30760906c36fbf72201deee53668c5`. These are different source/build bases and different binaries. The source lines in the table identify the current `89bb9bb` Workbench call sites; equality of all ten opaque pairs links the bounded headless mappings to the capture identities. This is not a native rerun or a measurement comparison.
+The fresh mapping run is a headless TestPlatform test based on source commit `89bb9bb3528b7b6297f056b088a86df26870c715`, with the original diagnostic patch and this source-map delta applied. Its test executable SHA-256 is `9fc67d866ca8aea5dc03e4ec107756cbfd30760906c36fbf72201deee53668c5`. These are different source/build bases and different binaries. The two source-location columns distinguish coordinates emitted from the instrumented test source from the translated call sites in unpatched `89bb9bb`; equality of all ten opaque pairs links the bounded headless mappings to the capture identities. This is not a native rerun or a measurement comparison.
 
 ## Reproduction
 
