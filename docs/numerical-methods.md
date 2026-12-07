@@ -229,12 +229,11 @@ cutoff timestamp.
 
 ## DC linear MNA baseline
 
-`electrocad-circuit` implements headless linear DC MNA and a limited fixed-step
-backward-Euler linear RC/RL/RLC transient path. The DC solver supports positive resistors,
-ideal independent voltage sources, ideal independent current sources, and an
-explicit ground reference. The transient boundary and its additional limits
-are documented below. Neither path supports nonlinear devices or SPICE netlist
-compatibility.
+electrocad-circuit implements headless linear DC MNA, fixed-temperature ideal
+Shockley DC analysis, and limited fixed-step backward-Euler transient paths.
+LinearRlcCircuit remains linear-only; ShockleyRlcCircuit is a separate, bounded
+nonlinear path described below. Neither transient type is a general DAE solver
+or a SPICE-compatible netlist implementation.
 
 For non-ground node potentials `v`, ideal voltage-source branch currents `i`,
 conductance matrix `G`, source incidence matrix `B`, and current injections
@@ -749,9 +748,65 @@ results to the continuous solution, require errors below `2.5e-3 A` and
 bounds allow the expected first-order discretization error and roundoff.
 
 The baseline still does not support adaptive time stepping, event localization,
-nonlinear devices, battery coupling, or SPICE compatibility. The sparse solver
-backend remains provisional; backend bake-off and larger-network conditioning
-work remain open.
+battery coupling, or SPICE compatibility. The sparse solver backend remains
+provisional; backend bake-off and larger-network conditioning work remain open.
+
+## Fixed-temperature Shockley backward-Euler transient slice
+
+ShockleyRlcCircuit is a separate fixed-step transient API that supports the
+existing ideal fixed-temperature Shockley law alongside the resistor, source,
+capacitor, and inductor elements. It reuses the existing safeguarded DC
+Newton/MNA solver on the exact backward-Euler companion network: a capacitor
+with previous terminal voltage v_prev becomes a resistor dt/C in parallel
+with a history current source −(C/dt) v_prev; an inductor with previous current
+i_prev becomes a resistor L/dt in parallel with a history source i_prev. The
+capacitor and inductor branch currents reported in samples are reconstructed
+from their discrete constitutive equations. LinearRlcCircuit continues to
+reject a Shockley diode.
+
+At t=0, every Shockley diode terminal voltage difference must be fixed by the
+weighted ideal-voltage constraint graph formed from ideal voltage sources and
+explicit capacitor initial voltages. The initial diode current at that known
+voltage participates in the initial algebraic KCL check. If a diode's initial
+terminal voltage is not fixed by those constraints, the run returns
+InitialDiodeVoltageUndetermined; the API does not guess or project an initial
+state. Inconsistent ideal voltage/capacitor loops, impossible initial inductor
+KCL, and singular initial states remain errors.
+
+For a Shockley branch, the signed interval conduction heat uses end-of-step
+terminal power, E_D = dt Σ(V_D[n] I_D[n]). It remains separate from resistor
+heat, reactive stored-energy change, and backward-Euler numerical dissipation.
+The per-step balance is
+
+E_source - E_resistor - E_diode - ΔE_capacitor - ΔE_inductor - E_BE = residual,
+
+where E_BE = Σ_C ½ C (ΔV_C)² + Σ_L ½ L (ΔI_L)². Source work, resistor heat,
+and diode heat use the same end-of-step voltage/current quadrature as the
+companion equations. The diode term is nonnegative for the ideal Shockley law;
+a negative computed value is an explicit energy-accounting error. The residual
+includes the original-equation nonlinear MNA backward error and floating-point
+energy summation.
+
+The reference regression uses a 1 V ideal source, 1 kΩ series resistor, and a
+1 µF capacitor in parallel with an ideal Is=1e−12 A, n=1, 300 K Shockley
+diode, with initial capacitor voltage 0 V. For every 100 µs step in a 10-step
+run, an independent monotone scalar bisection solves
+
+(C/dt)(V[n]−V[n−1]) + (V[n]−V_s)/R + Is·expm1(V[n]/(n V_T)) = 0,
+
+on [0 V, V_s]. The test compares node voltage and diode, resistor, capacitor,
+and source currents; checks KCL and nonlinear componentwise backward error
+<=1e−12; and independently checks source delivery, resistor heat, diode
+conduction heat, capacitor storage change, and backward-Euler dissipation.
+Node voltage and branch currents are compared at 2e−12 V and 2e−15 A; each
+energy term at 2e−19 J. This validates the declared discrete BE model only,
+not the continuous-time diode/RC trajectory.
+
+This path excludes diode capacitance and charge storage, reverse breakdown,
+temperature-dependent diode properties, electrothermal feedback, source
+waveforms, switching events, adaptive time stepping, and unconstrained initial
+diode voltage differences. It does not establish general nonlinear transient
+convergence or SPICE equivalence.
 
 ## Methods to investigate by phase
 

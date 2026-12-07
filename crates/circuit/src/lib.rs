@@ -4,13 +4,14 @@
 //! positive resistors, a fixed-temperature ideal Shockley diode, and an
 //! explicit ground reference. The isolated
 //! [`transient`] module adds fixed-step backward-Euler RC/RL/RLC analysis for
-//! linear elements. This is not a general nonlinear solver or SPICE netlist
-//! implementation.
+//! linear elements plus a separate, bounded fixed-temperature Shockley-diode
+//! transient path. Neither path is a general SPICE netlist implementation.
 
 mod transient;
 
 pub use transient::{
-    LinearRcCircuit, LinearRlcCircuit, TransientEnergyBalance, TransientError, TransientSample,
+    LinearRcCircuit, LinearRlcCircuit, ShockleyRlcCircuit, TransientEnergyBalance, TransientError,
+    TransientSample,
 };
 
 use std::collections::{BTreeMap, BTreeSet};

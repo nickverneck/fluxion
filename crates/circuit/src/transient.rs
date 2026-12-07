@@ -1,21 +1,26 @@
-//! Fixed-step backward-Euler simulation for linear RLC networks.
+//! Fixed-step backward-Euler simulation for linear RLC networks and a bounded
+//! fixed-temperature Shockley-diode path.
 //!
 //! This is a deliberately limited transient path. Resistors and independent
 //! sources share the DC circuit model; capacitors and inductors add
 //! backward-Euler companion models and history terms at each step. Source
 //! waveforms and adaptive stepping are not implemented here. Each sample
 //! exposes its interval energy balance, including backward-Euler numerical
-//! dissipation.
+//! dissipation. LinearRlcCircuit remains linear-only. The separate
+//! ShockleyRlcCircuit adds ideal fixed-temperature Shockley diodes, without
+//! junction capacitance, reverse breakdown, charge storage, or thermal
+//! coupling.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use electrocad_units::{Amps, Farads, Henries, Joules, Ohms, Seconds, Volts};
+use electrocad_units::{Amps, Farads, Henries, Joules, Kelvins, Ohms, Seconds, Volts};
 
 use super::{
-    componentwise_backward_error, node_index, node_voltage, solve_sparse_lu, stamp_conductance,
-    stamp_incidence, terminal_index, Circuit, CircuitError, DisjointSets, Element, NodeId,
-    VoltageConstraintResult, WeightedDisjointSets, MAX_COMPONENTWISE_BACKWARD_ERROR,
+    componentwise_backward_error, node_index, node_voltage, shockley_current_and_conductance,
+    solve_sparse_lu, stamp_conductance, stamp_incidence, terminal_index, Circuit, CircuitError,
+    DcNewtonOptions, DisjointSets, Element, NodeId, VoltageConstraintResult, WeightedDisjointSets,
+    MAX_COMPONENTWISE_BACKWARD_ERROR,
 };
 
 /// A linear circuit design with resistor/source elements, capacitors, and inductors.
@@ -33,6 +38,164 @@ pub struct LinearRlcCircuit {
 /// Backward-Euler linear transient circuit. The former `LinearRcCircuit` name
 /// remains as a source-compatible alias.
 pub type LinearRcCircuit = LinearRlcCircuit;
+
+/// A fixed-step backward-Euler RLC circuit with ideal fixed-temperature
+/// Shockley diodes.
+///
+/// This separate type preserves the linear-only contract of
+/// LinearRlcCircuit. Diode voltage differences at the initial state must be
+/// fixed by ideal voltage sources and/or declared capacitor initial voltages.
+/// The model has no junction capacitance, charge storage, reverse breakdown,
+/// temperature dependence, or source waveforms.
+#[derive(Clone, Debug, Default)]
+pub struct ShockleyRlcCircuit {
+    circuit: LinearRlcCircuit,
+}
+
+impl ShockleyRlcCircuit {
+    /// Creates an empty diode-capable RLC transient circuit.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Declares a unique non-ground node.
+    pub fn add_node(&mut self, name: impl AsRef<str>) -> Result<NodeId, CircuitError> {
+        self.circuit.add_node(name)
+    }
+
+    /// Adds a positive resistor. Its reported branch current is positive from
+    /// positive to negative.
+    pub fn add_resistor(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        resistance: Ohms,
+    ) -> Result<(), CircuitError> {
+        self.circuit
+            .add_resistor(id, positive, negative, resistance)
+    }
+
+    /// Adds an ideal voltage source with constraint
+    /// V(positive) - V(negative) = voltage. Its branch current is positive
+    /// from positive to negative.
+    pub fn add_voltage_source(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        voltage: Volts,
+    ) -> Result<(), CircuitError> {
+        self.circuit
+            .add_voltage_source(id, positive, negative, voltage)
+    }
+
+    /// Adds an ideal current source. Positive current flows from positive to
+    /// negative.
+    pub fn add_current_source(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        current: Amps,
+    ) -> Result<(), CircuitError> {
+        self.circuit
+            .add_current_source(id, positive, negative, current)
+    }
+
+    /// Adds a capacitor with an explicit initial terminal voltage.
+    pub fn add_capacitor(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        capacitance: Farads,
+        initial_voltage: Volts,
+    ) -> Result<(), TransientError> {
+        self.circuit
+            .add_capacitor(id, positive, negative, capacitance, initial_voltage)
+    }
+
+    /// Adds an inductor with an explicit initial current, positive from
+    /// positive to negative.
+    pub fn add_inductor(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        inductance: Henries,
+        initial_current: Amps,
+    ) -> Result<(), TransientError> {
+        self.circuit
+            .add_inductor(id, positive, negative, inductance, initial_current)
+    }
+
+    /// Adds an ideal fixed-temperature Shockley diode with anode-to-cathode
+    /// current I = Is * expm1(Vd / (n kT/q)).
+    ///
+    /// The model excludes reverse breakdown, junction capacitance, charge
+    /// storage, series resistance, temperature dependence, and self-heating.
+    pub fn add_shockley_diode(
+        &mut self,
+        id: impl AsRef<str>,
+        anode: NodeId,
+        cathode: NodeId,
+        saturation_current: Amps,
+        emission_coefficient: f64,
+        temperature: Kelvins,
+    ) -> Result<(), CircuitError> {
+        self.circuit.network.add_shockley_diode(
+            id,
+            anode,
+            cathode,
+            saturation_current,
+            emission_coefficient,
+            temperature,
+        )
+    }
+
+    /// Returns the declared initial capacitor voltage in the diode-capable
+    /// circuit.
+    pub fn initial_capacitor_voltage(&self, element_id: &str) -> Option<Volts> {
+        self.circuit.initial_capacitor_voltage(element_id)
+    }
+
+    /// Returns the declared initial inductor current in the diode-capable
+    /// circuit.
+    pub fn initial_inductor_current(&self, element_id: &str) -> Option<Amps> {
+        self.circuit.initial_inductor_current(element_id)
+    }
+
+    /// Runs exactly steps fixed-size backward-Euler steps from the declared
+    /// capacitor voltages and inductor currents.
+    ///
+    /// Each sample is at the end of a completed step. Initial diode terminal
+    /// voltage differences must be fixed by the ideal voltage-constraint
+    /// graph formed from ideal voltage sources and declared capacitor
+    /// voltages; unsupported unconstrained diode initial voltages are rejected
+    /// explicitly. This is not general SPICE or a general nonlinear transient
+    /// solver.
+    pub fn run_backward_euler(
+        &self,
+        time_step: Seconds,
+        steps: usize,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.circuit
+            .run_backward_euler_impl(time_step, steps, DcNewtonOptions::default(), true)
+    }
+
+    /// Runs with explicit safeguarded-Newton options for the nonlinear
+    /// backward-Euler equations.
+    pub fn run_backward_euler_with_options(
+        &self,
+        time_step: Seconds,
+        steps: usize,
+        options: DcNewtonOptions,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.circuit
+            .run_backward_euler_impl(time_step, steps, options, true)
+    }
+}
 
 impl LinearRlcCircuit {
     /// Creates an empty linear transient circuit. A grounded path is required
@@ -204,6 +367,16 @@ impl LinearRlcCircuit {
         time_step: Seconds,
         steps: usize,
     ) -> Result<Vec<TransientSample>, TransientError> {
+        self.run_backward_euler_impl(time_step, steps, DcNewtonOptions::default(), false)
+    }
+
+    fn run_backward_euler_impl(
+        &self,
+        time_step: Seconds,
+        steps: usize,
+        nonlinear_options: DcNewtonOptions,
+        allow_shockley: bool,
+    ) -> Result<Vec<TransientSample>, TransientError> {
         let dt = time_step.get();
         if !dt.is_finite() || dt <= 0.0 {
             return Err(TransientError::InvalidTimeStep(dt));
@@ -214,9 +387,19 @@ impl LinearRlcCircuit {
         if self.capacitors.is_empty() && self.inductors.is_empty() {
             return Err(TransientError::NoReactiveElements);
         }
-        self.validate_topology()?;
-        let independent_initial_constraints = self.validate_initial_conditions()?;
-        self.validate_initial_kcl(&independent_initial_constraints)?;
+        self.validate_topology(allow_shockley)?;
+        let (independent_initial_constraints, mut initial_voltage_graph) =
+            self.validate_initial_conditions()?;
+        let initial_diode_currents = if allow_shockley {
+            self.initial_shockley_currents(&mut initial_voltage_graph)?
+        } else {
+            BTreeMap::new()
+        };
+        self.validate_initial_kcl(
+            &independent_initial_constraints,
+            &initial_diode_currents,
+            allow_shockley,
+        )?;
 
         let mut capacitor_voltages: BTreeMap<String, f64> = self
             .capacitors
@@ -240,7 +423,14 @@ impl LinearRlcCircuit {
             if !time.is_finite() {
                 return Err(TransientError::NonFiniteTime);
             }
-            let sample = self.solve_step(dt, time, &capacitor_voltages, &inductor_currents)?;
+            let sample = self.solve_step(
+                dt,
+                time,
+                &capacitor_voltages,
+                &inductor_currents,
+                nonlinear_options,
+                allow_shockley,
+            )?;
             for (id, voltage) in &sample.capacitor_voltages {
                 capacitor_voltages.insert(id.clone(), voltage.get());
             }
@@ -252,7 +442,7 @@ impl LinearRlcCircuit {
         Ok(samples)
     }
 
-    fn validate_topology(&self) -> Result<(), CircuitError> {
+    fn validate_topology(&self, allow_shockley: bool) -> Result<(), CircuitError> {
         let has_ground_terminal = self.network.elements.iter().any(|element| {
             let (positive, negative) = element.terminals();
             positive == &NodeId::Ground || negative == &NodeId::Ground
@@ -277,7 +467,8 @@ impl LinearRlcCircuit {
             if matches!(
                 element,
                 Element::Resistor { .. } | Element::VoltageSource { .. }
-            ) {
+            ) || (allow_shockley && matches!(element, Element::ShockleyDiode { .. }))
+            {
                 let (positive, negative) = element.terminals();
                 sets.union(
                     terminal_index(positive, &indices, ground_index),
@@ -315,7 +506,9 @@ impl LinearRlcCircuit {
     /// constant ideal voltage sources around every ideal constraint loop.
     /// Resistors do not impose instantaneous voltage constraints and are
     /// intentionally excluded.
-    fn validate_initial_conditions(&self) -> Result<BTreeSet<String>, TransientError> {
+    fn validate_initial_conditions(
+        &self,
+    ) -> Result<(BTreeSet<String>, WeightedDisjointSets), TransientError> {
         let nodes: Vec<&NodeId> = self.network.nodes.iter().collect();
         let ground_index = nodes.len();
         let indices: BTreeMap<&NodeId, usize> = nodes
@@ -358,7 +551,58 @@ impl LinearRlcCircuit {
                 independent_constraints.insert(capacitor.id.clone());
             }
         }
-        Ok(independent_constraints)
+        Ok((independent_constraints, constraints))
+    }
+
+    fn initial_shockley_currents(
+        &self,
+        constraints: &mut WeightedDisjointSets,
+    ) -> Result<BTreeMap<String, f64>, TransientError> {
+        let nodes: Vec<&NodeId> = self.network.nodes.iter().collect();
+        let ground_index = nodes.len();
+        let node_indices: BTreeMap<&NodeId, usize> = nodes
+            .iter()
+            .enumerate()
+            .map(|(index, node)| (*node, index))
+            .collect();
+        let mut currents = BTreeMap::new();
+        for element in &self.network.elements {
+            let Element::ShockleyDiode {
+                id, anode, cathode, ..
+            } = element
+            else {
+                continue;
+            };
+            let anode_index = terminal_index(anode, &node_indices, ground_index);
+            let cathode_index = terminal_index(cathode, &node_indices, ground_index);
+            let (Some((anode_root, anode_offset)), Some((cathode_root, cathode_offset))) = (
+                constraints.find(anode_index),
+                constraints.find(cathode_index),
+            ) else {
+                return Err(TransientError::NonFiniteInitialVoltageConstraint(
+                    id.clone(),
+                ));
+            };
+            if anode_root != cathode_root {
+                return Err(TransientError::InitialDiodeVoltageUndetermined {
+                    element: id.clone(),
+                });
+            }
+            let voltage = anode_offset
+                .sub(cathode_offset)
+                .and_then(|offset| offset.to_f64())
+                .ok_or_else(|| TransientError::NonFiniteInitialVoltageConstraint(id.clone()))?;
+            Volts::new(voltage)
+                .map_err(|_| TransientError::NonFiniteInitialVoltageConstraint(id.clone()))?;
+            let current = shockley_current_and_conductance(element, voltage)
+                .map_err(TransientError::Circuit)?
+                .0;
+            if !current.is_finite() {
+                return Err(TransientError::NonFiniteBranchCurrent(id.clone()));
+            }
+            currents.insert(id.clone(), current);
+        }
+        Ok(currents)
     }
 
     /// Solves the algebraic state at t=0 using capacitor initial voltages and
@@ -368,6 +612,8 @@ impl LinearRlcCircuit {
     fn validate_initial_kcl(
         &self,
         independent_constraints: &BTreeSet<String>,
+        initial_diode_currents: &BTreeMap<String, f64>,
+        allow_shockley: bool,
     ) -> Result<(), TransientError> {
         let node_indices: BTreeMap<NodeId, usize> = self
             .network
@@ -455,10 +701,25 @@ impl LinearRlcCircuit {
                     )?;
                 }
                 Element::VoltageSource { .. } => {}
-                Element::ShockleyDiode { id, .. } => {
-                    return Err(TransientError::Circuit(
-                        CircuitError::UnexpectedNonlinearElement(id.clone()),
-                    ));
+                Element::ShockleyDiode {
+                    id, anode, cathode, ..
+                } => {
+                    let Some(current) = initial_diode_currents.get(id) else {
+                        if !allow_shockley {
+                            return Err(TransientError::Circuit(
+                                CircuitError::UnexpectedNonlinearElement(id.clone()),
+                            ));
+                        }
+                        return Err(TransientError::InitialDiodeVoltageUndetermined {
+                            element: id.clone(),
+                        });
+                    };
+                    stamp_fixed_current(
+                        &mut rhs,
+                        node_index(anode, &node_indices),
+                        node_index(cathode, &node_indices),
+                        *current,
+                    );
                 }
             }
         }
@@ -532,6 +793,8 @@ impl LinearRlcCircuit {
         time: f64,
         previous_capacitor_voltages: &BTreeMap<String, f64>,
         previous_inductor_currents: &BTreeMap<String, f64>,
+        nonlinear_options: DcNewtonOptions,
+        allow_shockley: bool,
     ) -> Result<TransientSample, TransientError> {
         let node_indices: BTreeMap<NodeId, usize> = self
             .network
@@ -558,6 +821,8 @@ impl LinearRlcCircuit {
 
         let mut coefficients = BTreeMap::<(usize, usize), f64>::new();
         let mut rhs = vec![0.0; dimension];
+        let mut equivalent_network = allow_shockley.then(|| self.network.clone());
+        let mut companion_index = 0;
         for element in &self.network.elements {
             match element {
                 Element::Resistor {
@@ -613,11 +878,12 @@ impl LinearRlcCircuit {
                     )?;
                     rhs[row] = voltage.get();
                 }
-                Element::ShockleyDiode { id, .. } => {
+                Element::ShockleyDiode { id, .. } if !allow_shockley => {
                     return Err(TransientError::Circuit(
                         CircuitError::UnexpectedNonlinearElement(id.clone()),
                     ));
                 }
+                Element::ShockleyDiode { .. } => {}
             }
         }
 
@@ -639,20 +905,41 @@ impl LinearRlcCircuit {
             }
             let positive = node_index(&capacitor.positive, &node_indices);
             let negative = node_index(&capacitor.negative, &node_indices);
-            stamp_conductance(
-                &mut coefficients,
-                positive,
-                negative,
-                conductance,
-                &capacitor.id,
-            )?;
             // Backward Euler: i_C = (C/dt)(v_new - v_old). Moving the
             // history term to the right adds +g*v_old at p and -g*v_old at n.
-            if let Some(positive) = positive {
-                rhs[positive] += history_current;
-            }
-            if let Some(negative) = negative {
-                rhs[negative] -= history_current;
+            if let Some(network) = equivalent_network.as_mut() {
+                let resistance = 1.0 / conductance;
+                if !resistance.is_finite() || resistance <= 0.0 {
+                    return Err(TransientError::InvalidCompanionResistance {
+                        element: capacitor.id.clone(),
+                    });
+                }
+                add_be_companion(
+                    network,
+                    &mut companion_index,
+                    BeCompanionSpec {
+                        kind: "capacitor",
+                        positive: &capacitor.positive,
+                        negative: &capacitor.negative,
+                        resistance,
+                        history_current: -history_current,
+                        source_element: capacitor.id.as_str(),
+                    },
+                )?;
+            } else {
+                stamp_conductance(
+                    &mut coefficients,
+                    positive,
+                    negative,
+                    conductance,
+                    &capacitor.id,
+                )?;
+                if let Some(positive) = positive {
+                    rhs[positive] += history_current;
+                }
+                if let Some(negative) = negative {
+                    rhs[negative] -= history_current;
+                }
             }
         }
 
@@ -672,20 +959,41 @@ impl LinearRlcCircuit {
             }
             let positive = node_index(&inductor.positive, &node_indices);
             let negative = node_index(&inductor.negative, &node_indices);
-            stamp_conductance(
-                &mut coefficients,
-                positive,
-                negative,
-                conductance,
-                &inductor.id,
-            )?;
             // The history current flows p -> n, so subtract it from the
             // positive-node injection and add it to the negative-node one.
-            if let Some(positive) = positive {
-                rhs[positive] -= history_current;
-            }
-            if let Some(negative) = negative {
-                rhs[negative] += history_current;
+            if let Some(network) = equivalent_network.as_mut() {
+                let resistance = 1.0 / conductance;
+                if !resistance.is_finite() || resistance <= 0.0 {
+                    return Err(TransientError::InvalidCompanionResistance {
+                        element: inductor.id.clone(),
+                    });
+                }
+                add_be_companion(
+                    network,
+                    &mut companion_index,
+                    BeCompanionSpec {
+                        kind: "inductor",
+                        positive: &inductor.positive,
+                        negative: &inductor.negative,
+                        resistance,
+                        history_current,
+                        source_element: inductor.id.as_str(),
+                    },
+                )?;
+            } else {
+                stamp_conductance(
+                    &mut coefficients,
+                    positive,
+                    negative,
+                    conductance,
+                    &inductor.id,
+                )?;
+                if let Some(positive) = positive {
+                    rhs[positive] -= history_current;
+                }
+                if let Some(negative) = negative {
+                    rhs[negative] += history_current;
+                }
             }
         }
 
@@ -696,19 +1004,56 @@ impl LinearRlcCircuit {
             .into_iter()
             .filter_map(|((row, col), value)| (value != 0.0).then_some((row, col, value)))
             .collect();
-        let solution = solve_sparse_lu(dimension, &entries, &rhs)?;
-        if solution.iter().any(|value| !value.is_finite()) {
-            return Err(TransientError::Circuit(CircuitError::NonFiniteSolution));
-        }
-        let backward_error = componentwise_backward_error(dimension, &entries, &rhs, &solution);
-        if !backward_error.is_finite() || backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR {
-            return Err(TransientError::Circuit(
-                CircuitError::BackwardErrorTooLarge {
-                    value: backward_error,
-                    tolerance: MAX_COMPONENTWISE_BACKWARD_ERROR,
-                },
-            ));
-        }
+        let (solution, nonlinear_branch_currents, backward_error) = if let Some(network) =
+            equivalent_network
+        {
+            let solved = network
+                .solve_dc_with_options(nonlinear_options)
+                .map_err(map_shockley_newton_error)?;
+            let mut solution = vec![0.0; dimension];
+            for (node, index) in &node_indices {
+                solution[*index] = solved
+                    .node_voltage(node)
+                    .ok_or(TransientError::Circuit(CircuitError::NonFiniteSolution))?
+                    .get();
+            }
+            for (index, source) in voltage_sources.iter().enumerate() {
+                solution[node_count + index] = solved
+                    .branch_current(source.id())
+                    .ok_or(TransientError::Circuit(CircuitError::NonFiniteSolution))?
+                    .get();
+            }
+            let currents = self
+                .network
+                .elements
+                .iter()
+                .filter_map(|element| {
+                    solved
+                        .branch_current(element.id())
+                        .map(|current| (element.id().to_owned(), current.get()))
+                })
+                .collect::<BTreeMap<_, _>>();
+            (
+                solution,
+                Some(currents),
+                solved.componentwise_backward_error(),
+            )
+        } else {
+            let solution = solve_sparse_lu(dimension, &entries, &rhs)?;
+            if solution.iter().any(|value| !value.is_finite()) {
+                return Err(TransientError::Circuit(CircuitError::NonFiniteSolution));
+            }
+            let backward_error = componentwise_backward_error(dimension, &entries, &rhs, &solution);
+            if !backward_error.is_finite() || backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR {
+                return Err(TransientError::Circuit(
+                    CircuitError::BackwardErrorTooLarge {
+                        value: backward_error,
+                        tolerance: MAX_COMPONENTWISE_BACKWARD_ERROR,
+                    },
+                ));
+            }
+            (solution, None, backward_error)
+        };
 
         let mut node_voltages = BTreeMap::new();
         for (node, index) in &node_indices {
@@ -734,11 +1079,15 @@ impl LinearRlcCircuit {
                 }
                 Element::CurrentSource { current, .. } => current.get(),
                 Element::VoltageSource { .. } => solution[voltage_source_rows[element.id()]],
-                Element::ShockleyDiode { id, .. } => {
-                    return Err(TransientError::Circuit(
-                        CircuitError::UnexpectedNonlinearElement(id.clone()),
-                    ));
-                }
+                Element::ShockleyDiode { id, .. } => nonlinear_branch_currents
+                    .as_ref()
+                    .and_then(|currents| currents.get(id))
+                    .copied()
+                    .ok_or_else(|| {
+                        TransientError::Circuit(CircuitError::UnexpectedNonlinearElement(
+                            id.clone(),
+                        ))
+                    })?,
             };
             branch_currents.insert(
                 element.id().to_owned(),
@@ -807,10 +1156,11 @@ impl LinearRlcCircuit {
         // Report energy over this completed interval. With backward Euler,
         // terminal work dt*v_new*i_new exceeds the change in a reactive
         // element's stored energy by 1/2*C*(delta-v)^2 or 1/2*L*(delta-i)^2.
-        // Keep that numerical dissipation explicit instead of hiding it in
-        // physical resistor losses.
+        // Diode terminal work is conduction heat; keep it separate from
+        // resistor heat and from numerical dissipation.
         let mut source_energy_delivered = 0.0;
         let mut resistor_energy_dissipated = 0.0;
+        let mut diode_conduction_heat = 0.0;
         for element in &self.network.elements {
             let (positive, negative) = element.terminals();
             let voltage =
@@ -836,9 +1186,16 @@ impl LinearRlcCircuit {
                     }
                 }
                 Element::ShockleyDiode { id, .. } => {
-                    return Err(TransientError::Circuit(
-                        CircuitError::UnexpectedNonlinearElement(id.clone()),
-                    ));
+                    if interval_energy < 0.0 {
+                        return Err(TransientError::NegativeDiodeConductionHeat {
+                            element: id.clone(),
+                            joules: interval_energy,
+                        });
+                    }
+                    diode_conduction_heat += interval_energy;
+                    if !diode_conduction_heat.is_finite() {
+                        return Err(TransientError::NonFiniteEnergyBalance);
+                    }
                 }
             }
         }
@@ -870,6 +1227,7 @@ impl LinearRlcCircuit {
         }
         let residual = source_energy_delivered
             - resistor_energy_dissipated
+            - diode_conduction_heat
             - capacitor_energy_change
             - inductor_energy_change
             - backward_euler_numerical_dissipation;
@@ -880,6 +1238,8 @@ impl LinearRlcCircuit {
             source_energy_delivered: Joules::new(source_energy_delivered)
                 .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
             resistor_energy_dissipated: Joules::new(resistor_energy_dissipated)
+                .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
+            diode_conduction_heat: Joules::new(diode_conduction_heat)
                 .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
             capacitor_energy_change: Joules::new(capacitor_energy_change)
                 .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
@@ -905,6 +1265,89 @@ impl LinearRlcCircuit {
             componentwise_backward_error: backward_error,
             energy_balance,
         })
+    }
+}
+
+struct BeCompanionSpec<'a> {
+    kind: &'a str,
+    positive: &'a NodeId,
+    negative: &'a NodeId,
+    resistance: f64,
+    history_current: f64,
+    source_element: &'a str,
+}
+
+fn add_be_companion(
+    network: &mut Circuit,
+    next_index: &mut usize,
+    spec: BeCompanionSpec<'_>,
+) -> Result<(), TransientError> {
+    let resistor_id = unique_companion_id(network, next_index, spec.kind, "r")?;
+    let resistance =
+        Ohms::new(spec.resistance).map_err(|_| TransientError::InvalidCompanionResistance {
+            element: spec.source_element.to_owned(),
+        })?;
+    network
+        .add_resistor(
+            &resistor_id,
+            spec.positive.clone(),
+            spec.negative.clone(),
+            resistance,
+        )
+        .map_err(TransientError::Circuit)?;
+
+    let history_id = unique_companion_id(network, next_index, spec.kind, "history")?;
+    let history_current = Amps::new(spec.history_current)
+        .map_err(|_| TransientError::NonFiniteCompanionHistory(spec.source_element.to_owned()))?;
+    network
+        .add_current_source(
+            &history_id,
+            spec.positive.clone(),
+            spec.negative.clone(),
+            history_current,
+        )
+        .map_err(TransientError::Circuit)
+}
+
+fn map_shockley_newton_error(error: CircuitError) -> TransientError {
+    match error {
+        CircuitError::DcNewtonDidNotConverge {
+            iterations,
+            backward_error,
+        } => TransientError::NonlinearDidNotConverge {
+            iterations,
+            backward_error,
+        },
+        CircuitError::DcNewtonLineSearchFailed {
+            iteration,
+            backward_error,
+        } => TransientError::NonlinearLineSearchFailed {
+            iteration,
+            backward_error,
+        },
+        error @ (CircuitError::NonFiniteAssembledSystem
+        | CircuitError::NonFiniteSolution
+        | CircuitError::NonFiniteDiodeEvaluation(_)) => {
+            TransientError::NonFiniteNonlinearSolve(error)
+        }
+        error => TransientError::NonlinearSolve(error),
+    }
+}
+
+fn unique_companion_id(
+    network: &Circuit,
+    next_index: &mut usize,
+    kind: &str,
+    role: &str,
+) -> Result<String, TransientError> {
+    loop {
+        let candidate = format!("__electrocad_be_{kind}_{}_{}", *next_index, role);
+        *next_index = next_index
+            .checked_add(1)
+            .ok_or(TransientError::CompanionIdentifierExhausted)?;
+        if !network.element_ids.contains(&candidate) {
+            return Ok(candidate);
+        }
     }
 }
 
@@ -1011,14 +1454,15 @@ impl TransientSample {
 /// Signed, per-step energy accounting for a fixed-step backward-Euler solve.
 ///
 /// The residual is
-/// `source delivery - resistor dissipation - stored-energy change - numerical
-/// dissipation`. Source delivery is signed, so sources that absorb energy have
-/// negative values. The numerical dissipation is the known discrete loss of
-/// backward Euler and is not physical heat.
+/// `source delivery - resistor heat - diode conduction heat - stored-energy
+/// change - numerical dissipation`. Source delivery is signed, so sources that
+/// absorb energy have negative values. The numerical dissipation is the known
+/// discrete loss of backward Euler and is not physical heat.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransientEnergyBalance {
     source_energy_delivered: Joules,
     resistor_energy_dissipated: Joules,
+    diode_conduction_heat: Joules,
     capacitor_energy_change: Joules,
     inductor_energy_change: Joules,
     backward_euler_numerical_dissipation: Joules,
@@ -1034,6 +1478,14 @@ impl TransientEnergyBalance {
     /// Energy absorbed by resistors during this interval.
     pub const fn resistor_energy_dissipated(self) -> Joules {
         self.resistor_energy_dissipated
+    }
+
+    /// Heat generated by ideal Shockley diode conduction during this interval.
+    ///
+    /// This is zero for LinearRlcCircuit samples. It is not diode energy
+    /// storage; the model contains no junction capacitance or charge state.
+    pub const fn diode_conduction_heat(self) -> Joules {
+        self.diode_conduction_heat
     }
 
     /// Change in total capacitor electric-field energy during this interval.
@@ -1081,6 +1533,9 @@ pub enum TransientError {
     InitialStateUnderdetermined,
     InitialStateSolveFailure(CircuitError),
     NonFiniteInitialVoltageConstraint(String),
+    InitialDiodeVoltageUndetermined {
+        element: String,
+    },
     InvalidTimeStep(f64),
     ZeroSteps,
     NoReactiveElements,
@@ -1096,6 +1551,25 @@ pub enum TransientError {
     NonFiniteInductorCompanionConductance {
         element: String,
         siemens: f64,
+    },
+    InvalidCompanionResistance {
+        element: String,
+    },
+    NonFiniteCompanionHistory(String),
+    CompanionIdentifierExhausted,
+    NonlinearSolve(CircuitError),
+    NonlinearDidNotConverge {
+        iterations: usize,
+        backward_error: f64,
+    },
+    NonlinearLineSearchFailed {
+        iteration: usize,
+        backward_error: f64,
+    },
+    NonFiniteNonlinearSolve(CircuitError),
+    NegativeDiodeConductionHeat {
+        element: String,
+        joules: f64,
     },
     NonFiniteCapacitorState(String),
     NonFiniteInductorState(String),
@@ -1142,6 +1616,10 @@ impl fmt::Display for TransientError {
                 f,
                 "initial voltage constraint for {element:?} caused non-finite voltage arithmetic"
             ),
+            Self::InitialDiodeVoltageUndetermined { element } => write!(
+                f,
+                "initial voltage across Shockley diode {element:?} is not fixed by ideal voltage sources or capacitor initial voltages"
+            ),
             Self::InvalidTimeStep(seconds) => write!(
                 f,
                 "backward-Euler timestep must be finite and positive, got {seconds} s"
@@ -1165,6 +1643,41 @@ impl fmt::Display for TransientError {
             Self::NonFiniteInductorCompanionConductance { element, siemens } => write!(
                 f,
                 "inductor {element:?} produced unrepresentable backward-Euler companion conductance {siemens} S"
+            ),
+            Self::InvalidCompanionResistance { element } => write!(
+                f,
+                "element {element:?} produced an unrepresentable backward-Euler companion resistance"
+            ),
+            Self::NonFiniteCompanionHistory(element) => write!(
+                f,
+                "element {element:?} produced a non-finite backward-Euler history current"
+            ),
+            Self::CompanionIdentifierExhausted => {
+                f.write_str("could not allocate a unique backward-Euler companion identifier")
+            }
+            Self::NonlinearSolve(error) => {
+                write!(f, "nonlinear backward-Euler MNA solve failed: {error}")
+            }
+            Self::NonlinearDidNotConverge {
+                iterations,
+                backward_error,
+            } => write!(
+                f,
+                "backward-Euler nonlinear solve did not converge after {iterations} updates; componentwise error {backward_error:e}"
+            ),
+            Self::NonlinearLineSearchFailed {
+                iteration,
+                backward_error,
+            } => write!(
+                f,
+                "backward-Euler nonlinear line search failed at update {iteration}; componentwise error {backward_error:e}"
+            ),
+            Self::NonFiniteNonlinearSolve(error) => {
+                write!(f, "backward-Euler nonlinear solve produced non-finite arithmetic: {error}")
+            }
+            Self::NegativeDiodeConductionHeat { element, joules } => write!(
+                f,
+                "Shockley diode {element:?} produced negative conduction heat {joules:e} J"
             ),
             Self::NonFiniteCapacitorState(element) => write!(
                 f,
@@ -1196,7 +1709,10 @@ impl fmt::Display for TransientError {
 impl std::error::Error for TransientError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Circuit(error) | Self::InitialStateSolveFailure(error) => Some(error),
+            Self::Circuit(error)
+            | Self::InitialStateSolveFailure(error)
+            | Self::NonlinearSolve(error)
+            | Self::NonFiniteNonlinearSolve(error) => Some(error),
             _ => None,
         }
     }
@@ -1302,6 +1818,7 @@ mod tests {
         // backward-Euler discretization loss remains a separate exact term.
         let scale = balance.source_energy_delivered().get().abs()
             + balance.resistor_energy_dissipated().get().abs()
+            + balance.diode_conduction_heat().get().abs()
             + balance.capacitor_energy_change().get().abs()
             + balance.inductor_energy_change().get().abs()
             + balance.backward_euler_numerical_dissipation().get().abs();
@@ -1312,6 +1829,274 @@ mod tests {
             balance.residual().get(),
             tolerance
         );
+    }
+
+    struct ShockleyClampReference {
+        dt: f64,
+        capacitance: f64,
+        source_voltage: f64,
+        resistance: f64,
+        saturation_current: f64,
+        emission_coefficient: f64,
+        temperature_k: f64,
+    }
+
+    fn bisect_be_shockley_clamp_voltage(
+        previous_voltage: f64,
+        reference: &ShockleyClampReference,
+    ) -> f64 {
+        let thermal_voltage = 8.617_333_262_145_179e-5 * reference.temperature_k;
+        let residual = |voltage: f64| {
+            reference.capacitance / reference.dt * (voltage - previous_voltage)
+                + (voltage - reference.source_voltage) / reference.resistance
+                + reference.saturation_current
+                    * (voltage / (reference.emission_coefficient * thermal_voltage)).exp_m1()
+        };
+        let mut lower = 0.0;
+        let mut upper = reference.source_voltage;
+        assert!(residual(lower) < 0.0);
+        assert!(residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    fn shockley_rc_clamp() -> (ShockleyRlcCircuit, NodeId, NodeId) {
+        let mut circuit = ShockleyRlcCircuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let output = circuit.add_node("output").unwrap();
+        circuit
+            .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(1.0))
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply.clone(), output.clone(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                output.clone(),
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                Kelvins::new(300.0).unwrap(),
+            )
+            .unwrap();
+        (circuit, supply, output)
+    }
+
+    #[test]
+    fn shockley_backward_euler_rc_clamp_matches_stepwise_bisection_and_energy() {
+        // This validates the fixed-temperature ideal Shockley branch under
+        // repeated backward-Euler steps. It excludes diode capacitance,
+        // reverse breakdown, charge storage, temperature dependence, and
+        // self-heating. The independent scalar KCL reference checks the
+        // discrete equations; this is not a continuous-time convergence claim.
+        let (circuit, supply, output) = shockley_rc_clamp();
+        let dt = 1.0e-4;
+        let steps = 10;
+        let source_voltage = 1.0;
+        let resistance = 1.0e3;
+        let capacitance = 1.0e-6;
+        let saturation_current = 1.0e-12;
+        let emission_coefficient = 1.0;
+        let temperature_k = 300.0;
+        let reference = ShockleyClampReference {
+            dt,
+            capacitance,
+            source_voltage,
+            resistance,
+            saturation_current,
+            emission_coefficient,
+            temperature_k,
+        };
+        let samples = circuit.run_backward_euler(seconds(dt), steps).unwrap();
+        let explicit_50 = circuit
+            .run_backward_euler_with_options(
+                seconds(dt),
+                steps,
+                DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(samples, explicit_50);
+        assert_eq!(samples.len(), steps);
+
+        let mut previous_voltage = 0.0;
+        for (index, sample) in samples.iter().enumerate() {
+            let expected_voltage = bisect_be_shockley_clamp_voltage(previous_voltage, &reference);
+            let diode_current = saturation_current
+                * (expected_voltage
+                    / (emission_coefficient * 8.617_333_262_145_179e-5 * temperature_k))
+                    .exp_m1();
+            let resistor_current = (source_voltage - expected_voltage) / resistance;
+            let capacitor_current = capacitance * (expected_voltage - previous_voltage) / dt;
+            let source_energy = source_voltage * resistor_current * dt;
+            let resistor_heat = resistor_current * resistor_current * resistance * dt;
+            let diode_heat = expected_voltage * diode_current * dt;
+            let capacitor_energy_change = 0.5
+                * capacitance
+                * (expected_voltage * expected_voltage - previous_voltage.powi(2));
+            let backward_euler_dissipation =
+                0.5 * capacitance * (expected_voltage - previous_voltage).powi(2);
+
+            assert!((sample.time().get() - dt * (index + 1) as f64).abs() <= 1.0e-18);
+            assert!((sample.node_voltage(&supply).unwrap().get() - source_voltage).abs() < 1.0e-14);
+            assert!(
+                (sample.node_voltage(&output).unwrap().get() - expected_voltage).abs() < 2.0e-12,
+                "step {} node voltage mismatch",
+                index + 1
+            );
+            assert!(
+                (sample.branch_current("R1").unwrap().get() - resistor_current).abs() < 2.0e-15
+            );
+            assert!((sample.branch_current("D1").unwrap().get() - diode_current).abs() < 2.0e-15);
+            assert!(
+                (sample.branch_current("C1").unwrap().get() - capacitor_current).abs() < 2.0e-15
+            );
+            assert!(
+                (sample.branch_current("V1").unwrap().get() + resistor_current).abs() < 2.0e-15
+            );
+            assert!(resistor_current > 0.0 && diode_current > 0.0 && capacitor_current > 0.0);
+            assert!(
+                (resistor_current - diode_current - capacitor_current).abs() < 2.0e-15,
+                "step {} KCL mismatch",
+                index + 1
+            );
+            assert!(sample.componentwise_backward_error() <= MAX_COMPONENTWISE_BACKWARD_ERROR);
+
+            let energy = sample.energy_balance();
+            assert!((energy.source_energy_delivered().get() - source_energy).abs() < 2.0e-19);
+            assert!((energy.resistor_energy_dissipated().get() - resistor_heat).abs() < 2.0e-19);
+            assert!((energy.diode_conduction_heat().get() - diode_heat).abs() < 2.0e-19);
+            assert!(
+                (energy.capacitor_energy_change().get() - capacitor_energy_change).abs() < 2.0e-19
+            );
+            assert!(
+                (energy.backward_euler_numerical_dissipation().get() - backward_euler_dissipation)
+                    .abs()
+                    < 2.0e-19
+            );
+            assert_energy_residual_within_mna_tolerance(energy);
+            previous_voltage = expected_voltage;
+        }
+        assert!(samples.last().unwrap().node_voltage(&output).unwrap().get() > 0.5);
+    }
+
+    #[test]
+    fn shockley_transient_rejects_unconstrained_initial_diode_voltage() {
+        let mut circuit = ShockleyRlcCircuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let diode_node = circuit.add_node("diode_node").unwrap();
+        let capacitor_node = circuit.add_node("capacitor_node").unwrap();
+        circuit
+            .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(1.0))
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply, diode_node.clone(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_resistor("R2", diode_node.clone(), NodeId::ground(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                capacitor_node,
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                diode_node,
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                Kelvins::new(300.0).unwrap(),
+            )
+            .unwrap();
+
+        assert_eq!(
+            circuit.run_backward_euler(seconds(1.0e-4), 1),
+            Err(TransientError::InitialDiodeVoltageUndetermined {
+                element: "D1".to_owned(),
+            })
+        );
+    }
+
+    #[test]
+    fn shockley_transient_reports_iteration_limit_as_transient_error() {
+        let (circuit, _, _) = shockley_rc_clamp();
+        assert!(matches!(
+            circuit.run_backward_euler_with_options(
+                seconds(1.0e-4),
+                1,
+                DcNewtonOptions {
+                    max_iterations: 1,
+                    ..DcNewtonOptions::default()
+                }
+            ),
+            Err(TransientError::NonlinearDidNotConverge { iterations: 1, .. })
+                | Err(TransientError::NonlinearLineSearchFailed { iteration: 1, .. })
+        ));
+    }
+
+    #[test]
+    fn linear_rlc_transient_still_rejects_shockley_elements() {
+        let mut circuit = LinearRlcCircuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let output = circuit.add_node("output").unwrap();
+        circuit
+            .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(1.0))
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply, output.clone(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        circuit
+            .network
+            .add_shockley_diode(
+                "D1",
+                output,
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                Kelvins::new(300.0).unwrap(),
+            )
+            .unwrap();
+
+        assert!(matches!(
+            circuit.run_backward_euler(seconds(1.0e-4), 1),
+            Err(TransientError::Circuit(
+                CircuitError::UnexpectedNonlinearElement(id)
+            )) if id == "D1"
+        ));
     }
 
     fn rc_charging_circuit() -> (LinearRcCircuit, NodeId) {
@@ -1921,23 +2706,23 @@ mod tests {
 
             let inconsistent =
                 source_initial_constraint_loop([source_scale, 1.0, -source_scale, -2.0]);
-            assert_eq!(
+            assert!(matches!(
                 inconsistent.validate_initial_conditions(),
                 Err(TransientError::InconsistentInitialVoltage {
-                    element: "V4".into(),
-                    residual_volts: 1.0,
-                })
-            );
+                    element,
+                    residual_volts,
+                }) if element == "V4" && residual_volts == 1.0
+            ));
 
             let large_closing_mismatch =
                 source_initial_constraint_loop([-source_scale, -1.0, 0.0, source_scale]);
-            assert_eq!(
+            assert!(matches!(
                 large_closing_mismatch.validate_initial_conditions(),
                 Err(TransientError::InconsistentInitialVoltage {
-                    element: "V4".into(),
-                    residual_volts: 1.0,
-                })
-            );
+                    element,
+                    residual_volts,
+                }) if element == "V4" && residual_volts == 1.0
+            ));
         }
 
         let decimal_cycle = source_initial_constraint_loop([0.1, 0.2, 0.0, -0.3]);
