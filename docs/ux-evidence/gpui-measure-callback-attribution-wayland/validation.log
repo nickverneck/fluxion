@@ -1,0 +1,64 @@
+warning: unused import: `scheduler::RunnableMeta`
+  --> /tmp/electrocad-gpui-measure-callback-worktree/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/platform.rs:23:9
+   |
+23 | pub use scheduler::RunnableMeta;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `scheduler::RunnableMeta`
+  --> /tmp/electrocad-gpui-measure-callback-worktree/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/platform.rs:23:9
+   |
+23 | pub use scheduler::RunnableMeta;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `scheduler::RunnableMeta`
+  --> /tmp/electrocad-gpui-measure-callback-worktree/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/platform.rs:23:9
+   |
+23 | pub use scheduler::RunnableMeta;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+
+running 353 tests
+....................................................................................... 87/353
+....................................................................................... 174/353
+....................................................................................... 261/353
+....................................................................................... 348/353
+.....
+test result: ok. 353 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+warning: unused import: `scheduler::RunnableMeta`
+  --> /tmp/electrocad-gpui-measure-callback-worktree/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/platform.rs:23:9
+   |
+23 | pub use scheduler::RunnableMeta;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `rems`
+  --> /tmp/electrocad-gpui-measure-callback-worktree/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/window.rs:27:74
+   |
+27 |     WindowVisibility, new_platform_input_handler, point, prelude::*, px, rems, size,
+   |                                                                          ^^^^
+
+warning: unused import: `scheduler::RunnableMeta`
+  --> /tmp/electrocad-gpui-measure-callback-worktree/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/platform.rs:23:9
+   |
+23 | pub use scheduler::RunnableMeta;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `scheduler::RunnableMeta`
+  --> /tmp/electrocad-gpui-measure-callback-worktree/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/platform.rs:23:9
+   |
+23 | pub use scheduler::RunnableMeta;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+Result: every command in validation-commands.txt exited with status 0.

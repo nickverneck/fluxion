@@ -1,0 +1,9 @@
+cargo +1.97.1 fmt --manifest-path prototypes/workbench-ui/Cargo.toml
+rustup run 1.97.1 rustfmt --edition 2024 target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/window.rs target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/profiler.rs
+git diff --check
+CARGO_TARGET_DIR=/tmp/electrocad-gpui-measure-callback-target cargo +1.97.1 check --quiet --manifest-path prototypes/workbench-ui/Cargo.toml
+CARGO_TARGET_DIR=/tmp/electrocad-gpui-measure-callback-target cargo +1.97.1 check --quiet --manifest-path prototypes/workbench-ui/Cargo.toml --features frame-pacing-profiler
+CARGO_TARGET_DIR=/tmp/electrocad-gpui-measure-callback-target cargo +1.97.1 test --quiet --manifest-path prototypes/workbench-ui/Cargo.toml --features frame-pacing-profiler
+CARGO_TARGET_DIR=/tmp/electrocad-gpui-measure-callback-target cargo +1.97.1 check --quiet --release --manifest-path prototypes/workbench-ui/Cargo.toml --features frame-pacing-profiler
+CARGO_TARGET_DIR=/tmp/electrocad-gpui-measure-callback-target cargo +1.97.1 build --quiet --manifest-path prototypes/workbench-ui/Cargo.toml --features frame-pacing-profiler
+CARGO_TARGET_DIR=/tmp/electrocad-gpui-measure-callback-target cargo +1.97.1 clippy --quiet --manifest-path prototypes/workbench-ui/Cargo.toml --features frame-pacing-profiler --bin electrocad-workbench-prototype

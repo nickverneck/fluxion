@@ -1,0 +1,15 @@
+monitor_before_after_equal=true
+clients_before_after_equal=true
+workspace_before_after_equal=true
+cursor_before_after_equal=true (493, 491)
+config_restored=true sha256=03328c834226cb329247a64d69f87656842162c9dfc17ef3136a845e77ae7fad
+desktop_pixels_identical=true dimensions=3840x2160
+1000-a: size=1000x700 native_wayland=true samples=60 callbacks_per_sample=801 nested=0 mean_closure_ok=true
+1000-b: size=1000x700 native_wayland=true samples=60 callbacks_per_sample=801 nested=0 mean_closure_ok=true
+1256-a: size=1256x756 native_wayland=true samples=60 callbacks_per_sample=830 nested=0 mean_closure_ok=true
+1256-b: size=1256x756 native_wayland=true samples=60 callbacks_per_sample=830 nested=0 mean_closure_ok=true
+1000-control: attribution_disabled=true draws=66 unavailable=66
+1000-control-b: attribution_disabled=true draws=67 unavailable=67
+1256-control: attribution_disabled=true draws=63 unavailable=63
+1256-control-b: attribution_disabled=true draws=57 unavailable=57
+All per-run cursor snapshots match (493, 491).

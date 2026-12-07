@@ -1,0 +1,617 @@
+--- a/bite-gp-authoring/src/window.rs
++++ b/bite-gp-authoring/src/window.rs
+@@ -54,6 +54,8 @@
+ use scheduler::Instant;
+ use slotmap::SlotMap;
+ use smallvec::SmallVec;
++#[cfg(all(debug_assertions, feature = "profiler"))]
++use std::sync::OnceLock;
+ use std::{
+     any::{Any, TypeId},
+     borrow::Cow,
+@@ -89,6 +91,24 @@
+     atomic_incr_if_not_zero, ceil_to_device_pixel, floor_to_device_pixel, round_half_toward_zero,
+     round_half_toward_zero_f64, round_stroke_to_device_pixel, round_to_device_pixel,
+ };
++
++#[cfg(feature = "profiler")]
++fn root_prepaint_breakdown_enabled() -> bool {
++    #[cfg(debug_assertions)]
++    {
++        static ENABLED: OnceLock<bool> = OnceLock::new();
++        *ENABLED.get_or_init(|| {
++            matches!(
++                std::env::var("ELECTROCAD_GPUI_PREPAINT_DIAGNOSTICS").as_deref(),
++                Ok("1" | "true")
++            )
++        })
++    }
++    #[cfg(not(debug_assertions))]
++    {
++        false
++    }
++}
+ pub use prompts::*;
+ 
+ /// A 6:5 aspect ratio minimum window size to be used for functional,
+@@ -1358,6 +1378,27 @@
+     /// When the frame's prepaint pass began, for `record_draw_phases`.
+     #[cfg(feature = "profiler")]
+     draw_prepaint_start: Option<Instant>,
++    /// Temporary opt-in root layout/prepaint attribution state.
++    #[cfg(feature = "profiler")]
++    root_prepaint_breakdown_enabled: bool,
++    #[cfg(feature = "profiler")]
++    root_layout_compute_depth: usize,
++    #[cfg(feature = "profiler")]
++    root_layout_compute_duration: Duration,
++    #[cfg(feature = "profiler")]
++    root_layout_measure_callback_depth: usize,
++    #[cfg(feature = "profiler")]
++    root_layout_measure_callback_started: Option<Instant>,
++    #[cfg(feature = "profiler")]
++    root_layout_measure_callback_duration: Duration,
++    #[cfg(feature = "profiler")]
++    root_layout_measure_callback_count: u64,
++    #[cfg(feature = "profiler")]
++    root_layout_measure_callback_nested_count: u64,
++    /// `(root call duration, compute-layout duration, callback union duration,
++    /// callback invocation count, nested callback invocation count)`.
++    #[cfg(feature = "profiler")]
++    root_prepaint_measurements: Option<(Duration, Duration, Duration, u64, u64)>,
+ }
+ 
+ /// State a window keeps across frames.
+@@ -2506,6 +2547,24 @@
+                 draw_request_layout_start: None,
+                 #[cfg(feature = "profiler")]
+                 draw_prepaint_start: None,
++                #[cfg(feature = "profiler")]
++                root_prepaint_breakdown_enabled: false,
++                #[cfg(feature = "profiler")]
++                root_layout_compute_depth: 0,
++                #[cfg(feature = "profiler")]
++                root_layout_compute_duration: Duration::ZERO,
++                #[cfg(feature = "profiler")]
++                root_layout_measure_callback_depth: 0,
++                #[cfg(feature = "profiler")]
++                root_layout_measure_callback_started: None,
++                #[cfg(feature = "profiler")]
++                root_layout_measure_callback_duration: Duration::ZERO,
++                #[cfg(feature = "profiler")]
++                root_layout_measure_callback_count: 0,
++                #[cfg(feature = "profiler")]
++                root_layout_measure_callback_nested_count: 0,
++                #[cfg(feature = "profiler")]
++                root_prepaint_measurements: None,
+             },
+         })
+     }
+@@ -4163,6 +4222,19 @@
+         self.core.invalidator.set_phase(DrawPhase::Prepaint);
+         self.frame_state.tooltip_bounds.take();
+ 
++        #[cfg(feature = "profiler")]
++        {
++            self.frame_state.root_prepaint_breakdown_enabled = root_prepaint_breakdown_enabled();
++            self.frame_state.root_layout_compute_depth = 0;
++            self.frame_state.root_layout_compute_duration = Duration::ZERO;
++            self.frame_state.root_layout_measure_callback_depth = 0;
++            self.frame_state.root_layout_measure_callback_started = None;
++            self.frame_state.root_layout_measure_callback_duration = Duration::ZERO;
++            self.frame_state.root_layout_measure_callback_count = 0;
++            self.frame_state.root_layout_measure_callback_nested_count = 0;
++            self.frame_state.root_prepaint_measurements = None;
++        }
++
+         self.core.a11y.sync_active_flag();
+         if self.core.a11y.is_active() {
+             self.core.a11y.begin_frame();
+@@ -4205,9 +4277,24 @@
+             root_size,
+             scale_factor,
+         );
++        #[cfg(feature = "profiler")]
++        let root_prepaint_started = self
++            .frame_state
++            .root_prepaint_breakdown_enabled
++            .then(Instant::now);
+         roots
+             .root
+             .prepaint_as_root(Point::default(), root_size.into(), self, cx);
++        #[cfg(feature = "profiler")]
++        if let Some(started) = root_prepaint_started {
++            self.frame_state.root_prepaint_measurements = Some((
++                started.elapsed(),
++                self.frame_state.root_layout_compute_duration,
++                self.frame_state.root_layout_measure_callback_duration,
++                self.frame_state.root_layout_measure_callback_count,
++                self.frame_state.root_layout_measure_callback_nested_count,
++            ));
++        }
+ 
+         #[cfg(any(feature = "inspector", debug_assertions))]
+         {
+@@ -4277,12 +4364,46 @@
+                 .draw_prepaint_start
+                 .take()
+                 .unwrap_or(paint_start);
++            let prepaint = paint_start.duration_since(prepaint_start);
++            let root_prepaint_breakdown =
++                self.frame_state.root_prepaint_measurements.take().and_then(
++                    |(
++                        root_total,
++                        compute_layout,
++                        callback_duration,
++                        callback_count,
++                        nested_count,
++                    )| {
++                        let bounds_recursive_prepaint = root_total.checked_sub(compute_layout)?;
++                        let compute_layout_outside_callbacks =
++                            compute_layout.checked_sub(callback_duration)?;
++                        let surrounding_remainder = prepaint.checked_sub(root_total)?;
++                        Some((
++                            compute_layout,
++                            callback_duration,
++                            compute_layout_outside_callbacks,
++                            callback_count,
++                            nested_count,
++                            bounds_recursive_prepaint,
++                            surrounding_remainder,
++                        ))
++                    },
++                );
+             self.core
+                 .window_profiler
+                 .record_draw_phases(profiler::DrawPhases {
+                     request_layout: prepaint_start.duration_since(request_layout_start),
+-                    prepaint: paint_start.duration_since(prepaint_start),
++                    prepaint,
+                     paint: Instant::now().duration_since(paint_start),
++                    root_compute_layout: root_prepaint_breakdown.map(|values| values.0),
++                    root_measure_callback_duration: root_prepaint_breakdown.map(|values| values.1),
++                    root_compute_layout_outside_callbacks: root_prepaint_breakdown
++                        .map(|values| values.2),
++                    root_measure_callback_count: root_prepaint_breakdown.map(|values| values.3),
++                    root_measure_callback_nested_count: root_prepaint_breakdown
++                        .map(|values| values.4),
++                    root_bounds_recursive_prepaint: root_prepaint_breakdown.map(|values| values.5),
++                    surrounding_prepaint_remainder: root_prepaint_breakdown.map(|values| values.6),
+                 });
+         }
+ 
+@@ -5884,15 +6005,52 @@
+             let frame_state = frame_state
+                 .downcast_mut::<WindowFrameState>()
+                 .expect("measure context window half should be a window's frame state");
++
++            #[cfg(feature = "profiler")]
++            let root_callback_tracked = frame_state.root_prepaint_breakdown_enabled
++                && frame_state.root_layout_compute_depth > 0;
++
++            #[cfg(feature = "profiler")]
++            if root_callback_tracked {
++                frame_state.root_layout_measure_callback_count = frame_state
++                    .root_layout_measure_callback_count
++                    .saturating_add(1);
++                if frame_state.root_layout_measure_callback_depth == 0 {
++                    frame_state.root_layout_measure_callback_started = Some(Instant::now());
++                } else {
++                    frame_state.root_layout_measure_callback_nested_count = frame_state
++                        .root_layout_measure_callback_nested_count
++                        .saturating_add(1);
++                }
++                frame_state.root_layout_measure_callback_depth += 1;
++            }
++
+             let cx = app
+                 .downcast_mut::<App>()
+                 .expect("measure context app should be an App");
+-            measure(
+-                known_dimensions,
+-                available_space,
+-                &mut Window { core, frame_state },
+-                cx,
+-            )
++            let mut window = Window { core, frame_state };
++            let measured_size = measure(known_dimensions, available_space, &mut window, cx);
++
++            #[cfg(feature = "profiler")]
++            if root_callback_tracked {
++                let frame_state = &mut window.frame_state;
++                let callback_duration = if frame_state.root_layout_measure_callback_depth == 1 {
++                    frame_state
++                        .root_layout_measure_callback_started
++                        .take()
++                        .map(|started| started.elapsed())
++                } else {
++                    None
++                };
++                frame_state.root_layout_measure_callback_depth -= 1;
++                if let Some(callback_duration) = callback_duration {
++                    frame_state.root_layout_measure_callback_duration = frame_state
++                        .root_layout_measure_callback_duration
++                        .saturating_add(callback_duration);
++                }
++            }
++
++            measured_size
+         };
+         self.frame_state.layout_session.request_measured_layout(
+             &engine_style,
+@@ -5915,6 +6073,14 @@
+     ) {
+         self.core.invalidator.debug_assert_prepaint();
+ 
++        #[cfg(feature = "profiler")]
++        let outermost_root_compute_started = if self.frame_state.root_prepaint_breakdown_enabled {
++            self.frame_state.root_layout_compute_depth += 1;
++            (self.frame_state.root_layout_compute_depth == 1).then(Instant::now)
++        } else {
++            None
++        };
++
+         let scale_factor = self.scale_factor();
+         let layout_session = self.frame_state.layout_session.clone();
+         let core = &mut *self.core;
+@@ -5929,6 +6095,17 @@
+                 cx,
+             },
+         );
++
++        #[cfg(feature = "profiler")]
++        if self.frame_state.root_prepaint_breakdown_enabled {
++            self.frame_state.root_layout_compute_depth -= 1;
++            if let Some(started) = outermost_root_compute_started {
++                self.frame_state.root_layout_compute_duration = self
++                    .frame_state
++                    .root_layout_compute_duration
++                    .saturating_add(started.elapsed());
++            }
++        }
+     }
+ 
+     /// Obtain the bounds computed for the given LayoutId relative to the window. This method will usually be invoked by
+--- a/bite-gp-authoring/src/profiler.rs
++++ b/bite-gp-authoring/src/profiler.rs
+@@ -828,6 +828,35 @@
+     pub prepaint: Duration,
+     /// Painting elements into the scene.
+     pub paint: Duration,
++    /// CPU duration of outermost `Window::compute_layout` calls while the
++    /// root is being prepainted. Includes GPUI wrapper work, Taffy computation,
++    /// and measure callbacks. Present only when the temporary root-prepaint
++    /// diagnostic is enabled and its intervals reconcile.
++    pub root_compute_layout: Option<Duration>,
++    /// Union wall time occupied by synchronous layout measure callback calls
++    /// within the root `Window::compute_layout` intervals. Includes callback
++    /// body and GPUI context-wrapper time. Nested callbacks are included once
++    /// in this duration; their invocations remain included in the count.
++    pub root_measure_callback_duration: Option<Duration>,
++    /// Number of layout measure callback invocations inside root compute-layout
++    /// intervals, including nested invocations.
++    pub root_measure_callback_count: Option<u64>,
++    /// Number of callback invocations entered while another measure callback
++    /// was active. Nested time is not added twice to the duration.
++    pub root_measure_callback_nested_count: Option<u64>,
++    /// Root `Window::compute_layout` duration after subtracting the callback
++    /// union duration. This residual includes layout-engine work and GPUI
++    /// wrapper work outside callbacks; it is not pure Taffy node time.
++    pub root_compute_layout_outside_callbacks: Option<Duration>,
++    /// Root `prepaint_as_root` duration after subtracting outermost
++    /// `Window::compute_layout` intervals. Includes root bounds resolution,
++    /// descendant lazy pixel-snapped bounds, recursive element hooks, and any
++    /// rebuilt-view layout work outside those measured intervals. This is not
++    /// pure element-hook time.
++    pub root_bounds_recursive_prepaint: Option<Duration>,
++    /// Whole-window prepaint duration after subtracting the root call above.
++    /// Includes root stretching and surrounding window work.
++    pub surrounding_prepaint_remainder: Option<Duration>,
+ }
+ 
+ /// A phase of drawing a view.
+diff --git a/prototypes/workbench-ui/Cargo.lock b/prototypes/workbench-ui/Cargo.lock
+index b7c7d0f..290d00e 100644
+--- a/prototypes/workbench-ui/Cargo.lock
++++ b/prototypes/workbench-ui/Cargo.lock
+@@ -628,8 +628,6 @@ dependencies = [
+ [[package]]
+ name = "bite-gp-authoring"
+ version = "1.25.203"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ca87facb3dc2fbc3bfe34a3b609f4a263439ac9934fd8da07c81237780428c9b"
+ dependencies = [
+  "accesskit",
+  "anyhow",
+diff --git a/prototypes/workbench-ui/Cargo.toml b/prototypes/workbench-ui/Cargo.toml
+index 1617181..9a0585f 100644
+--- a/prototypes/workbench-ui/Cargo.toml
++++ b/prototypes/workbench-ui/Cargo.toml
+@@ -30,6 +30,7 @@ gpui_wgpu = { package = "bite-gp-wgpu", version = "=1.25.203" }
+ wgpu = "=30.0.2"
+ 
+ [patch.crates-io]
++bite-gp-authoring = { path = "../../target/gpui-prepaint-temp/bite-gp-authoring-1.25.203" }
+ # Bite GPUI 1.25.203 pins accesskit_unix 0.22.x, whose AT-SPI common adapter
+ # predates AccessKit's fix for exposing disabled controls as not Enabled/Sensitive.
+ accesskit_atspi_common = { path = "vendor/accesskit_atspi_common" }
+diff --git a/prototypes/workbench-ui/src/main.rs b/prototypes/workbench-ui/src/main.rs
+index 953565a..81baef9 100644
+--- a/prototypes/workbench-ui/src/main.rs
++++ b/prototypes/workbench-ui/src/main.rs
+@@ -57,6 +57,8 @@ const FRAME_PACING_WINDOW_SIZE_ENV: &str = "ELECTROCAD_FRAME_PACING_WINDOW_SIZE"
+ const FRAME_PACING_DIAGNOSTICS_DURATION: Duration = Duration::from_secs(3);
+ #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+ const FRAME_PACING_DIAGNOSTICS_MAX_REDRAWS: usize = 240;
++#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
++const FRAME_PACING_ROOT_PREPAINT_SAMPLES: usize = 60;
+ 
+ #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -84,12 +86,28 @@ struct ViewDurationAggregate {
+     max_ns: u128,
+ }
+ 
++#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
++#[derive(Debug, Default, PartialEq, Eq)]
++struct RootPrepaintSample {
++    compute_layout_ns: u128,
++    measure_callback_ns: u128,
++    compute_layout_outside_callbacks_ns: u128,
++    measure_callback_count: u64,
++    nested_measure_callback_count: u64,
++    bounds_recursive_prepaint_ns: u128,
++    surrounding_prepaint_remainder_ns: u128,
++    whole_prepaint_ns: u128,
++}
++
+ #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+ #[derive(Debug, Default, PartialEq, Eq)]
+ struct GpuiJournalDiagnostics {
+     draw_count: u64,
+     draw_phase_samples_ns: Vec<[u128; 3]>,
+     draw_phase_samples_dropped: u64,
++    root_prepaint_samples: Vec<RootPrepaintSample>,
++    root_prepaint_samples_dropped: u64,
++    root_prepaint_samples_unavailable: u64,
+     views: std::collections::BTreeMap<(&'static str, &'static str), ViewDurationAggregate>,
+     lost_entries: u64,
+ }
+@@ -107,6 +125,46 @@ impl GpuiJournalDiagnostics {
+         } else {
+             self.draw_phase_samples_dropped = self.draw_phase_samples_dropped.saturating_add(1);
+         }
++        match (
++            phases.root_compute_layout,
++            phases.root_measure_callback_duration,
++            phases.root_measure_callback_count,
++            phases.root_measure_callback_nested_count,
++            phases.root_compute_layout_outside_callbacks,
++            phases.root_bounds_recursive_prepaint,
++            phases.surrounding_prepaint_remainder,
++        ) {
++            (
++                Some(compute_layout),
++                Some(measure_callback),
++                Some(measure_callback_count),
++                Some(nested_measure_callback_count),
++                Some(compute_layout_outside_callbacks),
++                Some(bounds_prepaint),
++                Some(remainder),
++            ) => {
++                if self.root_prepaint_samples.len() < FRAME_PACING_ROOT_PREPAINT_SAMPLES {
++                    self.root_prepaint_samples.push(RootPrepaintSample {
++                        compute_layout_ns: compute_layout.as_nanos(),
++                        measure_callback_ns: measure_callback.as_nanos(),
++                        compute_layout_outside_callbacks_ns: compute_layout_outside_callbacks
++                            .as_nanos(),
++                        measure_callback_count,
++                        nested_measure_callback_count,
++                        bounds_recursive_prepaint_ns: bounds_prepaint.as_nanos(),
++                        surrounding_prepaint_remainder_ns: remainder.as_nanos(),
++                        whole_prepaint_ns: phases.prepaint.as_nanos(),
++                    });
++                } else {
++                    self.root_prepaint_samples_dropped =
++                        self.root_prepaint_samples_dropped.saturating_add(1);
++                }
++            }
++            _ => {
++                self.root_prepaint_samples_unavailable =
++                    self.root_prepaint_samples_unavailable.saturating_add(1);
++            }
++        }
+     }
+ 
+     fn record_view(&mut self, name: &'static str, phase: gpui::ViewPhase, duration: Duration) {
+@@ -205,6 +263,110 @@ fn format_gpui_journal_diagnostics(diagnostics: &GpuiJournalDiagnostics) -> Stri
+         );
+     }
+ 
++    {
++        use std::fmt::Write as _;
++        let _ = write!(
++            output,
++            " gpui_root_prepaint_attribution=CPU-wall-time gpui_root_prepaint_samples={} gpui_root_prepaint_samples_dropped={} gpui_root_prepaint_samples_unavailable={} gpui_root_measure_callback_timing=CPU-wall-time-union+GPUI-context-wrapper",
++            diagnostics.root_prepaint_samples.len(),
++            diagnostics.root_prepaint_samples_dropped,
++            diagnostics.root_prepaint_samples_unavailable,
++        );
++        for (name, mut samples) in [
++            (
++                "root_compute_layout",
++                diagnostics
++                    .root_prepaint_samples
++                    .iter()
++                    .map(|sample| sample.compute_layout_ns)
++                    .collect::<Vec<_>>(),
++            ),
++            (
++                "root_measure_callback_duration",
++                diagnostics
++                    .root_prepaint_samples
++                    .iter()
++                    .map(|sample| sample.measure_callback_ns)
++                    .collect(),
++            ),
++            (
++                "root_compute_layout_outside_callbacks",
++                diagnostics
++                    .root_prepaint_samples
++                    .iter()
++                    .map(|sample| sample.compute_layout_outside_callbacks_ns)
++                    .collect(),
++            ),
++            (
++                "root_bounds_recursive_prepaint",
++                diagnostics
++                    .root_prepaint_samples
++                    .iter()
++                    .map(|sample| sample.bounds_recursive_prepaint_ns)
++                    .collect(),
++            ),
++            (
++                "surrounding_prepaint_remainder",
++                diagnostics
++                    .root_prepaint_samples
++                    .iter()
++                    .map(|sample| sample.surrounding_prepaint_remainder_ns)
++                    .collect(),
++            ),
++            (
++                "window_prepaint_same_sample",
++                diagnostics
++                    .root_prepaint_samples
++                    .iter()
++                    .map(|sample| sample.whole_prepaint_ns)
++                    .collect(),
++            ),
++        ] {
++            samples.sort_unstable();
++            if samples.is_empty() {
++                let _ = write!(output, " gpui_{name}[n=0]=n/a");
++                continue;
++            }
++            let p50_index = quantile_index_nearest_rank(samples.len(), 50);
++            let p95_index = quantile_index_nearest_rank(samples.len(), 95);
++            let mean_ns = samples.iter().copied().sum::<u128>() as f64 / samples.len() as f64;
++            let _ = write!(
++                output,
++                " gpui_{name}[n={}]_ms[mean/p50/p95/max]={:.3}/{:.3}/{:.3}/{:.3}",
++                samples.len(),
++                mean_ns / NS_PER_MS,
++                samples[p50_index] as f64 / NS_PER_MS,
++                samples[p95_index] as f64 / NS_PER_MS,
++                samples[samples.len() - 1] as f64 / NS_PER_MS,
++            );
++        }
++        let callback_invocations = diagnostics
++            .root_prepaint_samples
++            .iter()
++            .map(|sample| sample.measure_callback_count)
++            .collect::<Vec<_>>();
++        let nested_callback_invocations = diagnostics
++            .root_prepaint_samples
++            .iter()
++            .map(|sample| sample.nested_measure_callback_count)
++            .collect::<Vec<_>>();
++        if !callback_invocations.is_empty() {
++            let callback_total = callback_invocations.iter().sum::<u64>();
++            let nested_total = nested_callback_invocations.iter().sum::<u64>();
++            let mean_per_sample = callback_total as f64 / callback_invocations.len() as f64;
++            let max_per_sample = callback_invocations
++                .iter()
++                .copied()
++                .max()
++                .unwrap_or_default();
++            let _ = write!(
++                output,
++                " gpui_root_measure_callback_invocations={} gpui_root_measure_callback_nested_invocations={} gpui_root_measure_callbacks_per_sample[mean/max]={:.2}/{}",
++                callback_total, nested_total, mean_per_sample, max_per_sample,
++            );
++        }
++    }
++
+     let mut top_views: Vec<_> = diagnostics.views.iter().collect();
+     top_views.sort_by(|(left_key, left), (right_key, right)| {
+         right
+@@ -311,19 +473,60 @@ mod frame_pacing_diagnostics_tests {
+             request_layout: Duration::from_millis(2),
+             prepaint: Duration::from_millis(3),
+             paint: Duration::from_millis(5),
++            root_compute_layout: Some(Duration::from_millis(1)),
++            root_measure_callback_duration: Some(Duration::from_micros(300)),
++            root_measure_callback_count: Some(3),
++            root_measure_callback_nested_count: Some(1),
++            root_compute_layout_outside_callbacks: Some(Duration::from_micros(700)),
++            root_bounds_recursive_prepaint: Some(Duration::from_millis(1)),
++            surrounding_prepaint_remainder: Some(Duration::from_millis(1)),
+         });
+         diagnostics.record_draw(gpui::DrawPhases {
+             request_layout: Duration::from_millis(1),
+             prepaint: Duration::from_millis(2),
+             paint: Duration::from_millis(1),
++            root_compute_layout: Some(Duration::from_micros(500)),
++            root_measure_callback_duration: Some(Duration::from_micros(100)),
++            root_measure_callback_count: Some(1),
++            root_measure_callback_nested_count: Some(0),
++            root_compute_layout_outside_callbacks: Some(Duration::from_micros(400)),
++            root_bounds_recursive_prepaint: Some(Duration::from_millis(1)),
++            surrounding_prepaint_remainder: Some(Duration::from_micros(500)),
+         });
+ 
+         assert_eq!(
+             format_gpui_journal_diagnostics(&diagnostics),
+-            " gpui_draw_journal_events=2 gpui_draw_phase_request_layout[n=2]_ms[mean/p50/p95/max]=1.500/1.000/2.000/2.000 gpui_draw_phase_prepaint[n=2]_ms[mean/p50/p95/max]=2.500/2.000/3.000/3.000 gpui_draw_phase_paint[n=2]_ms[mean/p50/p95/max]=3.000/1.000/5.000/5.000 gpui_view_self_floor_us=500 gpui_view_self_top=n/a"
++            " gpui_draw_journal_events=2 gpui_draw_phase_request_layout[n=2]_ms[mean/p50/p95/max]=1.500/1.000/2.000/2.000 gpui_draw_phase_prepaint[n=2]_ms[mean/p50/p95/max]=2.500/2.000/3.000/3.000 gpui_draw_phase_paint[n=2]_ms[mean/p50/p95/max]=3.000/1.000/5.000/5.000 gpui_root_prepaint_attribution=CPU-wall-time gpui_root_prepaint_samples=2 gpui_root_prepaint_samples_dropped=0 gpui_root_prepaint_samples_unavailable=0 gpui_root_measure_callback_timing=CPU-wall-time-union+GPUI-context-wrapper gpui_root_compute_layout[n=2]_ms[mean/p50/p95/max]=0.750/0.500/1.000/1.000 gpui_root_measure_callback_duration[n=2]_ms[mean/p50/p95/max]=0.200/0.100/0.300/0.300 gpui_root_compute_layout_outside_callbacks[n=2]_ms[mean/p50/p95/max]=0.550/0.400/0.700/0.700 gpui_root_bounds_recursive_prepaint[n=2]_ms[mean/p50/p95/max]=1.000/1.000/1.000/1.000 gpui_surrounding_prepaint_remainder[n=2]_ms[mean/p50/p95/max]=0.750/0.500/1.000/1.000 gpui_window_prepaint_same_sample[n=2]_ms[mean/p50/p95/max]=2.500/2.000/3.000/3.000 gpui_root_measure_callback_invocations=4 gpui_root_measure_callback_nested_invocations=1 gpui_root_measure_callbacks_per_sample[mean/max]=2.00/3 gpui_view_self_floor_us=500 gpui_view_self_top=n/a"
+         );
+     }
+ 
++    #[test]
++    fn root_prepaint_samples_are_bounded_and_keep_callback_counts() {
++        let mut diagnostics = GpuiJournalDiagnostics::default();
++        for _ in 0..=FRAME_PACING_ROOT_PREPAINT_SAMPLES {
++            diagnostics.record_draw(gpui::DrawPhases {
++                request_layout: Duration::from_millis(1),
++                prepaint: Duration::from_micros(1_600),
++                paint: Duration::from_millis(1),
++                root_compute_layout: Some(Duration::from_millis(1)),
++                root_measure_callback_duration: Some(Duration::from_micros(250)),
++                root_measure_callback_count: Some(2),
++                root_measure_callback_nested_count: Some(1),
++                root_compute_layout_outside_callbacks: Some(Duration::from_micros(750)),
++                root_bounds_recursive_prepaint: Some(Duration::from_micros(500)),
++                surrounding_prepaint_remainder: Some(Duration::from_micros(100)),
++            });
++        }
++
++        assert_eq!(diagnostics.root_prepaint_samples.len(), 60);
++        assert_eq!(diagnostics.root_prepaint_samples_dropped, 1);
++        assert_eq!(diagnostics.root_prepaint_samples_unavailable, 0);
++        let report = format_gpui_journal_diagnostics(&diagnostics);
++        assert!(report.contains("gpui_root_measure_callback_invocations=120"));
++        assert!(report.contains("gpui_root_measure_callback_nested_invocations=60"));
++        assert!(report.contains("gpui_root_measure_callbacks_per_sample[mean/max]=2.00/2"));
++    }
++
+     #[test]
+     fn journal_summary_aggregates_and_orders_view_self_time_deterministically() {
+         let mut diagnostics = GpuiJournalDiagnostics::default();
+@@ -345,7 +548,7 @@ mod frame_pacing_diagnostics_tests {
+ 
+         assert_eq!(
+             format_gpui_journal_diagnostics(&diagnostics),
+-            " gpui_draw_journal_events=0 gpui_draw_phase_request_layout[n=0]=n/a gpui_draw_phase_prepaint[n=0]=n/a gpui_draw_phase_paint[n=0]=n/a gpui_view_self_floor_us=500 gpui_view_self_top=Workbench.request_layout[n=2]_ms[total/mean/max]=6.000/3.000/4.000|Workbench.paint[n=1]_ms[total/mean/max]=3.000/3.000/3.000"
++            " gpui_draw_journal_events=0 gpui_draw_phase_request_layout[n=0]=n/a gpui_draw_phase_prepaint[n=0]=n/a gpui_draw_phase_paint[n=0]=n/a gpui_root_prepaint_attribution=CPU-wall-time gpui_root_prepaint_samples=0 gpui_root_prepaint_samples_dropped=0 gpui_root_prepaint_samples_unavailable=0 gpui_root_measure_callback_timing=CPU-wall-time-union+GPUI-context-wrapper gpui_root_compute_layout[n=0]=n/a gpui_root_measure_callback_duration[n=0]=n/a gpui_root_compute_layout_outside_callbacks[n=0]=n/a gpui_root_bounds_recursive_prepaint[n=0]=n/a gpui_surrounding_prepaint_remainder[n=0]=n/a gpui_window_prepaint_same_sample[n=0]=n/a gpui_view_self_floor_us=500 gpui_view_self_top=Workbench.request_layout[n=2]_ms[total/mean/max]=6.000/3.000/4.000|Workbench.paint[n=1]_ms[total/mean/max]=3.000/3.000/3.000"
+         );
+     }
+ 
+@@ -353,7 +556,7 @@ mod frame_pacing_diagnostics_tests {
+     fn journal_summary_labels_missing_view_and_draw_samples() {
+         assert_eq!(
+             format_gpui_journal_diagnostics(&GpuiJournalDiagnostics::default()),
+-            " gpui_draw_journal_events=0 gpui_draw_phase_request_layout[n=0]=n/a gpui_draw_phase_prepaint[n=0]=n/a gpui_draw_phase_paint[n=0]=n/a gpui_view_self_floor_us=500 gpui_view_self_top=n/a"
++            " gpui_draw_journal_events=0 gpui_draw_phase_request_layout[n=0]=n/a gpui_draw_phase_prepaint[n=0]=n/a gpui_draw_phase_paint[n=0]=n/a gpui_root_prepaint_attribution=CPU-wall-time gpui_root_prepaint_samples=0 gpui_root_prepaint_samples_dropped=0 gpui_root_prepaint_samples_unavailable=0 gpui_root_measure_callback_timing=CPU-wall-time-union+GPUI-context-wrapper gpui_root_compute_layout[n=0]=n/a gpui_root_measure_callback_duration[n=0]=n/a gpui_root_compute_layout_outside_callbacks[n=0]=n/a gpui_root_bounds_recursive_prepaint[n=0]=n/a gpui_surrounding_prepaint_remainder[n=0]=n/a gpui_window_prepaint_same_sample[n=0]=n/a gpui_view_self_floor_us=500 gpui_view_self_top=n/a"
+         );
+     }
+ 
