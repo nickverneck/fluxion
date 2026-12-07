@@ -1,0 +1,22 @@
+Clean apply reproduction: workbench files came from `git show` at base a5195b064940c619c5d8aeed57c2b45a0c6fa29a; GPUI authoring source came from the pristine Cargo registry package.
+Commands: `patch --dry-run -p1 < combined-temporary-source.patch`; `patch -p1 < combined-temporary-source.patch`; then `cmp -s` for each of five GPUI files and three workbench files. Strict comparison used `set -e`.
+
+checking file bite-gp-authoring/src/window.rs
+checking file bite-gp-authoring/src/elements/text.rs
+checking file bite-gp-authoring/src/elements/list.rs
+checking file bite-gp-authoring/src/elements/uniform_list.rs
+checking file bite-gp-authoring/src/profiler.rs
+checking file prototypes/workbench-ui/Cargo.toml
+checking file prototypes/workbench-ui/Cargo.lock
+checking file prototypes/workbench-ui/src/main.rs
+patching file bite-gp-authoring/src/window.rs
+patching file bite-gp-authoring/src/elements/text.rs
+patching file bite-gp-authoring/src/elements/list.rs
+patching file bite-gp-authoring/src/elements/uniform_list.rs
+patching file bite-gp-authoring/src/profiler.rs
+patching file prototypes/workbench-ui/Cargo.toml
+patching file prototypes/workbench-ui/Cargo.lock
+patching file prototypes/workbench-ui/src/main.rs
+PASS: all eight patched source/app files match byte-for-byte
+
+Strict byte comparison with `set -e`: PASS for all eight patched files.

@@ -1,0 +1,14 @@
+50d0f0755f0fcfef4b53fa7915d55a2bc27059b47660b88464a1d26c7215ad34  docs/ux-evidence/gpui-measure-callback-family-scout/callback-family-source.patch
+bd7808d405e7f5a5552d23b64502bb361aafcf09a0d826ca4366693543862ab5  docs/ux-evidence/gpui-measure-callback-family-scout/combined-temporary-source.patch
+04ac6297f3a4e8ace924194fa9be38271d5d6642ae8f0703a6d575e5e0761a41  docs/ux-evidence/gpui-measure-callback-family-scout/evidence-audit.md
+6042ca524462c945e93c5e6b0b37de12938ebe7f687c906c9b49ca7646e4c200  docs/ux-evidence/gpui-measure-callback-family-scout/report.md
+36c44b395f2f9826986f927e7ad9168f0f5a92b7b4f6109cef169b079e66c089  docs/ux-evidence/gpui-measure-callback-family-scout/source-review.md
+f74e2753b4c9ebd85cc4049d9e4cb93edc8afbb77386c4c88871627a756fdb09  docs/ux-evidence/gpui-measure-callback-family-scout/validation-accounting-unit-test.log
+3bbef2cd0ad8f3d87f0cf118b65281537a87ec41974db94fb2afcfda6169d0ac  docs/ux-evidence/gpui-measure-callback-family-scout/validation-clean-apply.log
+00d9672c83de2ec057364f78d456d7a3e799d64e170156965125f0f32cd1b56b  docs/ux-evidence/gpui-measure-callback-family-scout/validation-default-check.log
+19df0feecebff8a31115737ca64093497533ac7f7d503208be92281220a5ffb0  docs/ux-evidence/gpui-measure-callback-family-scout/validation-format.log
+47538511f8155ac179dfd62d368e85fbd4b8be02eed65d1c26b0e5dce1c63fce  docs/ux-evidence/gpui-measure-callback-family-scout/validation-profiler-check-tests.log
+789ceec82f3afd31dae3bed41ba68f75c03f15fa68f445251d1e3b8adcc3a25c  docs/ux-evidence/gpui-measure-callback-family-scout/validation-profiler-check.log
+25eccaa0a445be8fcbaf9c22c4aa73692a8605bd504e2cb1d0b7f96e453e8624  docs/ux-evidence/gpui-measure-callback-family-scout/validation-profiler-tests.log
+a9c97992e468ef5601440b495468a43e941ade3f5bfd4f1987fb0b10a66f6325  docs/ux-evidence/gpui-measure-callback-family-scout/source-review-final.md
+c1a1077f76ebb188e2cb3c8e3ea151899bb6bf96b843e21bedc8ed44642d35d9  docs/ux-evidence/gpui-measure-callback-family-scout/evidence-audit-final.md

@@ -1,0 +1,2307 @@
+Attempted command: `CARGO_TARGET_DIR=/tmp/electrocad-gpui-callback-family-target cargo test --manifest-path bite-gp-authoring/Cargo.toml --features profiler root_measure_callback_accounting_tests` (the normalized package manifest was temporarily given a standalone `[workspace]`; it was restored afterward). The test target did not execute because upstream test-support dependencies and assets are unavailable in this registry source snapshot.
+
+    Updating crates.io index
+     Locking 18 packages to latest compatible versions
+      Adding bite-gp-bench-metrics v1.25.203
+      Adding bite-gp-collections v1.25.203
+      Adding bite-gp-derive-refineable v1.25.203
+      Adding bite-gp-engine v1.25.203
+      Adding bite-gp-engine-default v1.25.203
+      Adding bite-gp-gpui-util v1.25.203
+      Adding bite-gp-http-client v1.25.203
+      Adding bite-gp-macros v1.25.203
+      Adding bite-gp-perf v1.25.203
+      Adding bite-gp-platform v1.25.203
+      Adding bite-gp-refineable v1.25.203
+      Adding bite-gp-scheduler v1.25.203
+      Adding bite-gp-shared-string v1.25.203
+      Adding bite-gp-sum-tree v1.25.203
+      Adding bite-gp-types v1.25.203
+      Adding bite-gp-util-macros v1.25.203
+      Adding bite-gp-ztracing v1.25.203
+      Adding bite-gp-ztracing-macro v1.25.203
+ Downloading crates ...
+  Downloaded anstyle-query v1.1.4
+  Downloaded avif-serialize v0.8.6
+  Downloaded fax_derive v0.2.0
+  Downloaded proc-macro-crate v3.4.0
+  Downloaded env_filter v0.1.4
+  Downloaded fax v0.2.6
+  Downloaded potential_utf v0.1.3
+  Downloaded profiling-procmacros v1.0.17
+  Downloaded lyon_extra v1.0.3
+  Downloaded is_terminal_polyfill v1.70.1
+  Downloaded lyon v1.0.16
+  Downloaded profiling v1.0.17
+  Downloaded linktime-proc-macro v0.2.2
+  Downloaded env_logger v0.11.8
+  Downloaded av1-grain v0.2.4
+  Downloaded inventory v0.3.21
+  Downloaded pin-project-internal v1.1.10
+  Downloaded simd-adler32 v0.3.7
+  Downloaded yoke-derive v0.8.2
+  Downloaded rgb v0.8.52
+  Downloaded rustc-demangle v0.1.26
+  Downloaded core2 v0.4.0
+  Downloaded ctor v1.0.12
+  Downloaded litemap v0.8.0
+  Downloaded schemars_derive v1.0.4
+  Downloaded smallvec v1.16.1
+  Downloaded toml_datetime v0.7.3
+  Downloaded zerovec-derive v0.11.5
+  Downloaded lyon_algorithms v1.0.16
+  Downloaded lyon_path v1.0.16
+  Downloaded bit-vec v0.10.1
+  Downloaded pin-project v1.1.10
+  Downloaded link-section v0.19.2
+  Downloaded built v0.8.0
+  Downloaded serde_derive_internals v0.29.1
+  Downloaded spin v0.10.0
+  Downloaded toml_parser v1.0.4
+  Downloaded bitstream-io v4.9.0
+  Downloaded icu_provider v2.3.0
+  Downloaded lyon_geom v1.0.17
+  Downloaded arc-swap v1.9.0
+  Downloaded slotmap v1.0.7
+  Downloaded spin v0.9.8
+  Downloaded getrandom v0.4.1
+  Downloaded weezl v0.1.10
+  Downloaded flate2 v1.1.8
+  Downloaded imgref v1.12.0
+  Downloaded toml_edit v0.23.7
+  Downloaded uuid v1.18.1
+  Downloaded aho-corasick v1.1.3
+  Downloaded schemars v1.0.4
+  Downloaded png v0.18.0
+  Downloaded zerocopy-derive v0.8.27
+  Downloaded http v1.3.1
+  Downloaded heapless v0.9.2
+  Downloaded winnow v0.7.13
+  Downloaded lyon_tessellation v1.0.16
+  Downloaded zerocopy v0.8.27
+  Downloaded hdrhistogram v7.5.4
+  Downloaded jiff v0.2.15
+  Downloaded pxfm v0.1.25
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.4
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.186
+   Compiling libm v0.2.16
+   Compiling smallvec v1.16.1
+   Compiling autocfg v1.5.0
+   Compiling memchr v2.8.3
+   Compiling arrayvec v0.7.6
+   Compiling crossbeam-utils v0.8.21
+   Compiling stable_deref_trait v1.2.1
+   Compiling simd-adler32 v0.3.7
+   Compiling pin-project-lite v0.2.16
+   Compiling serde v1.0.229
+   Compiling equivalent v1.0.2
+   Compiling hashbrown v0.17.1
+   Compiling anyhow v1.0.104
+   Compiling adler2 v2.0.1
+   Compiling futures-core v0.3.34
+   Compiling miniz_oxide v0.8.9
+   Compiling crc32fast v1.5.0
+   Compiling itoa v1.0.18
+   Compiling version_check v0.9.5
+   Compiling zerocopy v0.8.27
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.1
+   Compiling num-traits v0.2.19
+   Compiling unicode-segmentation v1.13.3
+   Compiling zmij v1.0.23
+   Compiling slotmap v1.0.7
+   Compiling serde_json v1.0.151
+   Compiling getrandom v0.3.4
+   Compiling thiserror v1.0.69
+   Compiling parking_lot_core v0.9.12
+   Compiling bytemuck v1.24.0
+   Compiling flate2 v1.1.8
+   Compiling futures-sink v0.3.34
+   Compiling litemap v0.8.0
+   Compiling writeable v0.6.4
+   Compiling futures-io v0.3.34
+   Compiling ref-cast v1.0.25
+   Compiling crossbeam-epoch v0.9.18
+   Compiling syn v2.0.117
+   Compiling syn v3.0.3
+   Compiling icu_properties_data v2.3.0
+   Compiling utf8_iter v1.0.4
+   Compiling rustc-hash v2.1.1
+   Compiling rand_core v0.10.1
+   Compiling icu_normalizer_data v2.3.0
+   Compiling rayon-core v1.13.0
+   Compiling once_cell v1.21.4
+   Compiling parking v2.2.1
+   Compiling futures-channel v0.3.34
+   Compiling convert_case v0.10.0
+   Compiling fdeflate v0.3.7
+   Compiling crossbeam-deque v0.8.6
+   Compiling slab v0.4.11
+   Compiling getrandom v0.4.1
+   Compiling futures-task v0.3.34
+   Compiling either v1.15.0
+   Compiling float_next_after v1.0.0
+   Compiling dyn-clone v1.0.20
+   Compiling unicode-xid v0.2.6
+   Compiling core_maths v0.1.1
+   Compiling rustix v1.1.4
+   Compiling float-cmp v0.9.0
+   Compiling zune-core v0.5.1
+   Compiling quick-error v2.0.1
+   Compiling fastrand v2.3.0
+   Compiling fnv v1.0.7
+   Compiling parking_lot v0.12.5
+   Compiling weezl v0.1.10
+   Compiling object v0.37.3
+   Compiling svg_fmt v0.4.5
+   Compiling regex-syntax v0.8.11
+   Compiling strict-num v0.1.1
+   Compiling zune-jpeg v0.5.15
+   Compiling rand_core v0.9.3
+   Compiling ttf-parser v0.25.1
+   Compiling taffy v0.13.0
+   Compiling concurrent-queue v2.5.0
+   Compiling aho-corasick v1.1.3
+   Compiling polycool v0.4.0
+   Compiling euclid v0.22.14
+   Compiling roxmltree v0.20.0
+   Compiling color_quant v1.1.0
+   Compiling arrayref v0.3.9
+   Compiling byteorder v1.5.0
+   Compiling heck v0.5.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling tinyvec_macros v0.1.1
+   Compiling byteorder-lite v0.1.0
+   Compiling gimli v0.32.3
+   Compiling percent-encoding v2.3.2
+   Compiling fontconfig-parser v0.5.8
+   Compiling image-webp v0.2.4
+   Compiling form_urlencoded v1.2.2
+   Compiling log v0.4.29
+   Compiling indexmap v2.14.0
+   Compiling lyon_geom v1.0.17
+   Compiling smol_str v0.3.6
+   Compiling bite-gp-gpui-util v1.25.203
+   Compiling etagere v0.2.15
+   Compiling tinyvec v1.10.0
+   Compiling kurbo v0.13.1
+   Compiling gif v0.14.2
+   Compiling lyon_path v1.0.16
+   Compiling tiny-skia-path v0.11.4
+   Compiling lyon_algorithms v1.0.16
+   Compiling lyon_tessellation v1.0.16
+   Compiling regex-automata v0.4.18
+   Compiling bite-gp-collections v1.25.203
+   Compiling event-listener v5.4.1
+   Compiling pxfm v0.1.25
+   Compiling rayon v1.11.0
+   Compiling memmap2 v0.9.12
+   Compiling tracing-core v0.1.36
+   Compiling addr2line v0.25.1
+   Compiling spin v0.9.8
+   Compiling synstructure v0.13.2
+   Compiling serde_derive_internals v0.29.1
+   Compiling zune-inflate v0.2.54
+   Compiling unicode-script v0.5.8
+   Compiling rustc-demangle v0.1.26
+   Compiling unicode-ccc v0.4.0
+   Compiling heapless v0.9.2
+   Compiling bite-gp-ztracing v1.25.203
+   Compiling rustversion v1.0.22
+   Compiling thiserror v2.0.17
+   Compiling utf8parse v0.2.2
+   Compiling unicode-properties v0.1.3
+   Compiling bit_field v0.10.3
+   Compiling iana-time-zone v0.1.64
+   Compiling bitflags v1.3.2
+   Compiling lebe v0.5.3
+   Compiling bytes v1.11.1
+   Compiling siphasher v1.0.1
+   Compiling unicode-bidi-mirroring v0.4.0
+   Compiling rustybuzz v0.20.1
+   Compiling png v0.17.16
+   Compiling anstyle-parse v0.2.7
+   Compiling flume v0.12.0
+   Compiling fontdb v0.23.0
+   Compiling svgtypes v0.16.1
+   Compiling event-listener-strategy v0.5.4
+   Compiling tempfile v3.27.0
+   Compiling simplecss v0.2.2
+   Compiling hash32 v0.3.1
+   Compiling png v0.18.0
+   Compiling wait-timeout v0.2.1
+   Compiling qoi v0.4.1
+   Compiling serde_derive v1.0.229
+   Compiling zerovec-derive v0.11.5
+   Compiling futures-macro v0.3.34
+   Compiling http v1.3.1
+   Compiling convert_case v0.11.0
+   Compiling roxmltree v0.21.1
+   Compiling regex v1.12.3
+   Compiling bit-vec v0.10.1
+   Compiling anstyle v1.0.13
+   Compiling quick-error v1.2.3
+   Compiling moxcms v0.8.1
+   Compiling web-time v1.1.0
+   Compiling async-task v4.7.1
+   Compiling unicode-vo v0.1.0
+   Compiling zerofrom-derive v0.1.6
+   Compiling yoke-derive v0.8.2
+   Compiling displaydoc v0.2.5
+   Compiling zerocopy-derive v0.8.27
+   Compiling thiserror-impl v1.0.69
+   Compiling ref-cast-impl v1.0.25
+   Compiling schemars_derive v1.0.4
+   Compiling futures-util v0.3.34
+   Compiling derive_more-impl v2.1.1
+   Compiling bite-gp-derive-refineable v1.25.203
+   Compiling fax_derive v0.2.0
+   Compiling profiling-procmacros v1.0.17
+   Compiling profiling v1.0.17
+   Compiling tracing-attributes v0.1.31
+   Compiling pin-project-internal v1.1.10
+   Compiling fax v0.2.6
+   Compiling thiserror-impl v2.0.17
+   Compiling bite-gp-refineable v1.25.203
+   Compiling backtrace v0.3.76
+   Compiling zerofrom v0.1.6
+   Compiling lyon_extra v1.0.3
+   Compiling yoke v0.8.3
+   Compiling strum_macros v0.28.0
+   Compiling lyon v1.0.16
+   Compiling zerovec v0.11.8
+   Compiling zerotrie v0.2.5
+   Compiling enumn v0.1.14
+   Compiling colorchoice v1.0.4
+   Compiling base64 v0.22.1
+   Compiling bite-gp-ztracing-macro v1.25.203
+   Compiling is_terminal_polyfill v1.70.1
+   Compiling pico-args v0.5.0
+   Compiling anstyle-query v1.1.4
+   Compiling data-url v0.3.2
+   Compiling pin-project v1.1.10
+   Compiling imagesize v0.14.0
+   Compiling tinystr v0.8.4
+   Compiling potential_utf v0.1.3
+   Compiling xmlwriter v0.1.0
+   Compiling tracing v0.1.44
+   Compiling ryu v1.0.23
+   Compiling icu_collections v2.3.0
+   Compiling icu_locale_core v2.3.0
+   Compiling cpufeatures v0.3.0
+   Compiling unicode-bidi v0.3.18
+   Compiling chacha20 v0.10.1
+   Compiling anstream v0.6.21
+   Compiling http-body v1.0.1
+   Compiling rusty-fork v0.3.1
+   Compiling env_filter v0.1.4
+   Compiling bit-set v0.11.1
+   Compiling proptest-macro v0.6.0
+   Compiling usvg v0.46.0
+   Compiling tiny-skia v0.11.4
+   Compiling async-channel v2.5.0
+   Compiling rand v0.10.2
+   Compiling futures-lite v2.6.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling half v2.7.1
+   Compiling icu_provider v2.3.0
+   Compiling schemars v1.0.4
+   Compiling futures-executor v0.3.34
+   Compiling uuid v1.18.1
+   Compiling chrono v0.4.42
+   Compiling futures v0.3.34
+   Compiling icu_normalizer v2.3.0
+   Compiling icu_properties v2.3.0
+   Compiling rand_chacha v0.9.0
+   Compiling exr v1.74.0
+   Compiling tiff v0.11.3
+   Compiling strum v0.28.0
+   Compiling bite-gp-perf v1.25.203
+   Compiling accesskit v0.24.1
+   Compiling serde_urlencoded v0.7.1
+   Compiling rand v0.9.4
+   Compiling itertools v0.14.0
+   Compiling num_cpus v1.17.0
+   Compiling rand_xorshift v0.5.0
+   Compiling rgb v0.8.52
+   Compiling crossbeam-queue v0.3.12
+   Compiling derive_more v2.1.1
+   Compiling bite-gp-shared-string v1.25.203
+   Compiling bite-gp-types v1.25.203
+   Compiling raw-window-handle v0.6.2
+   Compiling pollster v0.2.5
+   Compiling core_detect v1.0.0
+   Compiling static_assertions v1.1.0
+   Compiling unarray v0.1.4
+   Compiling waker-fn v1.2.0
+   Compiling jiff v0.2.15
+   Compiling atomic v0.5.3
+   Compiling seahash v4.1.0
+   Compiling linktime-proc-macro v0.2.2
+   Compiling fixedbitset v0.5.7
+   Compiling link-section v0.19.2
+   Compiling postage v0.5.0
+   Compiling proptest v1.12.0
+   Compiling bite-gp-scheduler v1.25.203
+   Compiling futures-concurrency v7.7.1
+   Compiling idna_adapter v1.2.1
+   Compiling idna v1.1.0
+   Compiling ctor v1.0.12
+   Compiling resvg v0.46.0
+   Compiling bite-gp-util-macros v1.25.203
+   Compiling bite-gp-sum-tree v1.25.203
+   Compiling arc-swap v1.9.0
+   Compiling url v2.5.7
+   Compiling bite-gp-engine v1.25.203
+   Compiling bite-gp-macros v1.25.203
+   Compiling hdrhistogram v7.5.4
+   Compiling spin v0.10.0
+   Compiling inventory v0.3.21
+   Compiling pollster v0.4.0
+   Compiling bite-gp-http-client v1.25.203
+   Compiling image v0.25.10
+   Compiling bite-gp-engine-default v1.25.203
+   Compiling env_logger v0.11.8
+   Compiling bite-gp-platform v1.25.203
+   Compiling bite-gp-authoring v1.25.203 (/tmp/electrocad-gpui-callback-family-scout/bite-gp-authoring)
+error: couldn't read `src/../../gpui/examples/image/exif-orientation-rotate-180.jpg`: No such file or directory (os error 2)
+   --> src/platform.rs:606:13
+    |
+606 |             include_bytes!("../../gpui/examples/image/exif-orientation-rotate-180.jpg").to_vec(),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: couldn't read `src/../../../assets/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf`: No such file or directory (os error 2)
+   --> src/svg_renderer.rs:352:9
+    |
+352 |         include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf");
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: couldn't read `src/../../../assets/fonts/lilex/Lilex-Regular.ttf`: No such file or directory (os error 2)
+   --> src/svg_renderer.rs:353:34
+    |
+353 |     const LILEX_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/lilex/Lilex-Regular.ttf");
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0432]: unresolved import `crate::TestDispatcher`
+  --> src/app/headless_app_context.rs:14:73
+   |
+14 |     PlatformTextSystem, Render, Reservation, SceneRenderer, Size, Task, TestDispatcher,
+   |                                                                         ^^^^^^^^^^^^^^ no `TestDispatcher` in the root
+
+error[E0432]: unresolved import `crate::TestDispatcher`
+  --> src/app/test_app.rs:31:70
+   |
+31 |     Pixels, Platform, PlatformTextSystem, Point, Render, Size, Task, TestDispatcher, TestPlatform,
+   |                                                                      ^^^^^^^^^^^^^^ no `TestDispatcher` in the root
+
+error[E0432]: unresolved import `crate::TestDispatcher`
+ --> src/app/test_context.rs:8:39
+  |
+8 |     SystemNotificationResponse, Task, TestDispatcher, TestPlatform, TestScreenCaptureSource,
+  |                                       ^^^^^^^^^^^^^^ no `TestDispatcher` in the root
+
+error[E0432]: unresolved import `crate::TestDispatcher`
+  --> src/executor.rs:40:62
+   |
+40 |     use crate::{App, BackgroundExecutor, ForegroundExecutor, TestDispatcher, TestPlatform};
+   |                                                              ^^^^^^^^^^^^^^ no `TestDispatcher` in the root
+
+error[E0432]: unresolved import `crate::TestDispatcher`
+  --> src/test.rs:28:51
+   |
+28 | use crate::{Entity, Subscription, TestAppContext, TestDispatcher, calculate_seeds};
+   |                                                   ^^^^^^^^^^^^^^ no `TestDispatcher` in the root
+
+error[E0432]: unresolved import `crate::TestDispatcher`
+ --> src/text_system/line_wrapper_tests.rs:9:76
+  |
+9 |     use crate::{Font, FontFeatures, FontStyle, FontWeight, TestAppContext, TestDispatcher, font};
+  |                                                                            ^^^^^^^^^^^^^^ no `TestDispatcher` in the root
+
+error[E0433]: cannot find `FakeHttpClient` in `http_client`
+   --> src/app/headless_app_context.rs:90:40
+    |
+ 90 |         let http_client = http_client::FakeHttpClient::with_404_response();
+    |                                        ^^^^^^^^^^^^^^ could not find `FakeHttpClient` in `http_client`
+    |
+note: found an item that was configured out
+   --> /home/nick/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bite-gp-http-client-1.25.203/src/http_client.rs:437:12
+    |
+436 | #[cfg(feature = "test-support")]
+    |       ------------------------ the item is gated behind the `test-support` feature
+437 | pub struct FakeHttpClient {
+    |            ^^^^^^^^^^^^^^
+help: a trait with a similar name exists
+    |
+ 90 -         let http_client = http_client::FakeHttpClient::with_404_response();
+ 90 +         let http_client = http_client::HttpClient::with_404_response();
+    |
+
+error[E0433]: cannot find `FakeHttpClient` in `http_client`
+   --> src/app/test_app.rs:91:40
+    |
+ 91 |         let http_client = http_client::FakeHttpClient::with_404_response();
+    |                                        ^^^^^^^^^^^^^^ could not find `FakeHttpClient` in `http_client`
+    |
+note: found an item that was configured out
+   --> /home/nick/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bite-gp-http-client-1.25.203/src/http_client.rs:437:12
+    |
+436 | #[cfg(feature = "test-support")]
+    |       ------------------------ the item is gated behind the `test-support` feature
+437 | pub struct FakeHttpClient {
+    |            ^^^^^^^^^^^^^^
+help: a trait with a similar name exists
+    |
+ 91 -         let http_client = http_client::FakeHttpClient::with_404_response();
+ 91 +         let http_client = http_client::HttpClient::with_404_response();
+    |
+
+error[E0433]: cannot find `FakeHttpClient` in `http_client`
+   --> src/app/test_context.rs:173:40
+    |
+173 |         let http_client = http_client::FakeHttpClient::with_404_response();
+    |                                        ^^^^^^^^^^^^^^ could not find `FakeHttpClient` in `http_client`
+    |
+note: found an item that was configured out
+   --> /home/nick/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bite-gp-http-client-1.25.203/src/http_client.rs:437:12
+    |
+436 | #[cfg(feature = "test-support")]
+    |       ------------------------ the item is gated behind the `test-support` feature
+437 | pub struct FakeHttpClient {
+    |            ^^^^^^^^^^^^^^
+help: a trait with a similar name exists
+    |
+173 -         let http_client = http_client::FakeHttpClient::with_404_response();
+173 +         let http_client = http_client::HttpClient::with_404_response();
+    |
+
+error[E0433]: cannot find `FakeHttpClient` in `http_client`
+   --> src/executor.rs:53:40
+    |
+ 53 |         let http_client = http_client::FakeHttpClient::with_404_response();
+    |                                        ^^^^^^^^^^^^^^ could not find `FakeHttpClient` in `http_client`
+    |
+note: found an item that was configured out
+   --> /home/nick/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bite-gp-http-client-1.25.203/src/http_client.rs:437:12
+    |
+436 | #[cfg(feature = "test-support")]
+    |       ------------------------ the item is gated behind the `test-support` feature
+437 | pub struct FakeHttpClient {
+    |            ^^^^^^^^^^^^^^
+help: a trait with a similar name exists
+    |
+ 53 -         let http_client = http_client::FakeHttpClient::with_404_response();
+ 53 +         let http_client = http_client::HttpClient::with_404_response();
+    |
+
+error[E0407]: method `as_test` is not a member of trait `PlatformWindow`
+   --> src/platform/test/window.rs:552:5
+    |
+552 | /     fn as_test(&mut self) -> Option<&mut dyn std::any::Any> {
+553 | |         Some(self)
+554 | |     }
+    | |_____^ not a member of trait `PlatformWindow`
+
+warning: unused import: `scheduler::RunnableMeta`
+  --> src/platform.rs:23:9
+   |
+23 | pub use scheduler::RunnableMeta;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_context.rs:801:23
+    |
+801 |         cx.executor().advance_clock(advance_clock_by);
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/util.rs:219:23
+    |
+219 |         cx.executor().advance_clock(short_duration * 2);
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_app.rs:198:34
+    |
+198 |         self.background_executor.run_until_parked();
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_app.rs:203:34
+    |
+203 |         self.background_executor.advance_clock(duration);
+    |                                  ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_app.rs:354:34
+    |
+354 |         self.background_executor.run_until_parked();
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_app.rs:393:34
+    |
+393 |         self.background_executor.run_until_parked();
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_app.rs:467:34
+    |
+467 |         self.background_executor.run_until_parked();
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `as_test` found for struct `Box<(dyn gpui_platform::PlatformWindow + 'static)>` in the current scope
+   --> src/app/test_app.rs:479:18
+    |
+476 |               if let Some(test_window) = host
+    |  ________________________________________-
+477 | |                 .core
+478 | |                 .platform_window
+479 | |                 .as_test()
+    | |                 -^^^^^^^ method not found in `Box<(dyn gpui_platform::PlatformWindow + 'static)>`
+    | |_________________|
+    |
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_app.rs:486:34
+    |
+486 |         self.background_executor.run_until_parked();
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `as_test` found for struct `Box<(dyn gpui_platform::PlatformWindow + 'static)>` in the current scope
+   --> src/app/test_app.rs:498:22
+    |
+496 | /                 host.core
+497 | |                     .platform_window
+498 | |                     .as_test()
+    | |                     -^^^^^^^ method not found in `Box<(dyn gpui_platform::PlatformWindow + 'static)>`
+    | |_____________________|
+    |
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_app.rs:507:34
+    |
+507 |         self.background_executor.run_until_parked();
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_context.rs:629:34
+    |
+629 |         self.background_executor.run_until_parked()
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_context.rs:645:34
+    |
+645 |         self.background_executor.run_until_parked()
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_context.rs:657:34
+    |
+657 |         self.background_executor.run_until_parked()
+    |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `as_test` found for struct `Box<(dyn gpui_platform::PlatformWindow + 'static)>` in the current scope
+   --> src/app/test_context.rs:678:14
+    |
+670 | /         self.app
+671 | |             .borrow_mut()
+672 | |             .windows
+673 | |             .cell(window.id)
+...   |
+677 | |             .platform_window
+678 | |             .as_test()
+    | |             -^^^^^^^ method not found in `Box<(dyn gpui_platform::PlatformWindow + 'static)>`
+    | |_____________|
+    |
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/app/test_context.rs:905:37
+    |
+905 |         self.cx.background_executor.run_until_parked();
+    |                                     ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1087:34
+     |
+1087 |         self.background_executor.run_until_parked();
+     |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1095:34
+     |
+1095 |         self.background_executor.run_until_parked();
+     |                                  ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `as_test` found for struct `Box<(dyn gpui_platform::PlatformWindow + 'static)>` in the current scope
+    --> src/app/test_context.rs:1107:22
+     |
+1104 | /                 window
+1105 | |                     .core
+1106 | |                     .platform_window
+1107 | |                     .as_test()
+     | |                     -^^^^^^^ method not found in `Box<(dyn gpui_platform::PlatformWindow + 'static)>`
+     | |_____________________|
+     |
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+    --> src/app/test_context.rs:1315:5
+     |
+1315 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1315:5
+     |
+1315 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+    --> src/app/test_context.rs:1324:5
+     |
+1324 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1324:5
+     |
+1324 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+    --> src/app/test_context.rs:1381:5
+     |
+1381 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1381:5
+     |
+1381 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+    --> src/app/test_context.rs:1415:5
+     |
+1415 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1415:5
+     |
+1415 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+    --> src/app/test_context.rs:1440:5
+     |
+1440 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1440:5
+     |
+1440 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+    --> src/app/test_context.rs:1464:5
+     |
+1464 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1464:5
+     |
+1464 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+    --> src/app/test_context.rs:1492:5
+     |
+1492 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app/test_context.rs:1492:5
+     |
+1492 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app.rs:3625:5
+     |
+3625 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app.rs:3642:5
+     |
+3642 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `report_missing_glyphs_in_test` found for reference `&gpui_engine_default::DefaultTextSystem` in the current scope
+    --> src/app.rs:3655:18
+     |
+3652 | /             cx.text_system()
+3653 | |                 .as_default_text_system()
+3654 | |                 .expect("the test harness installs a DefaultTextSystem")
+3655 | |                 .report_missing_glyphs_in_test(vec![missing_glyph("active")]);
+     | |                 -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&gpui_engine_default::DefaultTextSystem`
+     | |_________________|
+     |
+
+error[E0599]: no method named `report_missing_glyphs_in_test` found for reference `&gpui_engine_default::DefaultTextSystem` in the current scope
+    --> src/app.rs:3673:18
+     |
+3670 | /             cx.text_system()
+3671 | |                 .as_default_text_system()
+3672 | |                 .expect("the test harness installs a DefaultTextSystem")
+3673 | |                 .report_missing_glyphs_in_test(vec![missing_glyph("replacement")]);
+     | |                 -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&gpui_engine_default::DefaultTextSystem`
+     | |_________________|
+     |
+
+error[E0599]: no method named `report_missing_glyphs_in_test` found for reference `&gpui_engine_default::DefaultTextSystem` in the current scope
+    --> src/app.rs:3687:18
+     |
+3684 | /             cx.text_system()
+3685 | |                 .as_default_text_system()
+3686 | |                 .expect("the test harness installs a DefaultTextSystem")
+3687 | |                 .report_missing_glyphs_in_test(vec![missing_glyph("after old drop")]);
+     | |                 -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&gpui_engine_default::DefaultTextSystem`
+     | |_________________|
+     |
+
+error[E0599]: no method named `report_missing_glyphs_in_test` found for reference `&gpui_engine_default::DefaultTextSystem` in the current scope
+    --> src/app.rs:3703:18
+     |
+3700 | /             cx.text_system()
+3701 | |                 .as_default_text_system()
+3702 | |                 .expect("the test harness installs a DefaultTextSystem")
+3703 | |                 .report_missing_glyphs_in_test(vec![missing_glyph("inactive")]);
+     | |                 -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&gpui_engine_default::DefaultTextSystem`
+     | |_________________|
+     |
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+    --> src/app.rs:3740:5
+     |
+3740 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/app.rs:3740:5
+     |
+3740 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/asset_cache.rs:154:5
+    |
+154 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/asset_cache.rs:172:5
+    |
+172 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/asset_cache.rs:195:5
+    |
+195 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/asset_cache.rs:235:5
+    |
+235 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/asset_cache.rs:265:5
+    |
+265 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `tick` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/asset_cache.rs:274:44
+    |
+274 |             assert!(cx.background_executor.tick());
+    |                                            ^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/element.rs:947:5
+    |
+947 |     #[crate::test]
+    |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/anchored.rs:325:5
+    |
+325 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/anchored.rs:349:5
+    |
+349 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/anchored.rs:386:5
+    |
+386 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:709:5
+    |
+709 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:732:23
+    |
+732 |         cx.executor().advance_clock(Duration::from_millis(50));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:746:23
+    |
+746 |         cx.executor().advance_clock(Duration::from_millis(5));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:752:5
+    |
+752 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:773:23
+    |
+773 |         cx.executor().advance_clock(Duration::from_millis(50));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:786:23
+    |
+786 |         cx.executor().advance_clock(Duration::from_millis(500));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:798:23
+    |
+798 |         cx.executor().advance_clock(Duration::from_millis(5));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:803:5
+    |
+803 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:824:23
+    |
+824 |         cx.executor().advance_clock(Duration::from_millis(50));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:837:23
+    |
+837 |         cx.executor().advance_clock(Duration::from_millis(500));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:854:5
+    |
+854 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:869:23
+    |
+869 |         cx.executor().advance_clock(Duration::from_millis(50));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:895:5
+    |
+895 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:914:5
+    |
+914 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:926:5
+    |
+926 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:949:23
+    |
+949 |         cx.executor().advance_clock(Duration::from_millis(105));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:953:23
+    |
+953 |         cx.executor().advance_clock(Duration::from_millis(105));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:958:5
+    |
+958 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:975:23
+    |
+975 |         cx.executor().advance_clock(Duration::from_millis(250));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:988:23
+    |
+988 |         cx.executor().advance_clock(Duration::from_millis(250));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/animation.rs:999:23
+    |
+999 |         cx.executor().advance_clock(Duration::from_millis(2250));
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/animation.rs:1006:14
+     |
+1005 | /         cx.executor()
+1006 | |             .advance_clock(Duration::from_secs(300 * 24 * 60 * 60) + Duration::from_millis(500));
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/animation.rs:1011:5
+     |
+1011 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/deferred.rs:151:5
+    |
+151 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:4536:5
+     |
+4536 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:4610:5
+     |
+4610 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:4652:5
+     |
+4652 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:4700:5
+     |
+4700 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:4757:5
+     |
+4757 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:5595:5
+     |
+5595 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:5657:5
+     |
+5657 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:5742:5
+     |
+5742 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/div.rs:5784:5
+     |
+5784 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/gpu_canvas.rs:320:5
+    |
+320 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/img.rs:832:5
+    |
+832 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/img.rs:840:5
+    |
+840 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/img.rs:897:5
+    |
+897 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/img.rs:936:5
+    |
+936 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/img.rs:962:5
+    |
+962 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1730:5
+     |
+1730 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1783:5
+     |
+1783 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1826:5
+     |
+1826 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1871:5
+     |
+1871 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1936:5
+     |
+1936 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1944:5
+     |
+1944 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1962:5
+     |
+1962 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1980:5
+     |
+1980 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:1998:5
+     |
+1998 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2016:5
+     |
+2016 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2047:5
+     |
+2047 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2064:5
+     |
+2064 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2099:5
+     |
+2099 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2165:5
+     |
+2165 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2219:5
+     |
+2219 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2275:5
+     |
+2275 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2337:5
+     |
+2337 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2406:5
+     |
+2406 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2447:5
+     |
+2447 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2516:5
+     |
+2516 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2556:5
+     |
+2556 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2606:5
+     |
+2606 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2671:5
+     |
+2671 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2722:5
+     |
+2722 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2767:5
+     |
+2767 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2822:5
+     |
+2822 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2881:5
+     |
+2881 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/elements/list.rs:2923:5
+     |
+2923 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/slot.rs:224:5
+    |
+224 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/surface.rs:258:5
+    |
+258 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/uniform_list.rs:722:5
+    |
+722 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/elements/uniform_list.rs:864:5
+    |
+864 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/input.rs:295:5
+    |
+295 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/interactive.rs:366:5
+    |
+366 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/interactive.rs:401:5
+    |
+401 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1144:5
+     |
+1144 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1374:5
+     |
+1374 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1434:5
+     |
+1434 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1465:5
+     |
+1465 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1528:5
+     |
+1528 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1543:23
+     |
+1543 |         cx.executor().advance_clock(crate::PENDING_INPUT_TIMEOUT);
+     |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1571:5
+     |
+1571 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1615:5
+     |
+1615 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1675:5
+     |
+1675 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1725:5
+     |
+1725 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1746:5
+     |
+1746 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1771:18
+     |
+1770 | /             cx.executor()
+1771 | |                 .advance_clock(crate::PENDING_INPUT_TIMEOUT / 2);
+     | |                 -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_________________|
+     |
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1796:18
+     |
+1795 | /             cx.executor()
+1796 | |                 .advance_clock(crate::PENDING_INPUT_TIMEOUT / 2);
+     | |                 -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_________________|
+     |
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1806:5
+     |
+1806 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1830:23
+     |
+1830 |         cx.executor().advance_clock(crate::PENDING_INPUT_TIMEOUT);
+     |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1840:5
+     |
+1840 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1864:18
+     |
+1863 | /             cx.executor()
+1864 | |                 .advance_clock(crate::PENDING_INPUT_TIMEOUT / 10);
+     | |                 -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_________________|
+     |
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1874:5
+     |
+1874 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1880:14
+     |
+1879 | /         cx.executor()
+1880 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT * 4 / 5);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1894:14
+     |
+1893 | /         cx.executor()
+1894 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT / 5);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1901:14
+     |
+1900 | /         cx.executor()
+1901 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT * 4 / 5);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1908:5
+     |
+1908 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1934:23
+     |
+1934 |         cx.executor().advance_clock(crate::PENDING_INPUT_TIMEOUT);
+     |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1941:5
+     |
+1941 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1970:23
+     |
+1970 |         cx.executor().advance_clock(crate::PENDING_INPUT_TIMEOUT);
+     |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1978:5
+     |
+1978 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:1984:14
+     |
+1983 | /         cx.executor()
+1984 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT * 7 / 10);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2005:14
+     |
+2004 | /         cx.executor()
+2005 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT * 2);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2024:14
+     |
+2023 | /         cx.executor()
+2024 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT * 3 / 10);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2032:5
+     |
+2032 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2038:14
+     |
+2037 | /         cx.executor()
+2038 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT * 7 / 10);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2060:14
+     |
+2059 | /         cx.executor()
+2060 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT * 3 / 10);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2068:5
+     |
+2068 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2073:14
+     |
+2072 | /         cx.executor()
+2073 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT / 2);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2099:14
+     |
+2098 | /         cx.executor()
+2099 | |             .advance_clock(crate::PENDING_INPUT_TIMEOUT * 2);
+     | |             -^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+     | |_____________|
+     |
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2109:23
+     |
+2109 |         cx.executor().advance_clock(crate::PENDING_INPUT_TIMEOUT);
+     |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2117:5
+     |
+2117 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2131:23
+     |
+2131 |         cx.executor().advance_clock(crate::PENDING_INPUT_TIMEOUT);
+     |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/key_dispatch.rs:2139:5
+     |
+2139 |     #[crate::test]
+     |     ^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `crate::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/platform/test/platform.rs:907:5
+    |
+907 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/profiler/hang.rs:961:5
+    |
+961 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `allow_parking` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+   --> src/profiler/hang.rs:967:23
+    |
+967 |         cx.executor().allow_parking();
+    |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/profiler/hang.rs:990:5
+    |
+990 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/profiler/hang.rs:1600:5
+     |
+1600 |     #[gpui::test(iterations = 5)]
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/profiler/hang.rs:1678:5
+     |
+1678 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/profiler/journal.rs:1673:5
+     |
+1673 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/randomized_element_tree.rs:1488:5
+     |
+1488 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/randomized_element_tree.rs:1603:5
+     |
+1603 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+    --> src/randomized_element_tree.rs:1650:5
+     |
+1650 |       #[gpui::property_test(config = ProptestConfig {
+     |  _____^
+1651 | |         cases: 4,
+1652 | |         ..Default::default()
+1653 | |     })]
+     | |_______^ method not found in `gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::property_test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/text_system/line.rs:1143:5
+     |
+1143 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/text_system/line.rs:1297:5
+     |
+1297 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/text_system/line.rs:1379:5
+     |
+1379 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `block_test` found for struct `gpui_platform::ForegroundExecutor` in the current scope
+   --> src/util.rs:200:5
+    |
+200 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/util.rs:200:5
+    |
+200 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+   --> src/view.rs:678:5
+    |
+678 |     #[gpui::test]
+    |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+    |
+    = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: `std::sync::Arc<(dyn gpui_engine::PlatformAtlas + 'static)>` is not an iterator
+    --> src/window.rs:6087:40
+     |
+6087 |                 self.core.sprite_atlas.contains(
+     |                 -----------------------^^^^^^^^ `std::sync::Arc<(dyn gpui_engine::PlatformAtlas + 'static)>` is not an iterator
+     |
+    ::: /home/nick/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bite-gp-engine-1.25.203/src/atlas.rs:56:1
+     |
+  56 | pub trait PlatformAtlas {
+     | ----------------------- doesn't satisfy `_: Iterator` or `_: Itertools`
+     |
+     = note: the following trait bounds were not satisfied:
+             `std::sync::Arc<(dyn gpui_engine::PlatformAtlas + 'static)>: Iterator`
+             which is required by `std::sync::Arc<(dyn gpui_engine::PlatformAtlas + 'static)>: itertools::Itertools`
+             `(dyn gpui_engine::PlatformAtlas + 'static): Iterator`
+             which is required by `(dyn gpui_engine::PlatformAtlas + 'static): itertools::Itertools`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9009:5
+     |
+9009 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9054:5
+     |
+9054 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9175:5
+     |
+9175 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9241:5
+     |
+9241 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9253:5
+     |
+9253 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9306:5
+     |
+9306 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9324:5
+     |
+9324 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9337:5
+     |
+9337 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9506:5
+     |
+9506 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9542:5
+     |
+9542 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9565:5
+     |
+9565 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9586:5
+     |
+9586 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9607:5
+     |
+9607 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9629:5
+     |
+9629 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9687:5
+     |
+9687 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9719:5
+     |
+9719 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9738:5
+     |
+9738 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9763:5
+     |
+9763 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9791:5
+     |
+9791 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9809:5
+     |
+9809 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+    --> src/window.rs:9944:5
+     |
+9944 |     #[gpui::test]
+     |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+     |
+     = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10288:5
+      |
+10288 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10312:23
+      |
+10312 |         cx.executor().run_until_parked();
+      |         --            ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+      |         |
+      |         method `run_until_parked` is available on `&test_context::TestAppContext`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10320:23
+      |
+10320 |         cx.executor().run_until_parked();
+      |         --            ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+      |         |
+      |         method `run_until_parked` is available on `&test_context::TestAppContext`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10330:5
+      |
+10330 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10377:5
+      |
+10377 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10390:27
+      |
+10390 |             cx.executor().advance_clock(Duration::from_millis(501));
+      |                           ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10391:27
+      |
+10391 |             cx.executor().run_until_parked();
+      |             --            ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+      |             |
+      |             method `run_until_parked` is available on `&test_context::TestAppContext`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10420:5
+      |
+10420 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10437:23
+      |
+10437 |         cx.executor().advance_clock(Duration::from_millis(501));
+      |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10438:23
+      |
+10438 |         cx.executor().run_until_parked();
+      |         --            ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+      |         |
+      |         method `run_until_parked` is available on `&test_context::TestAppContext`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10444:5
+      |
+10444 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10461:27
+      |
+10461 |             cx.executor().advance_clock(Duration::from_millis(501));
+      |                           ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10462:27
+      |
+10462 |             cx.executor().run_until_parked();
+      |             --            ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+      |             |
+      |             method `run_until_parked` is available on `&test_context::TestAppContext`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10468:5
+      |
+10468 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10480:23
+      |
+10480 |         cx.executor().advance_clock(Duration::from_millis(250));
+      |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10484:23
+      |
+10484 |         cx.executor().advance_clock(Duration::from_millis(251));
+      |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10485:23
+      |
+10485 |         cx.executor().run_until_parked();
+      |         --            ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+      |         |
+      |         method `run_until_parked` is available on `&test_context::TestAppContext`
+
+error[E0599]: no method named `advance_clock` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10488:23
+      |
+10488 |         cx.executor().advance_clock(Duration::from_millis(250));
+      |                       ^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+
+error[E0599]: no method named `run_until_parked` found for struct `gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10489:23
+      |
+10489 |         cx.executor().run_until_parked();
+      |         --            ^^^^^^^^^^^^^^^^ method not found in `gpui_platform::BackgroundExecutor`
+      |         |
+      |         method `run_until_parked` is available on `&test_context::TestAppContext`
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10493:5
+      |
+10493 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10602:5
+      |
+10602 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10641:5
+      |
+10641 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10699:5
+      |
+10699 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10873:5
+      |
+10873 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `forbid_parking` found for reference `&gpui_platform::BackgroundExecutor` in the current scope
+     --> src/window.rs:10957:5
+      |
+10957 |     #[gpui::test]
+      |     ^^^^^^^^^^^^^ method not found in `&gpui_platform::BackgroundExecutor`
+      |
+      = note: this error originates in the attribute macro `gpui::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+Some errors have detailed explanations: E0407, E0432, E0433, E0599.
+For more information about an error, try `rustc --explain E0407`.
+warning: `bite-gp-authoring` (lib test) generated 1 warning
+error: could not compile `bite-gp-authoring` (lib test) due to 241 previous errors; 1 warning emitted

@@ -1,0 +1,15 @@
+    Checking bite-gp-authoring v1.25.203 (/tmp/electrocad-gpui-callback-family-scout/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203)
+warning: unused import: `scheduler::RunnableMeta`
+  --> /tmp/electrocad-gpui-callback-family-scout/target/gpui-prepaint-temp/bite-gp-authoring-1.25.203/src/platform.rs:23:9
+   |
+23 | pub use scheduler::RunnableMeta;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `bite-gp-authoring` (lib) generated 1 warning (run `cargo fix --lib -p bite-gp-authoring` to apply 1 suggestion)
+    Checking bite-gp-runtime v1.25.203
+    Checking bite-gpui v1.25.203
+    Checking gpui_interop v0.2.1
+    Checking electrocad-workbench-prototype v0.1.0 (/tmp/electrocad-gpui-callback-family-scout/prototypes/workbench-ui)
+    Finished `dev` profile [unoptimized] target(s) in 8.38s

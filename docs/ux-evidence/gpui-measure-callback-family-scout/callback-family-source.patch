@@ -1,0 +1,816 @@
+--- a/bite-gp-authoring/src/window.rs
++++ b/bite-gp-authoring/src/window.rs
+@@ -54,6 +54,8 @@
+ use scheduler::Instant;
+ use slotmap::SlotMap;
+ use smallvec::SmallVec;
++#[cfg(all(debug_assertions, feature = "profiler"))]
++use std::sync::OnceLock;
+ use std::{
+     any::{Any, TypeId},
+     borrow::Cow,
+@@ -89,6 +91,167 @@
+     atomic_incr_if_not_zero, ceil_to_device_pixel, floor_to_device_pixel, round_half_toward_zero,
+     round_half_toward_zero_f64, round_stroke_to_device_pixel, round_to_device_pixel,
+ };
++
++#[cfg(feature = "profiler")]
++fn root_prepaint_breakdown_enabled() -> bool {
++    #[cfg(debug_assertions)]
++    {
++        static ENABLED: OnceLock<bool> = OnceLock::new();
++        *ENABLED.get_or_init(|| {
++            matches!(
++                std::env::var("ELECTROCAD_GPUI_PREPAINT_DIAGNOSTICS").as_deref(),
++                Ok("1" | "true")
++            )
++        })
++    }
++    #[cfg(not(debug_assertions))]
++    {
++        false
++    }
++}
++
++/// Temporary diagnostic tags for the small set of internal measured-layout
++/// call sites. Public custom-element calls remain classified as `Other`.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum MeasureCallbackFamily {
++    Text,
++    List,
++    UniformList,
++    Other,
++}
++
++impl MeasureCallbackFamily {
++    #[cfg(feature = "profiler")]
++    const fn index(self) -> usize {
++        match self {
++            Self::Text => 0,
++            Self::List => 1,
++            Self::UniformList => 2,
++            Self::Other => 3,
++        }
++    }
++}
++
++/// Bounded attribution state for the temporary measured-layout diagnostic.
++/// Duration belongs to the outermost callback's family, while invocations are
++/// counted under each callback's own family.
++#[cfg(feature = "profiler")]
++#[derive(Debug)]
++struct RootMeasureCallbackAccounting {
++    depth: usize,
++    started: Option<Instant>,
++    outermost_family: Option<MeasureCallbackFamily>,
++    union_duration: Duration,
++    invocation_count: u64,
++    nested_invocation_count: u64,
++    family_durations: [Duration; 4],
++    family_invocations: [u64; 4],
++}
++
++#[cfg(feature = "profiler")]
++impl Default for RootMeasureCallbackAccounting {
++    fn default() -> Self {
++        Self {
++            depth: 0,
++            started: None,
++            outermost_family: None,
++            union_duration: Duration::ZERO,
++            invocation_count: 0,
++            nested_invocation_count: 0,
++            family_durations: [Duration::ZERO; 4],
++            family_invocations: [0; 4],
++        }
++    }
++}
++
++#[cfg(feature = "profiler")]
++impl RootMeasureCallbackAccounting {
++    fn enter(&mut self, family: MeasureCallbackFamily, started: Instant) {
++        self.invocation_count = self.invocation_count.saturating_add(1);
++        let family_index = family.index();
++        self.family_invocations[family_index] =
++            self.family_invocations[family_index].saturating_add(1);
++
++        if self.depth == 0 {
++            self.started = Some(started);
++            self.outermost_family = Some(family);
++        } else {
++            self.nested_invocation_count = self.nested_invocation_count.saturating_add(1);
++        }
++        self.depth = self.depth.saturating_add(1);
++    }
++
++    fn exit(&mut self, ended: Instant) {
++        debug_assert!(self.depth > 0, "measure callback exit without entry");
++        self.depth = self.depth.saturating_sub(1);
++        if self.depth != 0 {
++            return;
++        }
++
++        let Some(started) = self.started.take() else {
++            return;
++        };
++        let callback_duration = ended.duration_since(started);
++        if let Some(family) = self.outermost_family.take() {
++            let family_index = family.index();
++            self.family_durations[family_index] =
++                self.family_durations[family_index].saturating_add(callback_duration);
++        }
++        self.union_duration = self.union_duration.saturating_add(callback_duration);
++    }
++}
++
++#[cfg(all(test, feature = "profiler"))]
++mod root_measure_callback_accounting_tests {
++    use super::{Instant, MeasureCallbackFamily, RootMeasureCallbackAccounting};
++    use std::time::Duration;
++
++    #[test]
++    fn nested_mixed_family_time_is_counted_once_under_the_outermost_family() {
++        let started = Instant::now();
++        let mut accounting = RootMeasureCallbackAccounting::default();
++
++        accounting.enter(MeasureCallbackFamily::Text, started);
++        accounting.enter(
++            MeasureCallbackFamily::List,
++            started + Duration::from_millis(2),
++        );
++        accounting.exit(started + Duration::from_millis(6));
++        assert_eq!(accounting.depth, 1);
++        assert_eq!(accounting.family_durations, [Duration::ZERO; 4]);
++
++        accounting.exit(started + Duration::from_millis(10));
++        accounting.enter(
++            MeasureCallbackFamily::UniformList,
++            started + Duration::from_millis(12),
++        );
++        accounting.exit(started + Duration::from_millis(17));
++
++        assert_eq!(accounting.depth, 0);
++        assert_eq!(accounting.invocation_count, 3);
++        assert_eq!(accounting.nested_invocation_count, 1);
++        assert_eq!(accounting.family_invocations, [1, 1, 1, 0]);
++        assert_eq!(accounting.union_duration, Duration::from_millis(15));
++        assert_eq!(
++            accounting.family_durations,
++            [
++                Duration::from_millis(10),
++                Duration::ZERO,
++                Duration::from_millis(5),
++                Duration::ZERO,
++            ]
++        );
++        assert_eq!(
++            accounting
++                .family_durations
++                .iter()
++                .copied()
++                .sum::<Duration>(),
++            accounting.union_duration,
++            "family durations partition the callback union without double-counting nested time"
++        );
++    }
++}
+ pub use prompts::*;
+ 
+ /// A 6:5 aspect ratio minimum window size to be used for functional,
+@@ -1358,6 +1521,28 @@
+     /// When the frame's prepaint pass began, for `record_draw_phases`.
+     #[cfg(feature = "profiler")]
+     draw_prepaint_start: Option<Instant>,
++    /// Temporary opt-in root layout/prepaint attribution state.
++    #[cfg(feature = "profiler")]
++    root_prepaint_breakdown_enabled: bool,
++    #[cfg(feature = "profiler")]
++    root_layout_compute_depth: usize,
++    #[cfg(feature = "profiler")]
++    root_layout_compute_duration: Duration,
++    #[cfg(feature = "profiler")]
++    root_layout_measure_callbacks: RootMeasureCallbackAccounting,
++    /// `(root call duration, compute-layout duration, callback union duration,
++    /// callback invocation count, nested callback invocation count, callback
++    /// family union durations, callback family invocation counts)`.
++    #[cfg(feature = "profiler")]
++    root_prepaint_measurements: Option<(
++        Duration,
++        Duration,
++        Duration,
++        u64,
++        u64,
++        [Duration; 4],
++        [u64; 4],
++    )>,
+ }
+ 
+ /// State a window keeps across frames.
+@@ -2506,6 +2691,17 @@
+                 draw_request_layout_start: None,
+                 #[cfg(feature = "profiler")]
+                 draw_prepaint_start: None,
++                #[cfg(feature = "profiler")]
++                root_prepaint_breakdown_enabled: false,
++                #[cfg(feature = "profiler")]
++                root_layout_compute_depth: 0,
++                #[cfg(feature = "profiler")]
++                root_layout_compute_duration: Duration::ZERO,
++                #[cfg(feature = "profiler")]
++                #[cfg(feature = "profiler")]
++                root_layout_measure_callbacks: RootMeasureCallbackAccounting::default(),
++                #[cfg(feature = "profiler")]
++                root_prepaint_measurements: None,
+             },
+         })
+     }
+@@ -4163,6 +4359,16 @@
+         self.core.invalidator.set_phase(DrawPhase::Prepaint);
+         self.frame_state.tooltip_bounds.take();
+ 
++        #[cfg(feature = "profiler")]
++        {
++            self.frame_state.root_prepaint_breakdown_enabled = root_prepaint_breakdown_enabled();
++            self.frame_state.root_layout_compute_depth = 0;
++            self.frame_state.root_layout_compute_duration = Duration::ZERO;
++            self.frame_state.root_layout_measure_callbacks =
++                RootMeasureCallbackAccounting::default();
++            self.frame_state.root_prepaint_measurements = None;
++        }
++
+         self.core.a11y.sync_active_flag();
+         if self.core.a11y.is_active() {
+             self.core.a11y.begin_frame();
+@@ -4205,9 +4411,36 @@
+             root_size,
+             scale_factor,
+         );
++        #[cfg(feature = "profiler")]
++        let root_prepaint_started = self
++            .frame_state
++            .root_prepaint_breakdown_enabled
++            .then(Instant::now);
+         roots
+             .root
+             .prepaint_as_root(Point::default(), root_size.into(), self, cx);
++        #[cfg(feature = "profiler")]
++        if let Some(started) = root_prepaint_started {
++            self.frame_state.root_prepaint_measurements = Some((
++                started.elapsed(),
++                self.frame_state.root_layout_compute_duration,
++                self.frame_state
++                    .root_layout_measure_callbacks
++                    .union_duration,
++                self.frame_state
++                    .root_layout_measure_callbacks
++                    .invocation_count,
++                self.frame_state
++                    .root_layout_measure_callbacks
++                    .nested_invocation_count,
++                self.frame_state
++                    .root_layout_measure_callbacks
++                    .family_durations,
++                self.frame_state
++                    .root_layout_measure_callbacks
++                    .family_invocations,
++            ));
++        }
+ 
+         #[cfg(any(feature = "inspector", debug_assertions))]
+         {
+@@ -4277,12 +4510,54 @@
+                 .draw_prepaint_start
+                 .take()
+                 .unwrap_or(paint_start);
++            let prepaint = paint_start.duration_since(prepaint_start);
++            let root_prepaint_breakdown =
++                self.frame_state.root_prepaint_measurements.take().and_then(
++                    |(
++                        root_total,
++                        compute_layout,
++                        callback_duration,
++                        callback_count,
++                        nested_count,
++                        family_durations,
++                        family_invocations,
++                    )| {
++                        let bounds_recursive_prepaint = root_total.checked_sub(compute_layout)?;
++                        let compute_layout_outside_callbacks =
++                            compute_layout.checked_sub(callback_duration)?;
++                        let surrounding_remainder = prepaint.checked_sub(root_total)?;
++                        Some((
++                            compute_layout,
++                            callback_duration,
++                            compute_layout_outside_callbacks,
++                            callback_count,
++                            nested_count,
++                            bounds_recursive_prepaint,
++                            surrounding_remainder,
++                            family_durations,
++                            family_invocations,
++                        ))
++                    },
++                );
+             self.core
+                 .window_profiler
+                 .record_draw_phases(profiler::DrawPhases {
+                     request_layout: prepaint_start.duration_since(request_layout_start),
+-                    prepaint: paint_start.duration_since(prepaint_start),
++                    prepaint,
+                     paint: Instant::now().duration_since(paint_start),
++                    root_compute_layout: root_prepaint_breakdown.map(|values| values.0),
++                    root_measure_callback_duration: root_prepaint_breakdown.map(|values| values.1),
++                    root_compute_layout_outside_callbacks: root_prepaint_breakdown
++                        .map(|values| values.2),
++                    root_measure_callback_count: root_prepaint_breakdown.map(|values| values.3),
++                    root_measure_callback_nested_count: root_prepaint_breakdown
++                        .map(|values| values.4),
++                    root_bounds_recursive_prepaint: root_prepaint_breakdown.map(|values| values.5),
++                    surrounding_prepaint_remainder: root_prepaint_breakdown.map(|values| values.6),
++                    root_measure_callback_family_durations: root_prepaint_breakdown
++                        .map(|values| values.7),
++                    root_measure_callback_family_invocations: root_prepaint_breakdown
++                        .map(|values| values.8),
+                 });
+         }
+ 
+@@ -5870,7 +6145,25 @@
+         F: Fn(Size<Option<Pixels>>, Size<AvailableSpace>, &mut Window, &mut App) -> Size<Pixels>
+             + 'static,
+     {
++        self.request_measured_layout_for_family(style, MeasureCallbackFamily::Other, measure)
++    }
++
++    /// Temporary internal classification hook used only by the bounded layout
++    /// diagnostic. It does not change the public custom-element API.
++    pub(crate) fn request_measured_layout_for_family<F>(
++        &mut self,
++        style: Style,
++        family: MeasureCallbackFamily,
++        measure: F,
++    ) -> LayoutId
++    where
++        F: Fn(Size<Option<Pixels>>, Size<AvailableSpace>, &mut Window, &mut App) -> Size<Pixels>
++            + 'static,
++    {
+         self.core.invalidator.debug_assert_prepaint();
++
++        #[cfg(not(feature = "profiler"))]
++        let _ = family;
+ 
+         let rem_size = self.rem_size();
+         let scale_factor = self.scale_factor();
+@@ -5884,15 +6177,33 @@
+             let frame_state = frame_state
+                 .downcast_mut::<WindowFrameState>()
+                 .expect("measure context window half should be a window's frame state");
++
++            #[cfg(feature = "profiler")]
++            let root_callback_tracked = frame_state.root_prepaint_breakdown_enabled
++                && frame_state.root_layout_compute_depth > 0;
++
++            #[cfg(feature = "profiler")]
++            if root_callback_tracked {
++                frame_state
++                    .root_layout_measure_callbacks
++                    .enter(family, Instant::now());
++            }
++
+             let cx = app
+                 .downcast_mut::<App>()
+                 .expect("measure context app should be an App");
+-            measure(
+-                known_dimensions,
+-                available_space,
+-                &mut Window { core, frame_state },
+-                cx,
+-            )
++            let mut window = Window { core, frame_state };
++            let measured_size = measure(known_dimensions, available_space, &mut window, cx);
++
++            #[cfg(feature = "profiler")]
++            if root_callback_tracked {
++                window
++                    .frame_state
++                    .root_layout_measure_callbacks
++                    .exit(Instant::now());
++            }
++
++            measured_size
+         };
+         self.frame_state.layout_session.request_measured_layout(
+             &engine_style,
+@@ -5914,6 +6225,14 @@
+         cx: &mut App,
+     ) {
+         self.core.invalidator.debug_assert_prepaint();
++
++        #[cfg(feature = "profiler")]
++        let outermost_root_compute_started = if self.frame_state.root_prepaint_breakdown_enabled {
++            self.frame_state.root_layout_compute_depth += 1;
++            (self.frame_state.root_layout_compute_depth == 1).then(Instant::now)
++        } else {
++            None
++        };
+ 
+         let scale_factor = self.scale_factor();
+         let layout_session = self.frame_state.layout_session.clone();
+@@ -5929,6 +6248,17 @@
+                 cx,
+             },
+         );
++
++        #[cfg(feature = "profiler")]
++        if self.frame_state.root_prepaint_breakdown_enabled {
++            self.frame_state.root_layout_compute_depth -= 1;
++            if let Some(started) = outermost_root_compute_started {
++                self.frame_state.root_layout_compute_duration = self
++                    .frame_state
++                    .root_layout_compute_duration
++                    .saturating_add(started.elapsed());
++            }
++        }
+     }
+ 
+     /// Obtain the bounds computed for the given LayoutId relative to the window. This method will usually be invoked by
+--- a/bite-gp-authoring/src/elements/text.rs
++++ b/bite-gp-authoring/src/elements/text.rs
+@@ -1,9 +1,9 @@
+ use crate::{
+     ActiveTooltip, AnyView, App, Bounds, DispatchPhase, Element, ElementId, GlobalElementId,
+-    HighlightStyle, Hitbox, HitboxBehavior, IntoElement, LayoutId, MouseDownEvent, MouseMoveEvent,
+-    MouseUpEvent, Pixels, Point, SharedString, Size, TextOverflow, TextRun, TextStyle, TooltipId,
+-    TruncateFrom, WhiteSpace, Window, WrappedLine, WrappedLineLayout,
+-    register_tooltip_mouse_handlers, set_tooltip_on_window,
++    HighlightStyle, Hitbox, HitboxBehavior, IntoElement, LayoutId, MeasureCallbackFamily,
++    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Size, TextOverflow,
++    TextRun, TextStyle, TooltipId, TruncateFrom, WhiteSpace, Window, WrappedLine,
++    WrappedLineLayout, register_tooltip_mouse_handlers, set_tooltip_on_window,
+ };
+ use anyhow::Context as _;
+ use gpui_util::ResultExt;
+@@ -631,143 +631,147 @@
+         } else {
+             vec![text_style.to_run(text.len())]
+         };
+-        window.request_measured_layout(Default::default(), {
+-            let element_state = self.clone();
+-
+-            move |known_dimensions, available_space, window, cx| {
+-                let wrap_width = if text_style.white_space == WhiteSpace::Normal {
+-                    known_dimensions.width.or(match available_space.width {
+-                        crate::AvailableSpace::Definite(x) => Some(x),
+-                        _ => None,
+-                    })
+-                } else {
+-                    None
+-                };
+-
+-                let (truncate_width, truncation_affix, truncate_from) =
+-                    if let Some(text_overflow) = text_style.text_overflow.clone() {
+-                        let width = known_dimensions.width.or(match available_space.width {
+-                            crate::AvailableSpace::Definite(x) => match text_style.line_clamp {
+-                                Some(max_lines) => Some(x * max_lines),
+-                                None => Some(x),
+-                            },
++        window.request_measured_layout_for_family(
++            Default::default(),
++            MeasureCallbackFamily::Text,
++            {
++                let element_state = self.clone();
++
++                move |known_dimensions, available_space, window, cx| {
++                    let wrap_width = if text_style.white_space == WhiteSpace::Normal {
++                        known_dimensions.width.or(match available_space.width {
++                            crate::AvailableSpace::Definite(x) => Some(x),
+                             _ => None,
+-                        });
+-
+-                        match text_overflow {
+-                            TextOverflow::Truncate(s) => (width, s, TruncateFrom::End),
+-                            TextOverflow::TruncateStart(s) => (width, s, TruncateFrom::Start),
+-                            TextOverflow::TruncateMiddle(s) => (width, s, TruncateFrom::Middle),
++                        })
++                    } else {
++                        None
++                    };
++
++                    let (truncate_width, truncation_affix, truncate_from) =
++                        if let Some(text_overflow) = text_style.text_overflow.clone() {
++                            let width = known_dimensions.width.or(match available_space.width {
++                                crate::AvailableSpace::Definite(x) => match text_style.line_clamp {
++                                    Some(max_lines) => Some(x * max_lines),
++                                    None => Some(x),
++                                },
++                                _ => None,
++                            });
++
++                            match text_overflow {
++                                TextOverflow::Truncate(s) => (width, s, TruncateFrom::End),
++                                TextOverflow::TruncateStart(s) => (width, s, TruncateFrom::Start),
++                                TextOverflow::TruncateMiddle(s) => (width, s, TruncateFrom::Middle),
++                            }
++                        } else {
++                            (None, "".into(), TruncateFrom::End)
++                        };
++
++                    // Only use cached layout if:
++                    // 1. We have a cached size
++                    // 2. wrap_width matches (or both are None)
++                    // 3. truncate_width is None (if truncate_width is Some, we need to re-layout
++                    //    because the previous layout may have been computed without truncation)
++                    // 4. the cached layout was not truncated (a truncated layout answers an
++                    //    unconstrained probe with the truncated size, which poisons intrinsic
++                    //    sizing with whatever width some earlier measure pass happened to use)
++                    if let Some(text_layout) = element_state.0.borrow().as_ref()
++                        && let Some(size) = text_layout.size
++                        && (wrap_width.is_none() || wrap_width == text_layout.wrap_width)
++                        && truncate_width.is_none()
++                        && text_layout.truncate_width.is_none()
++                    {
++                        return size;
++                    }
++
++                    let mut line_wrapper = cx
++                        .text_system()
++                        .clone()
++                        .line_wrapper(text_style.font(), font_size);
++                    let (text, runs) = if let Some(truncate_width) = truncate_width {
++                        if let Some(max_lines) = text_style.line_clamp
++                            && let Some(wrap_width) = wrap_width
++                        {
++                            line_wrapper.truncate_wrapped_line(
++                                text.clone(),
++                                wrap_width,
++                                max_lines,
++                                &truncation_affix,
++                                &runs,
++                                truncate_from,
++                            )
++                        } else if let Some(unclipped) = window
++                            .text_system()
++                            .shape_text(text.clone(), font_size, &runs, None, None)
++                            .log_err()
++                            && unclipped
++                                .iter()
++                                .all(|line| line.size(line_height).width <= truncate_width)
++                        {
++                            // The truncation decision below sums per-character advances,
++                            // which overestimates the shaped width (no kerning), truncating
++                            // text that fits exactly in its measured width. Skip truncation
++                            // whenever the honestly-shaped text fits; the shaping result
++                            // comes from the line layout cache when the same text was
++                            // already measured untruncated this frame.
++                            (text.clone(), Cow::Borrowed(&*runs))
++                        } else {
++                            line_wrapper.truncate_line(
++                                text.clone(),
++                                truncate_width,
++                                &truncation_affix,
++                                &runs,
++                                truncate_from,
++                            )
+                         }
+                     } else {
+-                        (None, "".into(), TruncateFrom::End)
++                        (text.clone(), Cow::Borrowed(&*runs))
+                     };
+-
+-                // Only use cached layout if:
+-                // 1. We have a cached size
+-                // 2. wrap_width matches (or both are None)
+-                // 3. truncate_width is None (if truncate_width is Some, we need to re-layout
+-                //    because the previous layout may have been computed without truncation)
+-                // 4. the cached layout was not truncated (a truncated layout answers an
+-                //    unconstrained probe with the truncated size, which poisons intrinsic
+-                //    sizing with whatever width some earlier measure pass happened to use)
+-                if let Some(text_layout) = element_state.0.borrow().as_ref()
+-                    && let Some(size) = text_layout.size
+-                    && (wrap_width.is_none() || wrap_width == text_layout.wrap_width)
+-                    && truncate_width.is_none()
+-                    && text_layout.truncate_width.is_none()
+-                {
+-                    return size;
+-                }
+-
+-                let mut line_wrapper = cx
+-                    .text_system()
+-                    .clone()
+-                    .line_wrapper(text_style.font(), font_size);
+-                let (text, runs) = if let Some(truncate_width) = truncate_width {
+-                    if let Some(max_lines) = text_style.line_clamp
+-                        && let Some(wrap_width) = wrap_width
+-                    {
+-                        line_wrapper.truncate_wrapped_line(
+-                            text.clone(),
++                    let len = text.len();
++
++                    let Some(lines) = window
++                        .text_system()
++                        .shape_text(
++                            text,
++                            font_size,
++                            &runs,
++                            wrap_width,            // Wrap if we know the width.
++                            text_style.line_clamp, // Limit the number of lines if line_clamp is set.
++                        )
++                        .log_err()
++                    else {
++                        element_state.0.borrow_mut().replace(TextLayoutInner {
++                            lines: Default::default(),
++                            len: 0,
++                            line_height,
+                             wrap_width,
+-                            max_lines,
+-                            &truncation_affix,
+-                            &runs,
+-                            truncate_from,
+-                        )
+-                    } else if let Some(unclipped) = window
+-                        .text_system()
+-                        .shape_text(text.clone(), font_size, &runs, None, None)
+-                        .log_err()
+-                        && unclipped
+-                            .iter()
+-                            .all(|line| line.size(line_height).width <= truncate_width)
+-                    {
+-                        // The truncation decision below sums per-character advances,
+-                        // which overestimates the shaped width (no kerning), truncating
+-                        // text that fits exactly in its measured width. Skip truncation
+-                        // whenever the honestly-shaped text fits; the shaping result
+-                        // comes from the line layout cache when the same text was
+-                        // already measured untruncated this frame.
+-                        (text.clone(), Cow::Borrowed(&*runs))
+-                    } else {
+-                        line_wrapper.truncate_line(
+-                            text.clone(),
+                             truncate_width,
+-                            &truncation_affix,
+-                            &runs,
+-                            truncate_from,
+-                        )
++                            size: Some(Size::default()),
++                            bounds: None,
++                        });
++                        return Size::default();
++                    };
++
++                    let mut size: Size<Pixels> = Size::default();
++                    for line in &lines {
++                        let line_size = line.size(line_height);
++                        size.height += line_size.height;
++                        size.width = size.width.max(line_size.width).ceil();
+                     }
+-                } else {
+-                    (text.clone(), Cow::Borrowed(&*runs))
+-                };
+-                let len = text.len();
+-
+-                let Some(lines) = window
+-                    .text_system()
+-                    .shape_text(
+-                        text,
+-                        font_size,
+-                        &runs,
+-                        wrap_width,            // Wrap if we know the width.
+-                        text_style.line_clamp, // Limit the number of lines if line_clamp is set.
+-                    )
+-                    .log_err()
+-                else {
++
+                     element_state.0.borrow_mut().replace(TextLayoutInner {
+-                        lines: Default::default(),
+-                        len: 0,
++                        lines,
++                        len,
+                         line_height,
+                         wrap_width,
+                         truncate_width,
+-                        size: Some(Size::default()),
++                        size: Some(size),
+                         bounds: None,
+                     });
+-                    return Size::default();
+-                };
+-
+-                let mut size: Size<Pixels> = Size::default();
+-                for line in &lines {
+-                    let line_size = line.size(line_height);
+-                    size.height += line_size.height;
+-                    size.width = size.width.max(line_size.width).ceil();
++
++                    size
+                 }
+-
+-                element_state.0.borrow_mut().replace(TextLayoutInner {
+-                    lines,
+-                    len,
+-                    line_height,
+-                    wrap_width,
+-                    truncate_width,
+-                    size: Some(size),
+-                    bounds: None,
+-                });
+-
+-                size
+-            }
+-        })
++            },
++        )
+     }
+ 
+     fn prepaint(&self, bounds: Bounds<Pixels>, text: &str) {
+--- a/bite-gp-authoring/src/elements/list.rs
++++ b/bite-gp-authoring/src/elements/list.rs
+@@ -9,8 +9,9 @@
+ 
+ use crate::{
+     AnyElement, App, AvailableSpace, Bounds, ContentMask, DispatchPhase, Edges, Element, EntityId,
+-    FocusHandle, GlobalElementId, Hitbox, HitboxBehavior, IntoElement, Overflow, Pixels, Point,
+-    ScrollDelta, ScrollWheelEvent, Size, Style, StyleRefinement, Styled, Window, point, px, size,
++    FocusHandle, GlobalElementId, Hitbox, HitboxBehavior, IntoElement, MeasureCallbackFamily,
++    Overflow, Pixels, Point, ScrollDelta, ScrollWheelEvent, Size, Style, StyleRefinement, Styled,
++    Window, point, px, size,
+ };
+ use collections::VecDeque;
+ use refineable::Refineable as _;
+@@ -1487,8 +1488,9 @@
+                     let summary = state.items.summary();
+                     let total_height = summary.height;
+ 
+-                    window.request_measured_layout(
++                    window.request_measured_layout_for_family(
+                         style,
++                        MeasureCallbackFamily::List,
+                         move |known_dimensions, available_space, _window, _cx| {
+                             let width =
+                                 known_dimensions
+--- a/bite-gp-authoring/src/elements/uniform_list.rs
++++ b/bite-gp-authoring/src/elements/uniform_list.rs
+@@ -7,8 +7,8 @@
+ use crate::{
+     AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, Entity,
+     GlobalElementId, Hitbox, InteractiveElement, Interactivity, IntoElement, IsZero, LayoutId,
+-    ListSizingBehavior, Overflow, Pixels, Point, ScrollHandle, Size, StyleRefinement, Styled,
+-    Window, point, px, size,
++    ListSizingBehavior, MeasureCallbackFamily, Overflow, Pixels, Point, ScrollHandle, Size,
++    StyleRefinement, Styled, Window, point, px, size,
+ };
+ use smallvec::SmallVec;
+ use std::{cell::RefCell, cmp, ops::Range, rc::Rc};
+@@ -287,8 +287,9 @@
+             |style, window, cx| match self.sizing_behavior {
+                 ListSizingBehavior::Infer => {
+                     window.with_text_style(style.text_style().cloned(), |window| {
+-                        window.request_measured_layout(
++                        window.request_measured_layout_for_family(
+                             style,
++                            MeasureCallbackFamily::UniformList,
+                             move |known_dimensions, available_space, _window, _cx| {
+                                 let desired_height = item_size.height * max_items;
+                                 let width = known_dimensions.width.unwrap_or(match available_space
+--- a/bite-gp-authoring/src/profiler.rs
++++ b/bite-gp-authoring/src/profiler.rs
+@@ -828,6 +828,42 @@
+     pub prepaint: Duration,
+     /// Painting elements into the scene.
+     pub paint: Duration,
++    /// CPU duration of outermost `Window::compute_layout` calls while the
++    /// root is being prepainted. Includes GPUI wrapper work, Taffy computation,
++    /// and measure callbacks. Present only when the temporary root-prepaint
++    /// diagnostic is enabled and its intervals reconcile.
++    pub root_compute_layout: Option<Duration>,
++    /// Union wall time occupied by synchronous layout measure callback calls
++    /// within the root `Window::compute_layout` intervals. Includes callback
++    /// body and GPUI context-wrapper time. Nested callbacks are included once
++    /// in this duration; their invocations remain included in the count.
++    pub root_measure_callback_duration: Option<Duration>,
++    /// Number of layout measure callback invocations inside root compute-layout
++    /// intervals, including nested invocations.
++    pub root_measure_callback_count: Option<u64>,
++    /// Number of callback invocations entered while another measure callback
++    /// was active. Nested time is not added twice to the duration.
++    pub root_measure_callback_nested_count: Option<u64>,
++    /// Callback family union durations in the fixed order Text, List,
++    /// UniformList, Other. Nested invocations are counted by their own family,
++    /// but their time remains within the outermost callback family's interval.
++    pub root_measure_callback_family_durations: Option<[Duration; 4]>,
++    /// Callback invocation counts in the same fixed family order, including
++    /// nested invocations.
++    pub root_measure_callback_family_invocations: Option<[u64; 4]>,
++    /// Root `Window::compute_layout` duration after subtracting the callback
++    /// union duration. This residual includes layout-engine work and GPUI
++    /// wrapper work outside callbacks; it is not pure Taffy node time.
++    pub root_compute_layout_outside_callbacks: Option<Duration>,
++    /// Root `prepaint_as_root` duration after subtracting outermost
++    /// `Window::compute_layout` intervals. Includes root bounds resolution,
++    /// descendant lazy pixel-snapped bounds, recursive element hooks, and any
++    /// rebuilt-view layout work outside those measured intervals. This is not
++    /// pure element-hook time.
++    pub root_bounds_recursive_prepaint: Option<Duration>,
++    /// Whole-window prepaint duration after subtracting the root call above.
++    /// Includes root stretching and surrounding window work.
++    pub surrounding_prepaint_remainder: Option<Duration>,
+ }
+ 
+ /// A phase of drawing a view.
