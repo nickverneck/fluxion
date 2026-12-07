@@ -29,16 +29,16 @@ default or implied provenance.
 ## Headless circuit-analysis library
 
 The separate electrocad-circuit crate provides linear DC MNA, a fixed-step
-backward-Euler linear RLC path, and a bounded fixed-temperature ideal Shockley
-transient path. LinearRlcCircuit remains linear-only. ShockleyRlcCircuit
-supports diodes with the ideal Shockley current law, but initial diode voltage
-differences must be fixed by ideal voltage-source or capacitor initial
-constraints. Its per-step energy accounting separates diode conduction heat
-from resistor heat, reactive storage change, and backward-Euler numerical
-dissipation. Diode capacitance, charge storage, reverse breakdown, temperature
-dependence, and electrothermal feedback are not modeled. This is not a general
-SPICE or nonlinear DAE solver; the detailed equations and scalar reference
-checks are in [numerical methods](numerical-methods.md#fixed-temperature-shockley-backward-euler-transient-slice).
+backward-Euler linear RLC path, and a bounded fixed-temperature Shockley
+transient path with optional lumped diode series resistance. LinearRlcCircuit
+remains linear-only. Initial diode voltage differences must be fixed by ideal
+voltage-source or capacitor initial constraints. Per-step energy accounting
+separates declared resistor heat, diode junction heat, diode series-resistance
+heat, reactive storage change, and backward-Euler numerical dissipation.
+Diode capacitance, charge storage, reverse breakdown, temperature dependence,
+and electrothermal feedback are not modeled. This is not a general SPICE or
+nonlinear DAE solver; the detailed equations and scalar reference checks are in
+[numerical methods](numerical-methods.md#fixed-temperature-shockley-backward-euler-transient-slice).
 
 ## Wire temperature
 

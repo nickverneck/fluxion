@@ -319,28 +319,48 @@ remain open for the solver bake-off.
 
 ### Fixed-temperature Shockley diode DC slice
 
-The DC circuit API now has one bounded nonlinear element: an ideal Shockley
-diode with user-supplied saturation current `Is`, dimensionless emission
-coefficient `n`, and fixed absolute junction temperature `T`. Its branch
-reference is positive from anode to cathode, and
-`Vd = Vanode - Vcathode`:
+The DC circuit API has one bounded nonlinear element: a fixed-temperature
+Shockley diode with user-supplied saturation current `Is`, dimensionless
+emission coefficient `n`, and absolute junction temperature `T`. Its branch
+reference is positive from anode to cathode. The existing
+`add_shockley_diode(...)` API sets `Rs = 0`; the additive
+`add_shockley_diode_with_series_resistance(...)` API accepts a finite,
+nonnegative `Ohms` value. For positive series resistance, `Vt` is terminal
+voltage and `Vj` is junction voltage:
 
 ```text
-I_D(Vd) = Is * expm1(Vd / (n * VT))
+I_D(Vj) = Is * expm1(Vj / (n * VT))
 VT = (k / q) * T
-g_D(Vd) = Is * exp(Vd / (n * VT)) / (n * VT)
-I_eq = I_D - g_D * Vd
+Vt = Vj + Rs * I_D
+g_j = Is * exp(Vj / (n * VT)) / (n * VT)
+g_terminal = g_j / (1 + Rs * g_j)
+I_eq = I_D - g_terminal * Vt
 ```
+
+The implementation solves the strictly increasing scalar junction equation
+`Vj + Rs*I_D(Vj) = Vt` by bounded bisection over the interval between zero and
+`Vt`. The upper forward-bias bracket can have an unrepresentable ideal-junction
+current even when the series-limited terminal current is representable; such
+trial points move the bracket and are not reported as device failures. The
+search stops at adjacent binary64 junction voltages, selects the endpoint with
+the lower constitutive residual, and requires relative residual `<=1e-12`.
+If f64 cannot resolve the junction operating point to that bound, the solver
+returns an explicit inversion error instead of accepting a poor current. The
+terminal tangent is evaluated in log form to avoid forming an overflowing
+`Rs*g_j`. The solver also returns explicit range errors when the actual
+terminal current or tangent cannot be represented. This is an ohmic series
+resistance, not a full SPICE diode model.
 
 Here `k/q` uses the exact SI defining values of the Boltzmann constant and the
 magnitude of the elementary charge, rounded to binary64 as
 `8.617333262145179e-5 V/K` ([NIST value of `k`](https://physics.nist.gov/cuu/Constants/Value/k.html), [NIST value of `e`](https://physics.nist.gov/cuu/Constants/Value/e.html)).
 
-The sparse MNA solve stamps `g_D` between anode and cathode and puts the
-linearization current `I_eq` on the right-hand side with the corresponding
-anode-to-cathode polarity. The nonlinear convergence check reevaluates the
-unmodified diode law in the original KCL and voltage-constraint equations; it
-does not check only the tangent system. It uses componentwise backward error
+The sparse MNA solve stamps the terminal differential conductance between
+anode and cathode and puts the linearization current `I_eq` on the right-hand
+side with the corresponding anode-to-cathode polarity. The nonlinear
+convergence check reevaluates the unmodified terminal relation in the original
+KCL and voltage-constraint equations; it does not check only the tangent
+system. It uses componentwise backward error
 `<= 1e-12`, an absolute node-voltage update of `1e-12 V`, and an absolute
 voltage-source branch-current update of `1e-12 A` by default. The default
 iteration budget is 50 Newton updates. Before the first tangent assembly, the
@@ -373,15 +393,31 @@ the voltage tolerance across the reference `1 kΩ` resistor; both allow for
 binary64 rounding in the bisection and Newton solves, and neither represents
 physical model accuracy. Separate tests cover zero bias, reverse saturation
 polarity, current-source injection signs, invalid parameters, and explicit
-nonconvergence/current-or-conductance range failures. The exact law is the ideal
-forward/reverse Shockley relation; the implementation is not a fitted part
-model or SPICE diode. It omits reverse breakdown, junction charge/capacitance,
-series resistance, temperature dependence of `Is`, and electrothermal
-self-heating. The chosen `Is` is interpreted at the stated fixed temperature;
-the API does not extrapolate it to another temperature. Ngspice's manual gives
-the same exponential junction current in its fuller diode model, which also
-includes additional effects and numerical limiting not adopted here: [ngspice
-user manual, diode equations](https://ngspice.sourceforge.io/docs/ngspice-45-manual.pdf).
+nonconvergence/current-or-conductance range failures. At `Rs=0`, the exact law
+is the ideal forward/reverse Shockley relation; the implementation is not a
+fitted part model or SPICE diode. The optional `Rs` does not add reverse
+breakdown, junction charge/capacitance, temperature dependence of `Is`, or
+electrothermal self-heating. The chosen `Is` is interpreted at the stated
+fixed temperature; the API does not extrapolate it to another temperature.
+Ngspice's manual gives the same exponential junction current in its fuller
+diode model, which also includes additional effects and numerical limiting
+not adopted here: [ngspice user manual, diode equations](https://ngspice.sourceforge.io/docs/ngspice-45-manual.pdf).
+
+A separate synthetic check uses a directly driven `48 V` diode with
+`Is=1e-12 A`, `n=1`, `T=300 K`, and `Rs=10 Ω`. An independent bisection solves
+`Vj + Rs*Is*expm1(Vj/(n*VT)) = 48 V` over `[0 V, 1 V]`; terminal voltage,
+junction-voltage reconstruction, branch/source current signs, KCL, and
+componentwise backward error are checked. Voltage and current tolerances are
+`2e-12 V` and `2e-12 A`; these are fixture-level binary64 solver/reference
+checks, not device-model accuracy. The same test checks bit-for-bit equality
+between the original API and the new API with `Rs=0`.
+Separate numerical-range regressions use finite `Vt=1e308 V` and `Rs=1e308 Ω`
+inputs with a near-volt junction root and a second set whose root lies between adjacent
+positive subnormals. The first returns the representable terminal current and
+conductance; the second reports an inversion error after more than 2048
+bisection iterations rather than accepting the zero-voltage endpoint. These
+synthetic extremes validate range handling only and are not physical operating
+points.
 
 A second synthetic fixture places two parallel diodes after a `1 kΩ` resistor
 fed by a `5 V` ideal source. At fixed `300 K`, the branches use
@@ -600,6 +636,7 @@ Reference tests and tolerances for the current DC slice:
 | Full-pattern rank-one sparse system | `[[1,1],[2,2]] x = [1,2]` is numerically rank one despite every coordinate being present; the observed faer path returns non-finite solution values | Exact `NonFiniteSolution` variant; non-finite values are rejected, with no numerical-rank claim |
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
+| Shockley diode with series resistance | Synthetic directly driven `48 V` diode, `Rs=10 Ω`, `Is=1e-12 A`, `n=1`, `T=300 K`; independent `[0 V,1 V]` junction bisection solves `Vj+Rs*Is*expm1(Vj/(n*VT))=48 V`. Checks terminal/junction voltage partition, branch/source signs, KCL, and componentwise backward error. Explicit `Rs=0` agrees bit-for-bit with the original API. | `2e-12 V`; branch/source currents `2e-12 A`; componentwise residual `<=1e-12` |
 | 48 V fixed-temperature Shockley diode | Synthetic `48 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage and currents with independent scalar bisection over the finite `[0 V, 1 V]` KCL bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
 | Two unequal series fixed-temperature Shockley diodes | Synthetic `0.7 V` source, `1 kΩ`, and series pA-level `(Is,n)=(1e-12 A,1)` then `(1.01e-12 A,1)` at `300 K`; independent current bisection inverts both diode laws over `[0 A,0.7 mA]`, yielding `I≈0.750920340868340 µA`, drops `0.349753157632976 V`/`0.349495922026156 V`, and node voltages `0.699249079659132 V`/`0.349495922026156 V`. Default/explicit 50-update and reversed-insertion solves agree. The unit-aware secondary RMS residual merit also passes the more mismatched `(1e-12 A,1)`/`(2e-12 A,1.1)` series pair at `1.5 V/1 kΩ`, `0.7 V/100 kΩ`, and `48 V` with `1 MΩ`/`10 MΩ`; independent finite-bracket inverse-Shockley roots pin each current. Original componentwise eta remains the final gate, and a one-update limit cannot report convergence. This does not establish general nonlinear convergence. | `2e-12 V` for diode nodes/drops; `2e-16 A` for source/resistor/diode branches; componentwise residual `<=1e-12` |
 | Two parallel fixed-temperature Shockley diodes | Synthetic `5 V` and `48 V` supplies through `1 kΩ`, with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. The 48 V reference uses a finite `[0 V, 1 V]` bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
@@ -754,10 +791,10 @@ provisional; backend bake-off and larger-network conditioning work remain open.
 ## Fixed-temperature Shockley backward-Euler transient slice
 
 ShockleyRlcCircuit is a separate fixed-step transient API that supports the
-existing ideal fixed-temperature Shockley law alongside the resistor, source,
-capacitor, and inductor elements. It reuses the existing safeguarded DC
-Newton/MNA solver on the exact backward-Euler companion network: a capacitor
-with previous terminal voltage v_prev becomes a resistor dt/C in parallel
+fixed-temperature Shockley law with zero or positive lumped series resistance
+alongside resistor, source, capacitor, and inductor elements. It reuses the
+existing safeguarded DC Newton/MNA solver on the exact backward-Euler companion
+network. A capacitor with previous terminal voltage v_prev becomes a resistor dt/C in parallel
 with a history current source −(C/dt) v_prev; an inductor with previous current
 i_prev becomes a resistor L/dt in parallel with a history source i_prev. The
 capacitor and inductor branch currents reported in samples are reconstructed
@@ -773,17 +810,25 @@ InitialDiodeVoltageUndetermined; the API does not guess or project an initial
 state. Inconsistent ideal voltage/capacitor loops, impossible initial inductor
 KCL, and singular initial states remain errors.
 
-For a Shockley branch, the signed interval conduction heat uses end-of-step
-terminal power, E_D = dt Σ(V_D[n] I_D[n]). It remains separate from resistor
-heat, reactive stored-energy change, and backward-Euler numerical dissipation.
-The per-step balance is
+For a Shockley branch, end-of-step terminal work splits into junction heat and
+series-resistance heat using `Vt = Vj + Rs*I`:
 
-E_source - E_resistor - E_diode - ΔE_capacitor - ΔE_inductor - E_BE = residual,
+```text
+E_junction = dt * Σ(Vj[n] * I[n])
+E_Rs       = dt * Σ(Rs * I[n]²)
+```
+
+Both terms remain separate from declared-resistor heat, reactive stored-energy
+change, and backward-Euler numerical dissipation. The per-step balance is
+
+E_source - E_resistor - E_junction - E_Rs
+    - ΔE_capacitor - ΔE_inductor - E_BE = residual,
 
 where E_BE = Σ_C ½ C (ΔV_C)² + Σ_L ½ L (ΔI_L)². Source work, resistor heat,
-and diode heat use the same end-of-step voltage/current quadrature as the
-companion equations. The diode term is nonnegative for the ideal Shockley law;
-a negative computed value is an explicit energy-accounting error. The residual
+and both diode heat terms use the same end-of-step current quadrature as the
+companion equations. Both terms are nonnegative for the fixed-temperature
+Shockley junction and nonnegative `Rs`; a negative computed junction term is
+an explicit energy-accounting error. The residual
 includes the original-equation nonlinear MNA backward error and floating-point
 energy summation.
 
@@ -800,7 +845,13 @@ and source currents; checks KCL and nonlinear componentwise backward error
 conduction heat, capacitor storage change, and backward-Euler dissipation.
 Node voltage and branch currents are compared at 2e−12 V and 2e−15 A; each
 energy term at 2e−19 J. This validates the declared discrete BE model only,
-not the continuous-time diode/RC trajectory.
+not the continuous-time diode/RC trajectory. A second 12-step reference uses
+`Rs=18 Ω`; each step independently bisects junction voltage in
+`(C/dt)*(Vj+Rs*I−Vprev) + (Vj+Rs*I−Vs)/R + I = 0`, then compares terminal
+voltage, all branch currents, junction heat, series-resistance heat, capacitor
+storage change, backward-Euler dissipation, and the conservation residual. It
+uses the same `2e-12 V`, `2e-15 A`, and `2e-19 J` fixture tolerances as the
+zero-resistance reference.
 
 This path excludes diode capacitance and charge storage, reverse breakdown,
 temperature-dependent diode properties, electrothermal feedback, source

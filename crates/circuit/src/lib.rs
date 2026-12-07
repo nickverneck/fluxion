@@ -1,8 +1,8 @@
 //! Headless DC circuit analysis using modified nodal analysis (MNA).
 //!
 //! The DC solver supports ideal independent voltage and current sources,
-//! positive resistors, a fixed-temperature ideal Shockley diode, and an
-//! explicit ground reference. The isolated
+//! positive resistors, a fixed-temperature Shockley diode with optional
+//! lumped series resistance, and an explicit ground reference. The isolated
 //! [`transient`] module adds fixed-step backward-Euler RC/RL/RLC analysis for
 //! linear elements plus a separate, bounded fixed-temperature Shockley-diode
 //! transient path. Neither path is a general SPICE netlist implementation.
@@ -700,14 +700,14 @@ impl Circuit {
         Ok(())
     }
 
-    /// Adds an ideal fixed-temperature Shockley diode.
+    /// Adds an ideal fixed-temperature Shockley diode with zero series resistance.
     ///
     /// Positive diode current flows from `anode` to `cathode`. The saturation
     /// current is the value at the supplied absolute junction temperature;
     /// the solver does not derive its temperature dependence. The emission
     /// coefficient `n` is dimensionless. The model is
     /// `I = Is * expm1(Vd / (n kT/q))`, without reverse breakdown, charge
-    /// storage, series resistance, or SPICE limiting/gmin behavior.
+    /// storage, or SPICE limiting/gmin behavior.
     pub fn add_shockley_diode(
         &mut self,
         id: impl AsRef<str>,
@@ -717,8 +717,64 @@ impl Circuit {
         emission_coefficient: f64,
         temperature: Kelvins,
     ) -> Result<(), CircuitError> {
-        let id = id.as_ref();
+        self.add_shockley_diode_model(
+            id.as_ref(),
+            anode,
+            cathode,
+            saturation_current,
+            emission_coefficient,
+            temperature,
+            0.0,
+        )
+    }
+
+    /// Adds a fixed-temperature Shockley diode with a lumped ohmic series
+    /// resistance. Positive branch current flows from anode to cathode. The
+    /// terminal voltage is the junction voltage plus `I * series_resistance`.
+    /// A zero series resistance is equivalent to [`Self::add_shockley_diode`].
+    /// The model still excludes reverse breakdown, junction charge, and
+    /// temperature dependence of the saturation current.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_shockley_diode_with_series_resistance(
+        &mut self,
+        id: impl AsRef<str>,
+        anode: NodeId,
+        cathode: NodeId,
+        saturation_current: Amps,
+        emission_coefficient: f64,
+        temperature: Kelvins,
+        series_resistance: Ohms,
+    ) -> Result<(), CircuitError> {
+        self.add_shockley_diode_model(
+            id.as_ref(),
+            anode,
+            cathode,
+            saturation_current,
+            emission_coefficient,
+            temperature,
+            series_resistance.get(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn add_shockley_diode_model(
+        &mut self,
+        id: &str,
+        anode: NodeId,
+        cathode: NodeId,
+        saturation_current: Amps,
+        emission_coefficient: f64,
+        temperature: Kelvins,
+        series_resistance: f64,
+    ) -> Result<(), CircuitError> {
         self.validate_element(id, &anode, &cathode)?;
+        if !series_resistance.is_finite() || series_resistance < 0.0 {
+            return Err(CircuitError::InvalidDiodeParameter {
+                element: id.to_owned(),
+                parameter: "series resistance",
+                value: series_resistance,
+            });
+        }
         let saturation = saturation_current.get();
         if !saturation.is_finite() || saturation <= 0.0 {
             return Err(CircuitError::InvalidDiodeParameter {
@@ -767,6 +823,13 @@ impl Circuit {
                 saturation_current,
                 emission_coefficient,
                 temperature,
+                series_resistance: Ohms::new(series_resistance).map_err(|_| {
+                    CircuitError::InvalidDiodeParameter {
+                        element: id.to_owned(),
+                        parameter: "series resistance",
+                        value: series_resistance,
+                    }
+                })?,
             },
         );
         Ok(())
@@ -1132,6 +1195,7 @@ impl Circuit {
                             error,
                             CircuitError::DiodeCurrentOutOfRange { .. }
                                 | CircuitError::DiodeConductanceOutOfRange { .. }
+                                | CircuitError::DiodeSeriesInversionDidNotConverge { .. }
                         ) {
                             // A smaller Newton fraction may stay inside the
                             // representable region; never alter the diode law.
@@ -1725,6 +1789,11 @@ pub enum CircuitError {
         element: String,
         log_conductance: f64,
     },
+    DiodeSeriesInversionDidNotConverge {
+        element: String,
+        relative_residual: f64,
+        iterations: usize,
+    },
     NonFiniteDiodeEvaluation(String),
     DcNewtonDidNotConverge {
         iterations: usize,
@@ -1762,6 +1831,14 @@ impl fmt::Display for CircuitError {
             Self::InvalidConductance { element, siemens } => write!(
                 f,
                 "resistor {element:?} produced non-finite conductance {siemens} S"
+            ),
+            Self::InvalidDiodeParameter {
+                element,
+                parameter,
+                value,
+            } if *parameter == "series resistance" => write!(
+                f,
+                "diode {element:?} requires finite nonnegative {parameter}, got {value}"
             ),
             Self::InvalidDiodeParameter {
                 element,
@@ -1820,6 +1897,14 @@ impl fmt::Display for CircuitError {
             } => write!(
                 f,
                 "Shockley diode {element:?} differential conductance is outside finite f64 range (log magnitude {log_conductance:e})"
+            ),
+            Self::DiodeSeriesInversionDidNotConverge {
+                element,
+                relative_residual,
+                iterations,
+            } => write!(
+                f,
+                "Shockley diode {element:?} series-resistance inversion did not converge after {iterations} bisection iterations (relative residual {relative_residual:e})"
             ),
             Self::NonFiniteDiodeEvaluation(element) => write!(
                 f,
@@ -1880,6 +1965,7 @@ enum Element {
         saturation_current: Amps,
         emission_coefficient: f64,
         temperature: Kelvins,
+        series_resistance: Ohms,
     },
 }
 
@@ -2008,12 +2094,256 @@ fn add_branch_current(
     Ok(())
 }
 
-/// Returns the ideal Shockley branch current and its differential conductance.
-/// The law is evaluated without exponential limiting or gmin conductance.
+#[derive(Clone, Copy, Debug)]
+struct ShockleyTerminalEvaluation {
+    junction_voltage: f64,
+    current: f64,
+    conductance: f64,
+}
+
+/// Returns the Shockley terminal current and its differential conductance.
+/// Zero series resistance follows the ideal junction law. No exponential
+/// limiting or gmin conductance is added.
 fn shockley_current_and_conductance(
+    element: &Element,
+    terminal_voltage: f64,
+) -> Result<(f64, f64), CircuitError> {
+    let evaluation = shockley_terminal_evaluation(element, terminal_voltage)?;
+    Ok((evaluation.current, evaluation.conductance))
+}
+
+fn shockley_terminal_evaluation(
+    element: &Element,
+    terminal_voltage: f64,
+) -> Result<ShockleyTerminalEvaluation, CircuitError> {
+    let Element::ShockleyDiode {
+        id,
+        series_resistance,
+        ..
+    } = element
+    else {
+        return Err(CircuitError::UnexpectedNonlinearElement(
+            element.id().to_owned(),
+        ));
+    };
+    if !terminal_voltage.is_finite() {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+    }
+    if series_resistance.get() == 0.0 {
+        let (current, conductance) =
+            shockley_junction_current_and_conductance(element, terminal_voltage)?;
+        return Ok(ShockleyTerminalEvaluation {
+            junction_voltage: terminal_voltage,
+            current,
+            conductance,
+        });
+    }
+
+    // Invert V_terminal = V_junction + Rs*I(V_junction). This law is
+    // strictly increasing and the root lies between zero and terminal voltage.
+    // Bisection avoids overflowing the ideal junction law at the upper end of
+    // a forward-biased bracket when the external series resistance limits the
+    // actual terminal current to a representable value.
+    let (mut lower, mut upper) = if terminal_voltage >= 0.0 {
+        (0.0, terminal_voltage)
+    } else {
+        (terminal_voltage, 0.0)
+    };
+    // 2200 covers the full finite binary64 exponent range from MAX down to
+    // adjacent subnormals. Ordinary engineering voltages stop much earlier
+    // when the endpoints become adjacent floats; the larger cap also prevents
+    // silently returning a poor bracket for extreme but representable inputs.
+    let mut iterations = 0;
+    for _ in 0..2200 {
+        iterations += 1;
+        let midpoint = lower + (upper - lower) * 0.5;
+        if midpoint == lower || midpoint == upper {
+            break;
+        }
+        let current = match shockley_junction_current(element, midpoint) {
+            Ok(current) => current,
+            Err(CircuitError::DiodeCurrentOutOfRange { .. }) if midpoint > 0.0 => {
+                upper = midpoint;
+                continue;
+            }
+            // A finite junction voltage divided by a very small thermal
+            // voltage can itself overflow the exponent. That is likewise a
+            // positive-side bracket point, not evidence that the
+            // series-limited terminal current is unrepresentable.
+            Err(CircuitError::NonFiniteDiodeEvaluation(_)) if midpoint > 0.0 => {
+                upper = midpoint;
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
+        let residual = midpoint + series_resistance.get() * current - terminal_voltage;
+        if residual.is_nan() {
+            return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+        }
+        if residual <= 0.0 {
+            lower = midpoint;
+        } else {
+            upper = midpoint;
+        }
+    }
+    // Select the endpoint with the smaller original constitutive-equation
+    // residual. The midpoint can round to zero when the root is subnormal.
+    let mut best: Option<(f64, f64, f64)> = None;
+    for junction_voltage in [lower, upper] {
+        let current = match shockley_junction_current(element, junction_voltage) {
+            Ok(current) => current,
+            Err(CircuitError::DiodeCurrentOutOfRange { .. })
+            | Err(CircuitError::NonFiniteDiodeEvaluation(_))
+                if junction_voltage > 0.0 =>
+            {
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
+        let series_drop = series_resistance.get() * current;
+        let reconstructed_terminal_voltage = junction_voltage + series_drop;
+        if !series_drop.is_finite() || !reconstructed_terminal_voltage.is_finite() {
+            continue;
+        }
+        let residual = reconstructed_terminal_voltage - terminal_voltage;
+        if !residual.is_finite() {
+            continue;
+        }
+        let relative_residual = relative_series_inversion_residual(
+            residual,
+            junction_voltage,
+            series_drop,
+            terminal_voltage,
+        );
+        if best.is_none_or(|(best_residual, _, _)| relative_residual < best_residual) {
+            best = Some((relative_residual, junction_voltage, current));
+        }
+    }
+    let Some((relative_residual, junction_voltage, current)) = best else {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+    };
+    if relative_residual > MAX_COMPONENTWISE_BACKWARD_ERROR {
+        return Err(CircuitError::DiodeSeriesInversionDidNotConverge {
+            element: id.clone(),
+            relative_residual,
+            iterations,
+        });
+    }
+    let conductance =
+        shockley_terminal_conductance(element, junction_voltage, series_resistance.get())?;
+    Ok(ShockleyTerminalEvaluation {
+        junction_voltage,
+        current,
+        conductance,
+    })
+}
+
+fn relative_series_inversion_residual(
+    residual: f64,
+    junction_voltage: f64,
+    series_drop: f64,
+    terminal_voltage: f64,
+) -> f64 {
+    let scale = junction_voltage
+        .abs()
+        .max(series_drop.abs())
+        .max(terminal_voltage.abs());
+    if scale == 0.0 {
+        return if residual == 0.0 { 0.0 } else { f64::INFINITY };
+    }
+    let normalized_scale =
+        junction_voltage.abs() / scale + series_drop.abs() / scale + terminal_voltage.abs() / scale;
+    (residual.abs() / scale) / normalized_scale
+}
+
+fn shockley_junction_current_and_conductance(
     element: &Element,
     diode_voltage: f64,
 ) -> Result<(f64, f64), CircuitError> {
+    let current = shockley_junction_current(element, diode_voltage)?;
+    let conductance = shockley_junction_conductance(element, diode_voltage)?;
+    Ok((current, conductance))
+}
+
+fn shockley_junction_current(element: &Element, diode_voltage: f64) -> Result<f64, CircuitError> {
+    let (id, saturation, _, exponent) = shockley_junction_parameters(element, diode_voltage)?;
+    let current = if exponent > 50.0 {
+        // For large positive arguments, compute Is*(exp(x)-1) in log space so
+        // exp(x) need not fit in f64 when the product still does.
+        let log_current = saturation.ln() + exponent + (-(-exponent).exp()).ln_1p();
+        if !log_current.is_finite() || log_current > f64::MAX.ln() {
+            return Err(CircuitError::DiodeCurrentOutOfRange {
+                element: id.to_owned(),
+                log_current,
+            });
+        }
+        log_current.exp()
+    } else {
+        saturation * exponent.exp_m1()
+    };
+    if !current.is_finite() {
+        return Err(CircuitError::DiodeCurrentOutOfRange {
+            element: id.to_owned(),
+            log_current: saturation.ln() + exponent.exp_m1().abs().ln(),
+        });
+    }
+    Ok(current)
+}
+
+fn shockley_junction_conductance(
+    element: &Element,
+    diode_voltage: f64,
+) -> Result<f64, CircuitError> {
+    let (id, saturation, emission_voltage, exponent) =
+        shockley_junction_parameters(element, diode_voltage)?;
+    let log_conductance = saturation.ln() - emission_voltage.ln() + exponent;
+    if log_conductance.is_nan() || log_conductance > f64::MAX.ln() {
+        return Err(CircuitError::DiodeConductanceOutOfRange {
+            element: id.to_owned(),
+            log_conductance,
+        });
+    }
+    let conductance = log_conductance.exp();
+    if !conductance.is_finite() {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(id.to_owned()));
+    }
+    Ok(conductance)
+}
+
+fn shockley_terminal_conductance(
+    element: &Element,
+    junction_voltage: f64,
+    series_resistance: f64,
+) -> Result<f64, CircuitError> {
+    let (id, saturation, emission_voltage, exponent) =
+        shockley_junction_parameters(element, junction_voltage)?;
+    let log_junction_conductance = saturation.ln() - emission_voltage.ln() + exponent;
+    let log_series_product = series_resistance.ln() + log_junction_conductance;
+    // Compute log(g_j / (1 + Rs*g_j)) without forming an overflowing g_j or
+    // Rs*g_j. For large forward bias the differential conductance approaches
+    // 1/Rs; for reverse bias it remains the Shockley junction conductance.
+    let log_conductance = if log_series_product > 0.0 {
+        -series_resistance.ln() - (-log_series_product).exp().ln_1p()
+    } else {
+        log_junction_conductance - log_series_product.exp().ln_1p()
+    };
+    if log_conductance.is_nan() || log_conductance > f64::MAX.ln() {
+        return Err(CircuitError::DiodeConductanceOutOfRange {
+            element: id.to_owned(),
+            log_conductance,
+        });
+    }
+    let conductance = log_conductance.exp();
+    if !conductance.is_finite() {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(id.to_owned()));
+    }
+    Ok(conductance)
+}
+
+fn shockley_junction_parameters(
+    element: &Element,
+    diode_voltage: f64,
+) -> Result<(&str, f64, f64, f64), CircuitError> {
     let Element::ShockleyDiode {
         id,
         saturation_current,
@@ -2035,46 +2365,10 @@ fn shockley_current_and_conductance(
         return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
     }
     let exponent = diode_voltage / emission_voltage;
-    if !exponent.is_finite() {
+    if exponent.is_nan() {
         return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
     }
-    let saturation = saturation_current.get();
-    let current = if exponent > 50.0 {
-        // For large positive arguments, compute Is*(exp(x)-1) in log space so
-        // exp(x) need not fit in f64 when the product still does.
-        let log_current = saturation.ln() + exponent + (-(-exponent).exp()).ln_1p();
-        if !log_current.is_finite() || log_current > f64::MAX.ln() {
-            return Err(CircuitError::DiodeCurrentOutOfRange {
-                element: id.clone(),
-                log_current,
-            });
-        }
-        log_current.exp()
-    } else {
-        saturation * exponent.exp_m1()
-    };
-    if !current.is_finite() {
-        return Err(CircuitError::DiodeCurrentOutOfRange {
-            element: id.clone(),
-            log_current: saturation.ln() + exponent.exp_m1().abs().ln(),
-        });
-    }
-    let log_conductance = saturation.ln() - emission_voltage.ln() + exponent;
-    if !log_conductance.is_finite() || log_conductance > f64::MAX.ln() {
-        return Err(CircuitError::DiodeConductanceOutOfRange {
-            element: id.clone(),
-            log_conductance,
-        });
-    }
-    // A zero here is the correctly rounded f64 result only when the exact
-    // derivative lies below the representable subnormal range. The current
-    // law remains evaluated independently in `expm1`, so KCL does not replace
-    // reverse saturation current with this tangent approximation.
-    let conductance = log_conductance.exp();
-    if !conductance.is_finite() {
-        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
-    }
-    Ok((current, conductance))
+    Ok((id, saturation_current.get(), emission_voltage, exponent))
 }
 
 /// Thin private boundary around faer's sparse LU backend; the input and output
@@ -3781,6 +4075,129 @@ mod tests {
     }
 
     #[test]
+    fn shockley_series_resistance_matches_junction_bisection_and_zero_resistance_compatibility() {
+        // Synthetic 48 V fixed-temperature model. This checks the overflow-aware
+        // junction inversion at a terminal voltage where the ideal junction law
+        // itself is far beyond f64 range. It is not a calibrated diode model.
+        let saturation_current = 1.0e-12;
+        let temperature_k = 300.0;
+        let series_resistance = 10.0;
+        let supply_voltage = 48.0;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let junction_current = |junction_voltage: f64| {
+            saturation_current * (junction_voltage / thermal_voltage).exp_m1()
+        };
+        let residual = |junction_voltage: f64| {
+            junction_voltage + series_resistance * junction_current(junction_voltage)
+                - supply_voltage
+        };
+        let mut lower = 0.0;
+        let mut upper = 1.0;
+        assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + (upper - lower) * 0.5;
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        let expected_junction_voltage = lower + (upper - lower) * 0.5;
+        let expected_current = junction_current(expected_junction_voltage);
+        let expected_terminal_voltage =
+            expected_junction_voltage + series_resistance * expected_current;
+
+        let mut circuit = Circuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        circuit
+            .add_voltage_source(
+                "V1",
+                supply.clone(),
+                NodeId::ground(),
+                volts(supply_voltage),
+            )
+            .unwrap();
+        circuit
+            .add_shockley_diode_with_series_resistance(
+                "D1",
+                supply.clone(),
+                NodeId::ground(),
+                amps(saturation_current),
+                1.0,
+                kelvins(temperature_k),
+                ohms(series_resistance),
+            )
+            .unwrap();
+        let result = circuit.solve_dc().unwrap();
+        let actual_current = result.branch_current("D1").unwrap().get();
+        close(
+            result.node_voltage(&supply).unwrap().get(),
+            expected_terminal_voltage,
+            2.0e-12,
+        );
+        close(actual_current, expected_current, 2.0e-12);
+        close(
+            result.branch_current("V1").unwrap().get(),
+            -expected_current,
+            2.0e-12,
+        );
+        close(
+            result.node_voltage(&supply).unwrap().get() - series_resistance * actual_current,
+            expected_junction_voltage,
+            2.0e-12,
+        );
+        close(
+            result.branch_current("V1").unwrap().get() + actual_current,
+            0.0,
+            2.0e-12,
+        );
+        assert!(actual_current > 0.0);
+        assert!(result.componentwise_backward_error() <= 1.0e-12);
+
+        // The additive API with Rs=0 must be bit-for-bit equivalent to the
+        // long-standing ideal-diode API on the same circuit topology.
+        let make_zero_resistance_circuit = |explicit_series_api: bool| {
+            let mut circuit = Circuit::new();
+            let supply = circuit.add_node("supply").unwrap();
+            let diode = circuit.add_node("diode").unwrap();
+            circuit
+                .add_voltage_source("V1", supply.clone(), NodeId::ground(), volts(0.7))
+                .unwrap();
+            circuit
+                .add_resistor("R1", supply, diode.clone(), ohms(1_000.0))
+                .unwrap();
+            if explicit_series_api {
+                circuit
+                    .add_shockley_diode_with_series_resistance(
+                        "D1",
+                        diode,
+                        NodeId::ground(),
+                        amps(1.0e-12),
+                        1.0,
+                        kelvins(300.0),
+                        ohms(0.0),
+                    )
+                    .unwrap();
+            } else {
+                circuit
+                    .add_shockley_diode(
+                        "D1",
+                        diode,
+                        NodeId::ground(),
+                        amps(1.0e-12),
+                        1.0,
+                        kelvins(300.0),
+                    )
+                    .unwrap();
+            }
+            circuit
+        };
+        let original_api = make_zero_resistance_circuit(false).solve_dc().unwrap();
+        let explicit_zero = make_zero_resistance_circuit(true).solve_dc().unwrap();
+        assert_eq!(original_api, explicit_zero);
+    }
+
+    #[test]
     fn solves_48v_shockley_diode_against_finite_bracket_bisection_at_50_iterations() {
         // Synthetic 48 V source, 1 kΩ series resistor, and ideal fixed-300 K
         // diode with Is=1 pA and n=1. The finite 1 V bisection bracket avoids
@@ -4479,6 +4896,7 @@ mod tests {
             saturation_current: amps(1.0e-12),
             emission_coefficient: 1.0,
             temperature: kelvins(300.0),
+            series_resistance: ohms(0.0),
         };
         let (reverse_current, underflowed_tangent) =
             shockley_current_and_conductance(&diode, -48.0).unwrap();
@@ -4486,6 +4904,59 @@ mod tests {
         // At this bias the exact positive derivative is below the smallest
         // representable f64; the full nonlinear current remains available.
         assert_eq!(underflowed_tangent, 0.0);
+    }
+
+    #[test]
+    fn shockley_series_inversion_brackets_extreme_terminal_to_near_zero_root() {
+        // Extreme but finite SI inputs exercise the full binary64 bracketing
+        // range: the terminal scale is 1e308 V while the junction root remains
+        // near a volt because Rs is also 1e308 Ω. This is a numerical-range
+        // regression, not a physically meaningful operating point.
+        let diode = Element::ShockleyDiode {
+            id: "Dwide".into(),
+            anode: NodeId::ground(),
+            cathode: NodeId::ground(),
+            saturation_current: amps(1.0e-12),
+            emission_coefficient: 1.0,
+            temperature: kelvins(300.0),
+            series_resistance: ohms(1.0e308),
+        };
+        let evaluation = shockley_terminal_evaluation(&diode, 1.0e308).unwrap();
+        close(evaluation.current, 1.0, 1.0e-12);
+        assert!(evaluation.conductance.is_finite() && evaluation.conductance > 0.0);
+        assert!((evaluation.conductance / 1.0e-308 - 1.0).abs() < 1.0e-12);
+        let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * 300.0;
+        close(
+            evaluation.junction_voltage,
+            thermal_voltage * (1.0_f64 / 1.0e-12).ln_1p(),
+            2.0e-12,
+        );
+
+        let (reverse_current, reverse_conductance) =
+            shockley_current_and_conductance(&diode, -1.0e308).unwrap();
+        assert_eq!(reverse_current, -1.0e-12);
+        assert_eq!(reverse_conductance, 0.0);
+
+        // This finite parameter set places the real junction voltage between
+        // adjacent positive subnormals. The solver must report that the
+        // constitutive inversion cannot meet its error tolerance rather than
+        // silently returning the zero-voltage endpoint.
+        let subnormal_root = Element::ShockleyDiode {
+            id: "Dsubnormal".into(),
+            anode: NodeId::ground(),
+            cathode: NodeId::ground(),
+            saturation_current: amps(1.0e308),
+            emission_coefficient: 2.0e-14,
+            temperature: kelvins(300.0),
+            series_resistance: ohms(1.0e308),
+        };
+        assert!(matches!(
+            shockley_terminal_evaluation(&subnormal_root, 1.0e308),
+            Err(CircuitError::DiodeSeriesInversionDidNotConverge {
+                iterations,
+                ..
+            }) if iterations > 2048
+        ));
     }
 
     #[test]
@@ -4566,6 +5037,28 @@ mod tests {
                 ..
             })
         ));
+        let invalid_series_resistance = circuit
+            .add_shockley_diode_with_series_resistance(
+                "D0",
+                node.clone(),
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                kelvins(300.0),
+                ohms(-1.0),
+            )
+            .unwrap_err();
+        assert!(matches!(
+            &invalid_series_resistance,
+            CircuitError::InvalidDiodeParameter {
+                parameter: "series resistance",
+                value,
+                ..
+            } if *value == -1.0
+        ));
+        assert!(invalid_series_resistance
+            .to_string()
+            .contains("finite nonnegative series resistance"));
 
         let (limited_circuit, _, _, _, _, _) = synthetic_series_diode();
         let limited = DcNewtonOptions {

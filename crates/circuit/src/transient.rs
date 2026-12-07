@@ -7,9 +7,9 @@
 //! waveforms and adaptive stepping are not implemented here. Each sample
 //! exposes its interval energy balance, including backward-Euler numerical
 //! dissipation. LinearRlcCircuit remains linear-only. The separate
-//! ShockleyRlcCircuit adds ideal fixed-temperature Shockley diodes, without
-//! junction capacitance, reverse breakdown, charge storage, or thermal
-//! coupling.
+//! ShockleyRlcCircuit adds fixed-temperature Shockley diodes with optional
+//! lumped series resistance, without junction capacitance, reverse breakdown,
+//! charge storage, or thermal coupling.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -18,9 +18,9 @@ use electrocad_units::{Amps, Farads, Henries, Joules, Kelvins, Ohms, Seconds, Vo
 
 use super::{
     componentwise_backward_error, node_index, node_voltage, shockley_current_and_conductance,
-    solve_sparse_lu, stamp_conductance, stamp_incidence, terminal_index, Circuit, CircuitError,
-    DcNewtonOptions, DisjointSets, Element, NodeId, VoltageConstraintResult, WeightedDisjointSets,
-    MAX_COMPONENTWISE_BACKWARD_ERROR,
+    shockley_terminal_evaluation, solve_sparse_lu, stamp_conductance, stamp_incidence,
+    terminal_index, Circuit, CircuitError, DcNewtonOptions, DisjointSets, Element, NodeId,
+    VoltageConstraintResult, WeightedDisjointSets, MAX_COMPONENTWISE_BACKWARD_ERROR,
 };
 
 /// A linear circuit design with resistor/source elements, capacitors, and inductors.
@@ -39,8 +39,8 @@ pub struct LinearRlcCircuit {
 /// remains as a source-compatible alias.
 pub type LinearRcCircuit = LinearRlcCircuit;
 
-/// A fixed-step backward-Euler RLC circuit with ideal fixed-temperature
-/// Shockley diodes.
+/// A fixed-step backward-Euler RLC circuit with fixed-temperature Shockley
+/// diodes and optional lumped series resistance.
 ///
 /// This separate type preserves the linear-only contract of
 /// LinearRlcCircuit. Diode voltage differences at the initial state must be
@@ -130,11 +130,12 @@ impl ShockleyRlcCircuit {
             .add_inductor(id, positive, negative, inductance, initial_current)
     }
 
-    /// Adds an ideal fixed-temperature Shockley diode with anode-to-cathode
-    /// current I = Is * expm1(Vd / (n kT/q)).
+    /// Adds a zero-series-resistance fixed-temperature Shockley diode with
+    /// anode-to-cathode current I = Is * expm1(Vd / (n kT/q)).
     ///
-    /// The model excludes reverse breakdown, junction capacitance, charge
-    /// storage, series resistance, temperature dependence, and self-heating.
+    /// This method sets series resistance to zero. The model excludes reverse
+    /// breakdown, junction capacitance, charge storage, temperature dependence,
+    /// and self-heating.
     pub fn add_shockley_diode(
         &mut self,
         id: impl AsRef<str>,
@@ -152,6 +153,33 @@ impl ShockleyRlcCircuit {
             emission_coefficient,
             temperature,
         )
+    }
+
+    /// Adds a fixed-temperature Shockley diode with an ohmic series resistance.
+    /// The resistance is lumped in series with the junction and its heat is
+    /// reported separately from junction conduction heat.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_shockley_diode_with_series_resistance(
+        &mut self,
+        id: impl AsRef<str>,
+        anode: NodeId,
+        cathode: NodeId,
+        saturation_current: Amps,
+        emission_coefficient: f64,
+        temperature: Kelvins,
+        series_resistance: Ohms,
+    ) -> Result<(), CircuitError> {
+        self.circuit
+            .network
+            .add_shockley_diode_with_series_resistance(
+                id,
+                anode,
+                cathode,
+                saturation_current,
+                emission_coefficient,
+                temperature,
+                series_resistance,
+            )
     }
 
     /// Returns the declared initial capacitor voltage in the diode-capable
@@ -1161,6 +1189,7 @@ impl LinearRlcCircuit {
         let mut source_energy_delivered = 0.0;
         let mut resistor_energy_dissipated = 0.0;
         let mut diode_conduction_heat = 0.0;
+        let mut diode_series_resistance_heat = 0.0;
         for element in &self.network.elements {
             let (positive, negative) = element.terminals();
             let voltage =
@@ -1185,15 +1214,42 @@ impl LinearRlcCircuit {
                         return Err(TransientError::NonFiniteEnergyBalance);
                     }
                 }
-                Element::ShockleyDiode { id, .. } => {
-                    if interval_energy < 0.0 {
+                Element::ShockleyDiode {
+                    id,
+                    series_resistance,
+                    ..
+                } => {
+                    let evaluation = shockley_terminal_evaluation(element, voltage)
+                        .map_err(TransientError::Circuit)?;
+                    let junction_voltage = evaluation.junction_voltage;
+                    let current = evaluation.current;
+                    let junction_heat_magnitude =
+                        checked_nonnegative_product(&[dt, junction_voltage.abs(), current.abs()])
+                            .ok_or(TransientError::NonFiniteEnergyBalance)?;
+                    let junction_heat =
+                        if junction_voltage.is_sign_negative() ^ current.is_sign_negative() {
+                            -junction_heat_magnitude
+                        } else {
+                            junction_heat_magnitude
+                        };
+                    let series_heat = checked_nonnegative_product(&[
+                        dt,
+                        series_resistance.get(),
+                        current.abs(),
+                        current.abs(),
+                    ])
+                    .ok_or(TransientError::NonFiniteEnergyBalance)?;
+                    if junction_heat < 0.0 {
                         return Err(TransientError::NegativeDiodeConductionHeat {
                             element: id.clone(),
-                            joules: interval_energy,
+                            joules: junction_heat,
                         });
                     }
-                    diode_conduction_heat += interval_energy;
-                    if !diode_conduction_heat.is_finite() {
+                    diode_conduction_heat += junction_heat;
+                    diode_series_resistance_heat += series_heat;
+                    if !diode_conduction_heat.is_finite()
+                        || !diode_series_resistance_heat.is_finite()
+                    {
                         return Err(TransientError::NonFiniteEnergyBalance);
                     }
                 }
@@ -1228,6 +1284,7 @@ impl LinearRlcCircuit {
         let residual = source_energy_delivered
             - resistor_energy_dissipated
             - diode_conduction_heat
+            - diode_series_resistance_heat
             - capacitor_energy_change
             - inductor_energy_change
             - backward_euler_numerical_dissipation;
@@ -1240,6 +1297,8 @@ impl LinearRlcCircuit {
             resistor_energy_dissipated: Joules::new(resistor_energy_dissipated)
                 .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
             diode_conduction_heat: Joules::new(diode_conduction_heat)
+                .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
+            diode_series_resistance_heat: Joules::new(diode_series_resistance_heat)
                 .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
             capacitor_energy_change: Joules::new(capacitor_energy_change)
                 .map_err(|_| TransientError::NonFiniteEnergyBalance)?,
@@ -1454,15 +1513,17 @@ impl TransientSample {
 /// Signed, per-step energy accounting for a fixed-step backward-Euler solve.
 ///
 /// The residual is
-/// `source delivery - resistor heat - diode conduction heat - stored-energy
-/// change - numerical dissipation`. Source delivery is signed, so sources that
-/// absorb energy have negative values. The numerical dissipation is the known
-/// discrete loss of backward Euler and is not physical heat.
+/// `source delivery - resistor heat - diode junction heat - diode series
+/// resistance heat - stored-energy change - numerical dissipation`. Source
+/// delivery is signed, so sources that absorb energy have negative values.
+/// The numerical dissipation is the known discrete loss of backward Euler and
+/// is not physical heat.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransientEnergyBalance {
     source_energy_delivered: Joules,
     resistor_energy_dissipated: Joules,
     diode_conduction_heat: Joules,
+    diode_series_resistance_heat: Joules,
     capacitor_energy_change: Joules,
     inductor_energy_change: Joules,
     backward_euler_numerical_dissipation: Joules,
@@ -1480,12 +1541,18 @@ impl TransientEnergyBalance {
         self.resistor_energy_dissipated
     }
 
-    /// Heat generated by ideal Shockley diode conduction during this interval.
+    /// Heat generated in the Shockley junction during this interval.
     ///
     /// This is zero for LinearRlcCircuit samples. It is not diode energy
     /// storage; the model contains no junction capacitance or charge state.
     pub const fn diode_conduction_heat(self) -> Joules {
         self.diode_conduction_heat
+    }
+
+    /// Heat generated by the diode's lumped series resistance during this interval.
+    /// This is zero for the existing zero-series-resistance diode model.
+    pub const fn diode_series_resistance_heat(self) -> Joules {
+        self.diode_series_resistance_heat
     }
 
     /// Change in total capacitor electric-field energy during this interval.
@@ -1700,7 +1767,7 @@ impl fmt::Display for TransientError {
                 f.write_str("total reactive stored energy is not finite")
             }
             Self::NonFiniteEnergyBalance => {
-                f.write_str("transient interval energy balance is not finite")
+                f.write_str("transient interval energy balance contains a non-finite, unrepresentable, or under-resolved value")
             }
         }
     }
@@ -1722,6 +1789,40 @@ impl From<CircuitError> for TransientError {
     fn from(value: CircuitError) -> Self {
         Self::Circuit(value)
     }
+}
+
+/// Multiplies nonnegative finite factors without losing a representable final
+/// product to an intermediate overflow or underflow. If the final result is
+/// outside f64's normal finite range, the caller reports an energy error
+/// instead of silently accepting a low-precision subnormal energy.
+fn checked_nonnegative_product(factors: &[f64]) -> Option<f64> {
+    if factors
+        .iter()
+        .any(|factor| !factor.is_finite() || *factor < 0.0)
+    {
+        return None;
+    }
+    if factors.contains(&0.0) {
+        return Some(0.0);
+    }
+
+    let mut direct = 1.0;
+    for (index, factor) in factors.iter().copied().enumerate() {
+        direct *= factor;
+        if index + 1 < factors.len() && !direct.is_normal() {
+            break;
+        }
+        if index + 1 == factors.len() && direct.is_normal() {
+            return Some(direct);
+        }
+    }
+
+    let log2_product = factors.iter().map(|factor| factor.log2()).sum::<f64>();
+    if !log2_product.is_finite() {
+        return None;
+    }
+    let scaled = log2_product.exp2();
+    (scaled.is_finite() && scaled.is_normal()).then_some(scaled)
 }
 
 fn capacitor_energy(capacitance: f64, voltage: f64) -> f64 {
@@ -1811,6 +1912,26 @@ mod tests {
         Amps::new(value).unwrap()
     }
 
+    fn close(actual: f64, expected: f64, tolerance: f64) {
+        assert!(
+            (actual - expected).abs() <= tolerance,
+            "actual {actual:.16e}, expected {expected:.16e}, tolerance {tolerance:.2e}"
+        );
+    }
+
+    #[test]
+    fn checked_energy_product_preserves_finite_products_and_rejects_range_loss() {
+        let underflow_then_recover =
+            checked_nonnegative_product(&[1.0e-300, 1.0e-300, 1.0e300, 1.0e300]).unwrap();
+        close(underflow_then_recover, 1.0, 1.0e-12);
+        let overflow_then_recover =
+            checked_nonnegative_product(&[1.0e300, 1.0e300, 1.0e-300, 1.0e-300]).unwrap();
+        close(overflow_then_recover, 1.0, 1.0e-12);
+        assert!(checked_nonnegative_product(&[1.0e-300, 1.0e-300]).is_none());
+        assert!(checked_nonnegative_product(&[f64::MAX, 2.0]).is_none());
+        assert_eq!(checked_nonnegative_product(&[0.0, f64::MAX]), Some(0.0));
+    }
+
     fn assert_energy_residual_within_mna_tolerance(balance: &TransientEnergyBalance) {
         // Accumulate magnitudes of the balance terms and allow the same
         // relative bound as the componentwise MNA solve. The residual includes
@@ -1819,6 +1940,7 @@ mod tests {
         let scale = balance.source_energy_delivered().get().abs()
             + balance.resistor_energy_dissipated().get().abs()
             + balance.diode_conduction_heat().get().abs()
+            + balance.diode_series_resistance_heat().get().abs()
             + balance.capacitor_energy_change().get().abs()
             + balance.inductor_energy_change().get().abs()
             + balance.backward_euler_numerical_dissipation().get().abs();
@@ -1839,6 +1961,7 @@ mod tests {
         saturation_current: f64,
         emission_coefficient: f64,
         temperature_k: f64,
+        series_resistance: f64,
     }
 
     fn bisect_be_shockley_clamp_voltage(
@@ -1846,11 +1969,13 @@ mod tests {
         reference: &ShockleyClampReference,
     ) -> f64 {
         let thermal_voltage = 8.617_333_262_145_179e-5 * reference.temperature_k;
-        let residual = |voltage: f64| {
-            reference.capacitance / reference.dt * (voltage - previous_voltage)
-                + (voltage - reference.source_voltage) / reference.resistance
-                + reference.saturation_current
-                    * (voltage / (reference.emission_coefficient * thermal_voltage)).exp_m1()
+        let residual = |junction_voltage: f64| {
+            let current = reference.saturation_current
+                * (junction_voltage / (reference.emission_coefficient * thermal_voltage)).exp_m1();
+            let terminal_voltage = junction_voltage + reference.series_resistance * current;
+            reference.capacitance / reference.dt * (terminal_voltage - previous_voltage)
+                + (terminal_voltage - reference.source_voltage) / reference.resistance
+                + current
         };
         let mut lower = 0.0;
         let mut upper = reference.source_voltage;
@@ -1867,7 +1992,7 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
-    fn shockley_rc_clamp() -> (ShockleyRlcCircuit, NodeId, NodeId) {
+    fn shockley_rc_clamp(series_resistance: f64) -> (ShockleyRlcCircuit, NodeId, NodeId) {
         let mut circuit = ShockleyRlcCircuit::new();
         let supply = circuit.add_node("supply").unwrap();
         let output = circuit.add_node("output").unwrap();
@@ -1886,16 +2011,30 @@ mod tests {
                 volts(0.0),
             )
             .unwrap();
-        circuit
-            .add_shockley_diode(
-                "D1",
-                output.clone(),
-                NodeId::ground(),
-                amps(1.0e-12),
-                1.0,
-                Kelvins::new(300.0).unwrap(),
-            )
-            .unwrap();
+        if series_resistance == 0.0 {
+            circuit
+                .add_shockley_diode(
+                    "D1",
+                    output.clone(),
+                    NodeId::ground(),
+                    amps(1.0e-12),
+                    1.0,
+                    Kelvins::new(300.0).unwrap(),
+                )
+                .unwrap();
+        } else {
+            circuit
+                .add_shockley_diode_with_series_resistance(
+                    "D1",
+                    output.clone(),
+                    NodeId::ground(),
+                    amps(1.0e-12),
+                    1.0,
+                    Kelvins::new(300.0).unwrap(),
+                    ohms(series_resistance),
+                )
+                .unwrap();
+        }
         (circuit, supply, output)
     }
 
@@ -1906,7 +2045,7 @@ mod tests {
         // reverse breakdown, charge storage, temperature dependence, and
         // self-heating. The independent scalar KCL reference checks the
         // discrete equations; this is not a continuous-time convergence claim.
-        let (circuit, supply, output) = shockley_rc_clamp();
+        let (circuit, supply, output) = shockley_rc_clamp(0.0);
         let dt = 1.0e-4;
         let steps = 10;
         let source_voltage = 1.0;
@@ -1923,7 +2062,9 @@ mod tests {
             saturation_current,
             emission_coefficient,
             temperature_k,
+            series_resistance: 0.0,
         };
+        let series_resistance = reference.series_resistance;
         let samples = circuit.run_backward_euler(seconds(dt), steps).unwrap();
         let explicit_50 = circuit
             .run_backward_euler_with_options(
@@ -1940,16 +2081,19 @@ mod tests {
 
         let mut previous_voltage = 0.0;
         for (index, sample) in samples.iter().enumerate() {
-            let expected_voltage = bisect_be_shockley_clamp_voltage(previous_voltage, &reference);
+            let expected_junction_voltage =
+                bisect_be_shockley_clamp_voltage(previous_voltage, &reference);
             let diode_current = saturation_current
-                * (expected_voltage
+                * (expected_junction_voltage
                     / (emission_coefficient * 8.617_333_262_145_179e-5 * temperature_k))
                     .exp_m1();
+            let expected_voltage = expected_junction_voltage + series_resistance * diode_current;
             let resistor_current = (source_voltage - expected_voltage) / resistance;
             let capacitor_current = capacitance * (expected_voltage - previous_voltage) / dt;
             let source_energy = source_voltage * resistor_current * dt;
             let resistor_heat = resistor_current * resistor_current * resistance * dt;
-            let diode_heat = expected_voltage * diode_current * dt;
+            let diode_heat = expected_junction_voltage * diode_current * dt;
+            let diode_series_heat = series_resistance * diode_current * diode_current * dt;
             let capacitor_energy_change = 0.5
                 * capacitance
                 * (expected_voltage * expected_voltage - previous_voltage.powi(2));
@@ -1986,6 +2130,9 @@ mod tests {
             assert!((energy.resistor_energy_dissipated().get() - resistor_heat).abs() < 2.0e-19);
             assert!((energy.diode_conduction_heat().get() - diode_heat).abs() < 2.0e-19);
             assert!(
+                (energy.diode_series_resistance_heat().get() - diode_series_heat).abs() < 2.0e-19
+            );
+            assert!(
                 (energy.capacitor_energy_change().get() - capacitor_energy_change).abs() < 2.0e-19
             );
             assert!(
@@ -1997,6 +2144,120 @@ mod tests {
             previous_voltage = expected_voltage;
         }
         assert!(samples.last().unwrap().node_voltage(&output).unwrap().get() > 0.5);
+    }
+
+    #[test]
+    fn shockley_series_resistance_transient_matches_discrete_reference_and_energy_split() {
+        // Synthetic fixed-temperature diode with a lumped Rs. The independent
+        // recurrence bisects junction voltage for each backward-Euler step;
+        // terminal voltage and the two heat terms are then reconstructed from
+        // the explicit constitutive equations.
+        let series_resistance = 18.0;
+        let (circuit, supply, output) = shockley_rc_clamp(series_resistance);
+        let dt = 1.0e-4;
+        let steps = 12;
+        let source_voltage = 1.0;
+        let resistance = 1.0e3;
+        let capacitance = 1.0e-6;
+        let saturation_current = 1.0e-12;
+        let temperature_k = 300.0;
+        let reference = ShockleyClampReference {
+            dt,
+            capacitance,
+            source_voltage,
+            resistance,
+            saturation_current,
+            emission_coefficient: 1.0,
+            temperature_k,
+            series_resistance,
+        };
+        let samples = circuit.run_backward_euler(seconds(dt), steps).unwrap();
+        assert_eq!(samples.len(), steps);
+        let mut previous_terminal_voltage = 0.0;
+        for (index, sample) in samples.iter().enumerate() {
+            let junction_voltage =
+                bisect_be_shockley_clamp_voltage(previous_terminal_voltage, &reference);
+            let diode_current = saturation_current
+                * (junction_voltage / (8.617_333_262_145_179e-5 * temperature_k)).exp_m1();
+            let terminal_voltage = junction_voltage + series_resistance * diode_current;
+            let resistor_current = (source_voltage - terminal_voltage) / resistance;
+            let capacitor_current =
+                capacitance * (terminal_voltage - previous_terminal_voltage) / dt;
+            let source_energy = source_voltage * resistor_current * dt;
+            let resistor_heat = resistor_current * resistor_current * resistance * dt;
+            let junction_heat = junction_voltage * diode_current * dt;
+            let series_heat = series_resistance * diode_current * diode_current * dt;
+            let capacitor_energy_change =
+                0.5 * capacitance * (terminal_voltage.powi(2) - previous_terminal_voltage.powi(2));
+            let backward_euler_dissipation =
+                0.5 * capacitance * (terminal_voltage - previous_terminal_voltage).powi(2);
+
+            assert!(
+                (sample.node_voltage(&output).unwrap().get() - terminal_voltage).abs() < 2.0e-12,
+                "step {} terminal voltage mismatch",
+                index + 1
+            );
+            close(
+                sample.node_voltage(&supply).unwrap().get(),
+                source_voltage,
+                1.0e-14,
+            );
+            close(
+                sample.branch_current("D1").unwrap().get(),
+                diode_current,
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("R1").unwrap().get(),
+                resistor_current,
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("C1").unwrap().get(),
+                capacitor_current,
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("V1").unwrap().get(),
+                -resistor_current,
+                2.0e-15,
+            );
+            close(
+                resistor_current - diode_current - capacitor_current,
+                0.0,
+                2.0e-15,
+            );
+            assert!(sample.componentwise_backward_error() <= MAX_COMPONENTWISE_BACKWARD_ERROR);
+            let energy = sample.energy_balance();
+            close(
+                energy.source_energy_delivered().get(),
+                source_energy,
+                2.0e-19,
+            );
+            close(
+                energy.resistor_energy_dissipated().get(),
+                resistor_heat,
+                2.0e-19,
+            );
+            close(energy.diode_conduction_heat().get(), junction_heat, 2.0e-19);
+            close(
+                energy.diode_series_resistance_heat().get(),
+                series_heat,
+                2.0e-19,
+            );
+            close(
+                energy.capacitor_energy_change().get(),
+                capacitor_energy_change,
+                2.0e-19,
+            );
+            close(
+                energy.backward_euler_numerical_dissipation().get(),
+                backward_euler_dissipation,
+                2.0e-19,
+            );
+            assert_energy_residual_within_mna_tolerance(energy);
+            previous_terminal_voltage = terminal_voltage;
+        }
     }
 
     #[test]
@@ -2044,7 +2305,7 @@ mod tests {
 
     #[test]
     fn shockley_transient_reports_iteration_limit_as_transient_error() {
-        let (circuit, _, _) = shockley_rc_clamp();
+        let (circuit, _, _) = shockley_rc_clamp(0.0);
         assert!(matches!(
             circuit.run_backward_euler_with_options(
                 seconds(1.0e-4),
