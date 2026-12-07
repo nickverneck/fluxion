@@ -1,0 +1,3 @@
+Reused the cached binary previously built from Workbench source commit 2141032; no source build was run during this retry.
+Binary: /home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype
+SHA-256: 289f9ecf1af953ef477d4011f31b96619594bed172404bb38aa834eb763a0717

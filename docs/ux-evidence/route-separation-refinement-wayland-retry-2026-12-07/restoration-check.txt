@@ -1,0 +1,2 @@
+Baseline and after-restoration snapshots are byte-identical for: activeworkspace, activewindow, clients, monitors, devices, configerrors, cursor, and hyprland-config.sha256.
+After restoration: workspace 1, Ghostty only, cursor 493,491, no Workbench client, no temporary wheel device, Hyprland config hash unchanged. The temporary window rule was disabled.

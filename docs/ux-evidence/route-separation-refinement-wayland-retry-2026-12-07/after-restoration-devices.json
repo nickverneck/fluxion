@@ -1,0 +1,145 @@
+{
+  "keyboards": [
+    {
+      "active_keymap": "English (US)",
+      "active_layout_index": 0,
+      "address": "0x55a674e8f1e0",
+      "capsLock": false,
+      "layout": "us",
+      "main": false,
+      "model": "",
+      "name": "tesoro-technology-usa-inc.-tesoro-gaming-keyboard",
+      "numLock": false,
+      "options": "",
+      "rules": "",
+      "variant": ""
+    },
+    {
+      "active_keymap": "English (US)",
+      "active_layout_index": 0,
+      "address": "0x55a675498660",
+      "capsLock": false,
+      "layout": "us",
+      "main": false,
+      "model": "",
+      "name": "tesoro-technology-usa-inc.-tesoro-gaming-keyboard-system-control",
+      "numLock": false,
+      "options": "",
+      "rules": "",
+      "variant": ""
+    },
+    {
+      "active_keymap": "English (US)",
+      "active_layout_index": 0,
+      "address": "0x55a6754b5c50",
+      "capsLock": false,
+      "layout": "us",
+      "main": false,
+      "model": "",
+      "name": "tesoro-technology-usa-inc.-tesoro-gaming-keyboard-consumer-control",
+      "numLock": false,
+      "options": "",
+      "rules": "",
+      "variant": ""
+    },
+    {
+      "active_keymap": "English (US)",
+      "active_layout_index": 0,
+      "address": "0x55a67552fe30",
+      "capsLock": false,
+      "layout": "us",
+      "main": false,
+      "model": "",
+      "name": "tesoro-technology-usa-inc.-tesoro-gaming-keyboard-1",
+      "numLock": false,
+      "options": "",
+      "rules": "",
+      "variant": ""
+    },
+    {
+      "active_keymap": "English (US)",
+      "active_layout_index": 0,
+      "address": "0x55a675558770",
+      "capsLock": false,
+      "layout": "us",
+      "main": false,
+      "model": "",
+      "name": "power-button",
+      "numLock": false,
+      "options": "",
+      "rules": "",
+      "variant": ""
+    },
+    {
+      "active_keymap": "English (US)",
+      "active_layout_index": 0,
+      "address": "0x55a675599b10",
+      "capsLock": false,
+      "layout": "us",
+      "main": false,
+      "model": "",
+      "name": "power-button-1",
+      "numLock": false,
+      "options": "",
+      "rules": "",
+      "variant": ""
+    },
+    {
+      "active_keymap": "English (US)",
+      "active_layout_index": 0,
+      "address": "0x55a67579eaf0",
+      "capsLock": false,
+      "layout": "us",
+      "main": false,
+      "model": "",
+      "name": "razer-razer-viper-ultimate-keyboard",
+      "numLock": false,
+      "options": "",
+      "rules": "",
+      "variant": ""
+    },
+    {
+      "active_keymap": "English (US)",
+      "active_layout_index": 0,
+      "address": "0x55a6756edb90",
+      "capsLock": false,
+      "layout": "us",
+      "main": true,
+      "model": "",
+      "name": "razer-razer-viper-ultimate",
+      "numLock": false,
+      "options": "",
+      "rules": "",
+      "variant": ""
+    }
+  ],
+  "mice": [
+    {
+      "address": "0x55a675498200",
+      "defaultSpeed": 0.0,
+      "name": "tesoro-technology-usa-inc.-tesoro-gaming-keyboard-mouse",
+      "scrollFactor": -1.0
+    },
+    {
+      "address": "0x55a675516050",
+      "defaultSpeed": 0.0,
+      "name": "tesoro-technology-usa-inc.-tesoro-gaming-keyboard-consumer-control-1",
+      "scrollFactor": -1.0
+    },
+    {
+      "address": "0x55a6756ee240",
+      "defaultSpeed": 0.0,
+      "name": "razer-razer-viper-ultimate-keyboard-1",
+      "scrollFactor": -1.0
+    },
+    {
+      "address": "0x55a6757f3c60",
+      "defaultSpeed": 0.0,
+      "name": "razer-razer-viper-ultimate-1",
+      "scrollFactor": -1.0
+    }
+  ],
+  "switches": [],
+  "tablets": [],
+  "touch": []
+}

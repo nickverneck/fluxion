@@ -1,0 +1,3 @@
+Wheel input used REL_WHEEL_HI_RES at 120 units per notch. Before each scroll, the pointer was moved into the right Properties panel: local (900,400) at 1000x700 and (1100,400) at 1256x756. The right-panel contents visibly changed after the wheel sweep. The earlier incomplete pass had emitted wheel input with the pointer over the left Hierarchy panel; its exit cause is unknown.
+
+The only project files opened were the disposable all-anchor and missing-anchor fixtures copied into this folder. No route attachment, property, or geometry control was activated; no Save, Apply, or simulation Run occurred. Hierarchy selection and panel scrolling were the only app-state interactions.

@@ -1,0 +1,9 @@
+{
+  "pid": 324962,
+  "hyprland_close_request": "ok",
+  "client_absent_within_100ms": true,
+  "process_present_at_first_100ms_check": true,
+  "process_absent_after_2s": true,
+  "exit_code_available": false,
+  "note": "The detached Workbench process exited after the close request; this launcher did not retain a waitable child handle."
+}

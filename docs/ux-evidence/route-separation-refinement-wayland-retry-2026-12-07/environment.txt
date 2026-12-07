@@ -1,0 +1,6 @@
+Hyprland: Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 clean (VERSION: bump to 0.57.2).
+WAYLAND_DISPLAY=wayland-1
+XDG_SESSION_TYPE=wayland in the detached app environment
+DISPLAY unset in the detached app environment
+Mapped Workbench client: xwayland=false
+Monitor: HDMI-A-1, 3840x2160, scale 1

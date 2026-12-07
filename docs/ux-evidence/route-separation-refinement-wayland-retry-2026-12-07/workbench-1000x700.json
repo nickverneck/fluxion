@@ -1,0 +1,61 @@
+{
+  "pid": 324962,
+  "client": {
+    "address": "0x55a675cc26b0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      1420,
+      730
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "workspace": {
+      "address": "3",
+      "id": 3,
+      "type": "normal",
+      "name": "3"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 324962,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "180000ad"
+  },
+  "binary": "/home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype",
+  "log": "/home/nick/dev/fluxion/docs/ux-evidence/route-separation-refinement-wayland-retry-2026-12-07/workbench-1000x700.log",
+  "logical_size": [
+    1000,
+    700
+  ],
+  "native_wayland": true,
+  "detached_session": true,
+  "environment": {
+    "WAYLAND_DISPLAY": "wayland-1",
+    "XDG_SESSION_TYPE": "wayland",
+    "DISPLAY": null
+  }
+}
