@@ -1,0 +1,22 @@
+
+running 6 tests
+test project_file_tests::route_measurement_status_persists_only_for_its_saved_source_context ... ok
+test frame_pacing_diagnostics_tests::source_aggregation_rejects_conflicts_and_missing_sites_conservatively ... ok
+test frame_pacing_diagnostics_tests::contributor_source_label_is_bounded_and_static_only ... ok
+test text_contributor_source_capture_test::source_site_path_allowlist_keeps_only_workbench_main_call_sites ... ok
+test project_file_tests::same_route_measurement_rejects_an_out_of_range_source_index ... ok
+headless_text_source_capture_frames=3
+headless_text_contributor=ca5923ce79131447_825d91aeea4221c8 scope=keyed_ancestor_group source=main.rs:28861:13 invocations=453
+headless_text_contributor=ab6fd67932a87196_a073057f98ccd459 scope=keyed_ancestor_group source=main.rs:12638:9 invocations=273
+headless_text_contributor=9d41e95aee388587_d1f3f87f6ca27412 scope=keyed_ancestor_group source=main.rs:22869:13 invocations=267
+headless_text_contributor=9f998a4ef833c5e6_d7357da993d42951 scope=keyed_ancestor_group source=main.rs:19924:13 invocations=51
+headless_text_contributor=e7af7d17d0e56efa_1722a58be0994a97 scope=keyed_ancestor_group source=main.rs:14720:17 invocations=132
+headless_text_contributor=a8fbdbc739d9c28c_06c8b7b3f4043ee3 scope=keyed_ancestor_group source=main.rs:13657:5 invocations=78
+headless_text_contributor=f4cf009e68605cdf_e1b8a64d53ca9002 scope=keyed_ancestor_group source=main.rs:13657:5 invocations=75
+headless_text_contributor=b5dfd199bd31ea2d_06e1ad1a175c079a scope=keyed_ancestor_group source=main.rs:28729:13 invocations=57
+headless_text_contributor=fadbf5137adfe3a8_5c0dfd437311805f scope=keyed_ancestor_group source=main.rs:13657:5 invocations=60
+headless_text_contributor=9da94b5854f22162_b10c6fa0f29fc19d scope=keyed_ancestor_group source=main.rs:13657:5 invocations=60
+test text_contributor_source_capture_test::bounded_headless_workbench_source_mapping_sample ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 419 filtered out; finished in 0.27s
+

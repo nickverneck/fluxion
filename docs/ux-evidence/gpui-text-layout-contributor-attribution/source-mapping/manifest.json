@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "purpose": "Temporary opt-in diagnostic mapping of the largest keyed-ancestor Text callback hashes to static Workbench source regions.",
+  "native_capture_reference": {
+    "summary": "native-capture-4s/capture-summary.md",
+    "base_commit": "058a8efdda127c1383c7f0ba0989b12f942715a2",
+    "session": "native Wayland",
+    "window_logical_px": [
+      1000,
+      700
+    ],
+    "binary_sha256": "022fd2dfafcbd820633d9bfd36c0eeec02ebda606787afc760d4fc48a7fe4013",
+    "prior_gpui_patch_sha256": "feb774b5895bd0b223d78b96c0f4c7acdfbeb93a409ecabb1daba101b80059fc",
+    "prior_app_patch_sha256": "02c200eb7f63584923d0175e3168306f6ec4f53e7fb4150c374faedbbe3f95be"
+  },
+  "headless_mapping_run": {
+    "source_base_commit": "89bb9bb3528b7b6297f056b088a86df26870c715",
+    "platform": "GPUI TestPlatform; no native desktop/compositor",
+    "window_logical_px": [
+      1000,
+      700
+    ],
+    "frames": 3,
+    "environment": {
+      "ELECTROCAD_GPUI_PREPAINT_DIAGNOSTICS": "1"
+    },
+    "command": "ELECTROCAD_GPUI_PREPAINT_DIAGNOSTICS=1 CARGO_TARGET_DIR=/home/nick/dev/fluxion/target CARGO_BUILD_JOBS=2 cargo test --manifest-path prototypes/workbench-ui/Cargo.toml --features 'frame-pacing-profiler gpui-test-support' source_ -- --nocapture",
+    "test_result": {
+      "passed": 6,
+      "failed": 0
+    },
+    "test_binary": "/home/nick/dev/fluxion/target/debug/deps/electrocad_workbench_prototype-8d36e63717a0c32f",
+    "test_binary_sha256": "9fc67d866ca8aea5dc03e4ec107756cbfd30760906c36fbf72201deee53668c5",
+    "captured_top_key_pairs_all_present": true,
+    "all_top_pairs_mapped_unambiguously": true,
+    "output_file": "headless-run-output.txt"
+  },
+  "supplemental_patches": [
+    {
+      "file": "workbench-source-map.patch",
+      "sha256": "1b21b0a3bba9773013ed7ebc127823bf42f22ceef7d16835c0815c1bde033f37",
+      "bytes": 12242
+    },
+    {
+      "file": "gpui-source-map.patch",
+      "sha256": "9d2ff54e4711888780ff2947cd4c113bb35a6591f4012ff0566c393962db7c25",
+      "bytes": 21124
+    }
+  ],
+  "checks": {
+    "default_cargo_check": "passed",
+    "profiler_cargo_check": "passed",
+    "release_profiler_cargo_check": "passed_with_existing_unused_import_warnings",
+    "clippy_profiler": "passed_with_existing_unused_import_warning",
+    "rustfmt": "passed",
+    "patch_dry_run": "passed_for_both_supplemental_patches"
+  },
+  "privacy_boundary": {
+    "emitted_source_tags": "main.rs:<line>:<column> only",
+    "raw_source_paths_retained_or_emitted": false,
+    "raw_element_ids_text_accessibility_labels_or_project_data_collected_or_emitted": false,
+    "opaque_hash_algorithm_or_scope_semantics_changed": false,
+    "collection_when_diagnostic_opt_in_disabled": false,
+    "per_opaque_pair_storage": "one optional allowlisted site and ambiguity/unmapped flags",
+    "source_site_public_type": "debug_assertions_and_profiler_feature_only",
+    "source_site_stack": "Vec capped at 64 depth-tagged entries (63 source sites plus an unmapped overflow sentinel); no heap allocation or diagnostic source-site lookup without the opt-in; 24-byte Vec header per ElementIdStack on 64-bit debug+profiler builds"
+  },
+  "limitations": [
+    "The native capture and TestPlatform mapping build use different commits and binaries.",
+    "The fresh run confirms identical hash pairs in the three-frame Workbench UI tree; it is not a native rerun.",
+    "Source lines identify static call sites in the current worktree source and do not distinguish runtime rows or content."
+  ]
+}

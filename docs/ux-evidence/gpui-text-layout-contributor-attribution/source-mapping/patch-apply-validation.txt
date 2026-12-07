@@ -1,0 +1,5 @@
+PASS: GPUI supplemental source-map patch dry-runs with `patch --dry-run -p1` against the pristine temporary GPUI package used by the original instrumentation patch. Validation was run from `/home/nick/dev/fluxion`; `--dry-run` made no source changes.
+
+PASS: Workbench supplemental source-map patch dry-runs and round-trips exactly against a temporary reconstruction of the current post-diagnostic Workbench source. The validation copies the current app file, reverse-applies the supplemental patch to create its base, dry-runs the forward patch, applies it in the temporary directory, and confirms byte-for-byte equality with the original current app file.
+
+PASS: Original native capture files, original diagnostic patches, and their recorded hashes were not modified by patch validation.

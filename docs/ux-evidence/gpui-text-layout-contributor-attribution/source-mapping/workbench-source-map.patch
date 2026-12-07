@@ -1,0 +1,314 @@
+--- a/prototypes/workbench-ui/src/main.rs
++++ b/prototypes/workbench-ui/src/main.rs
+@@ -115,6 +115,45 @@
+     invocations: u64,
+     /// One per-root-prepaint total for each frame in which this ID invoked.
+     frame_duration_ns: Vec<u128>,
++    source_site: Option<(u8, u32, u32)>,
++    source_unmapped: bool,
++    source_ambiguous: bool,
++}
++
++#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
++impl TextContributorAggregate {
++    fn record_source(&mut self, contributor: &gpui::profiler::TextMeasureContributor) {
++        let site = contributor.source_site;
++        if site.file == 1 && site.line > 0 {
++            let site = (site.file, site.line, site.column);
++            if let Some(previous) = self.source_site {
++                self.source_ambiguous |= previous != site;
++            } else {
++                self.source_site = Some(site);
++            }
++        } else {
++            self.source_unmapped = true;
++        }
++        self.source_ambiguous |= contributor.source_ambiguous;
++    }
++}
++
++#[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
++fn text_contributor_source_label(
++    ancestor_group: bool,
++    aggregate: &TextContributorAggregate,
++) -> String {
++    if !ancestor_group {
++        "direct_text_id".to_owned()
++    } else if aggregate.source_ambiguous {
++        "ambiguous".to_owned()
++    } else if aggregate.source_unmapped {
++        "unmapped".to_owned()
++    } else if let Some((1, line, column)) = aggregate.source_site {
++        format!("main.rs:{line}:{column}")
++    } else {
++        "unmapped".to_owned()
++    }
+ }
+ 
+ #[cfg(all(debug_assertions, feature = "frame-pacing-profiler"))]
+@@ -259,16 +298,19 @@
+                 aggregate
+                     .frame_duration_ns
+                     .push(contributor.duration.as_nanos());
++                aggregate.record_source(contributor);
+             } else if self.text_measure_attribution.contributors.len()
+                 < FRAME_PACING_TEXT_CONTRIBUTOR_LIMIT
+             {
+-                self.text_measure_attribution.contributors.insert(
+-                    (contributor.id, contributor.fingerprint),
+-                    TextContributorAggregate {
+-                        invocations: contributor.invocations,
+-                        frame_duration_ns: vec![contributor.duration.as_nanos()],
+-                    },
+-                );
++                let mut aggregate = TextContributorAggregate {
++                    invocations: contributor.invocations,
++                    frame_duration_ns: vec![contributor.duration.as_nanos()],
++                    ..Default::default()
++                };
++                aggregate.record_source(contributor);
++                self.text_measure_attribution
++                    .contributors
++                    .insert((contributor.id, contributor.fingerprint), aggregate);
+             } else {
+                 capture_overflow_invocations =
+                     capture_overflow_invocations.saturating_add(contributor.invocations);
+@@ -785,6 +827,9 @@
+             p95 as f64 / NS_PER_MS,
+             max as f64 / NS_PER_MS,
+         );
++        let source_label =
++            text_contributor_source_label(text_contributor_is_ancestor_group(*id), aggregate);
++        let _ = write!(output, "_source={source_label}");
+     }
+ }
+ 
+@@ -826,6 +871,67 @@
+ #[cfg(all(test, debug_assertions, feature = "frame-pacing-profiler"))]
+ mod frame_pacing_diagnostics_tests {
+     use super::*;
++
++    #[test]
++    fn contributor_source_label_is_bounded_and_static_only() {
++        let mut aggregate = TextContributorAggregate {
++            source_site: Some((1, 4321, 17)),
++            ..Default::default()
++        };
++        assert_eq!(
++            text_contributor_source_label(true, &aggregate),
++            "main.rs:4321:17"
++        );
++        assert_eq!(
++            text_contributor_source_label(false, &aggregate),
++            "direct_text_id"
++        );
++
++        aggregate.source_ambiguous = true;
++        assert_eq!(text_contributor_source_label(true, &aggregate), "ambiguous");
++        aggregate.source_ambiguous = false;
++        aggregate.source_unmapped = true;
++        let unmapped = text_contributor_source_label(true, &aggregate);
++        assert_eq!(unmapped, "unmapped");
++        assert!(!unmapped.contains("4321"));
++        assert!(!unmapped.contains("/"));
++    }
++
++    #[test]
++    fn source_aggregation_rejects_conflicts_and_missing_sites_conservatively() {
++        let mut aggregate = TextContributorAggregate::default();
++        let first = gpui::profiler::TextMeasureContributor {
++            source_site: gpui::profiler::TextMeasureSourceSite {
++                file: 1,
++                line: 42,
++                column: 3,
++            },
++            ..Default::default()
++        };
++        aggregate.record_source(&first);
++        aggregate.record_source(&first);
++        assert_eq!(aggregate.source_site, Some((1, 42, 3)));
++        assert!(!aggregate.source_ambiguous);
++
++        let conflicting = gpui::profiler::TextMeasureContributor {
++            source_site: gpui::profiler::TextMeasureSourceSite {
++                file: 1,
++                line: 43,
++                column: 3,
++            },
++            ..Default::default()
++        };
++        aggregate.record_source(&conflicting);
++        assert!(aggregate.source_ambiguous);
++        assert_eq!(text_contributor_source_label(true, &aggregate), "ambiguous");
++
++        let unmapped = gpui::profiler::TextMeasureContributor::default();
++        let mut aggregate = TextContributorAggregate::default();
++        aggregate.record_source(&unmapped);
++        aggregate.record_source(&first);
++        assert!(aggregate.source_unmapped);
++        assert_eq!(text_contributor_source_label(true, &aggregate), "unmapped");
++    }
+ 
+     #[test]
+     fn initial_size_accepts_only_the_documented_capture_presets() {
+@@ -1060,6 +1166,7 @@
+                     fingerprint: *fingerprint,
+                     duration: *duration,
+                     invocations: *invocations,
++                    ..Default::default()
+                 };
+             }
+             if let Some((duration, invocations)) = unlabelled {
+@@ -1185,6 +1292,7 @@
+                     fingerprint: *fingerprint,
+                     duration: *duration,
+                     invocations: 1,
++                    ..Default::default()
+                 };
+             }
+             diagnostics.record_draw(gpui::DrawPhases {
+@@ -15104,6 +15212,144 @@
+         .into_any_element()
+ }
+ 
++#[cfg(all(
++    test,
++    debug_assertions,
++    feature = "frame-pacing-profiler",
++    feature = "gpui-test-support"
++))]
++mod text_contributor_source_capture_test {
++    use super::{
++        text_contributor_is_ancestor_group, text_contributor_source_label,
++        TextContributorAggregate, Workbench,
++    };
++    use gpui::{px, size, TestAppContext};
++    use std::collections::BTreeMap;
++
++    #[test]
++    fn source_site_path_allowlist_keeps_only_workbench_main_call_sites() {
++        use gpui::profiler::TextMeasureSourceSite;
++
++        assert_eq!(
++            TextMeasureSourceSite::from_source_parts_for_test(
++                "/build/checkout/prototypes/workbench-ui/src/main.rs",
++                123,
++                9,
++            ),
++            Some(TextMeasureSourceSite {
++                file: 1,
++                line: 123,
++                column: 9,
++            })
++        );
++        assert_eq!(
++            TextMeasureSourceSite::from_source_parts_for_test("src/main.rs", 7, 2),
++            Some(TextMeasureSourceSite {
++                file: 1,
++                line: 7,
++                column: 2,
++            })
++        );
++        for rejected in [
++            "user-project/src/main.rs",
++            "/tmp/private-project.rs",
++            "/tmp/prototypes/workbench-ui/src/main.rs.backup",
++        ] {
++            assert_eq!(
++                TextMeasureSourceSite::from_source_parts_for_test(rejected, 1, 1),
++                None
++            );
++        }
++    }
++
++    #[gpui::test]
++    fn bounded_headless_workbench_source_mapping_sample() {
++        const CAPTURED_TOP_KEYS: [(u64, u64); 10] = [
++            (0xca59_23ce_7913_1447, 0x825d_91ae_ea42_21c8),
++            (0xab6f_d679_32a8_7196, 0xa073_057f_98cc_d459),
++            (0x9d41_e95a_ee38_8587, 0xd1f3_f87f_6ca2_7412),
++            (0xe7af_7d17_d0e5_6efa, 0x1722_a58b_e099_4a97),
++            (0x9f99_8a4e_f833_c5e6, 0xd735_7da9_93d4_2951),
++            (0xa8fb_dbc7_39d9_c28c, 0x06c8_b7b3_f404_3ee3),
++            (0xf4cf_009e_6860_5cdf, 0xe1b8_a64d_53ca_9002),
++            (0xfadb_f513_7adf_e3a8, 0x5c0d_fd43_7311_805f),
++            (0x9da9_4b58_54f2_2162, 0xb10c_6fa0_f29f_c19d),
++            (0xb5df_d199_bd31_ea2d, 0x06e1_ad1a_175c_079a),
++        ];
++
++        let mut app = TestAppContext::single();
++        let (_view, visual) = app.add_window_view(Workbench::new);
++        visual.simulate_resize(size(px(1_000.0), px(700.0)));
++
++        let mut aggregates = BTreeMap::new();
++        for _ in 0..3 {
++            visual.update(|window, cx| window.draw(cx).clear(cx));
++            visual.run_until_parked();
++            let (enabled, attribution) =
++                visual.update(|window, _| window.test_text_measure_attribution());
++            assert!(enabled, "opt-in root prepaint attribution is enabled");
++            let attribution = attribution.expect("root prepaint sample was captured");
++            for contributor in attribution
++                .contributors
++                .iter()
++                .take(attribution.contributor_count)
++            {
++                let aggregate = aggregates
++                    .entry((contributor.id, contributor.fingerprint))
++                    .or_insert_with(TextContributorAggregate::default);
++                aggregate.invocations = aggregate
++                    .invocations
++                    .saturating_add(contributor.invocations);
++                aggregate
++                    .frame_duration_ns
++                    .push(contributor.duration.as_nanos());
++                aggregate.record_source(contributor);
++            }
++        }
++
++        for key in CAPTURED_TOP_KEYS {
++            let aggregate = aggregates
++                .get(&key)
++                .expect("each captured top hash pair is present in the fresh bounded run");
++            assert!(text_contributor_is_ancestor_group(key.0));
++            assert!(
++                text_contributor_source_label(true, aggregate).starts_with("main.rs:"),
++                "each captured keyed group maps to one allowlisted Workbench source site"
++            );
++            assert!(!aggregate.source_ambiguous);
++            assert!(!aggregate.source_unmapped);
++        }
++
++        let mut contributors: Vec<_> = aggregates.iter().collect();
++        contributors.sort_by(|(left_key, left), (right_key, right)| {
++            let left_total = left.frame_duration_ns.iter().sum::<u128>();
++            let right_total = right.frame_duration_ns.iter().sum::<u128>();
++            right_total
++                .cmp(&left_total)
++                .then_with(|| left_key.cmp(right_key))
++        });
++
++        let mut mapped_groups = 0;
++        println!("headless_text_source_capture_frames=3");
++        for ((id, fingerprint), aggregate) in contributors.iter().take(10) {
++            let is_group = text_contributor_is_ancestor_group(*id);
++            let source = text_contributor_source_label(is_group, aggregate);
++            if is_group && source.starts_with("main.rs:") {
++                mapped_groups += 1;
++            }
++            println!(
++                "headless_text_contributor={id:016x}_{fingerprint:016x} scope={} source={source} invocations={}",
++                if is_group { "keyed_ancestor_group" } else { "direct_text_id" },
++                aggregate.invocations,
++            );
++        }
++        assert!(
++            mapped_groups > 0,
++            "headless app rendering should map at least one keyed group to a static source site"
++        );
++    }
++}
++
+ #[cfg(all(test, feature = "gpui-test-support"))]
+ mod project_text_display_measurement_tests {
+     use super::{
