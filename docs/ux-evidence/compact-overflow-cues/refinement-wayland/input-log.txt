@@ -1,0 +1,18 @@
+Input and review log
+====================
+
+- Switched to workspace 3 with a virtual keyboard Super+3; opened the candidate
+  Release binary as a native Wayland client.
+- Set the client to exact 1000×700 and 1256×756 sizes through Hyprland's Lua
+  window dispatcher API. The review did not alter Hyprland configuration.
+- Selected hierarchy roles with virtual Up/Down and Enter. Sent virtual
+  high-resolution wheel steps in Properties and used Tab + Space on the
+  Properties scroll-down control.
+- Applied the existing AWG value (12) with a synthetic left click and compared
+  before/after window captures.
+- Closed the app, returned to workspace 1 with Super+1, and restored the cursor
+  to (493, 491) through Hyprland's cursor move dispatcher.
+
+The uinput device name was `electrocad-refinement-review-virtual-input` and was
+removed when the temporary input process exited. No physical input device was
+used.

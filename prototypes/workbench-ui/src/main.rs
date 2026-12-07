@@ -680,6 +680,7 @@ const HIERARCHY_SCROLL_CONTROL_IS_TAB_STOP: bool = false;
 const HIERARCHY_SCROLL_STEP_PX: f32 = 64.0;
 const HIERARCHY_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const LIBRARY_SCROLL_HINT_ZERO_TOLERANCE_PX: f32 = 1.0;
+const SCROLL_CONTENT_CUE_ZERO_TOLERANCE_PX: f32 = 1.0;
 const PROPERTIES_SCROLL_STEP_PX: f32 = 64.0;
 const PROPERTIES_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
@@ -707,6 +708,75 @@ enum PropertiesScrollDirection {
 enum ResultsScrollDirection {
     Up,
     Down,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum ScrollContentCue {
+    #[default]
+    Hidden,
+    MoreAbove,
+    MoreBelow,
+    MoreAboveAndBelow,
+}
+
+impl ScrollContentCue {
+    const fn compact_label(self) -> &'static str {
+        match self {
+            Self::Hidden => "Scroll",
+            Self::MoreAbove => "↑ More",
+            Self::MoreBelow => "↓ More",
+            Self::MoreAboveAndBelow => "↕ More",
+        }
+    }
+
+    const fn indicator_glyph(self) -> &'static str {
+        match self {
+            Self::Hidden => "",
+            Self::MoreAbove => "↑",
+            Self::MoreBelow => "↓",
+            Self::MoreAboveAndBelow => "↕",
+        }
+    }
+
+    fn accessible_label(self, subject: &'static str) -> Option<String> {
+        match self {
+            Self::Hidden => None,
+            Self::MoreAbove => Some(format!("More {subject} above; scroll upward.")),
+            Self::MoreBelow => Some(format!("More {subject} below; scroll downward.")),
+            Self::MoreAboveAndBelow => Some(format!(
+                "More {subject} above and below; scroll in either direction."
+            )),
+        }
+    }
+}
+
+fn scroll_content_cue(offset_y: Pixels, max_offset_y: Pixels) -> ScrollContentCue {
+    let limit = max_offset_y.max(px(0.0));
+    if limit.0 <= SCROLL_CONTENT_CUE_ZERO_TOLERANCE_PX {
+        return ScrollContentCue::Hidden;
+    }
+
+    let offset = offset_y.clamp(-limit, px(0.0));
+    let more_above = -offset.0 > SCROLL_CONTENT_CUE_ZERO_TOLERANCE_PX;
+    let more_below = limit.0 + offset.0 > SCROLL_CONTENT_CUE_ZERO_TOLERANCE_PX;
+    match (more_above, more_below) {
+        (false, false) => ScrollContentCue::Hidden,
+        (true, false) => ScrollContentCue::MoreAbove,
+        (false, true) => ScrollContentCue::MoreBelow,
+        (true, true) => ScrollContentCue::MoreAboveAndBelow,
+    }
+}
+
+fn inspector_title_display(role: DischargeRoleId, width: f32) -> &'static str {
+    if width <= 210.0 {
+        match role {
+            DischargeRoleId::OutboundConductor => "Outbound",
+            DischargeRoleId::ReturnConductor => "Return",
+            _ => role.title(),
+        }
+    } else {
+        role.title()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -5742,9 +5812,11 @@ struct Workbench {
     design_tab_focus: FocusHandle,
     library_tab_focus: FocusHandle,
     hierarchy_scroll: ScrollHandle,
+    hierarchy_overflow_cue: Rc<Cell<ScrollContentCue>>,
     library_scroll: ScrollHandle,
     library_overflow_hint_visible: Rc<Cell<bool>>,
     inspector_scroll: ScrollHandle,
+    properties_overflow_cue: Rc<Cell<ScrollContentCue>>,
     battery_scroll_targets: [BatteryScrollTarget; 4],
     wire_material_scroll_target: WireMaterialScrollTarget,
     wire_inspector_scroll_anchors: [ScrollAnchor; 6],
@@ -6876,9 +6948,11 @@ impl Workbench {
                 design_tab_focus: cx.focus_handle().tab_index(1).tab_stop(true),
                 library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
                 hierarchy_scroll,
+                hierarchy_overflow_cue: Rc::new(Cell::new(ScrollContentCue::Hidden)),
                 library_scroll,
                 library_overflow_hint_visible: Rc::new(Cell::new(false)),
                 inspector_scroll,
+                properties_overflow_cue: Rc::new(Cell::new(ScrollContentCue::Hidden)),
                 battery_scroll_targets: battery_scroll_targets.clone(),
                 wire_material_scroll_target: wire_material_scroll_target.clone(),
                 wire_inspector_scroll_anchors,
@@ -7271,9 +7345,11 @@ impl Workbench {
                 design_tab_focus: cx.focus_handle().tab_index(1).tab_stop(true),
                 library_tab_focus: cx.focus_handle().tab_index(2).tab_stop(true),
                 hierarchy_scroll,
+                hierarchy_overflow_cue: Rc::new(Cell::new(ScrollContentCue::Hidden)),
                 library_scroll,
                 library_overflow_hint_visible: Rc::new(Cell::new(false)),
                 inspector_scroll,
+                properties_overflow_cue: Rc::new(Cell::new(ScrollContentCue::Hidden)),
                 battery_scroll_targets,
                 wire_material_scroll_target,
                 wire_inspector_scroll_anchors,
@@ -8179,6 +8255,7 @@ impl Workbench {
             self.left_sidebar_tab == LeftSidebarTab::Library && tab == LeftSidebarTab::Design;
         if self.left_sidebar_tab != tab {
             self.library_overflow_hint_visible.set(false);
+            self.hierarchy_overflow_cue.set(ScrollContentCue::Hidden);
         }
         self.left_sidebar_tab = tab;
         if tab != LeftSidebarTab::Library {
@@ -10816,6 +10893,8 @@ impl Render for Workbench {
             // Recompute the Library overflow cue after the resized scroll panel
             // has completed layout, rather than briefly showing a stale range.
             self.library_overflow_hint_visible.set(false);
+            self.hierarchy_overflow_cue.set(ScrollContentCue::Hidden);
+            self.properties_overflow_cue.set(ScrollContentCue::Hidden);
             // The GPU canvas reports its logical bounds while drawing. Ask for
             // one frame after that paint before rebuilding the metric overlay,
             // so a resize cannot leave its target-plane scale tied to the old
@@ -10917,12 +10996,24 @@ impl Render for Workbench {
                 HierarchyScrollDirection::Down,
             ),
         );
+        let hierarchy_cue = self.hierarchy_overflow_cue.get();
+        let mut hierarchy_scroll_cue = div()
+            .text_xs()
+            .text_color(rgb(DIM))
+            .id("hierarchy-overflow-hint")
+            .debug_selector(|| "hierarchy-overflow-hint".to_owned())
+            .child(hierarchy_cue.compact_label());
+        if let Some(accessible_label) = hierarchy_cue.accessible_label("component roles") {
+            hierarchy_scroll_cue = hierarchy_scroll_cue
+                .role(gpui::accesskit::Role::Note)
+                .aria_label(accessible_label);
+        }
         let hierarchy_scroll_hint = div()
             .flex()
             .flex_row()
             .items_center()
             .justify_between()
-            .child(div().text_xs().text_color(rgb(DIM)).child("Scroll"))
+            .child(hierarchy_scroll_cue)
             .child(
                 div()
                     .flex()
@@ -11009,22 +11100,35 @@ impl Render for Workbench {
             ),
         };
         let library_tab_active_for_scroll_layout = self.left_sidebar_tab == LeftSidebarTab::Library;
+        let design_tab_active_for_scroll_layout = self.left_sidebar_tab == LeftSidebarTab::Design;
+        let hierarchy_scroll_for_overflow = self.hierarchy_scroll.clone();
+        let hierarchy_overflow_cue_for_layout = self.hierarchy_overflow_cue.clone();
         let library_scroll_for_overflow = self.library_scroll.clone();
         let library_overflow_hint_visible_state = self.library_overflow_hint_visible.clone();
         let workbench_for_library_overflow = cx.entity().downgrade();
         let sidebar_content_panel = div()
             .on_children_prepainted(move |_, window, _| {
-                if !library_tab_active_for_scroll_layout {
-                    return;
-                }
-                let has_overflow = library_overflow_hint_visible_for_offset(
-                    library_scroll_for_overflow.max_offset().y,
-                );
-                if library_overflow_hint_visible_state.replace(has_overflow) != has_overflow {
-                    let workbench = workbench_for_library_overflow.clone();
-                    window.on_next_frame(move |_, app| {
-                        let _ = workbench.update(app, |_, cx| cx.notify());
-                    });
+                if design_tab_active_for_scroll_layout {
+                    let cue = scroll_content_cue(
+                        hierarchy_scroll_for_overflow.offset().y,
+                        hierarchy_scroll_for_overflow.max_offset().y,
+                    );
+                    if hierarchy_overflow_cue_for_layout.replace(cue) != cue {
+                        let workbench = workbench_for_library_overflow.clone();
+                        window.on_next_frame(move |_, app| {
+                            let _ = workbench.update(app, |_, cx| cx.notify());
+                        });
+                    }
+                } else if library_tab_active_for_scroll_layout {
+                    let has_overflow = library_overflow_hint_visible_for_offset(
+                        library_scroll_for_overflow.max_offset().y,
+                    );
+                    if library_overflow_hint_visible_state.replace(has_overflow) != has_overflow {
+                        let workbench = workbench_for_library_overflow.clone();
+                        window.on_next_frame(move |_, app| {
+                            let _ = workbench.update(app, |_, cx| cx.notify());
+                        });
+                    }
                 }
             })
             .id(sidebar_panel_id)
@@ -11304,8 +11408,11 @@ impl Render for Workbench {
             self.selected.get(),
             self.model.as_ref(),
             self.model_error.as_deref(),
-            right_width,
-            &self.inspector_scroll,
+            InspectorPanelState {
+                width: right_width,
+                scroll_handle: &self.inspector_scroll,
+                overflow_cue: &self.properties_overflow_cue,
+            },
             InspectorEditors {
                 properties_scroll_focus: [
                     self.properties_scroll_up_focus.clone(),
@@ -18144,15 +18251,26 @@ fn apply_route_attachment_to_design(
     ))
 }
 
+#[derive(Clone, Copy)]
+struct InspectorPanelState<'a> {
+    width: f32,
+    scroll_handle: &'a ScrollHandle,
+    overflow_cue: &'a Rc<Cell<ScrollContentCue>>,
+}
+
 fn inspector_panel(
     cx: &mut Context<Workbench>,
     selected: DischargeRoleId,
     model: Option<&SimulationModel>,
     error: Option<&str>,
-    width: f32,
-    scroll_handle: &ScrollHandle,
+    panel_state: InspectorPanelState<'_>,
     editors: InspectorEditors<'_>,
 ) -> AnyElement {
+    let InspectorPanelState {
+        width,
+        scroll_handle,
+        overflow_cue,
+    } = panel_state;
     let InspectorEditors {
         load: load_editor,
         battery: battery_editor,
@@ -18182,6 +18300,7 @@ fn inspector_panel(
     let Some(model) = model else {
         return side_panel(
             cx,
+            panel_state,
             div()
                 .text_xs()
                 .text_color(rgb(MUTED))
@@ -18192,8 +18311,6 @@ fn inspector_panel(
                 .text_color(rgb(ORANGE))
                 .child(error.unwrap_or("Model unavailable").to_owned())
                 .into_any_element(),
-            width,
-            scroll_handle,
             scroll_controls,
             None,
         );
@@ -18480,6 +18597,8 @@ fn inspector_panel(
     });
 
     let selected_title = selected.title();
+    let overflow_cue_state = overflow_cue.get();
+    let selected_title_display = inspector_title_display(selected, width);
     let panel_heading = div()
         .flex()
         .flex_1()
@@ -18488,7 +18607,13 @@ fn inspector_panel(
         .id("inspector-properties-heading")
         .debug_selector(|| "inspector-properties-heading".to_owned())
         .role(gpui::accesskit::Role::Group)
-        .aria_label(format!("Properties for {selected_title}"))
+        .aria_label(format!("Properties for {selected_title}"));
+    let mut selected_title_content = div()
+        .flex()
+        .flex_1()
+        .min_w(px(0.0))
+        .items_center()
+        .gap(px(2.0))
         .child(
             div()
                 .flex_1()
@@ -18501,8 +18626,31 @@ fn inspector_panel(
                 .id("inspector-selected-title")
                 .debug_selector(|| "inspector-selected-title".to_owned())
                 .aria_label(selected_title)
-                .child(selected_title),
-        )
+                .child(selected_title_display),
+        );
+    if let Some(accessible_label) = overflow_cue_state.accessible_label("properties") {
+        let compact_direction = width <= 210.0;
+        let cue_text = if compact_direction {
+            overflow_cue_state.compact_label()
+        } else {
+            overflow_cue_state.indicator_glyph()
+        };
+        let mut cue = div()
+            .flex_none()
+            .text_xs()
+            .text_color(rgb(ACCENT))
+            .id("properties-overflow-hint")
+            .debug_selector(|| "properties-overflow-hint".to_owned())
+            .role(gpui::accesskit::Role::Note)
+            .aria_label(accessible_label)
+            .child(cue_text);
+        if !compact_direction {
+            cue = cue.w(px(12.0)).text_sm();
+        }
+        selected_title_content = selected_title_content.child(cue);
+    }
+    let panel_heading = panel_heading
+        .child(selected_title_content)
         .into_any_element();
     let scope_caption = div()
         .text_xs()
@@ -18685,10 +18833,9 @@ fn inspector_panel(
 
     side_panel(
         cx,
+        panel_state,
         panel_heading,
         content.into_any_element(),
-        width,
-        scroll_handle,
         scroll_controls,
         pinned_saved_context,
     )
@@ -21243,13 +21390,29 @@ fn full_precision_route_measurement_description(chord_m: f64, centerline_m: f64)
 
 fn side_panel(
     cx: &mut Context<Workbench>,
+    panel_state: InspectorPanelState<'_>,
     title: AnyElement,
     content: AnyElement,
-    width: f32,
-    scroll_handle: &ScrollHandle,
     scroll_controls: AnyElement,
     pinned_context: Option<AnyElement>,
 ) -> AnyElement {
+    let InspectorPanelState {
+        width,
+        scroll_handle,
+        overflow_cue,
+    } = panel_state;
+    let scroll_for_cue = scroll_handle.clone();
+    let cue_for_layout = overflow_cue.clone();
+    let workbench_for_cue = cx.entity().downgrade();
+    let fixed_heading = div().flex_none().flex().flex_col().gap_1().child(
+        div()
+            .flex()
+            .min_w(px(0.0))
+            .items_center()
+            .justify_between()
+            .child(title)
+            .child(div().flex_none().child(scroll_controls)),
+    );
     div()
         .w(px(width))
         .min_w(px(0.0))
@@ -21263,25 +21426,21 @@ fn side_panel(
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
+        .child(fixed_heading.children(pinned_context))
         .child(
             div()
-                .flex_none()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .flex()
-                        .min_w(px(0.0))
-                        .items_center()
-                        .justify_between()
-                        .child(title)
-                        .child(div().flex_none().child(scroll_controls)),
-                )
-                .children(pinned_context),
-        )
-        .child(
-            div()
+                .on_children_prepainted(move |_, window, _| {
+                    let cue = scroll_content_cue(
+                        scroll_for_cue.offset().y,
+                        scroll_for_cue.max_offset().y,
+                    );
+                    if cue_for_layout.replace(cue) != cue {
+                        let workbench = workbench_for_cue.clone();
+                        window.on_next_frame(move |_, app| {
+                            let _ = workbench.update(app, |_, cx| cx.notify());
+                        });
+                    }
+                })
                 .flex_1()
                 .min_h(px(0.0))
                 .id("inspector-scroll")
@@ -27520,6 +27679,92 @@ fn absolute_time_input_display(value: &str) -> String {
 }
 
 #[cfg(test)]
+mod scroll_content_cue_tests {
+    use super::{
+        inspector_title_display, scroll_content_cue, DischargeRoleId, RolePresentation,
+        ScrollContentCue,
+    };
+    use gpui::px;
+
+    #[test]
+    fn cue_tracks_the_remaining_content_directions_and_subpixel_tolerance() {
+        let maximum = px(160.0);
+        assert_eq!(
+            scroll_content_cue(px(0.0), maximum),
+            ScrollContentCue::MoreBelow
+        );
+        assert_eq!(
+            scroll_content_cue(px(-64.0), maximum),
+            ScrollContentCue::MoreAboveAndBelow
+        );
+        assert_eq!(
+            scroll_content_cue(px(-160.0), maximum),
+            ScrollContentCue::MoreAbove
+        );
+        assert_eq!(
+            scroll_content_cue(px(16.0), maximum),
+            ScrollContentCue::MoreBelow,
+            "positive overscroll clamps to the top before classifying direction"
+        );
+        assert_eq!(
+            scroll_content_cue(px(-200.0), maximum),
+            ScrollContentCue::MoreAbove,
+            "overscroll beyond the bottom clamps to the measured maximum"
+        );
+        assert_eq!(
+            scroll_content_cue(px(0.0), px(1.0)),
+            ScrollContentCue::Hidden,
+            "one logical pixel or less is treated as layout-rounding residue"
+        );
+        assert_eq!(
+            scroll_content_cue(px(0.0), px(1.01)),
+            ScrollContentCue::MoreBelow
+        );
+    }
+
+    #[test]
+    fn directional_labels_have_plain_accessible_descriptions() {
+        assert_eq!(
+            ScrollContentCue::MoreBelow
+                .accessible_label("properties")
+                .as_deref(),
+            Some("More properties below; scroll downward.")
+        );
+        assert_eq!(
+            ScrollContentCue::MoreAboveAndBelow
+                .accessible_label("component roles")
+                .as_deref(),
+            Some("More component roles above and below; scroll in either direction.")
+        );
+        assert_eq!(
+            ScrollContentCue::Hidden.accessible_label("properties"),
+            None
+        );
+    }
+
+    #[test]
+    fn narrow_properties_title_uses_short_role_name_without_changing_accessible_title() {
+        assert_eq!(
+            inspector_title_display(DischargeRoleId::OutboundConductor, 210.0),
+            "Outbound"
+        );
+        assert_eq!(
+            inspector_title_display(DischargeRoleId::ReturnConductor, 210.0),
+            "Return"
+        );
+        assert_eq!(
+            inspector_title_display(DischargeRoleId::OutboundConductor, 211.0),
+            "Outbound wire"
+        );
+        assert_eq!(
+            DischargeRoleId::OutboundConductor.title(),
+            "Outbound wire",
+            "the AccessKit labels continue to use the complete role title"
+        );
+    }
+}
+
+#[cfg(test)]
 mod absolute_time_field_layout_tests {
     use super::{absolute_time_input_display, absolute_time_input_width_px};
 
@@ -28424,15 +28669,16 @@ mod bare_conductor_diameter_presentation_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod route_inspector_visibility_layout_tests {
     use super::{
-        demonstration_model, inspector_reveal_offset, native_window_title, route_point_context_row,
-        route_point_controls_accessible_description, route_point_controls_accessible_name,
-        route_point_draft_status_message, route_segment_display_label, step, viewport,
-        DeliveredRun, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
-        RolePresentation, RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop,
-        RunSession, Workbench, WorkerCommand, WorkerFinish,
-        ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION, ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION,
-        ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_POINT_CONTROLS_BUTTON_LABEL,
-        ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, ROUTE_POINT_TABLE_PREVIEW_LIMIT,
+        demonstration_model, inspector_reveal_offset, inspector_title_display, native_window_title,
+        route_point_context_row, route_point_controls_accessible_description,
+        route_point_controls_accessible_name, route_point_draft_status_message,
+        route_segment_display_label, step, viewport, DeliveredRun, DischargeRoleId, Point3,
+        Polyline3, Project, ProjectGeometry, ResultSnapshot, RolePresentation,
+        RouteMeasurementNotice, RouteMeasurementOutcome, RoutePointFocusStop, RunSession,
+        Workbench, WorkerCommand, WorkerFinish, ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION,
+        ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION, ROUTE_MEASUREMENT_RUN_TAB_INDEX,
+        ROUTE_POINT_CONTROLS_BUTTON_LABEL, ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX,
+        ROUTE_POINT_TABLE_PREVIEW_LIMIT,
     };
     use electrocad_units::Seconds;
     use gpui::{
@@ -30068,6 +30314,8 @@ mod route_inspector_visibility_layout_tests {
                             workbench.inspector_scroll.max_offset().y,
                         )
                     });
+                let panel_width = if width < 1_180.0 { 210.0 } else { 282.0 };
+                let visible_title = inspector_title_display(role, panel_width);
                 assert!(
                     maximum.0 > 0.0,
                     "the Properties body remains scrollable for {role:?} at {width}×{height}"
@@ -30084,36 +30332,43 @@ mod route_inspector_visibility_layout_tests {
 
                 let title_bounds =
                     assert_visible_in_window(visual, "inspector-selected-title", width, height);
+                let cue_bounds =
+                    assert_visible_in_window(visual, "properties-overflow-hint", width, height);
                 let controls_bounds =
                     assert_visible_in_window(visual, "properties-scroll-controls", width, height);
                 let intrinsic_title_width = visual.update(|window, _| {
                     let mut text_style = window.text_style();
                     text_style.font_size = gpui::rems(0.875).into();
                     let font_size = text_style.font_size.to_pixels(window.rem_size());
-                    let run = text_style.to_run(selected_title.len());
+                    let run = text_style.to_run(visible_title.len());
                     window
                         .text_system()
-                        .shape_line(selected_title.into(), font_size, &[run], None)
+                        .shape_line(visible_title.into(), font_size, &[run], None)
                         .width
                         .0
                 });
                 let (rendered_title, scrolled_bounds, scrolled_offset) =
                     visual.read_entity(&view, |workbench, _| {
                         (
-                            workbench.selected.get().title(),
+                            inspector_title_display(workbench.selected.get(), panel_width),
                             workbench.inspector_scroll.bounds(),
                             workbench.inspector_scroll.offset().y,
                         )
                     });
-                assert_eq!(rendered_title, selected_title);
+                assert_eq!(selected_title, role.title());
+                assert_eq!(rendered_title, visible_title);
                 assert!(
                     title_bounds.size.width.0 + 0.5 >= intrinsic_title_width,
                     "the pinned selected role title fits without ellipsis at {width}×{height}: bounds={:?}, text width={intrinsic_title_width:.2}px",
                     title_bounds
                 );
                 assert!(
-                    title_bounds.right().0 <= controls_bounds.left().0 + 1.0,
-                    "the pinned role title does not overlap the scroll controls at {width}×{height}: {title_bounds:?} vs {controls_bounds:?}"
+                    title_bounds.right().0 <= cue_bounds.left().0 + 1.0,
+                    "the pinned role title does not overlap the overflow cue at {width}×{height}: {title_bounds:?} vs {cue_bounds:?}"
+                );
+                assert!(
+                    cue_bounds.right().0 <= controls_bounds.left().0 + 1.0,
+                    "the pinned overflow cue does not overlap the scroll controls at {width}×{height}: {cue_bounds:?} vs {controls_bounds:?}"
                 );
                 assert!(
                     title_bounds.bottom().0 <= scrolled_bounds.top().0 + 1.0,
@@ -40593,7 +40848,9 @@ mod simulation_control_tests {
 
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod scroll_wheel_routing_tests {
-    use super::{library_overflow_hint_visible_for_offset, DischargeRoleId, Workbench};
+    use super::{
+        library_overflow_hint_visible_for_offset, DischargeRoleId, ScrollContentCue, Workbench,
+    };
     use electrocad_simulation::SimulationConfig;
     use gpui::{
         point, px, size, Modifiers, Pixels, ScrollDelta, ScrollWheelEvent, TestAppContext,
@@ -40604,10 +40861,12 @@ mod scroll_wheel_routing_tests {
     struct RoutingState {
         hierarchy_offset_y: f32,
         hierarchy_max_y: f32,
+        hierarchy_cue: ScrollContentCue,
         library_offset_y: f32,
         library_max_y: f32,
         inspector_offset_y: f32,
         inspector_max_y: f32,
+        properties_cue: ScrollContentCue,
         camera: super::viewport::CameraState,
         selected: DischargeRoleId,
         config: Option<SimulationConfig>,
@@ -40654,10 +40913,12 @@ mod scroll_wheel_routing_tests {
             RoutingState {
                 hierarchy_offset_y: workbench.hierarchy_scroll.offset().y.0,
                 hierarchy_max_y: workbench.hierarchy_scroll.max_offset().y.0,
+                hierarchy_cue: workbench.hierarchy_overflow_cue.get(),
                 library_offset_y: workbench.library_scroll.offset().y.0,
                 library_max_y: workbench.library_scroll.max_offset().y.0,
                 inspector_offset_y: workbench.inspector_scroll.offset().y.0,
                 inspector_max_y: workbench.inspector_scroll.max_offset().y.0,
+                properties_cue: workbench.properties_overflow_cue.get(),
                 camera: workbench.camera.get(),
                 selected: workbench.selected.get(),
                 config: workbench.model.as_ref().map(|model| model.config().clone()),
@@ -40812,12 +41073,36 @@ mod scroll_wheel_routing_tests {
                 "Design hierarchy should overflow at {width}×{height}: max_offset_y={} px",
                 initial.hierarchy_max_y
             );
+            assert_eq!(
+                initial.hierarchy_cue,
+                ScrollContentCue::MoreBelow,
+                "the fixed Design cue starts by identifying roles below the visible rows at {width}×{height}"
+            );
+            if height < 800.0 {
+                let cue_bounds = visual
+                    .debug_bounds("hierarchy-overflow-hint")
+                    .expect("the compact hierarchy should expose its measured overflow direction");
+                let panel_bounds = visual
+                    .debug_bounds("sidebar-panel-design")
+                    .expect("the Design tree scroll panel should be visible");
+                assert!(
+                    cue_bounds.bottom().0 <= panel_bounds.top().0 + 1.0,
+                    "the fixed hierarchy cue remains outside the scrolling rows: {cue_bounds:?} vs {panel_bounds:?}"
+                );
+                if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                    assert!(
+                        tree.contains("More component roles below; scroll downward."),
+                        "the visible hierarchy direction cue exposes its full instruction to assistive technology: {tree}"
+                    );
+                }
+            }
         } else {
             assert!(
                 initial.hierarchy_max_y.abs() <= HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX,
                 "Design hierarchy should have zero max_offset within {HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX} px at {width}×{height}: max_offset_y={} px",
                 initial.hierarchy_max_y
             );
+            assert_eq!(initial.hierarchy_cue, ScrollContentCue::Hidden);
             assert!(
                 initial.hierarchy_offset_y.abs() <= HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX,
                 "Design hierarchy should start at zero offset within {HIERARCHY_MAX_OFFSET_ZERO_TOLERANCE_PX} px at {width}×{height}: offset_y={} px",
@@ -40840,6 +41125,11 @@ mod scroll_wheel_routing_tests {
                 after_hierarchy.hierarchy_offset_y,
                 after_hierarchy.hierarchy_max_y,
                 "Design hierarchy",
+            );
+            assert_ne!(
+                after_hierarchy.hierarchy_cue,
+                ScrollContentCue::MoreBelow,
+                "after scrolling, the cue must reflect content above or in both directions"
             );
         } else {
             eprintln!("{width}×{height}: Design hierarchy has no overflow; checked wheel no-op");
@@ -40970,6 +41260,33 @@ mod scroll_wheel_routing_tests {
                 after_properties.inspector_offset_y,
                 after_properties.inspector_max_y,
                 "Properties inspector",
+            );
+            assert_eq!(
+                after_hierarchy.properties_cue,
+                ScrollContentCue::MoreBelow,
+                "the pinned Properties cue starts by identifying controls below at {width}×{height}"
+            );
+            let cue_bounds = visual
+                .debug_bounds("properties-overflow-hint")
+                .expect("overflowing Properties should show its measured direction");
+            let panel_bounds = visual
+                .debug_bounds("inspector-scroll")
+                .expect("Properties scroll body should be visible");
+            assert!(
+                cue_bounds.bottom().0 <= panel_bounds.top().0 + 1.0,
+                "the fixed Properties cue remains above the scrolling body: {cue_bounds:?} vs {panel_bounds:?}"
+            );
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert_eq!(
+                    tree.matches("More properties below; scroll downward.").count(),
+                    1,
+                    "the visible Properties direction cue exposes its full instruction exactly once: {tree}"
+                );
+            }
+            assert_ne!(
+                after_properties.properties_cue,
+                ScrollContentCue::MoreBelow,
+                "after Properties scrolls, the cue updates to the remaining direction"
             );
         } else {
             eprintln!("{width}×{height}: Properties has no overflow; checked wheel no-op");

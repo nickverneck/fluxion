@@ -1,0 +1,12 @@
+Same-value AWG Apply check
+=========================
+
+Baseline: `1000-key-space-scroll-middle.png` shows the Return conductor with
+AWG 12 and the Apply control visible. A synthetic uinput left-click was aimed
+at that Apply control. The follow-up capture is `1000-same-value-apply.png`.
+Pillow `ImageChops.difference` reported no differing pixels (identical RGBA
+pixels). The visible project status stayed NEW PROJECT, run identity stayed
+RUN #—, and simulation stayed Ready at the original one-hour target.
+
+The app's initial parameters already contained AWG 12, so this was a no-op
+value application. The review did not save or run the model.

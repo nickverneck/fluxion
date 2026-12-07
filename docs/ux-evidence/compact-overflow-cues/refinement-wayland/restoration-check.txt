@@ -1,0 +1,13 @@
+Desktop restoration check
+=========================
+
+Before and after snapshots compared exactly:
+
+- Active workspace 1 on HDMI-A-1.
+- The original Ghostty client at (22, 22), size 3796×2116; no ElectroCAD
+  client remained.
+- Monitor mode 3840×2160 at 30 Hz, scale 1.
+- Hyprland configuration hash and configuration error output.
+- Cursor at (493, 491).
+
+`devices-after.txt` contains no temporary ElectroCAD uinput device.

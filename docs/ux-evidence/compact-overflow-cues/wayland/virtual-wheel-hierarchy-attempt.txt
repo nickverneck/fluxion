@@ -1,0 +1,293 @@
+hyprland before:
+mice:
+	Mouse at 55a675498200:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-mouse
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a675516050:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-consumer-control-1
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a6756ee240:
+		razer-razer-viper-ultimate-keyboard-1
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a6757f3c60:
+		razer-razer-viper-ultimate-1
+			default speed: 0.00000
+			scroll factor: -1.00
+
+
+Keyboards:
+	Keyboard at 55a674e8f1e0:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: yes
+	Keyboard at 55a675498660:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-system-control
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a6754b5c50:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-consumer-control
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a67552fe30:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-1
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a675558770:
+		power-button
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a675599b10:
+		power-button-1
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a67579eaf0:
+		razer-razer-viper-ultimate-keyboard
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a6756edb90:
+		razer-razer-viper-ultimate
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+
+
+Tablets:
+
+
+Touch:
+
+
+Switches:
+
+
+created UInput on /dev/uinput
+hyprland while present:
+mice:
+	Mouse at 55a675498200:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-mouse
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a675516050:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-consumer-control-1
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a6756ee240:
+		razer-razer-viper-ultimate-keyboard-1
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a6757f3c60:
+		razer-razer-viper-ultimate-1
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a6753caf50:
+		electrocad-scroll-review-virtual-mouse
+			default speed: 0.00000
+			scroll factor: -1.00
+
+
+Keyboards:
+	Keyboard at 55a674e8f1e0:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: yes
+	Keyboard at 55a675498660:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-system-control
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a6754b5c50:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-consumer-control
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a67552fe30:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-1
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a675558770:
+		power-button
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a675599b10:
+		power-button-1
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a67579eaf0:
+		razer-razer-viper-ultimate-keyboard
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a6756edb90:
+		razer-razer-viper-ultimate
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+
+
+Tablets:
+
+
+Touch:
+
+
+Switches:
+
+
+wheel REL_WHEEL -1 sent
+hyprland after close:
+mice:
+	Mouse at 55a675498200:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-mouse
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a675516050:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-consumer-control-1
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a6756ee240:
+		razer-razer-viper-ultimate-keyboard-1
+			default speed: 0.00000
+			scroll factor: -1.00
+	Mouse at 55a6757f3c60:
+		razer-razer-viper-ultimate-1
+			default speed: 0.00000
+			scroll factor: -1.00
+
+
+Keyboards:
+	Keyboard at 55a674e8f1e0:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: yes
+	Keyboard at 55a675498660:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-system-control
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a6754b5c50:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-consumer-control
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a67552fe30:
+		tesoro-technology-usa-inc.-tesoro-gaming-keyboard-1
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a675558770:
+		power-button
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a675599b10:
+		power-button-1
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a67579eaf0:
+		razer-razer-viper-ultimate-keyboard
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+	Keyboard at 55a6756edb90:
+		razer-razer-viper-ultimate
+			rules: r "", m "", l "us", v "", o ""
+			active layout index: 0
+			active keymap: English (US)
+			capsLock: no
+			numLock: no
+			main: no
+
+
+Tablets:
+
+
+Touch:
+
+
+Switches:
+

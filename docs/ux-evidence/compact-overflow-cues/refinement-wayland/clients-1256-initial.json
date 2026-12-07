@@ -1,0 +1,92 @@
+[
+  {
+    "acceptsInput": true,
+    "address": "0x55a675685aa0",
+    "allowedOverFullscreen": true,
+    "at": [
+      22,
+      22
+    ],
+    "class": "com.mitchellh.ghostty",
+    "contentType": "none",
+    "floating": false,
+    "focusHistoryID": 1,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "grouped": [],
+    "hidden": false,
+    "inhibitingIdle": false,
+    "initialClass": "com.mitchellh.ghostty",
+    "initialTitle": "Ghostty",
+    "mapped": true,
+    "monitor": 0,
+    "pid": 1038,
+    "pinFullscreened": false,
+    "pinned": false,
+    "size": [
+      3796,
+      2116
+    ],
+    "stableId": "18000002",
+    "swallowing": "0x0",
+    "tags": [],
+    "tearingHint": false,
+    "title": "~",
+    "visible": true,
+    "workspace": {
+      "address": "1",
+      "id": 1,
+      "name": "1",
+      "type": "normal"
+    },
+    "xdgDescription": "",
+    "xdgTag": "",
+    "xwayland": false
+  },
+  {
+    "acceptsInput": true,
+    "address": "0x55a675cc26b0",
+    "allowedOverFullscreen": true,
+    "at": [
+      1292,
+      702
+    ],
+    "class": "com.electrocad.workbench",
+    "contentType": "none",
+    "floating": true,
+    "focusHistoryID": 0,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "grouped": [],
+    "hidden": false,
+    "inhibitingIdle": false,
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "mapped": true,
+    "monitor": 0,
+    "pid": 188321,
+    "pinFullscreened": false,
+    "pinned": false,
+    "size": [
+      1256,
+      756
+    ],
+    "stableId": "18000038",
+    "swallowing": "0x0",
+    "tags": [],
+    "tearingHint": false,
+    "title": "ElectroCAD - 48 V discharge bench",
+    "visible": true,
+    "workspace": {
+      "address": "3",
+      "id": 3,
+      "name": "3",
+      "type": "normal"
+    },
+    "xdgDescription": "",
+    "xdgTag": "",
+    "xwayland": false
+  }
+]

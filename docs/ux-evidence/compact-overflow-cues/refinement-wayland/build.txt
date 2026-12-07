@@ -1,0 +1,10 @@
+Build command and output
+========================
+
+Command (candidate worktree `/tmp/electrocad-p2-47-cue-refinement`):
+
+    CARGO_TARGET_DIR=/tmp/electrocad-p2-47-worktree/prototypes/workbench-ui/target cargo build --release --manifest-path prototypes/workbench-ui/Cargo.toml
+
+Output:
+
+    Finished `release` profile [optimized] target(s) in 0.91s

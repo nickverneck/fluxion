@@ -1,0 +1,14 @@
+Accessibility check
+===================
+
+The user-session AT-SPI bus was running at unix:path=/run/user/1000/at-spi/bus_0.
+`org.a11y.atspi.Registry.GetChildren` listed the desktop portal and Ghostty, but
+no ElectroCAD application object. `pyatspi` and Orca were not installed. The
+app's accessible names and screen-reader speech therefore remain unverified in
+this native session.
+
+Source inspection only: `selected.title()` supplies the selected-title
+`aria_label` and `Properties for {selected_title}` group label; the narrow
+`Outbound` / `Return` strings are passed only as rendered child text. See
+`prototypes/workbench-ui/src/main.rs` around lines 18599–18629 in the candidate
+worktree.

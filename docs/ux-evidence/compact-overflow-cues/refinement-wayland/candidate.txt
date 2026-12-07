@@ -1,0 +1,9 @@
+Candidate worktree
+==================
+
+Path: /tmp/electrocad-p2-47-cue-refinement
+Branch: codex/p2-47-cue-refinement
+HEAD: 83c17c5139b1c95751d4014cc4bd7d955639b9a8
+
+At review time the candidate source refinement was present as an uncommitted
+change in the worktree. This critic did not edit candidate source or backlog.
