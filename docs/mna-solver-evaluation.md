@@ -543,8 +543,76 @@ cargo test -p electrocad-circuit --example sparse_series_rlc_bakeoff
 cargo run -p electrocad-circuit --example sparse_series_rlc_bakeoff
 ```
 
+### Fixed-pattern near-floating and exact-singular two-node matrix
+
+The test-only fixture compares faer and rsparse on two node-voltage unknowns
+`[V0, V1]` in volts and two KCL rows in amperes. A `g = 1 S` edge joins the
+nodes; an equal shunt conductance `epsilon` connects each node to ground. The
+assembled symmetric matrix is
+
+```text
+A = [ d  -g ]    d = fl64(g + epsilon)
+    [ -g  d  ]
+```
+
+The right-hand side is manufactured from `x* = [1 V, 0 V]` as
+`b = A x* = [d, -g] A`. All four coefficients remain present and nonzero in
+the CSC input for every case, so the sparsity pattern is fixed. For the actual
+stored f64 diagonal `d`, the matrix eigenvalues are `lambda_common = d - g`
+and `lambda_differential = d + g`. At positive `epsilon`, both are positive,
+the matrix has rank two, and its exact 2-norm condition number is
+`(d + g)/(d - g)`. At `epsilon = 0`, `d = g`, the common vector `[1, 1]` is an
+exact null vector, and the compatible right-hand side has infinitely many
+solutions `x* + a[1, 1]`; the matrix is rank one regardless of the backend's
+response.
+
+The nominal shunt sweep is `epsilon = 1e-6, 1e-9, 1e-12, 0 S`. Because
+`d` is rounded before factorization, the positive-`epsilon` references use the
+actual stored diagonal:
+
+| Nominal `epsilon` (S) | Stored `d` (S) | `lambda_common = d - g` (S) | `kappa_2 = (d + g)/(d - g)` |
+|---:|---:|---:|---:|
+| `1e-6` | `1.000001` | `9.9999999991773336e-7` | `2.0000010001645335e6` |
+| `1e-9` | `1.000000001` | `1.000000082740371e-9` | `1.9999998355192716e9` |
+| `1e-12` | `1.000000000001` | `1.000088900582341e-12` | `1.99982221464154e12` |
+
+For every nonsingular case, both backend solutions must be finite and pass the
+bake-off's established componentwise backward-error gate `eta <= 1e-12` on
+each original KCL row. This checks the original equations and retains the
+existing margin for `f64` assembly/solve roundoff; it is distinct from
+conditioning-sensitive forward error. At the moderately conditioned
+`epsilon = 1e-6 S` case (`kappa_2` about `2e6`), maximum voltage error against
+the manufactured state is gated at `1e-8 V`, which is a relative `1e-8`
+threshold at the `1 V` reference and retains eight decimal places. For
+binary64 unit roundoff `u = 2^-53`, it is about `45 * kappa_2 * u` for this
+matrix; that is a tolerance-selection scale estimate, not a formal forward
+error bound. This fixture-specific gate is not generalized to other systems.
+Forward errors at
+`epsilon = 1e-9` and `1e-12 S` are reported without a pass threshold, since
+conditioning can amplify roundoff. In the recorded run, both backends returned
+the exact manufactured state and zero computed eta for all three nonsingular
+cases; these observations do not establish behavior for other matrices with
+similar condition numbers.
+
+For the exact singular case, this run's faer solve returned a non-finite first
+unknown, and rsparse returned `Could not find a pivot`. The test records those
+library outcomes, but does not require a particular outcome or present it as
+formal numerical-rank detection. The algebraic nullspace and rank-one
+classification come from the reference matrix itself. This is one small
+two-node resistor matrix fixture, not a general rank detector, an error bound,
+or a backend ranking. KLU and production circuit error handling are not part of
+this fixture.
+
+Reproduce the cross-backend check with:
+
+```sh
+cargo test -p electrocad-circuit --example sparse_solver_bakeoff \
+  near_floating_two_node_resistors_compare_sparse_backend_quality_without_claiming_rank_detection \
+  -- --nocapture
+```
+
 ## Current conclusion and uncertainty
 
 No production solver selection is made. Keep **faer as the provisional production LU backend**: the new one-host grid results favor KLU performance at larger sizes, but the evidence is limited to one generated resistor-grid family and one Linux machine. **KLU is now a measured benchmark candidate** with explicit analyze/factor/refactor and useful diagnostics; it still brings LGPL/build/distribution costs, and fast refactor retains pivot order. **SuperLU is a credible BSD-licensed general sparse LU comparison**, with strong scaling and error-estimation tools, but its BLAS/CMake integration may be disproportionate for the first circuit sizes.
 
-The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures on the tested Linux host: a two-node resistor, loaded divider, two-leg multi-loop resistive bridge, one hand-stamped nonsymmetric VCVS matrix, a three-stage one-step RC ladder, single-pole and two-mode repeated-RHS RC networks, and one repeated-RHS series RLC network. The bridge adds a useful passive multi-loop reference but is one moderate-scale fixture, not broad circuit-family coverage or a timed benchmark. The series RLC case checks a single coarse backward-Euler trajectory and does not establish transient accuracy. The opt-in typed rowwise mixed residual diagnostic keeps the observed rsparse AMD zero-source `eta = 1` failure visible and does not alter solver acceptance. Keep the solver boundary replaceable. Remaining work includes numerical (not only structural) rank/conditioning diagnostics, topology-change recovery, additional same-pattern refactor stability cases, broader representative circuits, and clean Windows/macOS packaging before any production backend decision.
+The benchmark establishes performance and accuracy observations only for the generated resistor-grid and a limited set of small circuit fixtures on the tested Linux host: a two-node resistor, loaded divider, two-leg multi-loop resistive bridge, one hand-stamped nonsymmetric VCVS matrix, a three-stage one-step RC ladder, single-pole and two-mode repeated-RHS RC networks, one repeated-RHS series RLC network, and the test-only two-node near-floating/exact-singular matrix sweep. The bridge adds a useful passive multi-loop reference but is one moderate-scale fixture, not broad circuit-family coverage or a timed benchmark. The series RLC case checks a single coarse backward-Euler trajectory and does not establish transient accuracy. The two-node sweep adds one exact compatible singular reference and condition-sensitive samples, but it is not a general numerical-rank detector or solver ranking. The opt-in typed rowwise mixed residual diagnostic keeps the observed rsparse AMD zero-source `eta = 1` failure visible and does not alter solver acceptance. Keep the solver boundary replaceable. Remaining work includes general numerical rank/conditioning diagnostics, topology-change recovery, additional same-pattern refactor stability cases, broader representative circuits, and clean Windows/macOS packaging before any production backend decision.

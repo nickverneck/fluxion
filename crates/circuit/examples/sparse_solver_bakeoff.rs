@@ -1054,6 +1054,158 @@ mod tests {
         }
     }
 
+    fn near_floating_system(shunt_siemens: f64) -> System {
+        assert!(shunt_siemens.is_finite() && shunt_siemens >= 0.0);
+        let g = 1.0_f64;
+        let diagonal = g + shunt_siemens;
+        System {
+            // Unknowns are [V0, V1] in volts. Each row is KCL in amperes.
+            // The edge resistor contributes the symmetric off-diagonal terms;
+            // equal conductance shunts provide the common-mode reference.
+            entries: vec![(0, 0, diagonal), (0, 1, -g), (1, 0, -g), (1, 1, diagonal)],
+            // Manufacture b = A x* for x* = [1 V, 0 V].
+            rhs: vec![diagonal, -g],
+        }
+    }
+
+    fn singular_backend_outcome(name: &str, result: Result<Vec<f64>, String>, system: &System) {
+        match result {
+            Err(error) => eprintln!("epsilon=0 S backend={name} outcome=error:{error}"),
+            Ok(solution) => match solution.iter().position(|value| !value.is_finite()) {
+                Some(index) => eprintln!(
+                    "epsilon=0 S backend={name} outcome=nonfinite-unknown:{index}"
+                ),
+                None => match checked_backward_error(
+                    name,
+                    &system.entries,
+                    &system.rhs,
+                    &solution,
+                ) {
+                    Ok(error) => eprintln!(
+                        "epsilon=0 S backend={name} outcome=finite-compatible-nonunique eta={error:.3e}"
+                    ),
+                    Err(error) => eprintln!(
+                        "epsilon=0 S backend={name} outcome=finite-but-not-accepted:{error}"
+                    ),
+                },
+            },
+        }
+    }
+
+    #[test]
+    fn near_floating_two_node_resistors_compare_sparse_backend_quality_without_claiming_rank_detection(
+    ) {
+        const SHUNTS_SIEMENS: [f64; 4] = [1.0e-6, 1.0e-9, 1.0e-12, 0.0];
+        // At the 1 V reference, this keeps eight decimal places and is about
+        // 45 * kappa_2 * binary64 unit-roundoff for kappa_2 ~= 2e6. That is a
+        // fixture margin, not a formal forward-error bound.
+        const MODERATE_CONDITION_FORWARD_TOLERANCE_VOLTS: f64 = 1.0e-8;
+        const REFERENCE: [f64; 2] = [1.0, 0.0];
+        let g = 1.0_f64;
+        let null_mode = [1.0_f64, 1.0];
+        let differential_mode = [1.0_f64, -1.0];
+        let mut fixed_pattern = None;
+
+        for epsilon in SHUNTS_SIEMENS {
+            let system = near_floating_system(epsilon);
+            let csc = canonical_csc(&system).unwrap();
+            assert_eq!(csc.dimension, 2);
+            assert_eq!(csc.values.len(), 4);
+            assert!(csc.values.iter().all(|value| *value != 0.0));
+            let pattern = (csc.column_pointers.clone(), csc.row_indices.clone());
+            if let Some(expected) = &fixed_pattern {
+                assert_eq!(&pattern, expected, "the CSC pattern is fixed through sweep");
+            } else {
+                fixed_pattern = Some(pattern);
+            }
+
+            let diagonal = g + epsilon;
+            let lambda_common = diagonal - g;
+            let lambda_differential = diagonal + g;
+            // These are the eigenvalues of the actual f64 matrix, using its
+            // rounded assembled diagonal rather than the nominal epsilon.
+            let apply_matrix = |state: [f64; 2]| {
+                [
+                    diagonal * state[0] - g * state[1],
+                    -g * state[0] + diagonal * state[1],
+                ]
+            };
+            let common_image = apply_matrix(null_mode);
+            let differential_image = apply_matrix(differential_mode);
+            assert_eq!(common_image, [lambda_common, lambda_common]);
+            assert_eq!(
+                differential_image,
+                [lambda_differential, -lambda_differential]
+            );
+            assert_eq!(system.rhs, apply_matrix(REFERENCE));
+
+            if epsilon == 0.0 {
+                // The full four-entry pattern remains present, but the exact
+                // common-mode nullspace makes this compatible matrix rank 1.
+                assert_eq!(lambda_common, 0.0);
+                assert_eq!(lambda_differential, 2.0 * g);
+                assert_eq!(apply_matrix(null_mode), [0.0, 0.0]);
+                assert_eq!(system.rhs, [g, -g]);
+                assert_eq!(apply_matrix([2.0, 1.0]), [g, -g]);
+
+                singular_backend_outcome(
+                    FAER_NAME,
+                    solve_faer(&faer_matrix(&csc).unwrap(), &system.rhs),
+                    &system,
+                );
+                singular_backend_outcome(
+                    RSPARSE_NAME,
+                    solve_rsparse(&rsparse_matrix(&csc).unwrap(), &system.rhs),
+                    &system,
+                );
+                continue;
+            }
+
+            assert!(lambda_common > 0.0);
+            let spectral_condition = lambda_differential / lambda_common;
+            assert!(spectral_condition.is_finite() && spectral_condition >= 1.0);
+            let moderate_condition = epsilon == 1.0e-6;
+            if moderate_condition {
+                assert!(spectral_condition < 3.0e6);
+            }
+
+            let faer_solution = solve_faer(&faer_matrix(&csc).unwrap(), &system.rhs).unwrap();
+            let rsparse_solution =
+                solve_rsparse(&rsparse_matrix(&csc).unwrap(), &system.rhs).unwrap();
+            for (name, solution) in [
+                (FAER_NAME, faer_solution.as_slice()),
+                (RSPARSE_NAME, rsparse_solution.as_slice()),
+            ] {
+                assert_eq!(solution.len(), 2);
+                assert!(solution.iter().all(|value| value.is_finite()));
+                // Retain the bake-off's standard original-row backward-error
+                // gate; it does not bound conditioning-sensitive forward error.
+                let backward_error =
+                    checked_backward_error(name, &system.entries, &system.rhs, solution).unwrap();
+                assert!(backward_error <= BACKWARD_ERROR_LIMIT);
+                let forward_error = solution
+                    .iter()
+                    .zip(REFERENCE)
+                    .map(|(actual, expected)| (actual - expected).abs())
+                    .fold(0.0_f64, f64::max);
+                if moderate_condition {
+                    assert!(
+                        forward_error <= MODERATE_CONDITION_FORWARD_TOLERANCE_VOLTS,
+                        "{name} epsilon={epsilon:e} S forward error {forward_error:e} V exceeds fixture tolerance"
+                    );
+                }
+                eprintln!(
+                    "epsilon={epsilon:e} S backend={name} reference_rank=2 kappa2={spectral_condition:.6e} eta={backward_error:.6e} forward_error={forward_error:.6e} V forward_gate={}",
+                    if moderate_condition {
+                        MODERATE_CONDITION_FORWARD_TOLERANCE_VOLTS.to_string()
+                    } else {
+                        "reported-only".to_owned()
+                    }
+                );
+            }
+        }
+    }
+
     #[cfg(feature = "klu-benchmark")]
     #[test]
     fn klu_recovers_manufactured_grid_state_divider_and_resistive_bridge() {
