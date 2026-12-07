@@ -1,0 +1,9 @@
+# Independent source review
+
+Fresh read-only review of commit `36a169088b1160a715dbc7f72a90dfd7a298bdee` passed with no blocking issues. `electrocad-project` measures the straight-line separation between an explicit saved conductor endpoint attachment and the matching saved terminal anchor using finite f64 SI points and returns typed `Meters`. Missing routes, attachments, and anchors, plus unrepresentable distances, remain explicit unavailable results. Project validation enforces unique endpoint attachments and unique terminal locations; the API documents that it expects validated project state. Serialization and solver state are unchanged.
+
+The inspector labels the result as point separation. Its accessible status name identifies conductor role/endpoint/value, and the description contains the full SI value or unavailable reason and scope limits: no contact, connectivity, current-direction, or terminal-surface validation; zero separation does not imply contact. A future copy refinement could say “straight-line distance” explicitly, but the reviewer found no correctness blocker.
+
+The project reference test checks the 13 m result within a documented f64 tolerance for both conductor roles and both endpoints. The TestPlatform case covers 1000×700 and 1256×756, saved route edits and stale-result invalidation, terminal-anchor edits and run preservation, and unavailable state after anchor removal. The implementer reports 220 workspace tests and 405 Workbench tests passed with formatting and strict Clippy; the reviewer independently reran the three project measurement tests and the focused TestPlatform case, all passing.
+
+Native Wayland review is in [the paired UX report](report.md). It confirms visible values and the zero-distance warning at both sizes; AT-SPI and spoken screen-reader output were unavailable/unverified, as recorded there.
