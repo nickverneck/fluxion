@@ -1,0 +1,8 @@
+Original two client identities, titles, positions, sizes, workspaces, focus order, and native/Xwayland flags match; no Workbench remains.
+Monitor identity, mode, refresh, position, scale, transform, and active workspace match.
+Workspace matches.
+Cursor matches.
+atspi-enabled setting matches.
+screen-reader setting matches.
+toolkit-accessibility setting matches.
+Hyprland config SHA-256 matches.

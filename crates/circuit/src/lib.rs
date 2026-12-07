@@ -2931,6 +2931,76 @@ mod tests {
         circuit
     }
 
+    fn bisect_reverse_diode_current_source_voltage(
+        source_current: f64,
+        resistance: f64,
+        saturation_current: f64,
+        emission_coefficient: f64,
+        temperature_k: f64,
+        bracket: [f64; 2],
+    ) -> f64 {
+        // Independent scalar KCL reference for a current sink, resistor, and
+        // reverse-biased Shockley diode in parallel. The node equation is
+        // V/R + Is*expm1(V/(n*VT)) + Isink = 0. Its derivative is positive,
+        // so the finite bracket contains a unique solution. This bisection
+        // is separate from MNA assembly and the safeguarded-Newton solver.
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let residual = |voltage: f64| {
+            voltage / resistance
+                + saturation_current * (voltage / (emission_coefficient * thermal_voltage)).exp_m1()
+                + source_current
+        };
+        let [mut lower, mut upper] = bracket;
+        assert!(lower.is_finite() && upper.is_finite() && lower < upper);
+        assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    fn synthetic_reverse_diode_current_source_circuit(reverse_elements: bool) -> Circuit {
+        let mut circuit = Circuit::new();
+        let node = circuit.add_node("junction").unwrap();
+        let add_source = |circuit: &mut Circuit| {
+            circuit
+                .add_current_source("I1", node.clone(), NodeId::ground(), amps(1.0e-3))
+                .unwrap();
+        };
+        let add_resistor = |circuit: &mut Circuit| {
+            circuit
+                .add_resistor("R1", node.clone(), NodeId::ground(), ohms(1_000.0))
+                .unwrap();
+        };
+        let add_diode = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "D1",
+                    node.clone(),
+                    NodeId::ground(),
+                    amps(1.0e-12),
+                    1.0,
+                    kelvins(300.0),
+                )
+                .unwrap();
+        };
+        if reverse_elements {
+            add_diode(&mut circuit);
+            add_resistor(&mut circuit);
+            add_source(&mut circuit);
+        } else {
+            add_source(&mut circuit);
+            add_resistor(&mut circuit);
+            add_diode(&mut circuit);
+        }
+        circuit
+    }
+
     fn bisect_two_source_parallel_diode_voltage(
         source_voltages: [f64; 2],
         resistances: [f64; 2],
@@ -3886,6 +3956,81 @@ mod tests {
                     ));
                 }
             }
+        }
+    }
+
+    #[test]
+    fn solves_reverse_shockley_diode_with_current_source_against_bisection() {
+        // Synthetic fixed-temperature ideal Shockley device at 300 K: a
+        // 1 mA current sink drives a 1 kΩ resistor and reverse-biased diode
+        // in parallel. The diode's negative current is ideal-model reverse
+        // leakage only; reverse breakdown/avalanche are not modeled. Charge,
+        // series resistance, temperature dependence, and self-heating are
+        // also excluded.
+        let source_current = 1.0e-3;
+        let resistance = 1_000.0;
+        let saturation_current = 1.0e-12;
+        let emission_coefficient = 1.0;
+        let temperature_k = 300.0;
+        let expected_voltage = bisect_reverse_diode_current_source_voltage(
+            source_current,
+            resistance,
+            saturation_current,
+            emission_coefficient,
+            temperature_k,
+            [-2.0, 0.0],
+        );
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let expected_diode_current = saturation_current
+            * (expected_voltage / (emission_coefficient * thermal_voltage)).exp_m1();
+        let expected_resistor_current = expected_voltage / resistance;
+
+        // The independent bracketed solution is close to the ohmic value
+        // -(I_source-Is)*R because expm1(V/VT) rounds to -1 at this reverse
+        // voltage. The tolerance allows the final f64 bisection midpoint.
+        close(expected_voltage, -0.999_999_999, 2.0e-15);
+        close(expected_diode_current, -1.0e-12, 1.0e-24);
+        close(expected_resistor_current, -0.000_999_999_999, 2.0e-18);
+
+        for reverse_elements in [false, true] {
+            let circuit = synthetic_reverse_diode_current_source_circuit(reverse_elements);
+            let default_result = circuit.solve_dc().unwrap();
+            let explicit_50 = circuit
+                .solve_dc_with_options(DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                })
+                .unwrap();
+            for result in [&default_result, &explicit_50] {
+                let voltage = result
+                    .node_voltage(&NodeId::new("junction").unwrap())
+                    .unwrap()
+                    .get();
+                let diode_current = result.branch_current("D1").unwrap().get();
+                let resistor_current = result.branch_current("R1").unwrap().get();
+                let reported_source_current = result.branch_current("I1").unwrap().get();
+
+                close(voltage, expected_voltage, 2.0e-12);
+                close(diode_current, expected_diode_current, 2.0e-20);
+                close(resistor_current, expected_resistor_current, 2.0e-12);
+                close(reported_source_current, source_current, 1.0e-15);
+                assert!(voltage < 0.0);
+                assert!(diode_current < 0.0);
+                assert!(resistor_current < 0.0);
+                assert!(reported_source_current > 0.0);
+
+                // Recheck the one original nonlinear KCL row using the
+                // reported branch values, in amperes, as well as the solver's
+                // componentwise backward error against its original system.
+                close(
+                    diode_current + resistor_current + reported_source_current,
+                    0.0,
+                    1.0e-15,
+                );
+                assert!(result.componentwise_backward_error() <= 1.0e-12);
+                assert_eq!(result.matrix_order(), 1);
+            }
+            assert_eq!(default_result, explicit_50);
         }
     }
 

@@ -1,0 +1,14 @@
+[{
+    "address": "1",
+    "id": 1,
+    "type": "normal",
+    "name": "1",
+    "monitor": "HDMI-A-1",
+    "monitorID": 0,
+    "windows": 2,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a6756f2e60",
+    "lastwindowtitle": "Midas Trading Workspace - Google Chrome",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+}]
