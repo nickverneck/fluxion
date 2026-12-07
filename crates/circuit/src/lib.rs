@@ -3,16 +3,17 @@
 //! The DC solver supports ideal independent voltage and current sources,
 //! positive resistors, a fixed-temperature Shockley diode with optional
 //! lumped series resistance, and an explicit ground reference. The isolated
-//! [`transient`] module adds fixed-step backward-Euler RC/RL/RLC analysis for
-//! linear elements plus a separate, bounded fixed-temperature Shockley-diode
-//! transient path. Neither path is a general SPICE netlist implementation.
+//! [`transient`] module adds fixed and locally error-controlled backward-Euler
+//! RC/RL/RLC analysis for linear elements plus a separate, bounded fixed-
+//! temperature Shockley-diode transient path. Neither path is a general DAE
+//! solver or SPICE netlist implementation.
 
 mod transient;
 
 pub use transient::{
-    LinearRcCircuit, LinearRlcCircuit, PiecewiseLinearCurrentWaveform,
-    PiecewiseLinearVoltageWaveform, ShockleyRlcCircuit, TransientEnergyBalance, TransientError,
-    TransientSample,
+    AdaptiveBackwardEulerOptions, LinearRcCircuit, LinearRlcCircuit,
+    PiecewiseLinearCurrentWaveform, PiecewiseLinearVoltageWaveform, ShockleyRlcCircuit,
+    TransientEnergyBalance, TransientError, TransientSample,
 };
 
 use std::collections::{BTreeMap, BTreeSet};

@@ -4,9 +4,9 @@
 //! This is a deliberately limited transient path. Resistors and independent
 //! sources share the DC circuit model; capacitors and inductors add
 //! backward-Euler companion models and history terms at each step. The linear
-//! path supports bounded piecewise-linear independent voltage/current sources
-//! and fixed maximum step schedules; it does not adapt the step from an error
-//! estimate. Each
+//! path supports fixed schedules and local error-controlled stepping for
+//! constant or bounded piecewise-linear independent voltage/current sources.
+//! Adaptive trials commit two actual half-step samples on acceptance. Each
 //! sample exposes its interval energy balance, including backward-Euler
 //! numerical dissipation. LinearRlcCircuit remains linear-only. The separate
 //! ShockleyRlcCircuit adds fixed-temperature Shockley diodes with optional
@@ -37,6 +37,115 @@ pub struct LinearRlcCircuit {
     inductors: Vec<Inductor>,
     voltage_waveforms: BTreeMap<String, PiecewiseLinearVoltageWaveform>,
     current_waveforms: BTreeMap<String, PiecewiseLinearCurrentWaveform>,
+}
+
+/// Explicit controls for adaptive linear backward-Euler integration.
+///
+/// `initial_step`, `min_trial_step`, and `max_trial_step` describe the span of
+/// one step-doubling trial. An accepted trial commits two half-step BE samples.
+/// The minimum applies to controller-selected trial spans; a shorter span is
+/// permitted only when synchronizing exactly to a PWL knot or the requested
+/// end time. Voltage and current absolute tolerances retain their SI units;
+/// the relative tolerance is dimensionless. This local estimator does not
+/// guarantee global error bounds for every stiff circuit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AdaptiveBackwardEulerOptions {
+    initial_step: Seconds,
+    min_trial_step: Seconds,
+    max_trial_step: Seconds,
+    voltage_absolute_tolerance: Volts,
+    current_absolute_tolerance: Amps,
+    relative_tolerance: f64,
+    max_rejections_per_trial: usize,
+}
+
+impl AdaptiveBackwardEulerOptions {
+    /// Creates explicit adaptive BE controls. All timestep and tolerance
+    /// quantities must be finite and positive, and
+    /// `min_trial_step <= initial_step <= max_trial_step`.
+    pub fn new(
+        initial_step: Seconds,
+        min_trial_step: Seconds,
+        max_trial_step: Seconds,
+        voltage_absolute_tolerance: Volts,
+        current_absolute_tolerance: Amps,
+        relative_tolerance: f64,
+        max_rejections_per_trial: usize,
+    ) -> Result<Self, TransientError> {
+        for (name, value) in [
+            ("initial_step", initial_step.get()),
+            ("min_trial_step", min_trial_step.get()),
+            ("max_trial_step", max_trial_step.get()),
+            (
+                "voltage_absolute_tolerance",
+                voltage_absolute_tolerance.get(),
+            ),
+            (
+                "current_absolute_tolerance",
+                current_absolute_tolerance.get(),
+            ),
+            ("relative_tolerance", relative_tolerance),
+        ] {
+            if !value.is_finite() || value <= 0.0 {
+                return Err(TransientError::InvalidAdaptiveOption { name, value });
+            }
+        }
+        if min_trial_step.get() > initial_step.get() || initial_step.get() > max_trial_step.get() {
+            return Err(TransientError::InvalidAdaptiveStepOrdering {
+                initial_step: initial_step.get(),
+                min_trial_step: min_trial_step.get(),
+                max_trial_step: max_trial_step.get(),
+            });
+        }
+        if max_rejections_per_trial == 0 {
+            return Err(TransientError::InvalidAdaptiveRejectionLimit);
+        }
+        Ok(Self {
+            initial_step,
+            min_trial_step,
+            max_trial_step,
+            voltage_absolute_tolerance,
+            current_absolute_tolerance,
+            relative_tolerance,
+            max_rejections_per_trial,
+        })
+    }
+
+    /// Initial step-doubling trial span.
+    pub const fn initial_step(self) -> Seconds {
+        self.initial_step
+    }
+
+    /// Smallest controller-selected trial span.
+    pub const fn min_trial_step(self) -> Seconds {
+        self.min_trial_step
+    }
+
+    /// Largest step-doubling trial span.
+    pub const fn max_trial_step(self) -> Seconds {
+        self.max_trial_step
+    }
+
+    /// Absolute voltage error scale in volts.
+    pub const fn voltage_absolute_tolerance(self) -> Volts {
+        self.voltage_absolute_tolerance
+    }
+
+    /// Absolute current error scale in amperes.
+    pub const fn current_absolute_tolerance(self) -> Amps {
+        self.current_absolute_tolerance
+    }
+
+    /// Dimensionless relative error scale.
+    pub const fn relative_tolerance(self) -> f64 {
+        self.relative_tolerance
+    }
+
+    /// Maximum rejected trial spans allowed consecutively at one simulation
+    /// time. If a later retry is also rejected, the runner returns an error.
+    pub const fn max_rejections_per_trial(self) -> usize {
+        self.max_rejections_per_trial
+    }
 }
 
 /// A continuous, piecewise-linear voltage source waveform.
@@ -706,6 +815,253 @@ impl LinearRlcCircuit {
             DcNewtonOptions::default(),
             false,
         )
+    }
+
+    /// Runs an error-controlled linear backward-Euler simulation with
+    /// constant independent sources. Each trial compares one full BE step
+    /// with two half steps using a dimensionless max norm over node voltages
+    /// and branch currents. Accepted trials commit the two half-step samples,
+    /// preserving each interval's BE energy ledger. The estimator is local
+    /// step control, not a global error guarantee or a general DAE solver.
+    pub fn run_adaptive_backward_euler(
+        &self,
+        end_time: Seconds,
+        options: AdaptiveBackwardEulerOptions,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.run_adaptive_backward_euler_impl(end_time, options, false)
+    }
+
+    /// Runs adaptive linear backward Euler with bounded piecewise-linear
+    /// sources. Trials stop exactly at the next source knot and at `end_time`;
+    /// source values are sampled at each committed half-step endpoint. Every
+    /// waveform must cover the requested run. Source work retains the BE
+    /// endpoint quadrature `-h * v_n * i_n`, which closes the discrete ledger
+    /// but approximates continuous work for changing sources.
+    pub fn run_adaptive_backward_euler_with_waveforms(
+        &self,
+        end_time: Seconds,
+        options: AdaptiveBackwardEulerOptions,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.run_adaptive_backward_euler_impl(end_time, options, true)
+    }
+
+    fn run_adaptive_backward_euler_impl(
+        &self,
+        end_time: Seconds,
+        options: AdaptiveBackwardEulerOptions,
+        allow_waveforms: bool,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        let end_time = end_time.get();
+        if !end_time.is_finite() || end_time <= 0.0 {
+            return Err(TransientError::InvalidEndTime(end_time));
+        }
+        if !allow_waveforms
+            && (!self.voltage_waveforms.is_empty() || !self.current_waveforms.is_empty())
+        {
+            return Err(TransientError::AdaptiveRunnerRequiresWaveformRunner);
+        }
+        if allow_waveforms {
+            if let Some(waveform_end) = self
+                .voltage_waveforms
+                .values()
+                .map(PiecewiseLinearVoltageWaveform::final_time)
+                .chain(
+                    self.current_waveforms
+                        .values()
+                        .map(PiecewiseLinearCurrentWaveform::final_time),
+                )
+                .find(|waveform_end| end_time > *waveform_end)
+            {
+                return Err(TransientError::RunEndsBeyondWaveform {
+                    end_time,
+                    waveform_end,
+                });
+            }
+        }
+        if self.capacitors.is_empty() && self.inductors.is_empty() {
+            return Err(TransientError::NoReactiveElements);
+        }
+        self.validate_topology(false)?;
+        self.validate_initial_run_state(false)?;
+
+        let mut capacitor_voltages: BTreeMap<String, f64> = self
+            .capacitors
+            .iter()
+            .map(|capacitor| (capacitor.id.clone(), capacitor.initial_voltage.get()))
+            .collect();
+        let mut inductor_currents: BTreeMap<String, f64> = self
+            .inductors
+            .iter()
+            .map(|inductor| (inductor.id.clone(), inductor.initial_current.get()))
+            .collect();
+        let mut samples = Vec::new();
+        let mut time = 0.0;
+        let mut proposed_span = options.initial_step.get();
+        let mut rejected_trials = 0usize;
+
+        while time < end_time {
+            let boundary = self
+                .next_waveform_knot_after(time)
+                .filter(|knot| *knot < end_time)
+                .unwrap_or(end_time);
+            let controller_span = proposed_span
+                .min(options.max_trial_step.get())
+                .min(end_time - time);
+            let proposed_endpoint = time + controller_span;
+            if !proposed_endpoint.is_finite() || proposed_endpoint <= time {
+                return Err(TransientError::AdaptiveStepUnderflow {
+                    time,
+                    trial_span: controller_span,
+                });
+            }
+            // Compare the span against the boundary distance before forming
+            // `time + span`; that addition may round just short of an exact
+            // PWL knot or end time.
+            let event_limited = boundary - time <= controller_span;
+            let endpoint = if event_limited {
+                boundary
+            } else {
+                proposed_endpoint
+            };
+            let span = endpoint - time;
+            if !span.is_finite() || span <= 0.0 {
+                return Err(TransientError::AdaptiveStepUnderflow {
+                    time,
+                    trial_span: span,
+                });
+            }
+            let midpoint = time + span * 0.5;
+            if !midpoint.is_finite() || midpoint <= time || midpoint >= endpoint {
+                return Err(TransientError::AdaptiveStepUnderflow {
+                    time,
+                    trial_span: span,
+                });
+            }
+
+            let source_values_at = |sample_time: f64| {
+                let voltages = self
+                    .voltage_waveforms
+                    .iter()
+                    .map(|(id, waveform)| (id.clone(), waveform.value_at(sample_time)))
+                    .collect::<BTreeMap<_, _>>();
+                let currents = self
+                    .current_waveforms
+                    .iter()
+                    .map(|(id, waveform)| (id.clone(), waveform.value_at(sample_time)))
+                    .collect::<BTreeMap<_, _>>();
+                (voltages, currents)
+            };
+            let (coarse_voltages, coarse_currents) = source_values_at(endpoint);
+            let coarse = self.solve_step(
+                span,
+                endpoint,
+                &capacitor_voltages,
+                &inductor_currents,
+                StepOptions {
+                    nonlinear_options: DcNewtonOptions::default(),
+                    allow_shockley: false,
+                    voltage_source_values: Some(&coarse_voltages),
+                    current_source_values: Some(&coarse_currents),
+                },
+            )?;
+
+            let (midpoint_source_voltages, midpoint_source_currents) = source_values_at(midpoint);
+            let first_half = self.solve_step(
+                midpoint - time,
+                midpoint,
+                &capacitor_voltages,
+                &inductor_currents,
+                StepOptions {
+                    nonlinear_options: DcNewtonOptions::default(),
+                    allow_shockley: false,
+                    voltage_source_values: Some(&midpoint_source_voltages),
+                    current_source_values: Some(&midpoint_source_currents),
+                },
+            )?;
+            let (midpoint_capacitor_voltages, midpoint_inductor_currents) =
+                state_after_sample(&first_half);
+            let (endpoint_source_voltages, endpoint_source_currents) = source_values_at(endpoint);
+            let second_half = self.solve_step(
+                endpoint - midpoint,
+                endpoint,
+                &midpoint_capacitor_voltages,
+                &midpoint_inductor_currents,
+                StepOptions {
+                    nonlinear_options: DcNewtonOptions::default(),
+                    allow_shockley: false,
+                    voltage_source_values: Some(&endpoint_source_voltages),
+                    current_source_values: Some(&endpoint_source_currents),
+                },
+            )?;
+            let error_norm = adaptive_error_norm(&coarse, &second_half, options)?;
+
+            if error_norm <= 1.0 {
+                samples
+                    .try_reserve(2)
+                    .map_err(|error| TransientError::SampleAllocationFailed {
+                        requested_steps: samples.len().saturating_add(2),
+                        reason: error.to_string(),
+                    })?;
+                let (next_capacitor_voltages, next_inductor_currents) =
+                    state_after_sample(&second_half);
+                samples.push(first_half);
+                samples.push(second_half);
+                capacitor_voltages = next_capacitor_voltages;
+                inductor_currents = next_inductor_currents;
+                time = endpoint;
+
+                let growth = if error_norm == 0.0 {
+                    2.0
+                } else {
+                    (0.9 / error_norm.sqrt()).clamp(0.5, 2.0)
+                };
+                proposed_span = (span * growth)
+                    .clamp(options.min_trial_step.get(), options.max_trial_step.get());
+            } else {
+                let below_or_at_minimum = span <= options.min_trial_step.get();
+                let event_below_minimum = event_limited && span < options.min_trial_step.get();
+                if below_or_at_minimum || event_below_minimum {
+                    return Err(TransientError::AdaptiveStepRejectedAtMinimum {
+                        time,
+                        trial_span: span,
+                        error_norm,
+                        min_trial_step: options.min_trial_step.get(),
+                        event_limited,
+                    });
+                }
+                if rejected_trials >= options.max_rejections_per_trial {
+                    return Err(TransientError::AdaptiveRejectionLimit {
+                        time,
+                        max_rejections: options.max_rejections_per_trial,
+                    });
+                }
+                rejected_trials += 1;
+                let reduction = (0.9 / error_norm.sqrt()).clamp(0.1, 0.8);
+                proposed_span = (span * reduction).max(options.min_trial_step.get());
+                if !proposed_span.is_finite() || proposed_span <= 0.0 {
+                    return Err(TransientError::AdaptiveStepUnderflow {
+                        time,
+                        trial_span: proposed_span,
+                    });
+                }
+                continue;
+            }
+            rejected_trials = 0;
+        }
+        Ok(samples)
+    }
+
+    fn next_waveform_knot_after(&self, time: f64) -> Option<f64> {
+        self.voltage_waveforms
+            .values()
+            .flat_map(|waveform| waveform.knots.iter().map(|(time, _)| time.get()))
+            .chain(
+                self.current_waveforms
+                    .values()
+                    .flat_map(|waveform| waveform.knots.iter().map(|(time, _)| time.get())),
+            )
+            .filter(|knot| *knot > time)
+            .min_by(f64::total_cmp)
     }
 
     fn run_backward_euler_with_waveforms_impl(
@@ -1985,6 +2341,110 @@ struct StepOptions<'a> {
     current_source_values: Option<&'a BTreeMap<String, f64>>,
 }
 
+fn state_after_sample(sample: &TransientSample) -> (BTreeMap<String, f64>, BTreeMap<String, f64>) {
+    (
+        sample
+            .capacitor_voltages
+            .iter()
+            .map(|(id, voltage)| (id.clone(), voltage.get()))
+            .collect(),
+        sample
+            .inductor_currents
+            .iter()
+            .map(|(id, current)| (id.clone(), current.get()))
+            .collect(),
+    )
+}
+
+fn adaptive_error_norm(
+    coarse: &TransientSample,
+    fine: &TransientSample,
+    options: AdaptiveBackwardEulerOptions,
+) -> Result<f64, TransientError> {
+    let mut maximum: f64 = 0.0;
+    let mut update_max = |coarse_value: f64, fine_value: f64, absolute_tolerance: f64| {
+        let scale = coarse_value.abs().max(fine_value.abs());
+        if scale == 0.0 {
+            return Ok(());
+        }
+        // Scale before subtracting or adding tolerances. This avoids overflow
+        // when two finite state values have opposite large signs, or when a
+        // finite absolute-plus-relative denominator exceeds f64::MAX.
+        let coarse_scaled = coarse_value / scale;
+        let fine_scaled = fine_value / scale;
+        let difference_scaled = (fine_scaled - coarse_scaled).abs();
+        let absolute_scaled = absolute_tolerance / scale;
+        if !difference_scaled.is_finite() || !absolute_scaled.is_finite() {
+            if absolute_scaled.is_infinite() {
+                return Ok(());
+            }
+            return Err(TransientError::AdaptiveErrorEstimateNonFinite);
+        }
+        let denominator_scaled = absolute_scaled + options.relative_tolerance;
+        if !denominator_scaled.is_finite() {
+            // The requested tolerance exceeds the largest representable
+            // normalized state scale, so the finite scaled difference is
+            // below it.
+            return Ok(());
+        }
+        if denominator_scaled <= 0.0 {
+            return Err(TransientError::AdaptiveErrorEstimateNonFinite);
+        }
+        let normalized = difference_scaled / denominator_scaled;
+        if normalized.is_nan() {
+            return Err(TransientError::AdaptiveErrorEstimateNonFinite);
+        }
+        maximum = maximum.max(normalized);
+        Ok(())
+    };
+
+    if coarse.node_voltages.len() != fine.node_voltages.len()
+        || coarse.branch_currents.len() != fine.branch_currents.len()
+        || coarse.capacitor_voltages.len() != fine.capacitor_voltages.len()
+    {
+        return Err(TransientError::AdaptiveObservableMismatch);
+    }
+    for ((coarse_node, coarse_voltage), (fine_node, fine_voltage)) in
+        coarse.node_voltages.iter().zip(&fine.node_voltages)
+    {
+        if coarse_node != fine_node {
+            return Err(TransientError::AdaptiveObservableMismatch);
+        }
+        update_max(
+            coarse_voltage.get(),
+            fine_voltage.get(),
+            options.voltage_absolute_tolerance.get(),
+        )?;
+    }
+    for ((coarse_id, coarse_voltage), (fine_id, fine_voltage)) in coarse
+        .capacitor_voltages
+        .iter()
+        .zip(&fine.capacitor_voltages)
+    {
+        if coarse_id != fine_id {
+            return Err(TransientError::AdaptiveObservableMismatch);
+        }
+        update_max(
+            coarse_voltage.get(),
+            fine_voltage.get(),
+            options.voltage_absolute_tolerance.get(),
+        )?;
+    }
+    for ((coarse_id, coarse_current), (fine_id, fine_current)) in
+        coarse.branch_currents.iter().zip(&fine.branch_currents)
+    {
+        if coarse_id != fine_id {
+            return Err(TransientError::AdaptiveObservableMismatch);
+        }
+        update_max(
+            coarse_current.get(),
+            fine_current.get(),
+            options.current_absolute_tolerance.get(),
+        )?;
+    }
+    Ok(maximum)
+}
+
 /// State and observables at the end of one backward-Euler step.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TransientSample {
@@ -2067,7 +2527,7 @@ impl TransientSample {
     }
 }
 
-/// Signed, per-step energy accounting for a fixed-step backward-Euler solve.
+/// Signed energy accounting for one completed backward-Euler interval.
 ///
 /// The residual is
 /// `source delivery - resistor heat - diode junction heat - diode series
@@ -2162,6 +2622,34 @@ pub enum TransientError {
     },
     InvalidTimeStep(f64),
     InvalidEndTime(f64),
+    InvalidAdaptiveOption {
+        name: &'static str,
+        value: f64,
+    },
+    InvalidAdaptiveStepOrdering {
+        initial_step: f64,
+        min_trial_step: f64,
+        max_trial_step: f64,
+    },
+    InvalidAdaptiveRejectionLimit,
+    AdaptiveRunnerRequiresWaveformRunner,
+    AdaptiveStepUnderflow {
+        time: f64,
+        trial_span: f64,
+    },
+    AdaptiveStepRejectedAtMinimum {
+        time: f64,
+        trial_span: f64,
+        error_norm: f64,
+        min_trial_step: f64,
+        event_limited: bool,
+    },
+    AdaptiveRejectionLimit {
+        time: f64,
+        max_rejections: usize,
+    },
+    AdaptiveObservableMismatch,
+    AdaptiveErrorEstimateNonFinite,
     ZeroSteps,
     NoReactiveElements,
     InvalidVoltageWaveform(String),
@@ -2261,6 +2749,51 @@ impl fmt::Display for TransientError {
                 f,
                 "backward-Euler waveform run end time must be finite and positive, got {seconds} s"
             ),
+            Self::InvalidAdaptiveOption { name, value } => write!(
+                f,
+                "adaptive backward-Euler option {name} must be finite and positive, got {value}"
+            ),
+            Self::InvalidAdaptiveStepOrdering {
+                initial_step,
+                min_trial_step,
+                max_trial_step,
+            } => write!(
+                f,
+                "adaptive backward-Euler steps require min <= initial <= max, got {min_trial_step} <= {initial_step} <= {max_trial_step} s"
+            ),
+            Self::InvalidAdaptiveRejectionLimit => {
+                f.write_str("adaptive backward-Euler rejection limit must be positive")
+            }
+            Self::AdaptiveRunnerRequiresWaveformRunner => f.write_str(
+                "adaptive run found PWL sources; use run_adaptive_backward_euler_with_waveforms",
+            ),
+            Self::AdaptiveStepUnderflow { time, trial_span } => write!(
+                f,
+                "adaptive backward-Euler trial at {time} s cannot advance by {trial_span} s in f64"
+            ),
+            Self::AdaptiveStepRejectedAtMinimum {
+                time,
+                trial_span,
+                error_norm,
+                min_trial_step,
+                event_limited,
+            } => write!(
+                f,
+                "adaptive backward-Euler trial at {time} s with span {trial_span} s was rejected at the minimum step {min_trial_step} s (error norm {error_norm:e}, event-limited: {event_limited})"
+            ),
+            Self::AdaptiveRejectionLimit {
+                time,
+                max_rejections,
+            } => write!(
+                f,
+                "adaptive backward-Euler exceeded {max_rejections} rejected trials at {time} s"
+            ),
+            Self::AdaptiveObservableMismatch => f.write_str(
+                "adaptive backward-Euler coarse and fine solves produced different observable sets",
+            ),
+            Self::AdaptiveErrorEstimateNonFinite => {
+                f.write_str("adaptive backward-Euler produced a non-finite error estimate")
+            }
             Self::ZeroSteps => f.write_str("transient run requires at least one step"),
             Self::NoReactiveElements => {
                 f.write_str("transient run requires at least one capacitor or inductor")
@@ -2577,6 +3110,276 @@ mod tests {
             )
             .unwrap();
         (circuit, output)
+    }
+
+    fn adaptive_options(
+        initial_step: f64,
+        min_trial_step: f64,
+        max_trial_step: f64,
+        voltage_atol: f64,
+        current_atol: f64,
+        relative_tolerance: f64,
+    ) -> AdaptiveBackwardEulerOptions {
+        AdaptiveBackwardEulerOptions::new(
+            seconds(initial_step),
+            seconds(min_trial_step),
+            seconds(max_trial_step),
+            volts(voltage_atol),
+            amps(current_atol),
+            relative_tolerance,
+            32,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn adaptive_backward_euler_tracks_rc_reference_and_tightening_tolerance_reduces_error() {
+        // Independent continuous reference: a 12 V ideal source, 1 kΩ series
+        // resistor, and 1 µF capacitor have tau = R*C = 1 ms and
+        // V_C(t) = 12*(1-exp(-t/tau)). The local step-doubling controller
+        // targets its normalized one-step estimate; endpoint error is checked
+        // against the analytic solution separately.
+        let (circuit, output) = rc_charging_circuit();
+        let loose = adaptive_options(3.0e-3, 1.0e-8, 4.0e-3, 5.0e-2, 5.0e-5, 1.0e-2);
+        let tight = adaptive_options(3.0e-3, 1.0e-8, 4.0e-3, 5.0e-4, 5.0e-7, 1.0e-4);
+        let end_time = 10.0e-3;
+        let loose_samples = circuit
+            .run_adaptive_backward_euler(seconds(end_time), loose)
+            .unwrap();
+        let tight_samples = circuit
+            .run_adaptive_backward_euler(seconds(end_time), tight)
+            .unwrap();
+        let reference_voltage = 12.0 * (1.0 - (-end_time / 1.0e-3).exp());
+        let loose_error = (loose_samples
+            .last()
+            .unwrap()
+            .node_voltage(&output)
+            .unwrap()
+            .get()
+            - reference_voltage)
+            .abs();
+        let tight_error = (tight_samples
+            .last()
+            .unwrap()
+            .node_voltage(&output)
+            .unwrap()
+            .get()
+            - reference_voltage)
+            .abs();
+        assert_eq!(loose_samples.last().unwrap().time().get(), end_time);
+        assert_eq!(tight_samples.last().unwrap().time().get(), end_time);
+        assert!(
+            tight_error < loose_error,
+            "tight={tight_error:e}, loose={loose_error:e}"
+        );
+        assert!(tight_error < 5.0e-3, "endpoint error {tight_error:e} V");
+        for samples in [&loose_samples, &tight_samples] {
+            let mut previous_time = 0.0;
+            for sample in samples.iter() {
+                let interval = sample.time().get() - previous_time;
+                assert!(interval > 0.0 && interval <= 4.0e-3);
+                assert_adaptive_energy_residual(sample.energy_balance());
+                previous_time = sample.time().get();
+            }
+        }
+    }
+
+    #[test]
+    fn adaptive_waveform_runner_lands_on_voltage_and_current_knots_and_keeps_ledger() {
+        let voltage_knot_time = 7.0e-4;
+        let current_knot_time = 1.0e-3;
+        let end_time = 1.5e-3;
+        let mut circuit = LinearRlcCircuit::new();
+        let voltage_supply = circuit.add_node("voltage-supply").unwrap();
+        let voltage_output = circuit.add_node("voltage-output").unwrap();
+        circuit
+            .add_piecewise_linear_voltage_source(
+                "V1",
+                voltage_supply.clone(),
+                NodeId::ground(),
+                PiecewiseLinearVoltageWaveform::new(vec![
+                    (seconds(0.0), volts(0.0)),
+                    (seconds(voltage_knot_time), volts(1.0)),
+                    (seconds(end_time), volts(0.0)),
+                ])
+                .unwrap(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("RV1", voltage_supply, voltage_output.clone(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "CV1",
+                voltage_output,
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+
+        let current_output = circuit.add_node("current-output").unwrap();
+        circuit
+            .add_piecewise_linear_current_source(
+                "I1",
+                NodeId::ground(),
+                current_output.clone(),
+                PiecewiseLinearCurrentWaveform::new(vec![
+                    (seconds(0.0), amps(0.0)),
+                    (seconds(current_knot_time), amps(1.0e-3)),
+                    (seconds(end_time), amps(0.0)),
+                ])
+                .unwrap(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor(
+                "RI1",
+                current_output.clone(),
+                NodeId::ground(),
+                ohms(1_000.0),
+            )
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "CI1",
+                current_output,
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+
+        let samples = circuit
+            .run_adaptive_backward_euler_with_waveforms(
+                seconds(end_time),
+                adaptive_options(6.0e-4, 1.0e-8, 8.0e-4, 1.0e-2, 1.0e-5, 1.0e-2),
+            )
+            .unwrap();
+        assert!(samples
+            .iter()
+            .any(|sample| sample.time().get() == voltage_knot_time));
+        assert!(samples
+            .iter()
+            .any(|sample| sample.time().get() == current_knot_time));
+        assert_eq!(samples.last().unwrap().time().get(), end_time);
+        let mut previous_time = 0.0;
+        for sample in &samples {
+            let sample_time = sample.time().get();
+            assert!(!(previous_time < voltage_knot_time && sample_time > voltage_knot_time));
+            assert!(!(previous_time < current_knot_time && sample_time > current_knot_time));
+            assert_energy_residual_within_mna_tolerance(sample.energy_balance());
+            previous_time = sample_time;
+        }
+    }
+
+    #[test]
+    fn adaptive_options_and_minimum_step_rejections_are_explicit() {
+        assert!(matches!(
+            AdaptiveBackwardEulerOptions::new(
+                seconds(0.0),
+                seconds(1.0e-6),
+                seconds(1.0e-3),
+                volts(1.0e-3),
+                amps(1.0e-6),
+                1.0e-3,
+                4,
+            ),
+            Err(TransientError::InvalidAdaptiveOption {
+                name: "initial_step",
+                ..
+            })
+        ));
+        assert!(matches!(
+            AdaptiveBackwardEulerOptions::new(
+                seconds(1.0e-3),
+                seconds(2.0e-3),
+                seconds(1.0e-3),
+                volts(1.0e-3),
+                amps(1.0e-6),
+                1.0e-3,
+                4,
+            ),
+            Err(TransientError::InvalidAdaptiveStepOrdering { .. })
+        ));
+        assert!(matches!(
+            AdaptiveBackwardEulerOptions::new(
+                seconds(1.0e-3),
+                seconds(1.0e-6),
+                seconds(1.0e-3),
+                volts(1.0e-3),
+                amps(1.0e-6),
+                f64::NAN,
+                4,
+            ),
+            Err(TransientError::InvalidAdaptiveOption {
+                name: "relative_tolerance",
+                ..
+            })
+        ));
+
+        let (circuit, _) = rc_charging_circuit();
+        let strict = AdaptiveBackwardEulerOptions::new(
+            seconds(1.0e-3),
+            seconds(1.0e-3),
+            seconds(1.0e-3),
+            volts(1.0e-12),
+            amps(1.0e-15),
+            1.0e-12,
+            4,
+        )
+        .unwrap();
+        assert!(matches!(
+            circuit.run_adaptive_backward_euler(seconds(1.0e-3), strict),
+            Err(TransientError::AdaptiveStepRejectedAtMinimum { .. })
+        ));
+    }
+
+    #[test]
+    fn adaptive_runner_allows_accepted_final_sync_span_below_minimum() {
+        let (circuit, output) = rc_charging_circuit();
+        let end_time = 1.0e-6;
+        let options = adaptive_options(1.0e-3, 1.0e-3, 1.0e-3, 1.0e-1, 1.0e-3, 1.0e-1);
+        let samples = circuit
+            .run_adaptive_backward_euler(seconds(end_time), options)
+            .unwrap();
+
+        assert_eq!(samples.len(), 2);
+        assert_eq!(samples.last().unwrap().time().get(), end_time);
+        assert!(samples[0].time().get() > 0.0);
+        assert!(samples[0].time().get() < end_time);
+        assert!(samples.last().unwrap().node_voltage(&output).unwrap().get() > 0.0);
+        for sample in &samples {
+            assert_adaptive_energy_residual(sample.energy_balance());
+        }
+    }
+
+    #[test]
+    fn adaptive_constant_source_runner_requires_waveform_api_for_pwl_sources() {
+        let (circuit, _, _) = pwl_rc_circuit();
+        assert!(matches!(
+            circuit.run_adaptive_backward_euler(
+                seconds(1.0e-3),
+                adaptive_options(1.0e-4, 1.0e-8, 2.0e-4, 1.0e-2, 1.0e-5, 1.0e-2),
+            ),
+            Err(TransientError::AdaptiveRunnerRequiresWaveformRunner)
+        ));
+    }
+
+    #[test]
+    fn adaptive_error_norm_includes_terminal_capacitor_voltages() {
+        let (circuit, _) = rc_charging_circuit();
+        let sample = circuit
+            .run_backward_euler(seconds(1.0e-4), 1)
+            .unwrap()
+            .remove(0);
+        let mut fine = sample.clone();
+        fine.capacitor_voltages.insert(
+            "C1".to_owned(),
+            volts(sample.capacitor_voltage("C1").unwrap().get() + 1.0),
+        );
+        let options = adaptive_options(1.0e-4, 1.0e-8, 1.0e-3, 1.0e-3, 1.0e-6, 1.0e-3);
+        assert!(adaptive_error_norm(&sample, &fine, options).unwrap() > 1.0);
     }
 
     #[test]
@@ -2965,6 +3768,27 @@ mod tests {
             "energy residual {:e} J exceeds MNA relative tolerance × scale {:e} J",
             balance.residual().get(),
             tolerance
+        );
+    }
+
+    fn assert_adaptive_energy_residual(balance: &TransientEnergyBalance) {
+        // Adaptive runs commit two actual BE half steps. Their very short
+        // intervals can make the energy residual a few ulps larger relative to
+        // the interval's tiny energy terms than the fixed-step helper's strict
+        // 1e-12 bound. Keep a tight 16x backward-error envelope; this still
+        // checks the signed discrete balance on every committed interval.
+        let scale = balance.source_energy_delivered().get().abs()
+            + balance.resistor_energy_dissipated().get().abs()
+            + balance.diode_conduction_heat().get().abs()
+            + balance.diode_series_resistance_heat().get().abs()
+            + balance.capacitor_energy_change().get().abs()
+            + balance.inductor_energy_change().get().abs()
+            + balance.backward_euler_numerical_dissipation().get().abs();
+        assert!(
+            balance.residual().get().abs() <= 16.0 * MAX_COMPONENTWISE_BACKWARD_ERROR * scale,
+            "adaptive energy residual {:e} J exceeds 16× MNA relative tolerance × scale {:e} J",
+            balance.residual().get(),
+            scale
         );
     }
 

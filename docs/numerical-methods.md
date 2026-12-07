@@ -230,10 +230,11 @@ cutoff timestamp.
 ## DC linear MNA baseline
 
 electrocad-circuit implements headless linear DC MNA, fixed-temperature ideal
-Shockley DC analysis, and limited fixed-step backward-Euler transient paths.
-LinearRlcCircuit remains linear-only; ShockleyRlcCircuit is a separate, bounded
-nonlinear path described below. Neither transient type is a general DAE solver
-or a SPICE-compatible netlist implementation.
+Shockley DC analysis, fixed-step backward-Euler transient paths, and local
+step-doubled error control for linear RLC circuits. LinearRlcCircuit remains
+linear-only; ShockleyRlcCircuit is a separate, fixed-step bounded nonlinear
+path described below. Neither transient type is a general DAE solver or a
+SPICE-compatible netlist implementation.
 
 For non-ground node potentials `v`, ideal voltage-source branch currents `i`,
 conductance matrix `G`, source incidence matrix `B`, and current injections
@@ -786,9 +787,64 @@ results to the continuous solution, require errors below `2.5e-3 A` and
 `1.3e-3 A`, and verify current agreement through the series branches. The
 bounds allow the expected first-order discretization error and roundoff.
 
-The baseline still does not support adaptive time stepping, event localization,
-battery coupling, or SPICE compatibility. The sparse solver backend remains
-provisional; backend bake-off and larger-network conditioning work remain open.
+The fixed-step runners do not localize discontinuous switching events or couple
+to the battery model, and they are not SPICE-compatible. The sparse solver
+backend remains provisional; backend bake-off and larger-network conditioning
+work remain open.
+
+## Adaptive linear backward-Euler stepping
+
+`AdaptiveBackwardEulerOptions` provides explicit `initial_step`,
+`min_trial_step`, and `max_trial_step` bounds, separate positive absolute
+voltage and current tolerances, a positive dimensionless relative tolerance,
+and a rejection limit. The minimum and maximum apply to a step-doubling trial
+span; each accepted trial emits two actual backward-Euler half-step samples.
+An exact final-time or PWL-knot synchronization span may be shorter than the
+minimum. If that shortened span, or an ordinary trial at the minimum, fails
+the error test, the runner returns an error instead of silently taking a
+smaller step. The interval must also have a representable midpoint so both
+accepted backward-Euler half steps advance simulation time; otherwise the
+runner reports step underflow. Times and tolerances must be finite and positive,
+and the initial trial span must lie between the bounds. The rejection limit
+allows the configured number of rejected spans at one simulation time; if a
+subsequent retry is rejected, the runner returns a clear error.
+
+`LinearRlcCircuit::run_adaptive_backward_euler` handles constant independent
+sources. `run_adaptive_backward_euler_with_waveforms` handles bounded PWL
+voltage and current sources, rejects runs beyond source coverage, and caps each
+trial at the next exact knot or requested end time. Source values are evaluated
+at both half-step endpoints. Neither method synthesizes a `t=0` sample.
+
+For each proposed span `H`, the runner computes one full backward-Euler step
+and two independent half steps from the same committed starting state. It
+compares the coarse and fine endpoint node voltages, capacitor terminal
+voltages, and branch currents using the dimensionless maximum norm
+`|x_fine - x_coarse| / (atol_quantity + rtol * max(|x_fine|, |x_coarse|))`;
+voltage and current observables use their corresponding typed absolute
+tolerance. Explicit capacitor terminal voltage checks prevent a large
+common-mode node voltage from masking a differential capacitor-state error.
+The BE first-order step-doubling difference estimates the fine
+solution's local error. A bounded `0.9 * error_norm^(-1/2)` controller proposes
+the next span, with growth and rejection factors capped to avoid abrupt
+changes. MNA solve errors propagate; they are not treated as ordinary
+truncation-error rejections.
+
+Only accepted fine paths are committed or returned. Both midpoint and endpoint
+samples are retained, and each has its own actual half-step energy balance,
+including backward-Euler numerical dissipation. Rejected coarse and fine
+attempts do not enter the sample history or energy ledger. PWL source work
+continues to use endpoint quadrature `-h * v_n * i_n` on each accepted
+half-step; this closes the discrete ledger but approximates continuous work
+for a varying source. The adaptive error estimate is not an energy term.
+
+This is local step control for the linear backward-Euler circuit path. It is
+not a global error guarantee, a stiffness detector, an event-localization
+method for switching, or a general DAE solver. The Shockley transient path
+remains fixed-step. An independent 12 V, 1 kΩ, 1 µF RC reference checks the
+continuous charging solution `V_C(t) = 12 * (1 - exp(-t/(RC)))` at 10 ms;
+tighter typed tolerances reduce its endpoint error, while every accepted
+half-step retains a checked energy residual. A mixed voltage/current PWL
+fixture verifies exact knot insertion and per-sample ledger closure.
 
 ## Bounded piecewise-linear source transients
 
@@ -844,8 +900,10 @@ The recurrence comparisons use an absolute `2e-13` value tolerance for
 voltage/current quantities, and each energy-term comparison uses an absolute
 `2e-16 J` tolerance to cover binary64 operation roundoff at these fixture
 scales.
-The runner stores every emitted sample and is not adaptive or streaming; large
-requested sample counts can fail allocation explicitly.
+The fixed-step waveform runner stores every emitted sample and is not
+streaming; large requested sample counts can fail allocation explicitly. The
+adaptive runner also retains all accepted half-step samples and can likewise
+fail allocation explicitly.
 
 The same bounded waveform runner is available on `ShockleyRlcCircuit` and
 passes its endpoint source maps into the fixed-temperature nonlinear solve.

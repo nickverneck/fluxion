@@ -30,12 +30,18 @@ default or implied provenance.
 
 The separate electrocad-circuit crate provides linear DC MNA, a fixed-step
 backward-Euler linear RLC path with bounded piecewise-linear ideal voltage and
-current sources, and a fixed-temperature Shockley transient path with optional
-lumped diode series resistance and the same bounded PWL sources. Both circuit
-types have fixed-step constant-source and knot-synchronized waveform runners.
+current sources, and an error-controlled backward-Euler path for linear RLC
+circuits with constant or bounded PWL sources. The adaptive linear runner uses
+step doubling with separate voltage/current tolerances, commits two half-step
+samples on acceptance, and stops trials at exact source knots. This local error
+estimate is not a global guarantee or general DAE solver. A separate
+fixed-temperature Shockley transient path has optional lumped diode series
+resistance and the same bounded PWL sources; both circuit types retain their
+fixed-step constant-source and knot-synchronized waveform runners.
 LinearRlcCircuit remains linear-only. PWL source work uses backward-Euler
-endpoint power quadrature, which closes the discrete ledger but approximates
-continuous work for varying sources.
+endpoint power quadrature, which closes each discrete ledger but approximates
+continuous work for varying sources. The detailed algorithm and analytical
+reference are in [numerical methods](numerical-methods.md#adaptive-linear-backward-euler-stepping).
 Initial diode voltage differences must be fixed by ideal
 voltage-source or capacitor initial constraints. Per-step energy accounting
 separates declared resistor heat, diode junction heat, diode series-resistance
