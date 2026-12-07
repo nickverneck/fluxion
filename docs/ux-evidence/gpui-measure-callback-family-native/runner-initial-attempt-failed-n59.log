@@ -1,0 +1,23 @@
+captured warmup-1000-00
+captured instrumented-1000-01
+captured control-1000-01
+captured control-1000-02
+captured instrumented-1000-02
+captured instrumented-1000-03
+captured control-1000-03
+captured instrumented-1000-04
+captured control-1000-04
+captured warmup-1256-00
+captured control-1256-01
+captured instrumented-1256-01
+capture failed: instrumented run did not retain 60 samples; see /tmp/electrocad-gpui-callback-family-current/docs/ux-evidence/gpui-measure-callback-family-native/run-instrumented-1256-02.log
+Traceback (most recent call last):
+  File "/tmp/electrocad-gpui-callback-family-current/docs/ux-evidence/gpui-measure-callback-family-native/capture_runs.py", line 217, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/tmp/electrocad-gpui-callback-family-current/docs/ux-evidence/gpui-measure-callback-family-native/capture_runs.py", line 204, in main
+    run_case(1256, 756, condition, index)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/electrocad-gpui-callback-family-current/docs/ux-evidence/gpui-measure-callback-family-native/capture_runs.py", line 119, in run_case
+    raise RuntimeError(f"instrumented run did not retain 60 samples; see {log_path}")
+RuntimeError: instrumented run did not retain 60 samples; see /tmp/electrocad-gpui-callback-family-current/docs/ux-evidence/gpui-measure-callback-family-native/run-instrumented-1256-02.log

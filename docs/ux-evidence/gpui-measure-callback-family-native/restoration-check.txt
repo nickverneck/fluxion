@@ -1,0 +1,7 @@
+Actual Wayland restoration verification (captured before the subsequent offline --resume mock check; no compositor actions in that check).
+clients: MATCH
+workspaces: MATCH
+monitors: MATCH
+active window: MATCH
+cursor: MATCH
+Hyprland config hashes: MATCH

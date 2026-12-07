@@ -1,0 +1,6 @@
+Base source commit: 58e1150d9ac2466d7d55eda1bb521100135556ed
+Binary: /home/nick/dev/fluxion/target/whole-workbench-ux-critic/release/electrocad-workbench-prototype
+Binary SHA-256: recorded in binary.sha256
+Build: cargo build --release --manifest-path prototypes/workbench-ui/Cargo.toml with CARGO_TARGET_DIR=/home/nick/dev/fluxion/target/whole-workbench-ux-critic
+Runtime: native Hyprland Wayland only; DISPLAY will be unset; XDG_SESSION_TYPE=wayland; no frame/GPU diagnostics enabled.
+Input: Hyprland compositor-injected keyboard and mouse events. No physical input was used.

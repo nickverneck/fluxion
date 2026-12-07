@@ -1,0 +1,6 @@
+control-1000: 4 exact-size native Wayland measured runs; root samples per run=[0, 0, 0, 0]
+instrumented-1000: 4 exact-size native Wayland measured runs; root samples per run=[60, 60, 60, 60]
+control-1256: 4 exact-size native Wayland measured runs; root samples per run=[0, 0, 0, 0]
+instrumented-1256: 4 exact-size native Wayland measured runs; root samples per run=[60, 59, 60, 60]
+warmups: two exact-size native Wayland processes, excluded from the 16 measured runs
+aggregate summary: 16 measured records verified

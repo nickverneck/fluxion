@@ -1,0 +1,12 @@
+{
+  "condition": "instrumented",
+  "window_logical_px": [
+    1256,
+    756
+  ],
+  "process_pid": 214285,
+  "native_wayland": true,
+  "client_file": "run-instrumented-1256-04-client.json",
+  "log_file": "run-instrumented-1256-04.log",
+  "wall_elapsed_seconds_including_startup_and_close": 3.433
+}

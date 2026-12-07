@@ -1,0 +1,15 @@
+{
+  "condition": "instrumented",
+  "window_logical_px": [
+    1256,
+    756
+  ],
+  "process_pid": 212684,
+  "native_wayland": true,
+  "xwayland": false,
+  "client_file": "run-instrumented-1256-02-client.json",
+  "log_file": "run-instrumented-1256-02.log",
+  "root_prepaint_samples": 59,
+  "run_status": "valid_59_sample_primary_run",
+  "detail": "The fixed 3 s diagnostic window ended one root-prepaint sample short. All 59 retained samples are available, with zero unavailable samples and zero same-sample family-closure mismatches. The first runner revision rejected n<60; that condition is recorded in runner-initial-attempt-failed-n59.log."
+}

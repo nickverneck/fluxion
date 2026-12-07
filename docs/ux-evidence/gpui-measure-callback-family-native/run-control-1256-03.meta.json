@@ -1,0 +1,12 @@
+{
+  "condition": "control",
+  "window_logical_px": [
+    1256,
+    756
+  ],
+  "process_pid": 214199,
+  "native_wayland": true,
+  "client_file": "run-control-1256-03-client.json",
+  "log_file": "run-control-1256-03.log",
+  "wall_elapsed_seconds_including_startup_and_close": 3.484
+}

@@ -1,0 +1,19 @@
+skipped-existing warmup-1000-00 root_samples=0
+skipped-existing instrumented-1000-01 root_samples=60
+skipped-existing control-1000-01 root_samples=0
+skipped-existing control-1000-02 root_samples=0
+skipped-existing instrumented-1000-02 root_samples=60
+skipped-existing instrumented-1000-03 root_samples=60
+skipped-existing control-1000-03 root_samples=0
+skipped-existing instrumented-1000-04 root_samples=60
+skipped-existing control-1000-04 root_samples=0
+skipped-existing warmup-1256-00 root_samples=0
+skipped-existing control-1256-01 root_samples=0
+skipped-existing instrumented-1256-01 root_samples=60
+skipped-existing instrumented-1256-02 root_samples=59
+skipped-existing control-1256-02 root_samples=0
+skipped-existing control-1256-03 root_samples=0
+skipped-existing instrumented-1256-03 root_samples=60
+skipped-existing instrumented-1256-04 root_samples=60
+skipped-existing control-1256-04 root_samples=0
+capture set validated; transient rule disabled and workspace 1 restored

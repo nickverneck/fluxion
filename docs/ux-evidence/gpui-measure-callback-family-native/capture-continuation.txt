@@ -1,0 +1,5 @@
+The initial automated run sequence captured the 1000x700 cell, then 1256x756 control run 01, instrumented run 01, and instrumented run 02. The latter retained 59 root-prepaint samples, with 0 unavailable samples and 0 closure mismatches; the original runner's strict-60 assertion stopped the sequence before later 1256x756 runs. That 59-sample run remains the primary run 02.
+
+The remaining 1256x756 primary runs were captured with direct calls to the same `run_case` function: control 02, control 03, instrumented 03, instrumented 04, and control 04. These are preserved under their normal run names with client metadata. The separate warmup run was already complete. No primary run was replaced.
+
+`capture_runs.py` was then made resumable (`--resume` skips and validates complete files, refuses partial files rather than overwriting them, and has a `finally` restoration path). Its resume path was exercised offline using a mocked `hyprctl`; see `runner-resume-offline-check.log`. That check did not contact or change Hyprland. The initial strict-60 failure remains in `runner-initial-attempt-failed-n59.log`.

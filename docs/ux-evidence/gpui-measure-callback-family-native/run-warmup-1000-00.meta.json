@@ -1,0 +1,12 @@
+{
+  "condition": "warmup",
+  "window_logical_px": [
+    1000,
+    700
+  ],
+  "process_pid": 212129,
+  "native_wayland": true,
+  "client_file": "run-warmup-1000-00-client.json",
+  "log_file": "run-warmup-1000-00.log",
+  "wall_elapsed_seconds_including_startup_and_close": 3.528
+}

@@ -1,0 +1,828 @@
+{
+  "cells": {
+    "control-1000": {
+      "callback_closure_mismatches": 0,
+      "callback_closure_samples": 0,
+      "callback_union": {
+        "max": null,
+        "mean": null,
+        "n_per_run": [],
+        "n_runs": 0,
+        "p50": null,
+        "p95": null
+      },
+      "draws": {
+        "frames_drawn_total": 256,
+        "frames_late_total": 244,
+        "frames_on_time_total": 0,
+        "missed_refreshes_total": 244,
+        "redraw_requests_total": 256
+      },
+      "families": {
+        "list": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": null,
+          "mean_ms_across_run_means": null,
+          "mean_run_p50_ms": null,
+          "mean_run_p95_ms": null,
+          "n_per_run_samples": [],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": null,
+          "run_p95_ms_min_max": null
+        },
+        "other": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": null,
+          "mean_ms_across_run_means": null,
+          "mean_run_p50_ms": null,
+          "mean_run_p95_ms": null,
+          "n_per_run_samples": [],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": null,
+          "run_p95_ms_min_max": null
+        },
+        "text": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": null,
+          "mean_ms_across_run_means": null,
+          "mean_run_p50_ms": null,
+          "mean_run_p95_ms": null,
+          "n_per_run_samples": [],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": null,
+          "run_p95_ms_min_max": null
+        },
+        "uniform_list": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": null,
+          "mean_ms_across_run_means": null,
+          "mean_run_p50_ms": null,
+          "mean_run_p95_ms": null,
+          "n_per_run_samples": [],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": null,
+          "run_p95_ms_min_max": null
+        }
+      },
+      "root_draw_prepaint": {
+        "max": {
+          "max": 62.089,
+          "mean": 61.02525,
+          "median": 61.200500000000005,
+          "min": 59.611,
+          "range": 2.4780000000000015
+        },
+        "mean": {
+          "max": 26.731,
+          "mean": 26.39975,
+          "median": 26.4815,
+          "min": 25.905,
+          "range": 0.8260000000000005
+        },
+        "n_per_run": [
+          63,
+          64,
+          65
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 26.071,
+          "mean": 25.76525,
+          "median": 25.837000000000003,
+          "min": 25.316,
+          "range": 0.7550000000000026
+        },
+        "p95": {
+          "max": 28.62,
+          "mean": 26.91375,
+          "median": 26.4125,
+          "min": 26.21,
+          "range": 2.41
+        }
+      },
+      "root_layout_compute": {
+        "max": null,
+        "mean": null,
+        "n_per_run": [],
+        "n_runs": 0,
+        "p50": null,
+        "p95": null
+      },
+      "root_measured_prepaint": {
+        "max": null,
+        "mean": null,
+        "n_per_run": [],
+        "n_runs": 0,
+        "p50": null,
+        "p95": null
+      },
+      "root_prepaint_dropped_total": 0,
+      "root_prepaint_samples_total": 0,
+      "root_prepaint_unavailable_total": 256,
+      "runs": [
+        "run-control-1000-01.log",
+        "run-control-1000-02.log",
+        "run-control-1000-03.log",
+        "run-control-1000-04.log"
+      ]
+    },
+    "control-1256": {
+      "callback_closure_mismatches": 0,
+      "callback_closure_samples": 0,
+      "callback_union": {
+        "max": null,
+        "mean": null,
+        "n_per_run": [],
+        "n_runs": 0,
+        "p50": null,
+        "p95": null
+      },
+      "draws": {
+        "frames_drawn_total": 244,
+        "frames_late_total": 232,
+        "frames_on_time_total": 0,
+        "missed_refreshes_total": 232,
+        "redraw_requests_total": 244
+      },
+      "families": {
+        "list": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": null,
+          "mean_ms_across_run_means": null,
+          "mean_run_p50_ms": null,
+          "mean_run_p95_ms": null,
+          "n_per_run_samples": [],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": null,
+          "run_p95_ms_min_max": null
+        },
+        "other": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": null,
+          "mean_ms_across_run_means": null,
+          "mean_run_p50_ms": null,
+          "mean_run_p95_ms": null,
+          "n_per_run_samples": [],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": null,
+          "run_p95_ms_min_max": null
+        },
+        "text": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": null,
+          "mean_ms_across_run_means": null,
+          "mean_run_p50_ms": null,
+          "mean_run_p95_ms": null,
+          "n_per_run_samples": [],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": null,
+          "run_p95_ms_min_max": null
+        },
+        "uniform_list": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": null,
+          "mean_ms_across_run_means": null,
+          "mean_run_p50_ms": null,
+          "mean_run_p95_ms": null,
+          "n_per_run_samples": [],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": null,
+          "run_p95_ms_min_max": null
+        }
+      },
+      "root_draw_prepaint": {
+        "max": {
+          "max": 67.338,
+          "mean": 66.63725,
+          "median": 66.7525,
+          "min": 65.706,
+          "range": 1.6319999999999908
+        },
+        "mean": {
+          "max": 27.451,
+          "mean": 27.08575,
+          "median": 27.217,
+          "min": 26.458,
+          "range": 0.9930000000000021
+        },
+        "n_per_run": [
+          60,
+          61,
+          62
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 26.827,
+          "mean": 26.414,
+          "median": 26.554499999999997,
+          "min": 25.72,
+          "range": 1.1070000000000029
+        },
+        "p95": {
+          "max": 27.169,
+          "mean": 26.897,
+          "median": 27.045499999999997,
+          "min": 26.328,
+          "range": 0.8410000000000011
+        }
+      },
+      "root_layout_compute": {
+        "max": null,
+        "mean": null,
+        "n_per_run": [],
+        "n_runs": 0,
+        "p50": null,
+        "p95": null
+      },
+      "root_measured_prepaint": {
+        "max": null,
+        "mean": null,
+        "n_per_run": [],
+        "n_runs": 0,
+        "p50": null,
+        "p95": null
+      },
+      "root_prepaint_dropped_total": 0,
+      "root_prepaint_samples_total": 0,
+      "root_prepaint_unavailable_total": 244,
+      "runs": [
+        "run-control-1256-01.log",
+        "run-control-1256-02.log",
+        "run-control-1256-03.log",
+        "run-control-1256-04.log"
+      ]
+    },
+    "instrumentation_comparison-1000": {
+      "control_draw_prepaint_average_of_run_means_ms": 26.39975,
+      "difference_ms": 0.37074999999999747,
+      "difference_percent": 1.4043693595583195,
+      "instrumented_draw_prepaint_average_of_run_means_ms": 26.7705,
+      "interpretation": "descriptive matched-run difference; not a causal estimate because there are four runs per condition and native scheduling varies"
+    },
+    "instrumentation_comparison-1256": {
+      "control_draw_prepaint_average_of_run_means_ms": 27.08575,
+      "difference_ms": 0.47449999999999903,
+      "difference_percent": 1.7518436816407115,
+      "instrumented_draw_prepaint_average_of_run_means_ms": 27.56025,
+      "interpretation": "descriptive matched-run difference; not a causal estimate because there are four runs per condition and native scheduling varies"
+    },
+    "instrumented-1000": {
+      "callback_closure_mismatches": 0,
+      "callback_closure_samples": 240,
+      "callback_union": {
+        "max": {
+          "max": 46.775,
+          "mean": 45.2265,
+          "median": 44.997,
+          "min": 44.137,
+          "range": 2.637999999999998
+        },
+        "mean": {
+          "max": 11.083,
+          "mean": 10.928,
+          "median": 11.016,
+          "min": 10.597,
+          "range": 0.48600000000000065
+        },
+        "n_per_run": [
+          60
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 10.543,
+          "mean": 10.3805,
+          "median": 10.478000000000002,
+          "min": 10.023,
+          "range": 0.5199999999999996
+        },
+        "p95": {
+          "max": 10.828,
+          "mean": 10.565999999999999,
+          "median": 10.582,
+          "min": 10.272,
+          "range": 0.5559999999999992
+        }
+      },
+      "draws": {
+        "frames_drawn_total": 254,
+        "frames_late_total": 242,
+        "frames_on_time_total": 0,
+        "missed_refreshes_total": 242,
+        "redraw_requests_total": 254
+      },
+      "families": {
+        "list": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": 0.0,
+          "mean_ms_across_run_means": 0.0,
+          "mean_run_p50_ms": 0.0,
+          "mean_run_p95_ms": 0.0,
+          "n_per_run_samples": [
+            60
+          ],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": [
+            0.0,
+            0.0
+          ],
+          "run_p95_ms_min_max": [
+            0.0,
+            0.0
+          ]
+        },
+        "other": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": 0.0,
+          "mean_ms_across_run_means": 0.0,
+          "mean_run_p50_ms": 0.0,
+          "mean_run_p95_ms": 0.0,
+          "n_per_run_samples": [
+            60
+          ],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": [
+            0.0,
+            0.0
+          ],
+          "run_p95_ms_min_max": [
+            0.0,
+            0.0
+          ]
+        },
+        "text": {
+          "invocations_total": 193664,
+          "max_observed_run_max_ms": 46.775,
+          "mean_ms_across_run_means": 10.928,
+          "mean_run_p50_ms": 10.3805,
+          "mean_run_p95_ms": 10.565999999999999,
+          "n_per_run_samples": [
+            60
+          ],
+          "per_run_invocations": [
+            48416,
+            48416,
+            48416,
+            48416
+          ],
+          "run_p50_ms_min_max": [
+            10.023,
+            10.543
+          ],
+          "run_p95_ms_min_max": [
+            10.272,
+            10.828
+          ]
+        },
+        "uniform_list": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": 0.0,
+          "mean_ms_across_run_means": 0.0,
+          "mean_run_p50_ms": 0.0,
+          "mean_run_p95_ms": 0.0,
+          "n_per_run_samples": [
+            60
+          ],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": [
+            0.0,
+            0.0
+          ],
+          "run_p95_ms_min_max": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "root_draw_prepaint": {
+        "max": {
+          "max": 63.63,
+          "mean": 62.025000000000006,
+          "median": 61.926,
+          "min": 60.618,
+          "range": 3.0120000000000005
+        },
+        "mean": {
+          "max": 27.13,
+          "mean": 26.7705,
+          "median": 26.8535,
+          "min": 26.245,
+          "range": 0.884999999999998
+        },
+        "n_per_run": [
+          63,
+          64
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 26.585,
+          "mean": 26.20525,
+          "median": 26.3015,
+          "min": 25.633,
+          "range": 0.9520000000000017
+        },
+        "p95": {
+          "max": 27.215,
+          "mean": 26.67825,
+          "median": 26.5875,
+          "min": 26.323,
+          "range": 0.8919999999999995
+        }
+      },
+      "root_layout_compute": {
+        "max": {
+          "max": 61.824,
+          "mean": 60.245999999999995,
+          "median": 60.111999999999995,
+          "min": 58.936,
+          "range": 2.887999999999998
+        },
+        "mean": {
+          "max": 25.578,
+          "mean": 25.225,
+          "median": 25.302,
+          "min": 24.718,
+          "range": 0.8599999999999994
+        },
+        "n_per_run": [
+          60
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 25.017,
+          "mean": 24.639499999999998,
+          "median": 24.732,
+          "min": 24.077,
+          "range": 0.9399999999999977
+        },
+        "p95": {
+          "max": 25.513,
+          "mean": 25.04075,
+          "median": 25.012,
+          "min": 24.626,
+          "range": 0.8870000000000005
+        }
+      },
+      "root_measured_prepaint": {
+        "max": {
+          "max": 63.63,
+          "mean": 62.025000000000006,
+          "median": 61.926,
+          "min": 60.618,
+          "range": 3.0120000000000005
+        },
+        "mean": {
+          "max": 27.155,
+          "mean": 26.7975,
+          "median": 26.875,
+          "min": 26.285,
+          "range": 0.870000000000001
+        },
+        "n_per_run": [
+          60
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 26.578,
+          "mean": 26.19775,
+          "median": 26.292499999999997,
+          "min": 25.628,
+          "range": 0.9499999999999993
+        },
+        "p95": {
+          "max": 27.215,
+          "mean": 26.67825,
+          "median": 26.5875,
+          "min": 26.323,
+          "range": 0.8919999999999995
+        }
+      },
+      "root_prepaint_dropped_total": 14,
+      "root_prepaint_samples_total": 240,
+      "root_prepaint_unavailable_total": 0,
+      "runs": [
+        "run-instrumented-1000-01.log",
+        "run-instrumented-1000-02.log",
+        "run-instrumented-1000-03.log",
+        "run-instrumented-1000-04.log"
+      ]
+    },
+    "instrumented-1256": {
+      "callback_closure_mismatches": 0,
+      "callback_closure_samples": 239,
+      "callback_union": {
+        "max": {
+          "max": 51.113,
+          "mean": 50.604749999999996,
+          "median": 50.593,
+          "min": 50.12,
+          "range": 0.9930000000000021
+        },
+        "mean": {
+          "max": 11.493,
+          "mean": 11.336,
+          "median": 11.3315,
+          "min": 11.188,
+          "range": 0.3049999999999997
+        },
+        "n_per_run": [
+          59,
+          60
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 10.79,
+          "mean": 10.6435,
+          "median": 10.6715,
+          "min": 10.441,
+          "range": 0.3489999999999984
+        },
+        "p95": {
+          "max": 11.129,
+          "mean": 10.959249999999999,
+          "median": 10.937,
+          "min": 10.834,
+          "range": 0.29499999999999993
+        }
+      },
+      "draws": {
+        "frames_drawn_total": 239,
+        "frames_late_total": 227,
+        "frames_on_time_total": 0,
+        "missed_refreshes_total": 227,
+        "redraw_requests_total": 239
+      },
+      "families": {
+        "list": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": 0.0,
+          "mean_ms_across_run_means": 0.0,
+          "mean_run_p50_ms": 0.0,
+          "mean_run_p95_ms": 0.0,
+          "n_per_run_samples": [
+            59,
+            60
+          ],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": [
+            0.0,
+            0.0
+          ],
+          "run_p95_ms_min_max": [
+            0.0,
+            0.0
+          ]
+        },
+        "other": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": 0.0,
+          "mean_ms_across_run_means": 0.0,
+          "mean_run_p50_ms": 0.0,
+          "mean_run_p95_ms": 0.0,
+          "n_per_run_samples": [
+            59,
+            60
+          ],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": [
+            0.0,
+            0.0
+          ],
+          "run_p95_ms_min_max": [
+            0.0,
+            0.0
+          ]
+        },
+        "text": {
+          "invocations_total": 199553,
+          "max_observed_run_max_ms": 51.113,
+          "mean_ms_across_run_means": 11.336,
+          "mean_run_p50_ms": 10.6435,
+          "mean_run_p95_ms": 10.959249999999999,
+          "n_per_run_samples": [
+            59,
+            60
+          ],
+          "per_run_invocations": [
+            50097,
+            49262,
+            50097,
+            50097
+          ],
+          "run_p50_ms_min_max": [
+            10.441,
+            10.79
+          ],
+          "run_p95_ms_min_max": [
+            10.834,
+            11.129
+          ]
+        },
+        "uniform_list": {
+          "invocations_total": 0,
+          "max_observed_run_max_ms": 0.0,
+          "mean_ms_across_run_means": 0.0,
+          "mean_run_p50_ms": 0.0,
+          "mean_run_p95_ms": 0.0,
+          "n_per_run_samples": [
+            59,
+            60
+          ],
+          "per_run_invocations": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "run_p50_ms_min_max": [
+            0.0,
+            0.0
+          ],
+          "run_p95_ms_min_max": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "root_draw_prepaint": {
+        "max": {
+          "max": 68.405,
+          "mean": 67.596,
+          "median": 67.5835,
+          "min": 66.812,
+          "range": 1.5930000000000035
+        },
+        "mean": {
+          "max": 27.909,
+          "mean": 27.56025,
+          "median": 27.502000000000002,
+          "min": 27.328,
+          "range": 0.5809999999999995
+        },
+        "n_per_run": [
+          59,
+          60
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 27.23,
+          "mean": 26.826,
+          "median": 26.768,
+          "min": 26.538,
+          "range": 0.6920000000000002
+        },
+        "p95": {
+          "max": 27.683,
+          "mean": 27.48975,
+          "median": 27.591,
+          "min": 27.094,
+          "range": 0.5889999999999986
+        }
+      },
+      "root_layout_compute": {
+        "max": {
+          "max": 66.507,
+          "mean": 65.78175,
+          "median": 65.7885,
+          "min": 65.043,
+          "range": 1.4639999999999986
+        },
+        "mean": {
+          "max": 26.238,
+          "mean": 25.898,
+          "median": 25.8425,
+          "min": 25.669,
+          "range": 0.5689999999999991
+        },
+        "n_per_run": [
+          59,
+          60
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 25.568,
+          "mean": 25.18,
+          "median": 25.128,
+          "min": 24.896,
+          "range": 0.6720000000000006
+        },
+        "p95": {
+          "max": 26.0,
+          "mean": 25.764,
+          "median": 25.811,
+          "min": 25.434,
+          "range": 0.565999999999999
+        }
+      },
+      "root_measured_prepaint": {
+        "max": {
+          "max": 68.405,
+          "mean": 67.596,
+          "median": 67.5835,
+          "min": 66.812,
+          "range": 1.5930000000000035
+        },
+        "mean": {
+          "max": 27.909,
+          "mean": 27.56025,
+          "median": 27.502000000000002,
+          "min": 27.328,
+          "range": 0.5809999999999995
+        },
+        "n_per_run": [
+          59,
+          60
+        ],
+        "n_runs": 4,
+        "p50": {
+          "max": 27.23,
+          "mean": 26.826,
+          "median": 26.768,
+          "min": 26.538,
+          "range": 0.6920000000000002
+        },
+        "p95": {
+          "max": 27.683,
+          "mean": 27.48975,
+          "median": 27.591,
+          "min": 27.094,
+          "range": 0.5889999999999986
+        }
+      },
+      "root_prepaint_dropped_total": 0,
+      "root_prepaint_samples_total": 239,
+      "root_prepaint_unavailable_total": 0,
+      "runs": [
+        "run-instrumented-1256-01.log",
+        "run-instrumented-1256-02.log",
+        "run-instrumented-1256-03.log",
+        "run-instrumented-1256-04.log"
+      ]
+    }
+  },
+  "measured_runs": 16
+}

@@ -1,0 +1,11 @@
+#!/bin/sh
+if [ "$1" = "clients" ] && [ "$2" = "-j" ]; then
+  cat "$MOCK_CLIENTS_JSON"
+  exit 0
+fi
+if [ "$1" = "eval" ]; then
+  printf 'ok\n'
+  exit 0
+fi
+printf 'unexpected mock hyprctl args: %s\n' "$*" >&2
+exit 2
