@@ -30,11 +30,12 @@ default or implied provenance.
 
 The separate electrocad-circuit crate provides linear DC MNA, a fixed-step
 backward-Euler linear RLC path with bounded piecewise-linear ideal voltage and
-current sources, and a bounded fixed-temperature Shockley transient path with
-optional lumped diode series resistance. LinearRlcCircuit remains linear-only;
-its PWL runner inserts voltage and current source knots and uses backward-Euler
-endpoint power quadrature, while the fixed-step runner accepts only constant
-sources.
+current sources, and a fixed-temperature Shockley transient path with optional
+lumped diode series resistance and the same bounded PWL sources. Both circuit
+types have fixed-step constant-source and knot-synchronized waveform runners.
+LinearRlcCircuit remains linear-only. PWL source work uses backward-Euler
+endpoint power quadrature, which closes the discrete ledger but approximates
+continuous work for varying sources.
 Initial diode voltage differences must be fixed by ideal
 voltage-source or capacitor initial constraints. Per-step energy accounting
 separates declared resistor heat, diode junction heat, diode series-resistance

@@ -226,8 +226,9 @@ pub type LinearRcCircuit = LinearRlcCircuit;
 /// This separate type preserves the linear-only contract of
 /// LinearRlcCircuit. Diode voltage differences at the initial state must be
 /// fixed by ideal voltage sources and/or declared capacitor initial voltages.
-/// The model has no junction capacitance, charge storage, reverse breakdown,
-/// temperature dependence, or source waveforms.
+/// Bounded continuous PWL source waveforms are supported by the waveform
+/// runner; switching events are not. The model has no junction capacitance,
+/// charge storage, reverse breakdown, or temperature dependence.
 #[derive(Clone, Debug, Default)]
 pub struct ShockleyRlcCircuit {
     circuit: LinearRlcCircuit,
@@ -271,6 +272,22 @@ impl ShockleyRlcCircuit {
             .add_voltage_source(id, positive, negative, voltage)
     }
 
+    /// Adds an ideal voltage source driven by a bounded piecewise-linear
+    /// waveform. Its first knot supplies the initial `t = 0` voltage for
+    /// initial voltage constraints. Use
+    /// [`Self::run_backward_euler_with_waveforms`] to simulate it; the fixed-
+    /// step runner explicitly rejects waveform sources.
+    pub fn add_piecewise_linear_voltage_source(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        waveform: PiecewiseLinearVoltageWaveform,
+    ) -> Result<(), CircuitError> {
+        self.circuit
+            .add_piecewise_linear_voltage_source(id, positive, negative, waveform)
+    }
+
     /// Adds an ideal current source. Positive current flows from positive to
     /// negative.
     pub fn add_current_source(
@@ -282,6 +299,22 @@ impl ShockleyRlcCircuit {
     ) -> Result<(), CircuitError> {
         self.circuit
             .add_current_source(id, positive, negative, current)
+    }
+
+    /// Adds an ideal current source driven by a bounded piecewise-linear
+    /// waveform. Positive current flows from `positive` to `negative`; its
+    /// first knot supplies the initial `t = 0` KCL value. Use
+    /// [`Self::run_backward_euler_with_waveforms`] to simulate it; the fixed-
+    /// step runner explicitly rejects waveform sources.
+    pub fn add_piecewise_linear_current_source(
+        &mut self,
+        id: impl AsRef<str>,
+        positive: NodeId,
+        negative: NodeId,
+        waveform: PiecewiseLinearCurrentWaveform,
+    ) -> Result<(), CircuitError> {
+        self.circuit
+            .add_piecewise_linear_current_source(id, positive, negative, waveform)
     }
 
     /// Adds a capacitor with an explicit initial terminal voltage.
@@ -403,6 +436,32 @@ impl ShockleyRlcCircuit {
     ) -> Result<Vec<TransientSample>, TransientError> {
         self.circuit
             .run_backward_euler_impl(time_step, steps, options, true)
+    }
+
+    /// Runs Shockley-capable backward-Euler transients with bounded
+    /// piecewise-linear source waveforms. Nominal steps are anchored at
+    /// integer multiples of `max_step`; every source knot and `end_time` is
+    /// inserted as an endpoint, so no step crosses a waveform slope change.
+    /// Every waveform must cover the final time. No extrapolation, switching,
+    /// or synthesized `t = 0` sample is provided.
+    ///
+    /// This model retains the fixed-temperature Shockley assumptions: no
+    /// junction capacitance or charge storage, reverse breakdown,
+    /// temperature dependence, or switching events. Source work uses the
+    /// existing backward-Euler endpoint quadrature `-h * v_n * i_n`; it
+    /// preserves the discrete energy balance and approximates continuous work
+    /// for linearly varying sources.
+    pub fn run_backward_euler_with_waveforms(
+        &self,
+        max_step: Seconds,
+        end_time: Seconds,
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.circuit.run_backward_euler_with_waveforms_impl(
+            max_step,
+            end_time,
+            DcNewtonOptions::default(),
+            true,
+        )
     }
 }
 
@@ -641,6 +700,21 @@ impl LinearRlcCircuit {
         max_step: Seconds,
         end_time: Seconds,
     ) -> Result<Vec<TransientSample>, TransientError> {
+        self.run_backward_euler_with_waveforms_impl(
+            max_step,
+            end_time,
+            DcNewtonOptions::default(),
+            false,
+        )
+    }
+
+    fn run_backward_euler_with_waveforms_impl(
+        &self,
+        max_step: Seconds,
+        end_time: Seconds,
+        nonlinear_options: DcNewtonOptions,
+        allow_shockley: bool,
+    ) -> Result<Vec<TransientSample>, TransientError> {
         let max_step = max_step.get();
         let end_time = end_time.get();
         if !max_step.is_finite() || max_step <= 0.0 {
@@ -668,8 +742,8 @@ impl LinearRlcCircuit {
         if self.capacitors.is_empty() && self.inductors.is_empty() {
             return Err(TransientError::NoReactiveElements);
         }
-        self.validate_topology(false)?;
-        self.validate_initial_run_state(false)?;
+        self.validate_topology(allow_shockley)?;
+        self.validate_initial_run_state(allow_shockley)?;
 
         let endpoints = self.waveform_endpoint_times(max_step, end_time)?;
         let mut capacitor_voltages: BTreeMap<String, f64> = self
@@ -711,8 +785,8 @@ impl LinearRlcCircuit {
                 &capacitor_voltages,
                 &inductor_currents,
                 StepOptions {
-                    nonlinear_options: DcNewtonOptions::default(),
-                    allow_shockley: false,
+                    nonlinear_options,
+                    allow_shockley,
                     voltage_source_values: Some(&source_values),
                     current_source_values: Some(&current_source_values),
                 },
@@ -1277,6 +1351,44 @@ impl LinearRlcCircuit {
         let mut coefficients = BTreeMap::<(usize, usize), f64>::new();
         let mut rhs = vec![0.0; dimension];
         let mut equivalent_network = allow_shockley.then(|| self.network.clone());
+        if let Some(network) = equivalent_network.as_mut() {
+            // The nonlinear solve uses a cloned Circuit containing both the
+            // original diode and backward-Euler companions. Apply waveform
+            // values to that clone as well as to the linear MNA stamps below;
+            // otherwise Shockley-capable runs would silently hold sources at
+            // their t=0 values.
+            for element in &mut network.elements {
+                match element {
+                    Element::VoltageSource { id, voltage, .. } => {
+                        if let Some(value) = voltage_source_values
+                            .and_then(|values| values.get(id))
+                            .copied()
+                        {
+                            *voltage = Volts::new(value).map_err(|_| {
+                                TransientError::Circuit(CircuitError::NonFiniteSource {
+                                    element: id.clone(),
+                                    value,
+                                })
+                            })?;
+                        }
+                    }
+                    Element::CurrentSource { id, current, .. } => {
+                        if let Some(value) = current_source_values
+                            .and_then(|values| values.get(id))
+                            .copied()
+                        {
+                            *current = Amps::new(value).map_err(|_| {
+                                TransientError::Circuit(CircuitError::NonFiniteSource {
+                                    element: id.clone(),
+                                    value,
+                                })
+                            })?;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
         let mut companion_index = 0;
         for element in &self.network.elements {
             match element {
@@ -2895,6 +3007,109 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_shockley_current_for_terminal_voltage(
+        terminal_voltage: f64,
+        reference: &ShockleyClampReference,
+    ) -> (f64, f64) {
+        let thermal_voltage = 8.617_333_262_145_179e-5 * reference.temperature_k;
+        let current_at_junction = |junction_voltage: f64| {
+            reference.saturation_current
+                * (junction_voltage / (reference.emission_coefficient * thermal_voltage)).exp_m1()
+        };
+        let residual = |junction_voltage: f64| {
+            junction_voltage + reference.series_resistance * current_at_junction(junction_voltage)
+                - terminal_voltage
+        };
+        let mut lower = 0.0;
+        let mut upper = terminal_voltage;
+        assert!(terminal_voltage >= 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        let junction_voltage = lower + 0.5 * (upper - lower);
+        (junction_voltage, current_at_junction(junction_voltage))
+    }
+
+    fn bisect_be_shockley_terminal_voltage(
+        previous_terminal_voltage: f64,
+        reference: &ShockleyClampReference,
+    ) -> f64 {
+        let residual = |terminal_voltage: f64| {
+            let (_, diode_current) =
+                bisect_shockley_current_for_terminal_voltage(terminal_voltage, reference);
+            reference.capacitance / reference.dt * (terminal_voltage - previous_terminal_voltage)
+                + (terminal_voltage - reference.source_voltage) / reference.resistance
+                + diode_current
+        };
+        let mut lower = 0.0;
+        let mut upper = reference.source_voltage;
+        assert!(residual(lower) < 0.0);
+        assert!(residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    fn bisect_be_shockley_current_source_voltage(
+        previous_voltage: f64,
+        source_current: f64,
+        dt: f64,
+    ) -> f64 {
+        let capacitance = 1.0e-6;
+        let resistance = 1.0e3;
+        let saturation_current = 1.0e-12;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * 300.0;
+        let residual = |voltage: f64| {
+            let diode_current = saturation_current * (voltage / thermal_voltage).exp_m1();
+            capacitance / dt * (voltage - previous_voltage) + voltage / resistance + diode_current
+                - source_current
+        };
+        let mut lower = 0.0;
+        let mut upper = 1.0;
+        assert!(residual(lower) < 0.0);
+        assert!(residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    fn bisect_shockley_dc_current_source_voltage(source_current: f64) -> f64 {
+        let residual = |voltage: f64| {
+            let diode_current = 1.0e-12 * (voltage / (8.617_333_262_145_179e-5 * 300.0)).exp_m1();
+            voltage / 1.0e3 + diode_current - source_current
+        };
+        let mut lower = 0.0;
+        let mut upper = 1.0;
+        assert!(residual(lower) < 0.0);
+        assert!(residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
     fn shockley_rc_clamp(series_resistance: f64) -> (ShockleyRlcCircuit, NodeId, NodeId) {
         let mut circuit = ShockleyRlcCircuit::new();
         let supply = circuit.add_node("supply").unwrap();
@@ -2939,6 +3154,384 @@ mod tests {
                 .unwrap();
         }
         (circuit, supply, output)
+    }
+
+    fn shockley_pwl_rc_ramp() -> (ShockleyRlcCircuit, NodeId, NodeId) {
+        let mut circuit = ShockleyRlcCircuit::new();
+        let supply = circuit.add_node("supply").unwrap();
+        let output = circuit.add_node("output").unwrap();
+        let waveform = PiecewiseLinearVoltageWaveform::new(vec![
+            (seconds(0.0), volts(0.0)),
+            (seconds(2.5e-4), volts(1.0)),
+            (seconds(5.5e-4), volts(1.4)),
+            (seconds(1.0e-3), volts(1.4)),
+        ])
+        .unwrap();
+        circuit
+            .add_piecewise_linear_voltage_source("V1", supply.clone(), NodeId::ground(), waveform)
+            .unwrap();
+        circuit
+            .add_resistor("R1", supply.clone(), output.clone(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        circuit
+            .add_shockley_diode_with_series_resistance(
+                "D1",
+                output.clone(),
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                Kelvins::new(300.0).unwrap(),
+                ohms(18.0),
+            )
+            .unwrap();
+        (circuit, supply, output)
+    }
+
+    #[test]
+    fn shockley_pwl_voltage_ramp_matches_independent_bisection_and_energy() {
+        // Independent reference: each endpoint solves scalar backward-Euler
+        // KCL by bisection over the Shockley junction voltage, then reconstructs
+        // terminal voltage using Rs*I. The bounded source knots are inserted
+        // into the nominal schedule (max_step=0.2 ms), and source values are
+        // checked at every endpoint. This validates a fixed-temperature,
+        // no-junction-capacitance diode with no switching or thermal feedback;
+        // endpoint source-work quadrature is the documented BE approximation.
+        let (circuit, supply, output) = shockley_pwl_rc_ramp();
+        let samples = circuit
+            .run_backward_euler_with_waveforms(seconds(2.0e-4), seconds(9.0e-4))
+            .unwrap();
+        let expected_times = [2.0e-4, 2.5e-4, 4.0e-4, 5.5e-4, 6.0e-4, 8.0e-4, 9.0e-4];
+        let expected_sources = [0.8, 1.0, 1.2, 1.4, 1.4, 1.4, 1.4];
+        assert_eq!(samples.len(), expected_times.len());
+
+        let resistance = 1.0e3;
+        let capacitance = 1.0e-6;
+        let saturation_current = 1.0e-12;
+        let temperature_k = 300.0;
+        let series_resistance = 18.0;
+        let mut reference = ShockleyClampReference {
+            dt: 0.0,
+            capacitance,
+            source_voltage: 0.0,
+            resistance,
+            saturation_current,
+            emission_coefficient: 1.0,
+            temperature_k,
+            series_resistance,
+        };
+        let mut previous_time = 0.0;
+        let mut previous_terminal_voltage = 0.0;
+        for (index, sample) in samples.iter().enumerate() {
+            let time = expected_times[index];
+            let dt = time - previous_time;
+            let source_voltage = expected_sources[index];
+            reference.dt = dt;
+            reference.source_voltage = source_voltage;
+            let terminal_voltage =
+                bisect_be_shockley_terminal_voltage(previous_terminal_voltage, &reference);
+            let (junction_voltage, diode_current) =
+                bisect_shockley_current_for_terminal_voltage(terminal_voltage, &reference);
+            let resistor_current = (source_voltage - terminal_voltage) / resistance;
+            let capacitor_current =
+                capacitance * (terminal_voltage - previous_terminal_voltage) / dt;
+            let source_energy = source_voltage * resistor_current * dt;
+            let resistor_heat = resistor_current * resistor_current * resistance * dt;
+            let junction_heat = junction_voltage * diode_current * dt;
+            let series_heat = series_resistance * diode_current * diode_current * dt;
+            let capacitor_energy_change =
+                0.5 * capacitance * (terminal_voltage.powi(2) - previous_terminal_voltage.powi(2));
+            let backward_euler_dissipation =
+                0.5 * capacitance * (terminal_voltage - previous_terminal_voltage).powi(2);
+
+            close(sample.time().get(), time, 2.0e-18);
+            close(
+                sample.node_voltage(&supply).unwrap().get(),
+                source_voltage,
+                2.0e-15,
+            );
+            close(
+                sample.node_voltage(&output).unwrap().get(),
+                terminal_voltage,
+                2.0e-12,
+            );
+            close(
+                sample.branch_current("R1").unwrap().get(),
+                resistor_current,
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("D1").unwrap().get(),
+                diode_current,
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("C1").unwrap().get(),
+                capacitor_current,
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("V1").unwrap().get(),
+                -resistor_current,
+                2.0e-15,
+            );
+            assert!(resistor_current > 0.0 && diode_current > 0.0 && capacitor_current > 0.0);
+            // Original nonlinear MNA backward error and independently
+            // reconstructed node KCL residual are both checked.
+            assert!(sample.componentwise_backward_error() <= MAX_COMPONENTWISE_BACKWARD_ERROR);
+            close(
+                resistor_current - diode_current - capacitor_current,
+                0.0,
+                2.0e-15,
+            );
+
+            let energy = sample.energy_balance();
+            close(
+                energy.source_energy_delivered().get(),
+                source_energy,
+                2.0e-19,
+            );
+            close(
+                energy.resistor_energy_dissipated().get(),
+                resistor_heat,
+                2.0e-19,
+            );
+            close(energy.diode_conduction_heat().get(), junction_heat, 2.0e-19);
+            close(
+                energy.diode_series_resistance_heat().get(),
+                series_heat,
+                2.0e-19,
+            );
+            close(
+                energy.capacitor_energy_change().get(),
+                capacitor_energy_change,
+                2.0e-19,
+            );
+            close(
+                energy.backward_euler_numerical_dissipation().get(),
+                backward_euler_dissipation,
+                2.0e-19,
+            );
+            assert_energy_residual_within_mna_tolerance(energy);
+            previous_time = time;
+            previous_terminal_voltage = terminal_voltage;
+        }
+
+        assert_eq!(
+            circuit.run_backward_euler(seconds(2.0e-4), 1),
+            Err(TransientError::LegacyRunnerWithWaveformSources)
+        );
+        assert_eq!(
+            circuit.run_backward_euler_with_waveforms(seconds(0.0), seconds(9.0e-4)),
+            Err(TransientError::InvalidTimeStep(0.0))
+        );
+        assert_eq!(
+            circuit.run_backward_euler_with_waveforms(seconds(2.0e-4), seconds(0.0)),
+            Err(TransientError::InvalidEndTime(0.0))
+        );
+        assert_eq!(
+            circuit.run_backward_euler_with_waveforms(seconds(2.0e-4), seconds(1.1e-3)),
+            Err(TransientError::RunEndsBeyondWaveform {
+                end_time: 1.1e-3,
+                waveform_end: 1.0e-3,
+            })
+        );
+    }
+
+    #[test]
+    fn shockley_pwl_current_source_uses_initial_value_and_fixed_runner_rejects_it() {
+        let mut circuit = ShockleyRlcCircuit::new();
+        let output = circuit.add_node("output").unwrap();
+        circuit
+            .add_piecewise_linear_current_source(
+                "I1",
+                NodeId::ground(),
+                output.clone(),
+                PiecewiseLinearCurrentWaveform::new(vec![
+                    (seconds(0.0), amps(1.0e-3)),
+                    (seconds(4.0e-4), amps(0.8e-3)),
+                    (seconds(1.0e-3), amps(0.0)),
+                ])
+                .unwrap(),
+            )
+            .unwrap();
+        circuit
+            .add_resistor("R1", output.clone(), NodeId::ground(), ohms(1_000.0))
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(bisect_shockley_dc_current_source_voltage(1.0e-3)),
+            )
+            .unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                output.clone(),
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                Kelvins::new(300.0).unwrap(),
+            )
+            .unwrap();
+
+        // The nonzero first source knot is matched by the capacitor's initial
+        // voltage, chosen from an independent DC KCL bisection. The transient
+        // runner must use the knot value in its initial KCL validation.
+        let samples = circuit
+            .run_backward_euler_with_waveforms(seconds(3.0e-4), seconds(8.0e-4))
+            .unwrap();
+        assert_eq!(
+            samples
+                .iter()
+                .map(|sample| sample.time().get())
+                .collect::<Vec<_>>(),
+            vec![3.0e-4, 4.0e-4, 6.0e-4, 8.0e-4]
+        );
+        let expected_source_currents =
+            [0.85e-3, 0.8e-3, (1.6 / 3.0) * 1.0e-3, (0.8 / 3.0) * 1.0e-3];
+        let mut previous_time = 0.0;
+        let mut previous_voltage = bisect_shockley_dc_current_source_voltage(1.0e-3);
+        for (index, sample) in samples.iter().enumerate() {
+            let time = sample.time().get();
+            let dt = time - previous_time;
+            let source_current = expected_source_currents[index];
+            let voltage =
+                bisect_be_shockley_current_source_voltage(previous_voltage, source_current, dt);
+            let diode_current = 1.0e-12 * (voltage / (8.617_333_262_145_179e-5 * 300.0)).exp_m1();
+            let resistor_current = voltage / 1.0e3;
+            let capacitor_current = 1.0e-6 * (voltage - previous_voltage) / dt;
+            let source_energy = voltage * source_current * dt;
+            let resistor_heat = voltage * resistor_current * dt;
+            let diode_heat = voltage * diode_current * dt;
+            let capacitor_energy_change =
+                0.5 * 1.0e-6 * (voltage.powi(2) - previous_voltage.powi(2));
+            let backward_euler_dissipation = 0.5 * 1.0e-6 * (voltage - previous_voltage).powi(2);
+
+            close(
+                sample.node_voltage(&output).unwrap().get(),
+                voltage,
+                2.0e-12,
+            );
+            close(
+                sample.branch_current("I1").unwrap().get(),
+                source_current,
+                2.0e-16,
+            );
+            close(
+                sample.branch_current("R1").unwrap().get(),
+                resistor_current,
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("D1").unwrap().get(),
+                diode_current,
+                2.0e-15,
+            );
+            close(
+                sample.branch_current("C1").unwrap().get(),
+                capacitor_current,
+                2.0e-15,
+            );
+            assert!(voltage > 0.0 && source_current > 0.0);
+            assert!(sample.componentwise_backward_error() <= MAX_COMPONENTWISE_BACKWARD_ERROR);
+            close(
+                source_current - resistor_current - diode_current - capacitor_current,
+                0.0,
+                2.0e-15,
+            );
+
+            let energy = sample.energy_balance();
+            close(
+                energy.source_energy_delivered().get(),
+                source_energy,
+                2.0e-19,
+            );
+            close(
+                energy.resistor_energy_dissipated().get(),
+                resistor_heat,
+                2.0e-19,
+            );
+            close(energy.diode_conduction_heat().get(), diode_heat, 2.0e-19);
+            close(energy.diode_series_resistance_heat().get(), 0.0, 0.0);
+            close(
+                energy.capacitor_energy_change().get(),
+                capacitor_energy_change,
+                2.0e-19,
+            );
+            close(
+                energy.backward_euler_numerical_dissipation().get(),
+                backward_euler_dissipation,
+                2.0e-19,
+            );
+            assert_energy_residual_within_mna_tolerance(energy);
+            previous_time = time;
+            previous_voltage = voltage;
+        }
+        assert_eq!(
+            circuit.run_backward_euler(seconds(3.0e-4), 1),
+            Err(TransientError::LegacyRunnerWithWaveformSources)
+        );
+        assert_eq!(
+            circuit.run_backward_euler_with_waveforms(seconds(3.0e-4), seconds(1.1e-3)),
+            Err(TransientError::RunEndsBeyondWaveform {
+                end_time: 1.1e-3,
+                waveform_end: 1.0e-3,
+            })
+        );
+    }
+
+    #[test]
+    fn shockley_pwl_voltage_first_knot_participates_in_initial_constraints() {
+        let mut circuit = ShockleyRlcCircuit::new();
+        let output = circuit.add_node("output").unwrap();
+        circuit
+            .add_piecewise_linear_voltage_source(
+                "V1",
+                output.clone(),
+                NodeId::ground(),
+                PiecewiseLinearVoltageWaveform::new(vec![
+                    (seconds(0.0), volts(0.2)),
+                    (seconds(1.0e-3), volts(0.3)),
+                ])
+                .unwrap(),
+            )
+            .unwrap();
+        circuit
+            .add_capacitor(
+                "C1",
+                output.clone(),
+                NodeId::ground(),
+                farads(1.0e-6),
+                volts(0.0),
+            )
+            .unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                output,
+                NodeId::ground(),
+                amps(1.0e-12),
+                1.0,
+                Kelvins::new(300.0).unwrap(),
+            )
+            .unwrap();
+
+        assert!(matches!(
+            circuit.run_backward_euler_with_waveforms(seconds(2.0e-4), seconds(4.0e-4)),
+            Err(TransientError::InconsistentInitialVoltage { .. })
+        ));
     }
 
     #[test]

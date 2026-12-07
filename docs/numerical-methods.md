@@ -799,10 +799,9 @@ times in strictly increasing order, and finite source values. The SI wrappers
 already reject nonfinite scalar inputs; the waveform constructors also check
 their time/domain invariants. Interpolation is continuous and linear between
 knots. Discontinuous steps and extrapolation are not supported. Waveform
-sources are added only to `LinearRlcCircuit`; each underlying source stores its
-waveform's `t=0` value so the existing initial capacitor/source consistency
-checks and KCL check still apply. `ShockleyRlcCircuit` does not support
-waveform sources.
+sources can be added to either `LinearRlcCircuit` or `ShockleyRlcCircuit`;
+each underlying source stores its waveform's `t=0` value so the existing
+initial capacitor/source consistency checks and KCL check still apply.
 
 `run_backward_euler_with_waveforms(max_step, end_time)` requires positive,
 finite bounds and rejects an end time beyond any voltage or current waveform's
@@ -848,11 +847,39 @@ scales.
 The runner stores every emitted sample and is not adaptive or streaming; large
 requested sample counts can fail allocation explicitly.
 
+The same bounded waveform runner is available on `ShockleyRlcCircuit` and
+passes its endpoint source maps into the fixed-temperature nonlinear solve.
+It uses the default safeguarded-Newton options and the same exact-knot schedule
+as the linear-only path. The nonlinear model still excludes diode junction
+capacitance and charge storage, reverse breakdown, temperature dependence,
+self-heating, and switching events. For varying sources the reported energy
+balance uses endpoint quadrature; it closes the discrete backward-Euler ledger
+but does not integrate continuous PWL source work exactly.
+
+Two additional scalar references validate the nonlinear path. The PWL voltage
+fixture uses a `1 kΩ` source resistor, `1 µF` capacitor, and a fixed-300 K
+`Is=1e-12 A`, `n=1` Shockley diode with `18 Ω` series resistance. Source knots
+are `(0,0 V)`, `(0.25 ms,1 V)`, `(0.55 ms,1.4 V)`, and `(1 ms,1.4 V)`;
+`max_step=0.2 ms`, `end_time=0.9 ms`. For each scheduled endpoint, an independent
+inner bisection solves `Vterminal = Vj + Rs Is expm1(Vj/(n VT))`, and an outer
+bisection solves capacitor BE KCL. Node/source/diode/resistor/capacitor
+currents, original-equation backward error, source delivery, resistor heat,
+separate junction and series-resistance heat, capacitor storage, BE dissipation,
+and residual are checked. The PWL current fixture is ground-to-node with a
+`1 kΩ` resistor, `1 µF` capacitor, and ideal fixed-temperature Shockley diode;
+the source knots are `(0,1 mA)`, `(0.4 ms,0.8 mA)`, `(1 ms,0 A)`, and the
+initial capacitor voltage is independently bisected from DC KCL. Its transient
+endpoints are compared with an independent scalar BE KCL bisection and the same
+signed branch and energy checks. These references validate the implemented
+fixed-temperature models, not real-diode transient charge or switching
+physics.
+
 ## Fixed-temperature Shockley backward-Euler transient slice
 
-ShockleyRlcCircuit is a separate fixed-step transient API that supports the
-fixed-temperature Shockley law with zero or positive lumped series resistance
-alongside resistor, source, capacitor, and inductor elements. It reuses the
+`ShockleyRlcCircuit` is a separate transient API with fixed-step constant-source
+and bounded PWL-source runners. It supports the fixed-temperature Shockley law
+with zero or positive lumped series resistance alongside resistor, source,
+capacitor, and inductor elements. It reuses the
 existing safeguarded DC Newton/MNA solver on the exact backward-Euler companion
 network. A capacitor with previous terminal voltage v_prev becomes a resistor dt/C in parallel
 with a history current source −(C/dt) v_prev; an inductor with previous current
