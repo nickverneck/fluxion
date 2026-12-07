@@ -1,0 +1,363 @@
+{
+  "binary_sha256": "4d4f67f432e77fe7f32cb19238d3491b22b06ff6d8bc87947eccf5a71b509f4b",
+  "measured_run_count": 16,
+  "instrumented_valid_sample_count": 478,
+  "delta_tick_histogram": {
+    "8192": 11,
+    "9216": 247,
+    "10240": 213,
+    "11264": 7
+  },
+  "map_result_observed_latency_us": {
+    "count": 478,
+    "minimum": 42408.822,
+    "median": 45824.625,
+    "p95_nearest_rank": 66498.79,
+    "maximum": 76691.615
+  },
+  "cpu_run_means": {
+    "control/1000x700/cpu_paint_texture_call": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.014,
+      "minimum_run_mean_ms": 0.013,
+      "maximum_run_mean_ms": 0.014,
+      "run_means_ms": [
+        0.014,
+        0.014,
+        0.014,
+        0.013
+      ]
+    },
+    "control/1000x700/cpu_prepare_encode": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.518,
+      "minimum_run_mean_ms": 0.513,
+      "maximum_run_mean_ms": 0.526,
+      "run_means_ms": [
+        0.516,
+        0.52,
+        0.526,
+        0.513
+      ]
+    },
+    "control/1000x700/cpu_queue_submit_call": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.1235,
+      "minimum_run_mean_ms": 0.122,
+      "maximum_run_mean_ms": 0.125,
+      "run_means_ms": [
+        0.122,
+        0.123,
+        0.124,
+        0.125
+      ]
+    },
+    "control/1000x700/cpu_viewport_draw_total": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.6575,
+      "minimum_run_mean_ms": 0.654,
+      "maximum_run_mean_ms": 0.667,
+      "run_means_ms": [
+        0.655,
+        0.66,
+        0.667,
+        0.654
+      ]
+    },
+    "control/1256x756/cpu_paint_texture_call": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.017,
+      "minimum_run_mean_ms": 0.017,
+      "maximum_run_mean_ms": 0.017,
+      "run_means_ms": [
+        0.017,
+        0.017,
+        0.017,
+        0.017
+      ]
+    },
+    "control/1256x756/cpu_prepare_encode": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.512,
+      "minimum_run_mean_ms": 0.51,
+      "maximum_run_mean_ms": 0.518,
+      "run_means_ms": [
+        0.518,
+        0.511,
+        0.51,
+        0.513
+      ]
+    },
+    "control/1256x756/cpu_queue_submit_call": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.1235,
+      "minimum_run_mean_ms": 0.122,
+      "maximum_run_mean_ms": 0.124,
+      "run_means_ms": [
+        0.123,
+        0.122,
+        0.124,
+        0.124
+      ]
+    },
+    "control/1256x756/cpu_viewport_draw_total": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.6555,
+      "minimum_run_mean_ms": 0.653,
+      "maximum_run_mean_ms": 0.661,
+      "run_means_ms": [
+        0.661,
+        0.653,
+        0.654,
+        0.657
+      ]
+    },
+    "instrumented/1000x700/cpu_paint_texture_call": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.014,
+      "minimum_run_mean_ms": 0.014,
+      "maximum_run_mean_ms": 0.014,
+      "run_means_ms": [
+        0.014,
+        0.014,
+        0.014,
+        0.014
+      ]
+    },
+    "instrumented/1000x700/cpu_prepare_encode": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.62,
+      "minimum_run_mean_ms": 0.615,
+      "maximum_run_mean_ms": 0.623,
+      "run_means_ms": [
+        0.622,
+        0.618,
+        0.615,
+        0.623
+      ]
+    },
+    "instrumented/1000x700/cpu_queue_submit_call": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.052,
+      "minimum_run_mean_ms": 0.051,
+      "maximum_run_mean_ms": 0.053,
+      "run_means_ms": [
+        0.051,
+        0.052,
+        0.053,
+        0.052
+      ]
+    },
+    "instrumented/1000x700/cpu_viewport_draw_total": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.688,
+      "minimum_run_mean_ms": 0.685,
+      "maximum_run_mean_ms": 0.691,
+      "run_means_ms": [
+        0.69,
+        0.686,
+        0.685,
+        0.691
+      ]
+    },
+    "instrumented/1256x756/cpu_paint_texture_call": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.017,
+      "minimum_run_mean_ms": 0.017,
+      "maximum_run_mean_ms": 0.017,
+      "run_means_ms": [
+        0.017,
+        0.017,
+        0.017,
+        0.017
+      ]
+    },
+    "instrumented/1256x756/cpu_prepare_encode": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.618,
+      "minimum_run_mean_ms": 0.614,
+      "maximum_run_mean_ms": 0.62,
+      "run_means_ms": [
+        0.62,
+        0.618,
+        0.618,
+        0.614
+      ]
+    },
+    "instrumented/1256x756/cpu_queue_submit_call": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.052,
+      "minimum_run_mean_ms": 0.051,
+      "maximum_run_mean_ms": 0.052,
+      "run_means_ms": [
+        0.052,
+        0.051,
+        0.052,
+        0.052
+      ]
+    },
+    "instrumented/1256x756/cpu_viewport_draw_total": {
+      "run_count": 4,
+      "median_of_run_means_ms": 0.6895,
+      "minimum_run_mean_ms": 0.686,
+      "maximum_run_mean_ms": 0.692,
+      "run_means_ms": [
+        0.692,
+        0.689,
+        0.69,
+        0.686
+      ]
+    }
+  },
+  "runs": [
+    {
+      "run": "run-instrumented-1000-01",
+      "size": "1000x700",
+      "status": "complete",
+      "valid_samples": 60,
+      "unique_delta_ticks": [
+        8192,
+        9216,
+        10240
+      ],
+      "map_result_observed_latency_us_median": 44645.913,
+      "cpu_mean_ms": {
+        "cpu_prepare_encode": 0.622,
+        "cpu_queue_submit_call": 0.051,
+        "cpu_paint_texture_call": 0.014,
+        "cpu_viewport_draw_total": 0.69
+      }
+    },
+    {
+      "run": "run-instrumented-1000-02",
+      "size": "1000x700",
+      "status": "complete",
+      "valid_samples": 60,
+      "unique_delta_ticks": [
+        8192,
+        9216,
+        10240
+      ],
+      "map_result_observed_latency_us_median": 43751.8065,
+      "cpu_mean_ms": {
+        "cpu_prepare_encode": 0.618,
+        "cpu_queue_submit_call": 0.052,
+        "cpu_paint_texture_call": 0.014,
+        "cpu_viewport_draw_total": 0.686
+      }
+    },
+    {
+      "run": "run-instrumented-1000-03",
+      "size": "1000x700",
+      "status": "complete",
+      "valid_samples": 60,
+      "unique_delta_ticks": [
+        8192,
+        9216,
+        10240
+      ],
+      "map_result_observed_latency_us_median": 43619.708,
+      "cpu_mean_ms": {
+        "cpu_prepare_encode": 0.615,
+        "cpu_queue_submit_call": 0.053,
+        "cpu_paint_texture_call": 0.014,
+        "cpu_viewport_draw_total": 0.685
+      }
+    },
+    {
+      "run": "run-instrumented-1000-04",
+      "size": "1000x700",
+      "status": "complete",
+      "valid_samples": 60,
+      "unique_delta_ticks": [
+        8192,
+        9216,
+        10240
+      ],
+      "map_result_observed_latency_us_median": 43713.018500000006,
+      "cpu_mean_ms": {
+        "cpu_prepare_encode": 0.623,
+        "cpu_queue_submit_call": 0.052,
+        "cpu_paint_texture_call": 0.014,
+        "cpu_viewport_draw_total": 0.691
+      }
+    },
+    {
+      "run": "run-instrumented-1256-01",
+      "size": "1256x756",
+      "status": "complete",
+      "valid_samples": 60,
+      "unique_delta_ticks": [
+        9216,
+        10240,
+        11264
+      ],
+      "map_result_observed_latency_us_median": 46092.7735,
+      "cpu_mean_ms": {
+        "cpu_prepare_encode": 0.62,
+        "cpu_queue_submit_call": 0.052,
+        "cpu_paint_texture_call": 0.017,
+        "cpu_viewport_draw_total": 0.692
+      }
+    },
+    {
+      "run": "run-instrumented-1256-02",
+      "size": "1256x756",
+      "status": "partial",
+      "valid_samples": 59,
+      "unique_delta_ticks": [
+        9216,
+        10240,
+        11264
+      ],
+      "map_result_observed_latency_us_median": 46385.734,
+      "cpu_mean_ms": {
+        "cpu_prepare_encode": 0.618,
+        "cpu_queue_submit_call": 0.051,
+        "cpu_paint_texture_call": 0.017,
+        "cpu_viewport_draw_total": 0.689
+      }
+    },
+    {
+      "run": "run-instrumented-1256-03",
+      "size": "1256x756",
+      "status": "partial",
+      "valid_samples": 59,
+      "unique_delta_ticks": [
+        9216,
+        10240,
+        11264
+      ],
+      "map_result_observed_latency_us_median": 46051.2,
+      "cpu_mean_ms": {
+        "cpu_prepare_encode": 0.618,
+        "cpu_queue_submit_call": 0.052,
+        "cpu_paint_texture_call": 0.017,
+        "cpu_viewport_draw_total": 0.69
+      }
+    },
+    {
+      "run": "run-instrumented-1256-04",
+      "size": "1256x756",
+      "status": "complete",
+      "valid_samples": 60,
+      "unique_delta_ticks": [
+        9216,
+        10240,
+        11264
+      ],
+      "map_result_observed_latency_us_median": 45856.299,
+      "cpu_mean_ms": {
+        "cpu_prepare_encode": 0.614,
+        "cpu_queue_submit_call": 0.052,
+        "cpu_paint_texture_call": 0.017,
+        "cpu_viewport_draw_total": 0.686
+      }
+    }
+  ],
+  "screenshots_identical_by_size": {
+    "1000x700": true,
+    "1256x756": true
+  },
+  "desktop_restoration_snapshots_identical": true
+}

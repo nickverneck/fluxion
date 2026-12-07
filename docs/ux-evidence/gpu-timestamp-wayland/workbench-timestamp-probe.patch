@@ -1,0 +1,498 @@
+diff --git a/prototypes/workbench-ui/src/main.rs b/prototypes/workbench-ui/src/main.rs
+index d542065..daaf709 100644
+--- a/prototypes/workbench-ui/src/main.rs
++++ b/prototypes/workbench-ui/src/main.rs
+@@ -614,0 +615,7 @@ fn advance_frame_pacing_diagnostics(
++    let gpu_timestamp_report = viewport_scene
++        .borrow_mut()
++        .as_mut()
++        .and_then(viewport::Viewport::take_gpu_timestamp_diagnostics);
++    if let Some(gpu_timestamp_report) = gpu_timestamp_report {
++        let _ = writeln!(std::io::stderr().lock(), "{gpu_timestamp_report}");
++    }
+diff --git a/prototypes/workbench-ui/src/viewport.rs b/prototypes/workbench-ui/src/viewport.rs
+index cc0b2b9..8ac6978 100644
+--- a/prototypes/workbench-ui/src/viewport.rs
++++ b/prototypes/workbench-ui/src/viewport.rs
+@@ -11 +11,5 @@
+-use std::{cell::RefCell, rc::Rc, sync::Arc};
++use std::{
++    cell::RefCell,
++    rc::Rc,
++    sync::{Arc, Mutex},
++};
+@@ -60,0 +65,8 @@ const FRAME_DIAGNOSTICS_BATCH_SIZE: usize = 60;
++#[cfg(debug_assertions)]
++const GPU_TIMESTAMP_SAMPLE_LIMIT: usize = 60;
++#[cfg(debug_assertions)]
++const GPU_TIMESTAMP_QUERY_ENV: &str = "ELECTROCAD_GPU_TIMESTAMP_QUERIES";
++#[cfg(debug_assertions)]
++const GPU_TIMESTAMP_PAIR_BYTES: u64 = 2 * wgpu::QUERY_SIZE as u64;
++#[cfg(debug_assertions)]
++const GPU_TIMESTAMP_RESOLVE_BYTES: u64 = wgpu::QUERY_RESOLVE_BUFFER_ALIGNMENT;
+@@ -891,0 +904,380 @@ pub struct Viewport {
++    #[cfg(debug_assertions)]
++    gpu_timestamp_diagnostics: Option<GpuTimestampDiagnostics>,
++}
++
++#[cfg(debug_assertions)]
++#[derive(Clone, Copy, Debug, PartialEq)]
++struct GpuTimestampSample {
++    attempt_index: usize,
++    start_ticks: u64,
++    end_ticks: u64,
++    duration_ns: f64,
++    map_result_observed_latency: Duration,
++}
++
++#[cfg(debug_assertions)]
++#[derive(Default)]
++struct GpuTimestampCounters {
++    samples: Vec<GpuTimestampSample>,
++    unusable_samples: Vec<GpuTimestampUnusableSample>,
++    skipped_while_mapping: usize,
++    equal_ticks: usize,
++    reversed_ticks: usize,
++    map_errors: usize,
++    poll_errors: usize,
++}
++
++#[cfg(debug_assertions)]
++#[derive(Clone, Copy, Debug)]
++struct GpuTimestampUnusableSample {
++    attempt_index: usize,
++    start_ticks: u64,
++    end_ticks: u64,
++    reason: GpuTimestampUnusable,
++}
++
++#[cfg(debug_assertions)]
++struct GpuTimestampDiagnostics {
++    query_set: wgpu::QuerySet,
++    resolve_buffer: wgpu::Buffer,
++    readback_buffer: wgpu::Buffer,
++    map_result: Arc<Mutex<Option<Result<(), wgpu::BufferAsyncError>>>>,
++    timestamp_period_ns: f32,
++    in_flight: bool,
++    attempt_index: usize,
++    attempted_samples: usize,
++    submitted_at: Option<Instant>,
++    counters: GpuTimestampCounters,
++    finished: bool,
++    reported: bool,
++}
++
++#[cfg(debug_assertions)]
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum GpuTimestampUnusable {
++    EqualTicks,
++    ReversedTicks,
++    InvalidPeriod,
++    NonFiniteDuration,
++}
++
++#[cfg(debug_assertions)]
++fn gpu_timestamp_duration_ns(
++    start_ticks: u64,
++    end_ticks: u64,
++    timestamp_period_ns: f32,
++) -> Result<f64, GpuTimestampUnusable> {
++    if !timestamp_period_ns.is_finite() || timestamp_period_ns <= 0.0 {
++        return Err(GpuTimestampUnusable::InvalidPeriod);
++    }
++    if end_ticks == start_ticks {
++        return Err(GpuTimestampUnusable::EqualTicks);
++    }
++    if end_ticks < start_ticks {
++        return Err(GpuTimestampUnusable::ReversedTicks);
++    }
++    let duration_ns = (end_ticks - start_ticks) as f64 * f64::from(timestamp_period_ns);
++    if duration_ns.is_finite() && duration_ns > 0.0 {
++        Ok(duration_ns)
++    } else {
++        Err(GpuTimestampUnusable::NonFiniteDuration)
++    }
++}
++
++#[cfg(debug_assertions)]
++fn gpu_timestamp_missing_features(device_features: wgpu::Features) -> wgpu::Features {
++    let required_features =
++        wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS;
++    required_features.difference(device_features)
++}
++
++#[cfg(debug_assertions)]
++impl GpuTimestampDiagnostics {
++    fn from_environment(device: &wgpu::Device, queue: &wgpu::Queue) -> Option<Self> {
++        if !frame_diagnostics_enabled(std::env::var(GPU_TIMESTAMP_QUERY_ENV).ok().as_deref()) {
++            return None;
++        }
++        let missing = gpu_timestamp_missing_features(device.features());
++        if !missing.is_empty() {
++            eprintln!(
++                "[gpu-timestamp] status=unavailable reason=device-missing-features missing={missing:?}"
++            );
++            return None;
++        }
++        let timestamp_period_ns = queue.get_timestamp_period();
++        if !timestamp_period_ns.is_finite() || timestamp_period_ns <= 0.0 {
++            eprintln!(
++                "[gpu-timestamp] status=unavailable reason=invalid-timestamp-period period_ns={timestamp_period_ns}"
++            );
++            return None;
++        }
++
++        eprintln!(
++            "[gpu-timestamp] status=enabled scope=viewport-command-stream-only timestamp_period_ns={timestamp_period_ns} samples_requested={GPU_TIMESTAMP_SAMPLE_LIMIT}"
++        );
++        Some(Self {
++            query_set: device.create_query_set(&wgpu::QuerySetDescriptor {
++                label: Some("electrocad-viewport-gpu-timestamps"),
++                ty: wgpu::QueryType::Timestamp,
++                count: 2,
++            }),
++            resolve_buffer: device.create_buffer(&wgpu::BufferDescriptor {
++                label: Some("electrocad-viewport-gpu-timestamp-resolve"),
++                size: GPU_TIMESTAMP_RESOLVE_BYTES,
++                usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC,
++                mapped_at_creation: false,
++            }),
++            readback_buffer: device.create_buffer(&wgpu::BufferDescriptor {
++                label: Some("electrocad-viewport-gpu-timestamp-readback"),
++                size: GPU_TIMESTAMP_PAIR_BYTES,
++                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
++                mapped_at_creation: false,
++            }),
++            map_result: Arc::new(Mutex::new(None)),
++            timestamp_period_ns,
++            in_flight: false,
++            attempt_index: 0,
++            attempted_samples: 0,
++            submitted_at: None,
++            counters: GpuTimestampCounters {
++                samples: Vec::with_capacity(GPU_TIMESTAMP_SAMPLE_LIMIT),
++                unusable_samples: Vec::with_capacity(GPU_TIMESTAMP_SAMPLE_LIMIT),
++                ..Default::default()
++            },
++            finished: false,
++            reported: false,
++        })
++    }
++
++    fn begin_frame(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder) -> bool {
++        if self.finished && !self.in_flight {
++            return false;
++        }
++        if device.poll(wgpu::PollType::Poll).is_err() {
++            self.counters.poll_errors = self.counters.poll_errors.saturating_add(1);
++        }
++        self.collect_mapped_result();
++        if self.finished {
++            return false;
++        }
++        if self.in_flight {
++            self.counters.skipped_while_mapping =
++                self.counters.skipped_while_mapping.saturating_add(1);
++            return false;
++        }
++        encoder.write_timestamp(&self.query_set, 0);
++        self.attempted_samples = self.attempted_samples.saturating_add(1);
++        self.attempt_index = self.attempted_samples;
++        self.in_flight = true;
++        true
++    }
++
++    fn end_frame(&self, encoder: &mut wgpu::CommandEncoder) {
++        if !self.in_flight {
++            return;
++        }
++        encoder.write_timestamp(&self.query_set, 1);
++        encoder.resolve_query_set(&self.query_set, 0..2, &self.resolve_buffer, 0);
++        encoder.copy_buffer_to_buffer(
++            &self.resolve_buffer,
++            0,
++            &self.readback_buffer,
++            0,
++            GPU_TIMESTAMP_PAIR_BYTES,
++        );
++    }
++
++    fn submitted(&mut self) {
++        if !self.in_flight {
++            return;
++        }
++        self.submitted_at = Some(Instant::now());
++        let map_result = Arc::clone(&self.map_result);
++        self.readback_buffer
++            .slice(0..GPU_TIMESTAMP_PAIR_BYTES)
++            .map_async(wgpu::MapMode::Read, move |result| {
++                if let Ok(mut state) = map_result.lock() {
++                    *state = Some(result);
++                }
++            });
++    }
++
++    fn collect_mapped_result(&mut self) {
++        let result = self
++            .map_result
++            .lock()
++            .ok()
++            .and_then(|mut state| state.take());
++        let Some(result) = result else {
++            return;
++        };
++        let map_result_observed_latency = self
++            .submitted_at
++            .map_or(Duration::ZERO, |submitted_at| submitted_at.elapsed());
++        match result {
++            Ok(()) => {
++                let view = match self
++                    .readback_buffer
++                    .slice(0..GPU_TIMESTAMP_PAIR_BYTES)
++                    .get_mapped_range()
++                {
++                    Ok(view) => view,
++                    Err(_) => {
++                        self.counters.map_errors = self.counters.map_errors.saturating_add(1);
++                        self.submitted_at = None;
++                        self.in_flight = false;
++                        return;
++                    }
++                };
++                let start_ticks = u64::from_le_bytes(
++                    view[0..8]
++                        .try_into()
++                        .expect("mapped timestamp pair contains its start tick"),
++                );
++                let end_ticks = u64::from_le_bytes(
++                    view[8..16]
++                        .try_into()
++                        .expect("mapped timestamp pair contains its end tick"),
++                );
++                drop(view);
++                self.readback_buffer.unmap();
++                match gpu_timestamp_duration_ns(start_ticks, end_ticks, self.timestamp_period_ns) {
++                    Ok(duration_ns) => {
++                        self.counters.samples.push(GpuTimestampSample {
++                            attempt_index: self.attempt_index,
++                            start_ticks,
++                            end_ticks,
++                            duration_ns,
++                            map_result_observed_latency,
++                        });
++                    }
++                    Err(GpuTimestampUnusable::EqualTicks) => {
++                        self.counters.equal_ticks = self.counters.equal_ticks.saturating_add(1);
++                        self.counters
++                            .unusable_samples
++                            .push(GpuTimestampUnusableSample {
++                                attempt_index: self.attempt_index,
++                                start_ticks,
++                                end_ticks,
++                                reason: GpuTimestampUnusable::EqualTicks,
++                            });
++                    }
++                    Err(GpuTimestampUnusable::ReversedTicks) => {
++                        self.counters.reversed_ticks =
++                            self.counters.reversed_ticks.saturating_add(1);
++                        self.counters
++                            .unusable_samples
++                            .push(GpuTimestampUnusableSample {
++                                attempt_index: self.attempt_index,
++                                start_ticks,
++                                end_ticks,
++                                reason: GpuTimestampUnusable::ReversedTicks,
++                            });
++                    }
++                    Err(error) => {
++                        self.counters.map_errors = self.counters.map_errors.saturating_add(1);
++                        self.counters
++                            .unusable_samples
++                            .push(GpuTimestampUnusableSample {
++                                attempt_index: self.attempt_index,
++                                start_ticks,
++                                end_ticks,
++                                reason: error,
++                            });
++                    }
++                }
++            }
++            Err(_) => {
++                self.counters.map_errors = self.counters.map_errors.saturating_add(1);
++            }
++        }
++        self.submitted_at = None;
++        self.in_flight = false;
++        if self.counters.samples.len() >= GPU_TIMESTAMP_SAMPLE_LIMIT {
++            self.finished = true;
++        }
++    }
++
++    fn take_report(&mut self) -> Option<String> {
++        if self.reported {
++            return None;
++        }
++        self.finished = true;
++        self.reported = true;
++        let mut durations_ns: Vec<_> = self
++            .counters
++            .samples
++            .iter()
++            .map(|sample| sample.duration_ns)
++            .collect();
++        durations_ns.sort_by(f64::total_cmp);
++        let mut latencies_us: Vec<_> = self
++            .counters
++            .samples
++            .iter()
++            .map(|sample| sample.map_result_observed_latency.as_secs_f64() * 1.0e6)
++            .collect();
++        latencies_us.sort_by(f64::total_cmp);
++        let mut deltas: Vec<_> = self
++            .counters
++            .samples
++            .iter()
++            .map(|sample| sample.end_ticks - sample.start_ticks)
++            .collect();
++        deltas.sort_unstable();
++        deltas.dedup();
++        let median = |values: &[f64]| -> Option<f64> {
++            (!values.is_empty()).then(|| values[values.len() / 2])
++        };
++        let mut report = format!(
++            "[gpu-timestamp-summary] status={} scope=viewport-command-stream-only requested={} attempts={} valid={} pending_at_report={} skipped_while_mapping={} equal_ticks={} reversed_ticks={} unusable_query_pairs={} map_errors={} poll_errors={} timestamp_period_ns={:.9} distinct_delta_ticks={} min_delta_ticks={:?} max_delta_ticks={:?} duration_ns_median={:?} duration_ns_min={:?} duration_ns_max={:?} map_result_observed_latency_us_median={:?}",
++            if self.counters.samples.len() >= GPU_TIMESTAMP_SAMPLE_LIMIT {
++                "complete"
++            } else {
++                "partial"
++            },
++            GPU_TIMESTAMP_SAMPLE_LIMIT,
++            self.attempted_samples,
++            self.counters.samples.len(),
++            self.in_flight,
++            self.counters.skipped_while_mapping,
++            self.counters.equal_ticks,
++            self.counters.reversed_ticks,
++            self.counters.unusable_samples.len(),
++            self.counters.map_errors,
++            self.counters.poll_errors,
++            self.timestamp_period_ns,
++            deltas.len(),
++            deltas.first(),
++            deltas.last(),
++            median(&durations_ns),
++            durations_ns.first(),
++            durations_ns.last(),
++            median(&latencies_us),
++        );
++        for sample in &self.counters.samples {
++            use std::fmt::Write as _;
++            let _ = write!(
++                report,
++                "\n[gpu-timestamp-sample] index={} status=valid start_ticks={} end_ticks={} delta_ticks={} duration_ns={:.3} map_result_observed_latency_us={:.3}",
++                sample.attempt_index,
++                sample.start_ticks,
++                sample.end_ticks,
++                sample.end_ticks - sample.start_ticks,
++                sample.duration_ns,
++                sample.map_result_observed_latency.as_secs_f64() * 1.0e6,
++            );
++        }
++        for sample in &self.counters.unusable_samples {
++            use std::fmt::Write as _;
++            let _ = write!(
++                report,
++                "\n[gpu-timestamp-sample] index={} status=unusable reason={:?} start_ticks={} end_ticks={}",
++                sample.attempt_index,
++                sample.reason,
++                sample.start_ticks,
++                sample.end_ticks,
++            );
++        }
++        Some(report)
++    }
+@@ -1240,0 +1633,7 @@ impl Viewport {
++    #[cfg(debug_assertions)]
++    pub fn take_gpu_timestamp_diagnostics(&mut self) -> Option<String> {
++        self.gpu_timestamp_diagnostics
++            .as_mut()
++            .and_then(GpuTimestampDiagnostics::take_report)
++    }
++
+@@ -1339,0 +1739,2 @@ impl Viewport {
++        #[cfg(debug_assertions)]
++        let gpu_timestamp_diagnostics = GpuTimestampDiagnostics::from_environment(&device, &queue);
+@@ -1356,0 +1758,2 @@ impl Viewport {
++            #[cfg(debug_assertions)]
++            gpu_timestamp_diagnostics,
+@@ -1441,0 +1845,5 @@ impl Viewport {
++        #[cfg(debug_assertions)]
++        let gpu_timestamp_active = self
++            .gpu_timestamp_diagnostics
++            .as_mut()
++            .is_some_and(|diagnostics| diagnostics.begin_frame(&self.device, &mut encoder));
+@@ -1487,0 +1896,7 @@ impl Viewport {
++        #[cfg(debug_assertions)]
++        if gpu_timestamp_active {
++            self.gpu_timestamp_diagnostics
++                .as_ref()
++                .expect("active GPU timestamp capture has diagnostics state")
++                .end_frame(&mut encoder);
++        }
+@@ -1497,0 +1913,7 @@ impl Viewport {
++        if gpu_timestamp_active {
++            self.gpu_timestamp_diagnostics
++                .as_mut()
++                .expect("active GPU timestamp capture has diagnostics state")
++                .submitted();
++        }
++        #[cfg(debug_assertions)]
+@@ -2995,0 +3418,2 @@ mod tests {
++    #[cfg(debug_assertions)]
++    use super::{gpu_timestamp_duration_ns, gpu_timestamp_missing_features, GpuTimestampUnusable};
+@@ -3026,0 +3451,45 @@ mod tests {
++    #[cfg(debug_assertions)]
++    #[test]
++    fn gpu_timestamp_pair_validation_rejects_unordered_and_zero_tick_samples() {
++        assert_eq!(
++            gpu_timestamp_duration_ns(100, 100, 1.0),
++            Err(GpuTimestampUnusable::EqualTicks)
++        );
++        assert_eq!(
++            gpu_timestamp_duration_ns(101, 100, 1.0),
++            Err(GpuTimestampUnusable::ReversedTicks)
++        );
++        assert_eq!(
++            gpu_timestamp_duration_ns(1, 2, 0.0),
++            Err(GpuTimestampUnusable::InvalidPeriod)
++        );
++    }
++
++    #[cfg(debug_assertions)]
++    #[test]
++    fn gpu_timestamp_duration_uses_queue_period_in_nanoseconds_per_tick() {
++        // Reference: 25 ticks × 2.5 ns/tick = 62.5 ns. The query is synthetic;
++        // this checks unit conversion and ordering, not adapter timing accuracy.
++        assert_eq!(gpu_timestamp_duration_ns(1_000, 1_025, 2.5), Ok(62.5));
++        assert!(gpu_timestamp_duration_ns(1_000, u64::MAX, f32::MAX)
++            .expect("finite u64 ticks and f32 period fit in f64")
++            .is_finite());
++    }
++
++    #[cfg(debug_assertions)]
++    #[test]
++    fn gpu_timestamp_device_capability_requires_both_encoder_query_features() {
++        let timestamp = wgpu::Features::TIMESTAMP_QUERY;
++        let encoder = wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS;
++        assert_eq!(
++            gpu_timestamp_missing_features(wgpu::Features::empty()),
++            timestamp | encoder
++        );
++        assert_eq!(gpu_timestamp_missing_features(timestamp), encoder);
++        assert_eq!(gpu_timestamp_missing_features(encoder), timestamp);
++        assert_eq!(
++            gpu_timestamp_missing_features(timestamp | encoder),
++            wgpu::Features::empty()
++        );
++    }
++

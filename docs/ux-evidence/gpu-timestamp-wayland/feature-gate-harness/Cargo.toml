@@ -1,0 +1,9 @@
+[package]
+name = "electrocad-gpu-timestamp-feature-tests"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+wgpu = "=30.0.2"
+
+[workspace]

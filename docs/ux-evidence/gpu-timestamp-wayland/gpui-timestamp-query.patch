@@ -1,0 +1,143 @@
+--- a/src/gpui_wgpu.rs
++++ b/src/gpui_wgpu.rs
+@@ -6,0 +7 @@
++mod timestamp_features;
+--- a/src/timestamp_features.rs
++++ b/src/timestamp_features.rs
+@@ -0,0 +1,54 @@
++pub(crate) const GPU_TIMESTAMP_QUERY_ENV: &str = "ELECTROCAD_GPU_TIMESTAMP_QUERIES";
++pub(crate) const GPU_TIMESTAMP_FEATURES: wgpu::Features =
++    wgpu::Features::TIMESTAMP_QUERY.union(wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS);
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum TimestampFeatureRequest {
++    Disabled,
++    Enabled(wgpu::Features),
++    Unsupported(wgpu::Features),
++}
++
++pub(crate) fn timestamp_feature_request(
++    opted_in: bool,
++    adapter_features: wgpu::Features,
++) -> TimestampFeatureRequest {
++    if !opted_in {
++        return TimestampFeatureRequest::Disabled;
++    }
++    let missing = GPU_TIMESTAMP_FEATURES.difference(adapter_features);
++    if missing.is_empty() {
++        TimestampFeatureRequest::Enabled(GPU_TIMESTAMP_FEATURES)
++    } else {
++        TimestampFeatureRequest::Unsupported(missing)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{TimestampFeatureRequest, timestamp_feature_request};
++
++    #[test]
++    fn diagnostic_timestamp_feature_request_is_opt_in_and_requires_both_features() {
++        let timestamp = wgpu::Features::TIMESTAMP_QUERY;
++        let encoder = wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS;
++        let required = timestamp | encoder;
++
++        assert_eq!(
++            timestamp_feature_request(false, required),
++            TimestampFeatureRequest::Disabled
++        );
++        assert_eq!(
++            timestamp_feature_request(true, wgpu::Features::empty()),
++            TimestampFeatureRequest::Unsupported(required)
++        );
++        assert_eq!(
++            timestamp_feature_request(true, timestamp),
++            TimestampFeatureRequest::Unsupported(encoder)
++        );
++        assert_eq!(
++            timestamp_feature_request(true, required),
++            TimestampFeatureRequest::Enabled(required)
++        );
++    }
++}
+--- a/src/wgpu_context.rs
++++ b/src/wgpu_context.rs
+@@ -0,0 +1,4 @@
++use crate::timestamp_features::{
++    GPU_TIMESTAMP_FEATURES, GPU_TIMESTAMP_QUERY_ENV, TimestampFeatureRequest,
++    timestamp_feature_request,
++};
+@@ -541,3 +545,2 @@
+-        let dual_source_blending = adapter
+-            .features()
+-            .contains(wgpu::Features::DUAL_SOURCE_BLENDING);
++        let adapter_features = adapter.features();
++        let dual_source_blending = adapter_features.contains(wgpu::Features::DUAL_SOURCE_BLENDING);
+@@ -571,4 +574 @@
+-        if adapter
+-            .features()
+-            .contains(wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES)
+-        {
++        if adapter_features.contains(wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES) {
+@@ -575,0 +576,34 @@
++        }
++
++        let timestamp_opt_in = cfg!(debug_assertions)
++            && std::env::var(GPU_TIMESTAMP_QUERY_ENV)
++                .is_ok_and(|value| matches!(value.as_str(), "1" | "true"));
++        if timestamp_opt_in {
++            let info = adapter.get_info();
++            eprintln!(
++                "[gpu-timestamp-adapter] name={:?} backend={:?} device_type={:?} vendor={:#06x} device={:#06x} driver={:?} driver_info={:?}",
++                info.name,
++                info.backend,
++                info.device_type,
++                info.vendor,
++                info.device,
++                info.driver,
++                info.driver_info,
++            );
++            eprintln!(
++                "[gpu-timestamp-adapter-features] timestamp_query={} timestamp_query_inside_encoders={}",
++                adapter_features.contains(wgpu::Features::TIMESTAMP_QUERY),
++                adapter_features.contains(wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS),
++            );
++        }
++        match timestamp_feature_request(timestamp_opt_in, adapter_features) {
++            TimestampFeatureRequest::Disabled => {}
++            TimestampFeatureRequest::Enabled(features) => {
++                required_features |= features;
++                log::info!("Diagnostic GPU timestamp queries enabled: {features:?}");
++            }
++            TimestampFeatureRequest::Unsupported(missing) => {
++                log::warn!(
++                    "Diagnostic GPU timestamp queries unavailable: adapter lacks {missing:?}"
++                );
++            }
+@@ -633,4 +667,23 @@
+-            None => adapter
+-                .request_device(&descriptor)
+-                .await
+-                .map_err(|e| anyhow::anyhow!("Failed to create wgpu device: {e}"))?,
++            None => match adapter.request_device(&descriptor).await {
++                Ok(created) => created,
++                Err(timestamp_error) if required_features.contains(GPU_TIMESTAMP_FEATURES) => {
++                    log::warn!(
++                        "Creating wgpu device with diagnostic GPU timestamps failed ({timestamp_error}); retrying without optional timestamp features"
++                    );
++                    let fallback_descriptor = wgpu::DeviceDescriptor {
++                        required_features: required_features.difference(GPU_TIMESTAMP_FEATURES),
++                        ..descriptor
++                    };
++                    adapter
++                        .request_device(&fallback_descriptor)
++                        .await
++                        .map_err(|fallback_error| {
++                            anyhow::anyhow!(
++                                "Failed to create wgpu device with and without diagnostic timestamps: first={timestamp_error}; fallback={fallback_error}"
++                            )
++                        })?
++                }
++                Err(error) => {
++                    return Err(anyhow::anyhow!("Failed to create wgpu device: {error}"));
++                }
++            },

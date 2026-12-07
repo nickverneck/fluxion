@@ -1,0 +1,59 @@
+{
+  "experiment": "opt-in viewport-only wgpu GPU timestamp query diagnostic",
+  "worktree": "/tmp/fluxion-gpu-timestamp",
+  "branch": "codex/gpu-timestamp-query",
+  "base_commit": "26f86f587c3d79e069404062bcf99f3d81c523ce",
+  "current_head": "26f86f587c3d79e069404062bcf99f3d81c523ce",
+  "product_merge_or_push": false,
+  "temporary_cargo_override": "[patch.crates-io] bite-gp-wgpu = { path = \"/dev/shm/electrocad-bite-gp-wgpu-timestamp\" }",
+  "registry_crate": {
+    "name": "bite-gp-wgpu",
+    "version": "1.25.203",
+    "registry_archive": "/home/nick/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/bite-gp-wgpu-1.25.203.crate",
+    "registry_archive_sha256": "521a0c88d3e34ed28ae734d03b4d81dcea55835d8986138f74574b5370bb6aea",
+    "crate_manifest_sha256": "3cb80efb13943bb623ed6caa0241d25945582a35272fc019a1335fd66ac998fa"
+  },
+  "patches": {
+    "gpui": "gpui-timestamp-query.patch",
+    "gpui_sha256": "22405f14f6a2fa71bf6a53a95c3b22891412c52c7ce43fd6ec6768f9de3cd38c",
+    "workbench": "workbench-timestamp-probe.patch",
+    "workbench_sha256": "baf320182bb9936e563831be0c95c71c3f977083c78444259fc754e4c081bb86",
+    "temporary_gpui_source_hashes": {
+      "src/wgpu_context.rs": "69f38bf6ec3d883a1fca4bc535581e1c3b98927d3f2f2db6ec15dd04511cecd4",
+      "src/gpui_wgpu.rs": "8d5d83e75d7697bca8b4ad92da92416cf51b3746ed7e814f334678166d20ae03",
+      "src/timestamp_features.rs": "78e3da8c0fc987aa1f579c49c27b5288db54db2e2cf75fa0787e6585ec222cde"
+    }
+  },
+  "binary": {
+    "path_at_capture": "/dev/shm/electrocad-gpu-timestamp-debug",
+    "sha256": "4d4f67f432e77fe7f32cb19238d3491b22b06ff6d8bc87947eccf5a71b509f4b"
+  },
+  "capture": {
+    "original_output_path": "/dev/shm/electrocad-gpu-timestamp-final-capture",
+    "archived_evidence_path": "/tmp/fluxion-gpu-timestamp/docs/ux-evidence/gpu-timestamp-wayland",
+    "native_wayland": true,
+    "sizes_logical_px": [
+      [
+        1000,
+        700
+      ],
+      [
+        1256,
+        756
+      ]
+    ],
+    "measured_runs": {
+      "control_per_size": 4,
+      "instrumented_per_size": 4
+    },
+    "valid_instrumented_samples": 478
+  },
+  "screenshots": {
+    "screen-control-1000.png": "92f3e568eee5e8af5096c22ed520718f58864f050a23510cb3e37c0c9271886f",
+    "screen-instrumented-1000.png": "92f3e568eee5e8af5096c22ed520718f58864f050a23510cb3e37c0c9271886f",
+    "screen-control-1256.png": "50e605d44fdee4a9fec72cd601938ba37e24fb8b327f3b9ebea233b8fd6dabb2",
+    "screen-instrumented-1256.png": "50e605d44fdee4a9fec72cd601938ba37e24fb8b327f3b9ebea233b8fd6dabb2"
+  },
+  "shared_target_dir": "/home/nick/dev/fluxion/target",
+  "note": "Cargo.toml and Cargo.lock path override changes are intentionally absent from the workbench source patch and must not be shipped."
+}

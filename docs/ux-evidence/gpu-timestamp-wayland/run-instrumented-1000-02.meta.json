@@ -1,0 +1,20 @@
+{
+  "condition": "instrumented",
+  "window_logical_px": [
+    1000,
+    700
+  ],
+  "native_wayland": true,
+  "xwayland": false,
+  "binary_sha256": "4d4f67f432e77fe7f32cb19238d3491b22b06ff6d8bc87947eccf5a71b509f4b",
+  "client_file": "run-instrumented-1000-02-client.json",
+  "log_file": "run-instrumented-1000-02.log",
+  "frame_summary": "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px=1000x700 elapsed_ms=3043 redraw_requests=64 gpui_animated_present_call_interval=present_call_interval[n=59]_ms[min/mean/p50/p95/max]=43.450/46.634/43.876/66.617/67.633 gpui_window_draw_wall_time=window_draw[n=64]_ms[min/mean/p50/p95/max]=41.484/42.999/41.910/42.467/105.775 gpui_dirty_to_host_submission_wall_time=dirty_to_host_submission[n=62]_ms[min/mean/p50/p95/max]=42.107/42.745/42.500/43.319/52.855 compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured gpui_draw_journal_events=64 gpui_draw_phase_request_layout[n=64]_ms[mean/p50/p95/max]=3.709/3.615/3.640/8.824 gpui_draw_phase_prepaint[n=64]_ms[mean/p50/p95/max]=26.476/25.939/26.216/60.320 gpui_draw_phase_paint[n=64]_ms[mean/p50/p95/max]=11.869/11.400/11.680/35.749 gpui_view_self_floor_us=500 gpui_view_self_top=electrocad_workbench_prototype::Workbench.paint[n=64]_ms[total/mean/max]=759.048/11.860/35.738|electrocad_workbench_prototype::Workbench.request_layout[n=64]_ms[total/mean/max]=236.589/3.697/8.801|electrocad_workbench_prototype::Workbench.prepaint[n=64]_ms[total/mean/max]=98.525/1.539/1.679 refresh_ms=33.333:frames_drawn=64,frames_on_time=0,frames_late=61,missed_refreshes=61,frames_unmeasured=1",
+  "timestamp_summary": "[gpu-timestamp-summary] status=complete scope=viewport-command-stream-only requested=60 attempts=60 valid=60 pending_at_report=false skipped_while_mapping=0 equal_ticks=0 reversed_ticks=0 unusable_query_pairs=0 map_errors=0 poll_errors=0 timestamp_period_ns=1.000000000 distinct_delta_ticks=3 min_delta_ticks=Some(8192) max_delta_ticks=Some(10240) duration_ns_median=Some(9216.0) duration_ns_min=Some(8192.0) duration_ns_max=Some(10240.0) map_result_observed_latency_us_median=Some(43754.492)",
+  "timestamp_unavailable": null,
+  "raw_valid_samples": 60,
+  "timestamp_status": "complete",
+  "exit_code_after_compositor_close": 0,
+  "elapsed_seconds_including_startup_capture_and_close": 3.626,
+  "warmup": false
+}

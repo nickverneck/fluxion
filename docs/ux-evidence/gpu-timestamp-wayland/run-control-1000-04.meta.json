@@ -1,0 +1,20 @@
+{
+  "condition": "control",
+  "window_logical_px": [
+    1000,
+    700
+  ],
+  "native_wayland": true,
+  "xwayland": false,
+  "binary_sha256": "4d4f67f432e77fe7f32cb19238d3491b22b06ff6d8bc87947eccf5a71b509f4b",
+  "client_file": "run-control-1000-04-client.json",
+  "log_file": "run-control-1000-04.log",
+  "frame_summary": "[gpui-frame-pacing] workload=fixed-scene-continuous-redraw window_logical_px=1000x700 elapsed_ms=3020 redraw_requests=64 gpui_animated_present_call_interval=present_call_interval[n=59]_ms[min/mean/p50/p95/max]=43.057/46.099/43.581/67.043/68.157 gpui_window_draw_wall_time=window_draw[n=64]_ms[min/mean/p50/p95/max]=41.189/43.024/41.746/43.942/107.414 gpui_dirty_to_host_submission_wall_time=dirty_to_host_submission[n=62]_ms[min/mean/p50/p95/max]=41.779/42.742/42.369/44.040/57.278 compositor_presentation_timestamp=unavailable gpu_execution_time=unmeasured gpui_draw_journal_events=64 gpui_draw_phase_request_layout[n=64]_ms[mean/p50/p95/max]=3.762/3.636/3.940/8.948 gpui_draw_phase_prepaint[n=64]_ms[mean/p50/p95/max]=26.480/25.841/26.816/61.597 gpui_draw_phase_paint[n=64]_ms[mean/p50/p95/max]=11.846/11.338/12.529/35.928 gpui_view_self_floor_us=500 gpui_view_self_top=electrocad_workbench_prototype::Workbench.paint[n=64]_ms[total/mean/max]=757.610/11.838/35.915|electrocad_workbench_prototype::Workbench.request_layout[n=64]_ms[total/mean/max]=239.918/3.749/8.924|electrocad_workbench_prototype::Workbench.prepaint[n=64]_ms[total/mean/max]=98.885/1.545/1.859 refresh_ms=33.333:frames_drawn=64,frames_on_time=0,frames_late=61,missed_refreshes=61,frames_unmeasured=1",
+  "timestamp_summary": null,
+  "timestamp_unavailable": null,
+  "raw_valid_samples": 0,
+  "timestamp_status": "not-instrumented",
+  "exit_code_after_compositor_close": 0,
+  "elapsed_seconds_including_startup_capture_and_close": 3.58,
+  "warmup": false
+}
