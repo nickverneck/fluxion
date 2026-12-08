@@ -442,6 +442,51 @@ The model excludes finite-end effects, propagation delay,
 winding and core effects, eddy currents, back-reaction on the circuit, and a
 full Maxwell solution.
 
+### Ideal long-solenoid inductance, energy, and winding EMF
+
+`ideal_long_air_core_solenoid_energy_sample` uses the same explicitly bounded
+linear-current interval and ideal geometry as the induction API. For total
+turns `N`, length `ell`, radius `R`, and endpoint currents `I₀` and `I₁`, it
+returns typed SI inductance, endpoint magnetic energies, signed energy change,
+and winding-induced EMF:
+
+```text
+L = μ₀ N² π R² / ell
+W₀ = ½ L I₀²                 W₁ = ½ L I₁²
+ΔW = W₁ − W₀ = ½ L (I₁−I₀)(I₁+I₀)
+EMF_winding = −L dI/dt
+```
+
+The energy change uses the factored expression directly instead of subtracting
+the rounded endpoint energy values. Intermediate products are scaled in binary
+when direct evaluation would overflow, underflow, or pass through a subnormal
+value; its winding EMF is computed directly from `L (I₁−I₀)/(t₁−t₀)`, so an
+unrepresentable intermediate current slope does not prevent a representable
+EMF result. A nonzero output that cannot be represented is returned as
+`FieldError::FieldOutOfRange`. The winding EMF is the Faraday/Lenz line
+integral around all turns and has the opposite sign to the passive-sign
+terminal voltage `+L dI/dt` of an ideal inductor.
+
+The inductance expression follows [MIT OpenCourseWare 8.02, Chapter 11,
+Example 11.2](https://ocw.mit.edu/courses/8-02t-electricity-and-magnetism-spring-2005/5039d9b38e0e96be41771c5455731e34_chap11inductance.pdf#page=6).
+The stored-energy expression and field-energy density follow its [Example
+11.5 and Section 11.3](https://ocw.mit.edu/courses/8-02t-electricity-and-magnetism-spring-2005/5039d9b38e0e96be41771c5455731e34_chap11inductance.pdf#page=11).
+The API is an ideal long-solenoid estimate with uniform interior `B`, zero
+exterior `B`, air treated as vacuum, and no end effects, leakage, winding
+geometry, core, losses, or propagation. It is a component-level diagnostic;
+it does not update the simulation energy ledger. If a lumped circuit inductor
+already owns this magnetic storage, do not account for this value again.
+
+Tests compare the inductance against independently evaluated flux linkage and
+compare `½LI²` against the field-volume integral `∫B²/(2μ₀)dV`. They compare
+the winding EMF against `N·2πR·Eφ(R)` from the induction API and check the
+linear-interval identity `∫EMF·I dt = −ΔW` for increasing, decreasing, and
+polarity-crossing ramps. Ordinary analytic references use the documented
+`2×10⁻¹⁴` relative arithmetic tolerance; subnormal-factor and extreme-range
+cases exercise scaled binary arithmetic and explicit errors. These checks
+validate the formulas and implementation arithmetic, not finite-solenoid
+accuracy.
+
 ## Constants, numerical behavior, and validation
 
 `VACUUM_PERMEABILITY_HENRY_PER_METER` uses the 2022 CODATA recommended value

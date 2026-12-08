@@ -18,7 +18,8 @@ pub use discharge::{
 };
 pub use export::write_magnetic_field_frames_csv;
 pub use induction::{
-    ideal_long_air_core_solenoid_induction_sample, SolenoidCurrentInterval, SolenoidInductionSample,
+    ideal_long_air_core_solenoid_energy_sample, ideal_long_air_core_solenoid_induction_sample,
+    SolenoidCurrentInterval, SolenoidEnergySample, SolenoidInductionSample,
 };
 pub use materials::ElectromagneticMaterialProfile;
 pub use solid_round_conductor::{
