@@ -1,0 +1,376 @@
+{
+  "results-top-1000": {
+    "window_size": [
+      1000,
+      700
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "field-enter-1000": {
+    "window_size": [
+      1000,
+      700
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "field-pointer-1000": {
+    "window_size": [
+      1000,
+      700
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "field-space-1000": {
+    "window_size": [
+      1000,
+      700
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "field-enter-1256": {
+    "window_size": [
+      1256,
+      756
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "field-space-1256": {
+    "window_size": [
+      1256,
+      756
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "field-pointer-1256": {
+    "window_size": [
+      1256,
+      756
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "sample-3599-1256": {
+    "window_size": [
+      1256,
+      756
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3599 of 3600 · t = 3599 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "sample-restored-1256": {
+    "window_size": [
+      1256,
+      756
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "return-selected-1256": {
+    "window_size": [
+      1256,
+      756
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Return conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  },
+  "outbound-restored-1256": {
+    "window_size": [
+      1256,
+      756
+    ],
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s",
+    "status_bars": [
+      "Simulation started.",
+      "Simulation complete. Results are available."
+    ],
+    "energy_ledger_J": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ],
+    "hierarchy": [
+      "Battery: 48 V · 20 Ah",
+      "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "Return wire: Cu · AWG 12 · 2.00 m",
+      "Load: 24.00 Ω resistive"
+    ],
+    "selected_preview_radio": [
+      "Outbound conductor preview, selected"
+    ],
+    "final_summary": [
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+    ]
+  }
+}

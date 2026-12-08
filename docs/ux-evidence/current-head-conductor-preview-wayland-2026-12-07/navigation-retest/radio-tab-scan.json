@@ -1,0 +1,689 @@
+[
+  {
+    "tab_press": 1,
+    "focused": [
+      {
+        "name": "Previous retained simulation sample",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          652,
+          126,
+          68,
+          29
+        ],
+        "description": "Moves only the selected report sample."
+      }
+    ]
+  },
+  {
+    "tab_press": 2,
+    "focused": [
+      {
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "role": "panel",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 1,
+        "actions": [],
+        "extents": [
+          176,
+          -517,
+          195,
+          289
+        ]
+      }
+    ]
+  },
+  {
+    "tab_press": 3,
+    "focused": [
+      {
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+        "role": "panel",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 1,
+        "actions": [],
+        "extents": [
+          379,
+          197,
+          196,
+          289
+        ]
+      }
+    ]
+  },
+  {
+    "tab_press": 4,
+    "focused": [
+      {
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+        "role": "panel",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 1,
+        "actions": [],
+        "extents": [
+          583,
+          197,
+          195,
+          289
+        ]
+      }
+    ]
+  },
+  {
+    "tab_press": 5,
+    "focused": [
+      {
+        "name": "Show exact data details for Current chart",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          185,
+          425,
+          177,
+          31
+        ]
+      }
+    ]
+  },
+  {
+    "tab_press": 6,
+    "focused": [
+      {
+        "name": "Show exact data details for Terminal/load chart",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          388,
+          448,
+          178,
+          31
+        ]
+      }
+    ]
+  },
+  {
+    "tab_press": 7,
+    "focused": [
+      {
+        "name": "Show exact data details for Wire temp chart",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          592,
+          448,
+          177,
+          31
+        ]
+      }
+    ]
+  },
+  {
+    "tab_press": 8,
+    "focused": [
+      {
+        "name": "Show exact sample values",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          185,
+          638,
+          584,
+          31
+        ],
+        "description": "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, endpoint polarization voltage or disabled-branch state, and end-of-step conductor temperatures from this retained sample. Interval energy totals remain separate."
+      }
+    ]
+  },
+  {
+    "tab_press": 9,
+    "focused": [
+      {
+        "name": "joules (J) selected for energy display",
+        "role": "radio button",
+        "states": {
+          "focused": true,
+          "selected": true,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          264,
+          164,
+          27,
+          31
+        ]
+      }
+    ]
+  },
+  {
+    "tab_press": 10,
+    "focused": [
+      {
+        "name": "Battery capacity in amp-hours",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          797,
+          763,
+          99,
+          39
+        ],
+        "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model."
+      }
+    ]
+  },
+  {
+    "tab_press": 11,
+    "focused": [
+      {
+        "name": "Apply battery capacity",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          928,
+          426,
+          53,
+          39
+        ],
+        "description": "Validate and apply the battery capacity in Ah to the design model."
+      }
+    ]
+  },
+  {
+    "tab_press": 12,
+    "focused": [
+      {
+        "name": "Battery internal resistance in ohms",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          797,
+          425,
+          106,
+          39
+        ],
+        "description": "Enter a finite positive internal resistance in ohms for the flat-OCV battery model."
+      }
+    ]
+  },
+  {
+    "tab_press": 13,
+    "focused": [
+      {
+        "name": "Apply battery internal resistance",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          928,
+          425,
+          53,
+          39
+        ],
+        "description": "Validate and apply the battery internal resistance in Ω to the design model."
+      }
+    ]
+  },
+  {
+    "tab_press": 14,
+    "focused": [
+      {
+        "name": "Battery nominal voltage in volts",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          797,
+          425,
+          107,
+          39
+        ],
+        "description": "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model."
+      }
+    ]
+  },
+  {
+    "tab_press": 15,
+    "focused": [
+      {
+        "name": "Apply battery nominal voltage",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          928,
+          425,
+          53,
+          39
+        ],
+        "description": "Validate and apply the battery nominal voltage in V to the design model."
+      }
+    ]
+  },
+  {
+    "tab_press": 16,
+    "focused": [
+      {
+        "name": "Battery terminal voltage cutoff in volts",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          797,
+          425,
+          107,
+          39
+        ],
+        "description": "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff."
+      }
+    ]
+  },
+  {
+    "tab_press": 17,
+    "focused": [
+      {
+        "name": "Apply battery voltage cutoff",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          928,
+          425,
+          53,
+          39
+        ],
+        "description": "Validate and apply the battery voltage cutoff in V to the design model."
+      }
+    ]
+  },
+  {
+    "tab_press": 18,
+    "focused": [
+      {
+        "name": "Magnetic-field probe X coordinate",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          236,
+          728,
+          151,
+          31
+        ],
+        "description": "Enter a finite X coordinate in SI meters for the analytical magnetic-field probe."
+      }
+    ]
+  },
+  {
+    "tab_press": 19,
+    "focused": [
+      {
+        "name": "Magnetic-field probe Y coordinate",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          419,
+          233,
+          152,
+          31
+        ],
+        "description": "Enter a finite Y coordinate in SI meters for the analytical magnetic-field probe."
+      }
+    ]
+  },
+  {
+    "tab_press": 20,
+    "focused": [
+      {
+        "name": "Magnetic-field probe Z coordinate",
+        "role": "entry",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          602,
+          233,
+          152,
+          31
+        ],
+        "description": "Enter a finite Z coordinate in SI meters for the analytical magnetic-field probe."
+      }
+    ]
+  },
+  {
+    "tab_press": 21,
+    "focused": [
+      {
+        "name": "Outbound conventional current follows stored vertices",
+        "role": "radio button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          185,
+          293,
+          54,
+          31
+        ],
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
+      }
+    ]
+  },
+  {
+    "tab_press": 22,
+    "focused": [
+      {
+        "name": "Return conventional current follows stored vertices",
+        "role": "radio button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          481,
+          293,
+          54,
+          31
+        ],
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
+      }
+    ]
+  },
+  {
+    "tab_press": 23,
+    "focused": [
+      {
+        "name": "Set Battery terminal positive project-space location",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          797,
+          58,
+          184,
+          31
+        ],
+        "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction."
+      }
+    ]
+  },
+  {
+    "tab_press": 24,
+    "focused": [
+      {
+        "name": "Set Battery terminal negative project-space location",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          797,
+          145,
+          184,
+          31
+        ],
+        "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction."
+      }
+    ]
+  },
+  {
+    "tab_press": 25,
+    "focused": [
+      {
+        "name": "Outbound conductor preview, selected",
+        "role": "radio button",
+        "states": {
+          "focused": true,
+          "selected": true,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "extents": [
+          185,
+          444,
+          291,
+          31
+        ],
+        "description": "Select the outbound wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger."
+      }
+    ]
+  }
+]

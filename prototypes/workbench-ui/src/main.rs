@@ -625,43 +625,63 @@ const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
 const ELECTROCAD_APP_ID: &str = "com.electrocad.workbench";
-const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 63;
-const ROUTE_POINT_GO_TAB_INDEX: isize = 64;
-const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 65;
-const ROUTE_POINT_NEXT_TAB_INDEX: isize = 66;
-const ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX: isize = 67;
-const ROUTE_POINT_REMOVE_TAB_INDEX: isize = 68;
-const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [69, 70, 71];
-const ROUTE_POINT_APPLY_TAB_INDEX: isize = 72;
-const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 73;
-const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 74;
-const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 75;
-const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 76;
-const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 77;
-const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 78;
-const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 79;
-const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 80;
-const MAGNETIC_PROBE_COORDINATE_TAB_INDICES: [isize; 3] = [81, 82, 83];
-const MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES: [isize; 2] = [84, 85];
-const MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES: [isize; 2] = [86, 87];
-const MAGNETIC_PROBE_INFERENCE_TAB_INDEX: isize = 88;
-const TERMINAL_LOCATION_EDIT_TAB_INDICES: [isize; 4] = [89, 90, 91, 92];
-const TERMINAL_LOCATION_COORDINATE_TAB_INDICES: [isize; 3] = [93, 94, 95];
-const TERMINAL_LOCATION_APPLY_TAB_INDEX: isize = 96;
-const TERMINAL_LOCATION_REMOVE_TAB_INDEX: isize = 97;
-const TERMINAL_LOCATION_CANCEL_TAB_INDEX: isize = 98;
-const ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES: [isize; 2] = [99, 100];
-const ROUTE_ATTACHMENT_TARGET_TAB_INDICES: [isize; 4] = [101, 102, 103, 104];
-const ROUTE_ATTACHMENT_REMOVE_TAB_INDICES: [isize; 2] = [105, 106];
-const ROUTE_ATTACHMENT_CANCEL_TAB_INDEX: isize = 107;
-const ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX: isize = 108;
-const ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX: isize = 109;
+const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 65;
+const ROUTE_POINT_GO_TAB_INDEX: isize = 66;
+const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 67;
+const ROUTE_POINT_NEXT_TAB_INDEX: isize = 68;
+const ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX: isize = 69;
+const ROUTE_POINT_REMOVE_TAB_INDEX: isize = 70;
+const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [71, 72, 73];
+const ROUTE_POINT_APPLY_TAB_INDEX: isize = 74;
+const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 75;
+const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 76;
+const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 77;
+const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 78;
+const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 79;
+const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 80;
+const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 81;
+const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 82;
+const MAGNETIC_PROBE_COORDINATE_TAB_INDICES: [isize; 3] = [83, 84, 85];
+const MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES: [isize; 2] = [86, 87];
+const MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES: [isize; 2] = [88, 89];
+const MAGNETIC_PROBE_INFERENCE_TAB_INDEX: isize = 90;
+const TERMINAL_LOCATION_EDIT_TAB_INDICES: [isize; 4] = [91, 92, 93, 94];
+const TERMINAL_LOCATION_COORDINATE_TAB_INDICES: [isize; 3] = [95, 96, 97];
+const TERMINAL_LOCATION_APPLY_TAB_INDEX: isize = 98;
+const TERMINAL_LOCATION_REMOVE_TAB_INDEX: isize = 99;
+const TERMINAL_LOCATION_CANCEL_TAB_INDEX: isize = 100;
+const ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES: [isize; 2] = [101, 102];
+const ROUTE_ATTACHMENT_TARGET_TAB_INDICES: [isize; 4] = [103, 104, 105, 106];
+const ROUTE_ATTACHMENT_REMOVE_TAB_INDICES: [isize; 2] = [107, 108];
+const ROUTE_ATTACHMENT_CANCEL_TAB_INDEX: isize = 109;
+const ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX: isize = 110;
+const ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX: isize = 111;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
-const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
-const LOAD_RESISTANCE_TAB_INDEX: isize = 41;
-const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 42;
-const ENERGY_DISPLAY_UNIT_TAB_INDEX: isize = 43;
+const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 41;
+const LOAD_RESISTANCE_TAB_INDEX: isize = 42;
+const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 43;
+const ENERGY_DISPLAY_UNIT_TAB_INDEX: isize = 44;
+const BATTERY_CAPACITY_TAB_INDEX: isize = 45;
+const BATTERY_CAPACITY_APPLY_TAB_INDEX: isize = 46;
+const BATTERY_RESISTANCE_TAB_INDEX: isize = 47;
+const BATTERY_RESISTANCE_APPLY_TAB_INDEX: isize = 48;
+const BATTERY_NOMINAL_VOLTAGE_TAB_INDEX: isize = 49;
+const BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX: isize = 50;
+const BATTERY_CUTOFF_VOLTAGE_TAB_INDEX: isize = 51;
+const BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX: isize = 52;
+const WIRE_COPPER_TAB_INDEX: isize = 53;
+const WIRE_ALUMINUM_TAB_INDEX: isize = 54;
+const WIRE_AWG_TAB_INDEX: isize = 55;
+const WIRE_AWG_APPLY_TAB_INDEX: isize = 56;
+const WIRE_LENGTH_TAB_INDEX: isize = 57;
+const WIRE_LENGTH_APPLY_TAB_INDEX: isize = 58;
+const WIRE_INITIAL_TEMPERATURE_TAB_INDEX: isize = 59;
+const WIRE_INITIAL_TEMPERATURE_APPLY_TAB_INDEX: isize = 60;
+const WIRE_AMBIENT_TEMPERATURE_TAB_INDEX: isize = 61;
+const WIRE_AMBIENT_TEMPERATURE_APPLY_TAB_INDEX: isize = 62;
+const WIRE_CONVECTION_TAB_INDEX: isize = 63;
+const WIRE_CONVECTION_APPLY_TAB_INDEX: isize = 64;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "BARE-METAL ENVELOPES · TRUE SCALE\nCENTERLINES ARE VIEW GUIDES · NO INSULATION/TERMINALS/POSES";
@@ -694,10 +714,15 @@ const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
 const RESULTS_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger";
 const ASSESS_ENERGY_TOLERANCE_TAB_INDEX: isize = 29;
-const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 32;
-const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 33;
-const RESULTS_CHART_TAB_INDICES: [isize; 3] = [34, 35, 36];
-const RESULTS_CHART_DETAILS_TAB_INDICES: [isize; 3] = [37, 38, 39];
+const RESULTS_FIELD_PREVIEW_TAB_INDEX: isize = 32;
+const RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME: &str = "Show local conductor field preview";
+const RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION: &str = "Moves only the Results scroll position to the local conductor field preview. It does not change the selected sample, simulation data, design inputs, or cumulative energy ledger.";
+const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 33;
+const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 34;
+const RESULTS_CHART_TAB_INDICES: [isize; 3] = [35, 36, 37];
+const RESULTS_CHART_DETAILS_TAB_INDICES: [isize; 3] = [38, 39, 40];
+
+const ROUND_CONDUCTOR_PREVIEW_CAVEAT: &str = "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum HierarchyScrollDirection {
@@ -801,6 +826,13 @@ enum ResultsScrollKeyAction {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ResultsScrollTarget {
+    FieldPreview,
+    EnergyLedger,
+    Tolerance,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ResultsScrollButtonTarget {
     EnergyLedger,
     Tolerance,
 }
@@ -808,6 +840,7 @@ enum ResultsScrollTarget {
 // Direct children of `results-scroll-content`, before the energy panels. Keep
 // these counts beside the index function and update them when inserting a new
 // fixed child; the optional min/max notice is the only conditional child.
+const RESULTS_SCROLL_ITEMS_BEFORE_FIELD_PREVIEW: usize = 6;
 const RESULTS_SCROLL_ITEMS_BEFORE_LEDGER: usize = 7;
 const RESULTS_SCROLL_ITEMS_BEFORE_TOLERANCE: usize = 8;
 
@@ -816,6 +849,7 @@ fn results_scroll_target_item_index(
     has_many_reports_notice: bool,
 ) -> usize {
     let index = match target {
+        ResultsScrollTarget::FieldPreview => RESULTS_SCROLL_ITEMS_BEFORE_FIELD_PREVIEW,
         ResultsScrollTarget::EnergyLedger => RESULTS_SCROLL_ITEMS_BEFORE_LEDGER,
         ResultsScrollTarget::Tolerance => RESULTS_SCROLL_ITEMS_BEFORE_TOLERANCE,
     };
@@ -6324,6 +6358,7 @@ struct Workbench {
     assess_tolerance_focus: FocusHandle,
     viewport_tab_focus: FocusHandle,
     results_tab_focus: FocusHandle,
+    results_field_preview_focus: FocusHandle,
     results_scroll: ScrollHandle,
     results_chart_focus: [FocusHandle; 3],
     results_chart_details_focus: [FocusHandle; 3],
@@ -7449,36 +7484,90 @@ impl Workbench {
                     .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
                     .tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(43).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(44).tab_stop(true),
+                battery_capacity_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_CAPACITY_TAB_INDEX)
+                    .tab_stop(true),
+                battery_capacity_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_CAPACITY_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                battery_resistance_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_RESISTANCE_TAB_INDEX)
+                    .tab_stop(true),
+                battery_resistance_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_RESISTANCE_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(47).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(48).tab_stop(true),
+                battery_nominal_voltage_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_NOMINAL_VOLTAGE_TAB_INDEX)
+                    .tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(49).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                battery_cutoff_voltage_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_CUTOFF_VOLTAGE_TAB_INDEX)
+                    .tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(52).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(53).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(54).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(55).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(56).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(57).tab_stop(true),
+                wire_copper_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_COPPER_TAB_INDEX)
+                    .tab_stop(true),
+                wire_aluminum_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_ALUMINUM_TAB_INDEX)
+                    .tab_stop(true),
+                wire_awg_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_AWG_TAB_INDEX)
+                    .tab_stop(true),
+                wire_awg_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_AWG_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                wire_length_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_LENGTH_TAB_INDEX)
+                    .tab_stop(true),
+                wire_length_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_LENGTH_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                wire_initial_temperature_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_INITIAL_TEMPERATURE_TAB_INDEX)
+                    .tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(58)
+                    .tab_index(WIRE_INITIAL_TEMPERATURE_APPLY_TAB_INDEX)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(59).tab_stop(true),
+                wire_ambient_temperature_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_AMBIENT_TEMPERATURE_TAB_INDEX)
+                    .tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(60)
+                    .tab_index(WIRE_AMBIENT_TEMPERATURE_APPLY_TAB_INDEX)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(61).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(62).tab_stop(true),
+                wire_convection_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_CONVECTION_TAB_INDEX)
+                    .tab_stop(true),
+                wire_convection_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_CONVECTION_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 route_point_number_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
@@ -7581,6 +7670,10 @@ impl Workbench {
                 results_tab_focus: cx
                     .focus_handle()
                     .tab_index(view_tab_index(true))
+                    .tab_stop(true),
+                results_field_preview_focus: cx
+                    .focus_handle()
+                    .tab_index(RESULTS_FIELD_PREVIEW_TAB_INDEX)
                     .tab_stop(true),
                 results_scroll: results_scroll.clone(),
                 results_chart_focus: results_chart_focus.clone(),
@@ -7861,36 +7954,90 @@ impl Workbench {
                     .tab_index(LOAD_RESISTANCE_APPLY_TAB_INDEX)
                     .tab_stop(true),
                 load_resistance_error: None,
-                battery_capacity_focus: cx.focus_handle().tab_index(43).tab_stop(true),
-                battery_capacity_apply_focus: cx.focus_handle().tab_index(44).tab_stop(true),
+                battery_capacity_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_CAPACITY_TAB_INDEX)
+                    .tab_stop(true),
+                battery_capacity_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_CAPACITY_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 battery_capacity_error: None,
-                battery_resistance_focus: cx.focus_handle().tab_index(45).tab_stop(true),
-                battery_resistance_apply_focus: cx.focus_handle().tab_index(46).tab_stop(true),
+                battery_resistance_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_RESISTANCE_TAB_INDEX)
+                    .tab_stop(true),
+                battery_resistance_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_RESISTANCE_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 battery_resistance_error: None,
-                battery_nominal_voltage_focus: cx.focus_handle().tab_index(47).tab_stop(true),
-                battery_nominal_voltage_apply_focus: cx.focus_handle().tab_index(48).tab_stop(true),
+                battery_nominal_voltage_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_NOMINAL_VOLTAGE_TAB_INDEX)
+                    .tab_stop(true),
+                battery_nominal_voltage_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 battery_nominal_voltage_error: None,
-                battery_cutoff_voltage_focus: cx.focus_handle().tab_index(49).tab_stop(true),
-                battery_cutoff_voltage_apply_focus: cx.focus_handle().tab_index(50).tab_stop(true),
+                battery_cutoff_voltage_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_CUTOFF_VOLTAGE_TAB_INDEX)
+                    .tab_stop(true),
+                battery_cutoff_voltage_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 battery_cutoff_voltage_error: None,
-                wire_copper_focus: cx.focus_handle().tab_index(51).tab_stop(true),
-                wire_aluminum_focus: cx.focus_handle().tab_index(52).tab_stop(true),
-                wire_awg_focus: cx.focus_handle().tab_index(53).tab_stop(true),
-                wire_awg_apply_focus: cx.focus_handle().tab_index(54).tab_stop(true),
-                wire_length_focus: cx.focus_handle().tab_index(55).tab_stop(true),
-                wire_length_apply_focus: cx.focus_handle().tab_index(56).tab_stop(true),
-                wire_initial_temperature_focus: cx.focus_handle().tab_index(57).tab_stop(true),
+                wire_copper_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_COPPER_TAB_INDEX)
+                    .tab_stop(true),
+                wire_aluminum_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_ALUMINUM_TAB_INDEX)
+                    .tab_stop(true),
+                wire_awg_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_AWG_TAB_INDEX)
+                    .tab_stop(true),
+                wire_awg_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_AWG_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                wire_length_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_LENGTH_TAB_INDEX)
+                    .tab_stop(true),
+                wire_length_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_LENGTH_APPLY_TAB_INDEX)
+                    .tab_stop(true),
+                wire_initial_temperature_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_INITIAL_TEMPERATURE_TAB_INDEX)
+                    .tab_stop(true),
                 wire_initial_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(58)
+                    .tab_index(WIRE_INITIAL_TEMPERATURE_APPLY_TAB_INDEX)
                     .tab_stop(true),
-                wire_ambient_temperature_focus: cx.focus_handle().tab_index(59).tab_stop(true),
+                wire_ambient_temperature_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_AMBIENT_TEMPERATURE_TAB_INDEX)
+                    .tab_stop(true),
                 wire_ambient_temperature_apply_focus: cx
                     .focus_handle()
-                    .tab_index(60)
+                    .tab_index(WIRE_AMBIENT_TEMPERATURE_APPLY_TAB_INDEX)
                     .tab_stop(true),
-                wire_convection_focus: cx.focus_handle().tab_index(61).tab_stop(true),
-                wire_convection_apply_focus: cx.focus_handle().tab_index(62).tab_stop(true),
+                wire_convection_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_CONVECTION_TAB_INDEX)
+                    .tab_stop(true),
+                wire_convection_apply_focus: cx
+                    .focus_handle()
+                    .tab_index(WIRE_CONVECTION_APPLY_TAB_INDEX)
+                    .tab_stop(true),
                 route_point_number_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_POINT_INDEX_INPUT_TAB_INDEX)
@@ -7993,6 +8140,10 @@ impl Workbench {
                 results_tab_focus: cx
                     .focus_handle()
                     .tab_index(view_tab_index(true))
+                    .tab_stop(true),
+                results_field_preview_focus: cx
+                    .focus_handle()
+                    .tab_index(RESULTS_FIELD_PREVIEW_TAB_INDEX)
                     .tab_stop(true),
                 results_scroll,
                 results_chart_focus,
@@ -8437,6 +8588,16 @@ impl Workbench {
         // chip and button states. Request one more frame so those controls are
         // derived from the newly applied offset without needing another input.
         cx.on_next_frame(window, |_, _, cx| cx.notify());
+    }
+
+    fn activate_results_field_preview_for_accessibility(
+        &mut self,
+        focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        window.focus(focus, cx);
+        self.scroll_results_to_target(ResultsScrollTarget::FieldPreview, window, cx);
     }
 
     fn move_result_sample(&mut self, direction: ResultSampleDirection, cx: &mut Context<Self>) {
@@ -11957,6 +12118,7 @@ impl Render for Workbench {
                     self.results_sample_details_open,
                     self.results_sample_scroll_anchor.clone(),
                     &self.results_scroll,
+                    self.results_field_preview_focus.clone(),
                     self.energy_display_unit,
                     self.energy_display_focus.clone(),
                     &self.magnetic_probe_coordinates_m,
@@ -24351,6 +24513,7 @@ fn results_panel(
     sample_details_open: bool,
     sample_scroll_anchor: ScrollAnchor,
     scroll_handle: &ScrollHandle,
+    field_preview_focus: FocusHandle,
     energy_display_unit: EnergyDisplayUnit,
     energy_display_focus: [FocusHandle; 3],
     magnetic_probe_coordinates_m: &[String; 3],
@@ -24525,7 +24688,7 @@ fn results_panel(
         assess_focus,
     );
     let position = results_scroll_position(scroll_handle.offset().y, scroll_handle.max_offset().y);
-    let scroll_controls = results_scroll_controls(cx, scroll_handle, position);
+    let scroll_controls = results_scroll_controls(cx, scroll_handle, position, field_preview_focus);
     let scroll_content =
         div()
             .flex_1()
@@ -25279,7 +25442,7 @@ fn round_conductor_preview_metric(
         .flex_1()
         .min_w(px(118.0))
         .flex()
-        .flex_col()
+        .items_center()
         .justify_between()
         .gap_1()
         .px_2()
@@ -25423,7 +25586,7 @@ fn round_conductor_preview_panel(
 ) -> AnyElement {
     let options = RoundConductorPreviewRole::ALL
         .map(|role| round_conductor_preview_role_button(cx, role, selected_role, &controls));
-    let caveat = "Steady uniform current in an infinite solid cylinder; material resistivity fixed at 20 °C. Local +Z follows conventional current, so electron drift points −Z. Bθ is this conductor’s self-field; the other conductor and return path are omitted. Sr is positive outward; negative Sr means energy flows from the field into the conductor. External electric field and Poynting flux are unspecified. This read-only preview does not feed back into the simulation, project, report, or energy ledger.";
+    let caveat = ROUND_CONDUCTOR_PREVIEW_CAVEAT;
     let status_message = match &preview {
         RoundConductorPreviewStatus::NoModel => {
             "No simulation model is loaded for the selected conductor.".to_owned()
@@ -25471,19 +25634,6 @@ fn round_conductor_preview_panel(
                     let simulation_temperature = sample.simulation_temperature.get();
                     let material_profile = sample.material_profile;
                     let source_profile = material_profile.source_material_profile();
-                    let sample_summary = format!(
-                        "Report {sample_report_index}/{} · t = {} s · |I| = {} A · local +Z follows conventional current",
-                        sample.report_count,
-                        format_compact_sample_value(sample.time.get()),
-                        format_compact_sample_value(current),
-                    );
-                    let geometry_summary = format!(
-                        "{} · AWG {} · bare r = {} m · wire T = {} °C (display only; EM properties at 20 °C)",
-                        sample.role.name(),
-                        sample.wire_awg,
-                        format_compact_sample_value(radius),
-                        format_compact_sample_value(simulation_temperature),
-                    );
                     let material_summary = format!(
                         "{} · EM reference {:.1} °C",
                         source_profile.profile_name, source_profile.reference_temperature_c,
@@ -25493,6 +25643,10 @@ fn round_conductor_preview_panel(
                     let carrier_count = format_compact_sample_value(
                         material_profile.ideal_free_electrons_per_atom(),
                     );
+                    let material_label = match material_profile.material() {
+                        Material::Copper => "Copper",
+                        Material::Aluminum => "Aluminum",
+                    };
                     let electron_label = if material_profile.ideal_free_electrons_per_atom() == 1.0
                     {
                         "electron"
@@ -25515,7 +25669,15 @@ fn round_conductor_preview_panel(
                         format_retained_sample_value(radius),
                         format_retained_sample_value(simulation_temperature),
                     );
-                    let metric_rows = metrics.chunks(3).map(|row| {
+                    let compact_context = format!(
+                        "Report {sample_report_index}/{} · t={}s · |I|={}A · AWG{} {} · EM 20°C · ideal {carrier_count}e⁻/atom",
+                        sample.report_count,
+                        format_compact_sample_value(sample.time.get()),
+                        format_compact_sample_value(current),
+                        sample.wire_awg,
+                        material_label,
+                    );
+                    let metric_rows = metrics.chunks(2).map(|row| {
                         div()
                             .w_full()
                             .flex()
@@ -25563,28 +25725,9 @@ fn round_conductor_preview_panel(
                                 .w_full()
                                 .text_xs()
                                 .text_color(rgb(BODY))
-                                .child(sample_summary),
-                        )
-                        .child(
-                            div()
-                                .w_full()
-                                .text_xs()
-                                .text_color(rgb(BODY))
-                                .child(geometry_summary),
-                        )
-                        .child(
-                            div()
-                                .w_full()
-                                .text_xs()
-                                .text_color(rgb(MUTED))
-                                .child(material_summary),
-                        )
-                        .child(
-                            div()
-                                .w_full()
-                                .text_xs()
-                                .text_color(rgb(DIM))
-                                .child(assumption),
+                                .id("round-conductor-preview-context")
+                                .debug_selector(|| "round-conductor-preview-context".to_owned())
+                                .child(compact_context),
                         )
                         .child(
                             div()
@@ -25619,6 +25762,7 @@ fn round_conductor_preview_panel(
         .flex_col()
         .gap_1()
         .p_2()
+        .py_1()
         .bg(rgb(PANEL))
         .border_1()
         .border_color(rgb(BORDER))
@@ -25633,6 +25777,10 @@ fn round_conductor_preview_panel(
             div()
                 .text_xs()
                 .text_color(rgb(ACCENT))
+                .id("round-conductor-preview-heading")
+                .debug_selector(|| "round-conductor-preview-heading".to_owned())
+                .role(gpui::accesskit::Role::Heading)
+                .aria_label("Local round-conductor surface preview")
                 .child("ROUND CONDUCTOR · LOCAL SURFACE PREVIEW"),
         )
         .child(
@@ -26356,6 +26504,7 @@ fn results_scroll_controls(
     cx: &mut Context<Workbench>,
     scroll_handle: &ScrollHandle,
     position: ResultsScrollPosition,
+    field_preview_focus: FocusHandle,
 ) -> AnyElement {
     let offset = scroll_handle.offset().y;
     let max_offset = scroll_handle.max_offset().y;
@@ -26373,13 +26522,14 @@ fn results_scroll_controls(
                 .aria_label(results_scroll_position_accessible_name(position))
                 .child(position.label()),
         )
+        .child(results_field_preview_button(cx, field_preview_focus))
         .child(results_scroll_target_button(
             cx,
-            ResultsScrollTarget::EnergyLedger,
+            ResultsScrollButtonTarget::EnergyLedger,
         ))
         .child(results_scroll_target_button(
             cx,
-            ResultsScrollTarget::Tolerance,
+            ResultsScrollButtonTarget::Tolerance,
         ))
         .child(results_scroll_button(
             cx,
@@ -26394,21 +26544,89 @@ fn results_scroll_controls(
         .into_any_element()
 }
 
+fn results_field_preview_button(cx: &mut Context<Workbench>, focus: FocusHandle) -> AnyElement {
+    let focus = focus
+        .tab_index(RESULTS_FIELD_PREVIEW_TAB_INDEX)
+        .tab_stop(true);
+    let focus_for_track = focus.clone();
+    let focus_for_mouse = focus.clone();
+    let focus_for_click = focus.clone();
+    let focus_for_a11y = focus.clone();
+    let workbench_for_a11y = cx.entity().downgrade();
+
+    div()
+        .h(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
+        .px_2()
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(rgb(PANEL_ALT))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(ACCENT))
+        .id("results-scroll-field-preview")
+        .debug_selector(|| "results-scroll-field-preview".to_owned())
+        .tab_index(RESULTS_FIELD_PREVIEW_TAB_INDEX)
+        .tab_stop(true)
+        .track_focus(&focus_for_track)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .role(gpui::accesskit::Role::Button)
+        .aria_label(RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME)
+        .aria_description(RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION)
+        .on_click(cx.listener(move |this, _, window, cx| {
+            window.focus(&focus_for_click, cx);
+            this.scroll_results_to_target(ResultsScrollTarget::FieldPreview, window, cx);
+        }))
+        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+            let _ = workbench_for_a11y.update(app, |this, cx| {
+                this.activate_results_field_preview_for_accessibility(&focus_for_a11y, window, cx);
+            });
+        })
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            window.focus(&focus_for_mouse, cx);
+        })
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            match event.keystroke.key.as_str() {
+                "enter" | "space" | " " => {
+                    this.scroll_results_to_target(ResultsScrollTarget::FieldPreview, window, cx);
+                    window.prevent_default();
+                }
+                "tab" => {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                }
+                _ => {}
+            }
+        }))
+        .child("Field")
+        .into_any_element()
+}
+
 fn results_scroll_target_button(
     cx: &mut Context<Workbench>,
-    target: ResultsScrollTarget,
+    target: ResultsScrollButtonTarget,
 ) -> AnyElement {
     let (id, label, accessible_name) = match target {
-        ResultsScrollTarget::EnergyLedger => (
+        ResultsScrollButtonTarget::EnergyLedger => (
             "results-scroll-ledger",
             "Ledger",
             "Show cumulative energy ledger",
         ),
-        ResultsScrollTarget::Tolerance => (
+        ResultsScrollButtonTarget::Tolerance => (
             "results-scroll-tolerance",
             "Tolerance",
             "Show energy residual tolerance assessment",
         ),
+    };
+    let scroll_target = match target {
+        ResultsScrollButtonTarget::EnergyLedger => ResultsScrollTarget::EnergyLedger,
+        ResultsScrollButtonTarget::Tolerance => ResultsScrollTarget::Tolerance,
     };
     div()
         .h(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
@@ -26432,7 +26650,7 @@ fn results_scroll_target_button(
             "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
         )
         .on_click(cx.listener(move |this, _, window, cx| {
-            this.scroll_results_to_target(target, window, cx);
+            this.scroll_results_to_target(scroll_target, window, cx);
         }))
         .child(label)
         .into_any_element()
@@ -27044,9 +27262,36 @@ mod results_accessibility_tests {
         simulation_metric_display_label, simulation_snapshot_sample_scope,
         toggle_result_sample_details_state, view_tab_index, EnergyDisplayUnit, PlotLine,
         PlotLinePattern, PlotLineSampleCache, PlotRange, ResultPlotData, ResultSampleDirection,
-        ACCENT, DIRECT_SAMPLE_LIMIT, LOAD_RESISTANCE_TAB_INDEX, RESULTS_CHART_DETAILS_TAB_INDICES,
-        RESULTS_CHART_TAB_INDICES, RESULTS_NEXT_SAMPLE_TAB_INDEX,
+        ACCENT, ASSESS_ENERGY_TOLERANCE_TAB_INDEX, BATTERY_CAPACITY_APPLY_TAB_INDEX,
+        BATTERY_CAPACITY_TAB_INDEX, BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX,
+        BATTERY_CUTOFF_VOLTAGE_TAB_INDEX, BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX,
+        BATTERY_NOMINAL_VOLTAGE_TAB_INDEX, BATTERY_RESISTANCE_APPLY_TAB_INDEX,
+        BATTERY_RESISTANCE_TAB_INDEX, COMMAND_PALETTE_FIELD_TAB_INDEX, DIRECT_SAMPLE_LIMIT,
+        ENERGY_DISPLAY_UNIT_TAB_INDEX, LOAD_RESISTANCE_APPLY_TAB_INDEX, LOAD_RESISTANCE_TAB_INDEX,
+        MAGNETIC_PROBE_COORDINATE_TAB_INDICES, MAGNETIC_PROBE_INFERENCE_TAB_INDEX,
+        MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES, MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES,
+        RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
+        RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION, RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME,
+        RESULTS_FIELD_PREVIEW_TAB_INDEX, RESULTS_NEXT_SAMPLE_TAB_INDEX,
         RESULTS_PREVIOUS_SAMPLE_TAB_INDEX, RESULTS_SAMPLE_DETAILS_TAB_INDEX,
+        ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX, ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX,
+        ROUTE_ATTACHMENT_CANCEL_TAB_INDEX, ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES,
+        ROUTE_ATTACHMENT_REMOVE_TAB_INDICES, ROUTE_ATTACHMENT_TARGET_TAB_INDICES,
+        ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_MEASUREMENT_TARGET_TAB_INDEX,
+        ROUTE_POINT_APPLY_TAB_INDEX, ROUTE_POINT_COORDINATE_TAB_INDICES,
+        ROUTE_POINT_DRAFT_ACTION_TAB_INDEX, ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX,
+        ROUTE_POINT_GO_TAB_INDEX, ROUTE_POINT_INDEX_INPUT_TAB_INDEX,
+        ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX, ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX,
+        ROUTE_POINT_KEEP_EDITING_TAB_INDEX, ROUTE_POINT_NEXT_TAB_INDEX,
+        ROUTE_POINT_PREVIOUS_TAB_INDEX, ROUTE_POINT_REMOVE_TAB_INDEX,
+        ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, TERMINAL_LOCATION_APPLY_TAB_INDEX,
+        TERMINAL_LOCATION_CANCEL_TAB_INDEX, TERMINAL_LOCATION_COORDINATE_TAB_INDICES,
+        TERMINAL_LOCATION_EDIT_TAB_INDICES, TERMINAL_LOCATION_REMOVE_TAB_INDEX,
+        WIRE_ALUMINUM_TAB_INDEX, WIRE_AMBIENT_TEMPERATURE_APPLY_TAB_INDEX,
+        WIRE_AMBIENT_TEMPERATURE_TAB_INDEX, WIRE_AWG_APPLY_TAB_INDEX, WIRE_AWG_TAB_INDEX,
+        WIRE_CONVECTION_APPLY_TAB_INDEX, WIRE_CONVECTION_TAB_INDEX, WIRE_COPPER_TAB_INDEX,
+        WIRE_INITIAL_TEMPERATURE_APPLY_TAB_INDEX, WIRE_INITIAL_TEMPERATURE_TAB_INDEX,
+        WIRE_LENGTH_APPLY_TAB_INDEX, WIRE_LENGTH_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
     use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
@@ -27467,8 +27712,13 @@ mod results_accessibility_tests {
     fn pinned_sample_navigation_precedes_charts_and_details_stay_after_them() {
         assert_eq!(
             view_tab_index(true) + 1,
+            RESULTS_FIELD_PREVIEW_TAB_INDEX,
+            "the pinned Field action follows the selected Results tab"
+        );
+        assert_eq!(
+            RESULTS_FIELD_PREVIEW_TAB_INDEX + 1,
             RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
-            "pinned sample navigation follows the Results tab"
+            "pinned sample navigation follows the Field action"
         );
         assert_eq!(
             RESULTS_PREVIOUS_SAMPLE_TAB_INDEX + 1,
@@ -27532,6 +27782,108 @@ mod results_accessibility_tests {
             result_sample_navigation_tab_stops(false, 2, 3),
             [false, false],
             "the non-Results view has no sample navigation tab stops"
+        );
+    }
+
+    #[test]
+    fn field_preview_accessible_name_and_description_match_scroll_only_action() {
+        assert_eq!(
+            RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME,
+            "Show local conductor field preview"
+        );
+        for expected in [
+            "Moves only the Results scroll position",
+            "selected sample",
+            "simulation data",
+            "design inputs",
+            "cumulative energy ledger",
+        ] {
+            assert!(RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION.contains(expected));
+        }
+    }
+
+    #[test]
+    fn result_and_inspector_tab_stops_are_unique_and_sequential_through_conductor_controls() {
+        let mut stops = vec![
+            27,
+            28,
+            ASSESS_ENERGY_TOLERANCE_TAB_INDEX,
+            view_tab_index(false),
+            view_tab_index(true),
+            RESULTS_FIELD_PREVIEW_TAB_INDEX,
+            RESULTS_PREVIOUS_SAMPLE_TAB_INDEX,
+            RESULTS_NEXT_SAMPLE_TAB_INDEX,
+        ];
+        stops.extend(RESULTS_CHART_TAB_INDICES);
+        stops.extend(RESULTS_CHART_DETAILS_TAB_INDICES);
+        stops.extend([
+            RESULTS_SAMPLE_DETAILS_TAB_INDEX,
+            LOAD_RESISTANCE_TAB_INDEX,
+            LOAD_RESISTANCE_APPLY_TAB_INDEX,
+            ENERGY_DISPLAY_UNIT_TAB_INDEX,
+            BATTERY_CAPACITY_TAB_INDEX,
+            BATTERY_CAPACITY_APPLY_TAB_INDEX,
+            BATTERY_RESISTANCE_TAB_INDEX,
+            BATTERY_RESISTANCE_APPLY_TAB_INDEX,
+            BATTERY_NOMINAL_VOLTAGE_TAB_INDEX,
+            BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX,
+            BATTERY_CUTOFF_VOLTAGE_TAB_INDEX,
+            BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX,
+            WIRE_COPPER_TAB_INDEX,
+            WIRE_ALUMINUM_TAB_INDEX,
+            WIRE_AWG_TAB_INDEX,
+            WIRE_AWG_APPLY_TAB_INDEX,
+            WIRE_LENGTH_TAB_INDEX,
+            WIRE_LENGTH_APPLY_TAB_INDEX,
+            WIRE_INITIAL_TEMPERATURE_TAB_INDEX,
+            WIRE_INITIAL_TEMPERATURE_APPLY_TAB_INDEX,
+            WIRE_AMBIENT_TEMPERATURE_TAB_INDEX,
+            WIRE_AMBIENT_TEMPERATURE_APPLY_TAB_INDEX,
+            WIRE_CONVECTION_TAB_INDEX,
+            WIRE_CONVECTION_APPLY_TAB_INDEX,
+            ROUTE_POINT_INDEX_INPUT_TAB_INDEX,
+            ROUTE_POINT_GO_TAB_INDEX,
+            ROUTE_POINT_PREVIOUS_TAB_INDEX,
+            ROUTE_POINT_NEXT_TAB_INDEX,
+            ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX,
+            ROUTE_POINT_REMOVE_TAB_INDEX,
+        ]);
+        stops.extend(ROUTE_POINT_COORDINATE_TAB_INDICES);
+        stops.extend([
+            ROUTE_POINT_APPLY_TAB_INDEX,
+            ROUTE_POINT_DRAFT_ACTION_TAB_INDEX,
+            ROUTE_POINT_KEEP_EDITING_TAB_INDEX,
+            ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX,
+            COMMAND_PALETTE_FIELD_TAB_INDEX,
+            ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX,
+            ROUTE_MEASUREMENT_TARGET_TAB_INDEX,
+            ROUTE_MEASUREMENT_RUN_TAB_INDEX,
+            ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX,
+        ]);
+        stops.extend(MAGNETIC_PROBE_COORDINATE_TAB_INDICES);
+        stops.extend(MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES);
+        stops.extend(MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES);
+        stops.push(MAGNETIC_PROBE_INFERENCE_TAB_INDEX);
+        stops.extend(TERMINAL_LOCATION_EDIT_TAB_INDICES);
+        stops.extend(TERMINAL_LOCATION_COORDINATE_TAB_INDICES);
+        stops.extend([
+            TERMINAL_LOCATION_APPLY_TAB_INDEX,
+            TERMINAL_LOCATION_REMOVE_TAB_INDEX,
+            TERMINAL_LOCATION_CANCEL_TAB_INDEX,
+        ]);
+        stops.extend(ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES);
+        stops.extend(ROUTE_ATTACHMENT_TARGET_TAB_INDICES);
+        stops.extend(ROUTE_ATTACHMENT_REMOVE_TAB_INDICES);
+        stops.extend([
+            ROUTE_ATTACHMENT_CANCEL_TAB_INDEX,
+            ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX,
+            ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX,
+        ]);
+
+        assert_eq!(
+            stops,
+            (27..=111).collect::<Vec<_>>(),
+            "every Results, load, battery, wire, route, probe, terminal, and conductor stop has one ordered index"
         );
     }
 
@@ -35070,11 +35422,15 @@ mod results_sample_navigation_pinned_tests {
         direction: ResultSampleDirection,
         selected_index: usize,
     ) {
-        // Results is tab stop 31, Previous is 32, and Next is 33. At either
-        // boundary, the disabled neighbor is absent from the sequential map.
-        visual.simulate_keystrokes("tab");
-        draw_settled(visual);
-        if selected_index == 1 && direction == ResultSampleDirection::Next {
+        // Results is 31, Field is 32, Previous is 33, and Next is 34. At
+        // either sample boundary, the disabled neighbor is absent from the
+        // sequential map.
+        let tabs_to_navigation = match (direction, selected_index) {
+            (ResultSampleDirection::Previous, _) => 2,
+            (ResultSampleDirection::Next, 1) => 3,
+            (ResultSampleDirection::Next, _) => 2,
+        };
+        for _ in 0..tabs_to_navigation {
             visual.simulate_keystrokes("tab");
             draw_settled(visual);
         }
@@ -39790,7 +40146,7 @@ mod hierarchy_accessibility_action_tests {
         results_scroll_position, step, DeliveredRun, DischargeRoleId, EnergyDisplayUnit, Point3,
         Polyline3, ProjectGeometry, ResultSampleDirection, ResultSnapshot, ResultsScrollDirection,
         ResultsScrollEdge, RolePresentation, RouteDraftNavigationTarget, RunSession, Workbench,
-        WorkerFinish,
+        WorkerFinish, RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME, ROUND_CONDUCTOR_PREVIEW_CAVEAT,
     };
     use electrocad_units::Seconds;
     use gpui::{
@@ -39825,6 +40181,12 @@ mod hierarchy_accessibility_action_tests {
     fn draw(visual: &mut VisualTestContext) {
         visual.update(|window, cx| window.draw(cx).clear(cx));
         visual.run_until_parked();
+    }
+
+    fn draw_settled(visual: &mut VisualTestContext) {
+        for _ in 0..3 {
+            draw(visual);
+        }
     }
 
     fn assert_display_unit_selection(tree: &str, selected: EnergyDisplayUnit) {
@@ -39883,6 +40245,47 @@ mod hierarchy_accessibility_action_tests {
             })
         });
         draw(visual);
+    }
+
+    #[derive(Debug, PartialEq)]
+    struct FieldPreviewPreservedState {
+        selected_sample: usize,
+        time_s: f64,
+        reports: Vec<electrocad_simulation::StepReport>,
+        ledger: electrocad_simulation::EnergyLedger,
+        status: String,
+        visible_run_id: Option<u64>,
+        config: electrocad_simulation::SimulationConfig,
+        project_revision: u64,
+        project_dirty: bool,
+        project_geometry: Option<ProjectGeometry>,
+        project_name: String,
+        camera: super::viewport::CameraState,
+        preview_role: super::RoundConductorPreviewRole,
+    }
+
+    fn field_preview_preserved_state(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut VisualTestContext,
+    ) -> FieldPreviewPreservedState {
+        visual.read_entity(view, |workbench, _| {
+            let result = workbench.run.result.as_ref().expect("fixture installed");
+            FieldPreviewPreservedState {
+                selected_sample: workbench.selected_result_sample,
+                time_s: result.time_s,
+                reports: result.reports.clone(),
+                ledger: result.ledger,
+                status: workbench.run.status.clone(),
+                visible_run_id: workbench.visible_run_id,
+                config: workbench.model.as_ref().unwrap().config().clone(),
+                project_revision: workbench.project_revision,
+                project_dirty: workbench.project_is_dirty(),
+                project_geometry: workbench.project_geometry.clone(),
+                project_name: workbench.project_name.clone(),
+                camera: workbench.camera.get(),
+                preview_role: workbench.round_conductor_preview_role,
+            }
+        })
     }
 
     fn install_three_sample_result(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) {
@@ -40078,6 +40481,178 @@ mod hierarchy_accessibility_action_tests {
             assert_eq!(
                 after_tolerance, before,
                 "Tolerance jump changes only Results scroll at {width}×{height}"
+            );
+        }
+    }
+
+    #[gpui::test]
+    fn field_preview_action_is_keyboard_and_accessibility_reachable_at_supported_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw(visual);
+            install_three_sample_result(&view, visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.selected_result_sample = 1;
+                    workbench.round_conductor_preview_role =
+                        super::RoundConductorPreviewRole::Outbound;
+                    workbench.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                    cx.notify();
+                })
+            });
+            draw(visual);
+
+            let before = field_preview_preserved_state(&view, visual);
+            let (results_tab, field_preview, previous_sample) =
+                visual.read_entity(&view, |workbench, _| {
+                    (
+                        workbench.results_tab_focus.clone(),
+                        workbench.results_field_preview_focus.clone(),
+                        workbench.results_previous_sample_focus.clone(),
+                    )
+                });
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                let lines = tree.lines().collect::<Vec<_>>();
+                let label_line = lines
+                    .iter()
+                    .position(|line| line.contains(RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME))
+                    .expect("the Field button has its accessible name");
+                let node_context = lines[label_line.saturating_sub(12)..=label_line].join("\n");
+                assert!(
+                    node_context.contains("\"role\": \"Button\"")
+                        && node_context.contains("\"Click\"")
+                        && node_context.contains("Show local conductor field preview"),
+                    "the Field action exposes Button, its accessible name, and AccessKit Click at {width}×{height}: {node_context}"
+                );
+            }
+
+            visual.update(|window, cx| window.focus(&results_tab, cx));
+            visual.run_until_parked();
+            activate_key(visual, "tab");
+            assert!(
+                visual.update(|window, _| field_preview.is_focused(window)),
+                "Tab from the selected Results tab reaches Field preview at {width}×{height}"
+            );
+            activate_key(visual, "tab");
+            assert!(
+                visual.update(|window, _| previous_sample.is_focused(window)),
+                "Tab from Field preview reaches Previous sample at {width}×{height}"
+            );
+            activate_key(visual, "shift-tab");
+            assert!(
+                visual.update(|window, _| field_preview.is_focused(window)),
+                "Shift+Tab from Previous sample returns to Field preview at {width}×{height}"
+            );
+
+            activate_key(visual, "enter");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| field_preview.is_focused(window)),
+                "Enter activates the destination and leaves focus on Field preview"
+            );
+            let viewport = visual
+                .debug_bounds("results-scroll-content")
+                .expect("Results viewport is painted");
+            let heading = visual
+                .debug_bounds("round-conductor-preview-heading")
+                .expect("the local conductor preview heading is painted");
+            let metrics = visual
+                .debug_bounds("round-conductor-preview-metrics")
+                .expect("all six SI metrics are painted");
+            let caveat = visual
+                .debug_bounds("round-conductor-preview-caveat")
+                .expect("the complete model caveat is painted");
+            let outbound = visual
+                .debug_bounds("round-conductor-preview-outbound")
+                .expect("the selected conductor choice is painted");
+            let return_role = visual
+                .debug_bounds("round-conductor-preview-return")
+                .expect("the alternate conductor choice is painted");
+            let context = visual
+                .debug_bounds("round-conductor-preview-context")
+                .expect("visible sample, wire, material, and model context is painted");
+            let viewport_bottom = viewport.origin.y.0 + viewport.size.height.0;
+            for (label, bounds) in [
+                ("heading", heading),
+                ("selected conductor", outbound),
+                ("alternate conductor", return_role),
+                ("sample/model context", context),
+                ("six metrics", metrics),
+                ("complete caveat", caveat),
+            ] {
+                assert!(
+                    bounds.origin.y.0 >= viewport.origin.y.0 - 0.5
+                        && bounds.origin.y.0 + bounds.size.height.0 <= viewport_bottom + 0.5,
+                    "Field destination exposes {label} fully in Results at {width}×{height}: bounds={bounds:?}, viewport={viewport:?}"
+                );
+            }
+            assert!(
+                caveat.origin.y.0 + caveat.size.height.0 <= viewport_bottom - 2.0,
+                "the complete caveat has at least 2 px clearance from the viewport edge at {width}×{height}: caveat={caveat:?}, viewport={viewport:?}"
+            );
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                for expected in [
+                    "Local round-conductor surface preview",
+                    "Outbound conductor preview, selected",
+                    "Return conductor preview",
+                    "Jz:",
+                    "Electron drift:",
+                    "Ez:",
+                    "Bθ · self-field:",
+                    "Sr · outward +:",
+                    "Joule heating:",
+                    ROUND_CONDUCTOR_PREVIEW_CAVEAT,
+                ] {
+                    assert!(
+                        tree.contains(expected),
+                        "the Field preview accessibility tree includes {expected:?} at {width}×{height}"
+                    );
+                }
+            }
+            assert_eq!(
+                field_preview_preserved_state(&view, visual),
+                before,
+                "Enter changes only Results scroll state at {width}×{height}"
+            );
+
+            activate_key(visual, "space");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| field_preview.is_focused(window)),
+                "Space activates the focused Field action at {width}×{height}"
+            );
+            assert_eq!(
+                field_preview_preserved_state(&view, visual),
+                before,
+                "Space changes only Results scroll state at {width}×{height}"
+            );
+
+            visual.update(|window, cx| {
+                view.update(cx, |workbench, cx| {
+                    let focus = workbench.results_field_preview_focus.clone();
+                    workbench.activate_results_field_preview_for_accessibility(&focus, window, cx);
+                })
+            });
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| field_preview.is_focused(window)),
+                "the registered AccessKit Click path focuses its destination"
+            );
+            assert_eq!(
+                field_preview_preserved_state(&view, visual),
+                before,
+                "AccessKit Click changes only Results scroll state at {width}×{height}"
+            );
+
+            click_bounds(visual, "results-scroll-field-preview");
+            draw_settled(visual);
+            assert_eq!(
+                field_preview_preserved_state(&view, visual),
+                before,
+                "pointer activation changes only Results scroll state at {width}×{height}"
             );
         }
     }
@@ -41432,7 +42007,11 @@ mod result_view_tests {
     }
 
     #[test]
-    fn results_energy_target_indices_account_for_preview_and_many_report_notice() {
+    fn results_scroll_target_indices_account_for_preview_and_many_report_notice() {
+        assert_eq!(
+            results_scroll_target_item_index(ResultsScrollTarget::FieldPreview, false),
+            6
+        );
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, false),
             7
@@ -41440,6 +42019,10 @@ mod result_view_tests {
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::Tolerance, false),
             8
+        );
+        assert_eq!(
+            results_scroll_target_item_index(ResultsScrollTarget::FieldPreview, true),
+            7
         );
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, true),
@@ -44383,6 +44966,36 @@ mod round_conductor_preview_tests {
             round_conductor_preview_metric_accessible_name("Sr · outward +", -0.125, "W/m²"),
             "Sr · outward +: -0.125 W/m²"
         );
+
+        let model = model();
+        let reports = reports(&model);
+        let preview = sample(&model, &reports, 1, RoundConductorPreviewRole::Outbound);
+        let metrics = round_conductor_preview_metric_values(preview.fields)
+            .expect("the selected report provides all six surface metrics");
+        assert_eq!(
+            metrics.map(|(label, _, _)| label),
+            [
+                "Jz",
+                "Electron drift",
+                "Ez",
+                "Bθ · self-field",
+                "Sr · outward +",
+                "Joule heating",
+            ]
+        );
+        assert_eq!(
+            metrics.map(|(_, _, unit)| unit),
+            ["A/m²", "m/s", "V/m", "T", "W/m²", "W/m"]
+        );
+        for (label, value, unit) in metrics {
+            assert_eq!(
+                round_conductor_preview_metric_accessible_name(label, value, unit),
+                format!(
+                    "{label}: {} {unit}",
+                    super::format_compact_sample_value(value)
+                )
+            );
+        }
     }
 
     #[test]
