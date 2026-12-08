@@ -3142,6 +3142,47 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_floating_source_series_diode_junction_voltage(
+        source_voltage: f64,
+        resistances: [f64; 2],
+        diode: (f64, f64),
+        temperature_k: f64,
+        series_resistance: f64,
+        junction_bracket: [f64; 2],
+    ) -> f64 {
+        // Independent scalar reference in diode junction voltage. For a
+        // ground-to-negative-node diode, Vterminal = -Vn = Vj + Rs*Id.
+        // Supernode KCL is then (Vs - Vterminal)/Rp - Vterminal/Rn - Id=0.
+        let [positive_resistance, negative_resistance] = resistances;
+        let (saturation_current, emission_coefficient) = diode;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let residual = |junction_voltage: f64| {
+            let current = saturation_current
+                * (junction_voltage / (emission_coefficient * thermal_voltage)).exp_m1();
+            let terminal_voltage = junction_voltage + series_resistance * current;
+            (source_voltage - terminal_voltage) / positive_resistance
+                - terminal_voltage / negative_resistance
+                - current
+        };
+        let mut lower = junction_bracket[0];
+        let mut upper = junction_bracket[1];
+        assert!(lower.is_finite() && upper.is_finite() && lower < upper);
+        assert!(residual(lower).is_finite() && residual(upper).is_finite());
+        assert!(residual(lower) > 0.0 && residual(upper) < 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if midpoint == lower || midpoint == upper {
+                break;
+            }
+            if residual(midpoint) > 0.0 {
+                lower = midpoint;
+            } else {
+                upper = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
     fn synthetic_floating_source_diode_circuit(reverse_elements: bool) -> Circuit {
         let mut circuit = Circuit::new();
         let positive = circuit.add_node("floating_positive").unwrap();
@@ -4250,6 +4291,194 @@ mod tests {
                 2.0e-15,
             );
         }
+    }
+
+    #[test]
+    fn solves_floating_source_constraint_with_series_shockley_diode_against_bisection() {
+        // Synthetic fixed-300 K ideal Shockley topology. An ungrounded 0.7 V
+        // source spans two nodes, each returned to ground through 1 kΩ. A
+        // ground-to-negative-node diode has 18 Ω lumped series resistance.
+        // The root is derived by scalar supernode-KCL bisection in junction
+        // voltage, independently of MNA assembly/Newton iteration.
+        let source_voltage = 0.7;
+        let resistance = 1_000.0;
+        let saturation_current = 1.0e-12;
+        let emission_coefficient = 1.0;
+        let temperature_k = 300.0;
+        let series_resistance = 18.0;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let expected_junction_voltage = bisect_floating_source_series_diode_junction_voltage(
+            source_voltage,
+            [resistance, resistance],
+            (saturation_current, emission_coefficient),
+            temperature_k,
+            series_resistance,
+            [0.0, 1.0],
+        );
+        let expected_diode_current = saturation_current
+            * (expected_junction_voltage / (emission_coefficient * thermal_voltage)).exp_m1();
+        let expected_terminal_voltage =
+            expected_junction_voltage + series_resistance * expected_diode_current;
+        let expected_negative_voltage = -expected_terminal_voltage;
+        let expected_positive_voltage = source_voltage + expected_negative_voltage;
+        let expected_positive_resistor_current = expected_positive_voltage / resistance;
+        let expected_negative_resistor_current = expected_negative_voltage / resistance;
+        let expected_source_current = -expected_positive_resistor_current;
+
+        // Golden values pin this independent scalar reference. The 2e-12 V
+        // solver bound also corresponds to 2e-15 A through either resistor.
+        close(expected_junction_voltage, 0.349_613_124_548_729_4, 2.0e-15);
+        close(expected_diode_current, 7.468_638_055_416_836e-7, 2.0e-19);
+        close(expected_terminal_voltage, 0.349_626_568_097_229_14, 2.0e-15);
+        close(expected_positive_voltage, 0.350_373_431_902_770_8, 2.0e-15);
+        close(
+            expected_negative_voltage,
+            -0.349_626_568_097_229_14,
+            2.0e-15,
+        );
+        close(
+            expected_positive_voltage - expected_negative_voltage,
+            source_voltage,
+            2.0e-15,
+        );
+        close(
+            expected_positive_resistor_current + expected_negative_resistor_current
+                - expected_diode_current,
+            0.0,
+            2.0e-16,
+        );
+        assert!(expected_positive_voltage > 0.0);
+        assert!(expected_negative_voltage < 0.0);
+        assert!(expected_diode_current > 0.0);
+        assert!(expected_source_current < 0.0);
+
+        let make_circuit = |reverse_elements: bool| {
+            let mut circuit = Circuit::new();
+            let positive = circuit.add_node("floating_positive").unwrap();
+            let negative = circuit.add_node("floating_negative").unwrap();
+            let add_source = |circuit: &mut Circuit| {
+                circuit
+                    .add_voltage_source(
+                        "FV1",
+                        positive.clone(),
+                        negative.clone(),
+                        volts(source_voltage),
+                    )
+                    .unwrap();
+            };
+            let add_positive_resistor = |circuit: &mut Circuit| {
+                circuit
+                    .add_resistor("FR1", positive.clone(), NodeId::ground(), ohms(resistance))
+                    .unwrap();
+            };
+            let add_negative_resistor = |circuit: &mut Circuit| {
+                circuit
+                    .add_resistor("FR2", negative.clone(), NodeId::ground(), ohms(resistance))
+                    .unwrap();
+            };
+            let add_diode = |circuit: &mut Circuit| {
+                circuit
+                    .add_shockley_diode_with_series_resistance(
+                        "FD1",
+                        NodeId::ground(),
+                        negative.clone(),
+                        amps(saturation_current),
+                        emission_coefficient,
+                        kelvins(temperature_k),
+                        ohms(series_resistance),
+                    )
+                    .unwrap();
+            };
+            if reverse_elements {
+                add_diode(&mut circuit);
+                add_negative_resistor(&mut circuit);
+                add_positive_resistor(&mut circuit);
+                add_source(&mut circuit);
+            } else {
+                add_source(&mut circuit);
+                add_positive_resistor(&mut circuit);
+                add_negative_resistor(&mut circuit);
+                add_diode(&mut circuit);
+            }
+            (circuit, positive, negative)
+        };
+
+        let (forward, positive, negative) = make_circuit(false);
+        let (reversed, _, _) = make_circuit(true);
+        let explicit_50 = forward
+            .solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        let default_result = forward.solve_dc().unwrap();
+        let reversed_result = reversed.solve_dc().unwrap();
+        let reversed_explicit_50 = reversed
+            .solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        for result in [
+            &explicit_50,
+            &default_result,
+            &reversed_result,
+            &reversed_explicit_50,
+        ] {
+            let actual_positive_voltage = result.node_voltage(&positive).unwrap().get();
+            let actual_negative_voltage = result.node_voltage(&negative).unwrap().get();
+            close(actual_positive_voltage, expected_positive_voltage, 2.0e-12);
+            close(actual_negative_voltage, expected_negative_voltage, 2.0e-12);
+            close(
+                actual_positive_voltage - actual_negative_voltage,
+                source_voltage,
+                2.0e-12,
+            );
+            close(
+                result.branch_current("FD1").unwrap().get(),
+                expected_diode_current,
+                3.0e-15,
+            );
+            close(
+                result.branch_current("FR1").unwrap().get(),
+                expected_positive_resistor_current,
+                3.0e-15,
+            );
+            close(
+                result.branch_current("FR2").unwrap().get(),
+                expected_negative_resistor_current,
+                3.0e-15,
+            );
+            close(
+                result.branch_current("FV1").unwrap().get(),
+                expected_source_current,
+                3.0e-15,
+            );
+            close(
+                result.branch_current("FR1").unwrap().get()
+                    + result.branch_current("FV1").unwrap().get(),
+                0.0,
+                3.0e-15,
+            );
+            close(
+                result.branch_current("FR1").unwrap().get()
+                    + result.branch_current("FR2").unwrap().get()
+                    - result.branch_current("FD1").unwrap().get(),
+                0.0,
+                3.0e-15,
+            );
+            close(
+                result.branch_current("FR2").unwrap().get()
+                    - result.branch_current("FV1").unwrap().get()
+                    - result.branch_current("FD1").unwrap().get(),
+                0.0,
+                3.0e-15,
+            );
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 3);
+        }
+        assert_eq!(default_result, explicit_50);
+        assert_eq!(reversed_result, reversed_explicit_50);
     }
 
     #[test]
