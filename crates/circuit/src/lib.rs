@@ -1876,9 +1876,10 @@ pub enum CircuitError {
         residual_volts: f64,
     },
     NonFiniteVoltageConstraint(String),
-    /// Faer's symbolic analysis could not find a pivot in the matrix sparsity pattern.
-    /// This is a structural-pattern diagnostic, not an estimate of numerical rank.
-    StructurallySingular {
+    /// Faer's numeric sparse LU did not find a pivot at this zero-based
+    /// elimination index. This outcome does not identify whether the cause is
+    /// structural or value-dependent.
+    SparsePivotNotFound {
         pivot: usize,
     },
     NonFiniteAssembledSystem,
@@ -1976,9 +1977,9 @@ impl fmt::Display for CircuitError {
                 f,
                 "ideal voltage source {element:?} caused non-finite voltage-constraint arithmetic"
             ),
-            Self::StructurallySingular { pivot } => write!(
+            Self::SparsePivotNotFound { pivot } => write!(
                 f,
-                "the sparse MNA matrix pattern has no structural pivot at zero-based index {pivot}"
+                "the sparse MNA LU factorization found no pivot at zero-based index {pivot}"
             ),
             Self::NonFiniteAssembledSystem => {
                 f.write_str("assembled MNA system contains non-finite values")
@@ -2565,7 +2566,7 @@ fn solve_sparse_lu(
         .map_err(|error| CircuitError::SparseBackendFailure(error.to_string()))?;
     let factorization = matrix.sp_lu().map_err(|error| match error {
         faer::sparse::linalg::LuError::SymbolicSingular { index } => {
-            CircuitError::StructurallySingular { pivot: index }
+            CircuitError::SparsePivotNotFound { pivot: index }
         }
         faer::sparse::linalg::LuError::Generic(error) => {
             CircuitError::SparseBackendFailure(error.to_string())
@@ -7183,12 +7184,13 @@ mod tests {
     }
 
     #[test]
-    fn reports_symbolically_structurally_singular_sparse_pattern() {
-        // The second column has no entries, so the symbolic LU phase cannot
-        // find a structural pivot for that variable (zero-based pivot 1).
+    fn reports_missing_sparse_lu_pivot_for_structurally_deficient_pattern() {
+        // The second column has no entries, so the pattern is structurally
+        // deficient at zero-based pivot 1. The API reports only the backend's
+        // no-pivot outcome; it does not expose a general rank diagnosis.
         let entries = [(0, 0, 1.0)];
         let result = solve_sparse_lu(2, &entries, &[1.0, 0.0]);
-        assert_eq!(result, Err(CircuitError::StructurallySingular { pivot: 1 }));
+        assert_eq!(result, Err(CircuitError::SparsePivotNotFound { pivot: 1 }));
     }
 
     #[test]

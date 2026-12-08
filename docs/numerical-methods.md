@@ -287,15 +287,22 @@ values overflow the weighted-potential arithmetic, the solver reports
 `NonFiniteVoltageConstraint` without placing a non-finite voltage residual in
 the diagnostic.
 
-The pinned faer 0.24.4 sparse LU API distinguishes one structural case:
-`LuError::SymbolicSingular { index }` means symbolic analysis could not find a
-pivot in the sparsity pattern at that zero-based elimination index. The circuit
-API reports `CircuitError::StructurallySingular { pivot }` for that backend
-result. This describes structural deficiency in the represented pattern; it is
-not an exact numerical-rank result or a condition estimate. If a full-pattern
-matrix instead produces non-finite numeric solution values, the circuit API
-reports `CircuitError::NonFiniteSolution`. The backend observation does not
-prove why those values became non-finite.
+The pinned faer 0.24.4 sparse LU API reports
+`LuError::SymbolicSingular { index }` when numeric factorization cannot find a
+pivot at that zero-based elimination index. Despite its name, the pinned
+source constructs this variant in both the supernodal and simplicial numeric
+pivot searches; symbolic analysis returns a separate `FaerError` type.
+`SparseColMat::sp_lu` combines symbolic setup with numeric factorization, so
+the circuit API reports `CircuitError::SparsePivotNotFound { pivot }` without
+claiming the cause is structural or value-dependent. In the known fixture
+`[[1,0],[0,0]]`, the represented pattern is structurally deficient and faer
+reports pivot 1. For the full-pattern rank-one fixture `[[1,1],[2,2]]`, the
+normal `sp_lu` path instead returns non-finite solution values, which the
+circuit API rejects as `NonFiniteSolution`. Exploratory all-ones 2×2 and
+`[1] ⊕ [[1,1],[1,1]]` full-pattern rank-one matrices also produced
+`NonFiniteSolution`; they did not reproduce `SymbolicSingular` through the
+normal path. The pivot outcome does not provide a general structural or
+numerical-rank diagnosis, and structural rank remains open.
 
 The solver independently evaluates the preserved pre-LU coordinate entries
 and accepts only when the maximum componentwise backward error is at most
@@ -819,7 +826,7 @@ Reference tests and tolerances for the current DC slice:
 | Reverse Shockley roots with series resistance near and at the asymptote | One node has a fixed-`300 K` diode (`Is=1e−12 A`, `n=1`, `Rs=1e9 Ω`) and a node-to-ground sink. For `Isink=Is*(1−1e−12)`, the reference recomputes `ΔI=Is−Isink≈1.0000484358795393e−24 A`; it uses `Vj=VT*ln(ΔI/Is)`, `ID=−Isink`, and `Vterminal=Vj−Rs*Isink`. Checks both element orders, default/explicit 50-update solves, branch signs, gap-scaled KCL/current error, and original-equation residual. The baseline hit a rounded-current plateau `4.78764e−7 V` from the independent terminal root while reporting zero KCL; the split residual/tangent path now matches within `2e−12 V`. Edge coverage adds the exact no-source equilibrium `Vterminal=ID=0` for positive `Rs`, and the tiny sink `Isink=Is*1e−17` with independent root `VT*ln1p(−Isink/Is)−Rs*Isink`; both insertion orders and default/explicit-50 solves pass with terminal-voltage error `<=1e−33 V` and current/KCL error `<=1e−3*Isink`. At exact `Isink=Is`, the equation requires `exp(Vj/VT)=0` and has no finite root; the solver returns a Newton nonconvergence diagnostic for both element orders and option paths. These tests validate synthetic fixed-temperature ideal no-breakdown points only. | Near-asymptote terminal voltage `2e−12 V`, diode/sink/KCL error `<=1e−3*ΔI`; tiny-sink terminal voltage `1e−33 V`, current/KCL error `<=1e−3*Isink`; componentwise residual `<=1e−12` for solved results |
 | Missing ground/floating nodes | A resistor-only network with no ground terminal reports missing reference; a grounded resistor plus a disconnected resistor pair reports the pair as floating | Exact diagnostic variants and node IDs |
 | Ideal voltage-source loops | Parallel identical constraints are reported as redundant; parallel `5 V` and `6 V` constraints report a `−1 V` loop residual and are rejected as inconsistent | Exact diagnostic variant; `64 ε` scaled voltage comparison |
-| Structural sparse-pattern deficiency | `[[1,0],[0,0]] x = [1,0]` has no structural pivot for column 1; faer 0.24.4 reports `SymbolicSingular { index: 1 }` during symbolic LU analysis | Exact `StructurallySingular { pivot: 1 }` variant; zero-based backend pivot index |
+| Sparse LU pivot exhaustion | `[[1,0],[0,0]] x = [1,0]` has a structurally deficient pattern; faer 0.24.4 reports `SymbolicSingular { index: 1 }`, which the circuit wrapper maps to `SparsePivotNotFound { pivot: 1 }`. Source shows this variant in both supernodal and simplicial numeric pivot searches; symbolic setup returns `FaerError`. The numeric no-pivot result is not itself a rank proof. | Exact generic no-pivot variant and zero-based backend pivot index |
 | Full-pattern rank-one sparse system | `[[1,1],[2,2]] x = [1,2]` is numerically rank one despite every coordinate being present; the observed faer path returns non-finite solution values | Exact `NonFiniteSolution` variant; non-finite values are rejected, with no numerical-rank claim |
 | Mixed-scale MNA backward error | A 1 Ω load and `1e12 V` ideal source form a large MNA block; an independent 1 Ω/1 mA node is perturbed from `1 mV` to `1.1 mV`. Global normwise residual is about `3.3e-17`, while componentwise error is about `4.76e-2` | Must exceed `1e-12`; proves unrelated large equations cannot hide the small-block error |
 | Fixed-temperature Shockley diode | Synthetic `0.7 V` source, `1 kΩ`, `Is=1e-12 A` at `300 K`, `n=1`; compare junction voltage to independent scalar bisection of the diode/load KCL equation | `2e-12 V`; branch currents `2e-15 A`; componentwise residual `<=1e-12` |
@@ -905,16 +912,18 @@ current sources with their declared values, and ideal voltage sources plus
 capacitor initial voltages as voltage constraints. Consistent redundant
 source/capacitor constraints are reduced to an independent set. The initial
 MNA must have a finite solution with componentwise backward error no greater
-than `1e-12`; nonzero KCL residuals produce `InitialStateKclViolation`, while a
-singular or underdetermined state is rejected as `InitialStateUnderdetermined`.
-For example, a lone inductor with a nonzero initial current has no branch to
-balance KCL, and even a zero-current lone inductor has no determined voltage;
-both are rejected before stepping. An inductor across an ideal voltage source
-and an RL circuit with a resistive return have a determined initial state and
-are accepted. The solver does not project inconsistent currents into a finite
-first-step voltage. The first returned sample is still at the end of the first
-backward-Euler step. The separate voltage-constraint check rejects inconsistent
-loops with a finite voltage residual. Resistors are not
+than `1e-12`; nonzero KCL residuals produce `InitialStateKclViolation`, while
+linear-solve failures are preserved inside `InitialStateSolveFailure`.
+`SparsePivotNotFound` is not enough to identify whether the initial-state
+pattern is deficient or its numeric factorization failed. For example, a lone
+inductor with a nonzero initial current has no branch to balance KCL, and even
+a zero-current lone inductor has no determined voltage; both are rejected
+before stepping. An inductor across an ideal voltage source and an RL circuit
+with a resistive return have a determined initial state and are accepted. The
+solver does not project inconsistent currents into a finite first-step voltage.
+The first returned sample is still at the end of the first backward-Euler step.
+The separate voltage-constraint check rejects inconsistent loops with a finite
+voltage residual. Resistors are not
 instantaneous voltage constraints, so an initial capacitor voltage may differ
 from a voltage on the other side of a resistor. The weighted loop check uses
 the same compensated path offsets and propagated cycle error bound as the DC

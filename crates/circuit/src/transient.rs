@@ -1731,12 +1731,8 @@ impl LinearRlcCircuit {
             }
         }
 
-        let solution = solve_sparse_lu(dimension, &entries, &rhs).map_err(|error| match error {
-            CircuitError::StructurallySingular { .. } => {
-                TransientError::InitialStateUnderdetermined
-            }
-            other => TransientError::InitialStateSolveFailure(other),
-        })?;
+        let solution = solve_sparse_lu(dimension, &entries, &rhs)
+            .map_err(TransientError::InitialStateSolveFailure)?;
         let backward_error = componentwise_backward_error(dimension, &entries, &rhs, &solution);
         if !backward_error.is_finite() || backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR {
             return Err(TransientError::InitialStateSolveFailure(
