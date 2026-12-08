@@ -1,0 +1,61 @@
+{
+  "before_capture": "same-route-measured-1256.json",
+  "after_capture": "cross-route-measured-1256.json",
+  "project_simulation_ledger_state_unchanged": true,
+  "before": {
+    "project_title": "ElectroCAD - 70 point outbound context UX fixture",
+    "selected_hierarchy": [
+      "Outbound wire: Cu · AWG 12 · 17.93 m"
+    ],
+    "simulation_status": [
+      "Complete · reached t = 3600.000 s",
+      "Simulation complete. Results are available."
+    ],
+    "energy_display": [
+      "joules (J) selected for energy display"
+    ],
+    "ledger_boundary": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+    "ledger_values": [
+      "Battery chemical decrease: 814663.3365785652 J",
+      "Battery internal-resistance heat: 6401.199383082683 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 800149.9228853364 J",
+      "Wire stored heat · aggregate: 395.9938182381301 J",
+      "Net wire-to-ambient convection · aggregate: 7716.220491906001 J",
+      "Numerical residual: 0.0000000019217623048461974 J"
+    ],
+    "final_metrics": [
+      "Final sample values",
+      "FINAL WIRE TEMP · Outbound wire temperature 26.84 °C · Return wire temperature 26.84 °C"
+    ]
+  },
+  "after": {
+    "project_title": "ElectroCAD - 70 point outbound context UX fixture",
+    "selected_hierarchy": [
+      "Outbound wire: Cu · AWG 12 · 17.93 m"
+    ],
+    "simulation_status": [
+      "Complete · reached t = 3600.000 s",
+      "Simulation complete. Results are available."
+    ],
+    "energy_display": [
+      "joules (J) selected for energy display"
+    ],
+    "ledger_boundary": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+    "ledger_values": [
+      "Battery chemical decrease: 814663.3365785652 J",
+      "Battery internal-resistance heat: 6401.199383082683 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 800149.9228853364 J",
+      "Wire stored heat · aggregate: 395.9938182381301 J",
+      "Net wire-to-ambient convection · aggregate: 7716.220491906001 J",
+      "Numerical residual: 0.0000000019217623048461974 J"
+    ],
+    "final_metrics": [
+      "Final sample values",
+      "FINAL WIRE TEMP · Outbound wire temperature 26.84 °C · Return wire temperature 26.84 °C"
+    ]
+  }
+}

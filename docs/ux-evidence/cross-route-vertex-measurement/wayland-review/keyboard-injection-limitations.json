@@ -1,0 +1,15 @@
+{
+  "scope": "Native keyboard activation check for the cross-route selector",
+  "environment": "Hyprland 0.57.2, native Wayland, scale 1",
+  "hyprland_send_shortcut": {
+    "tab": "Moved visible focus through target route selector, target point input, and Measure button at 1256x756.",
+    "enter": "Selector remained on Return after the injected Enter; see target-same-enter-1000.json.",
+    "space": "Selector remained on Return after the injected Space; see after-space-1000.json."
+  },
+  "evdev_uinput": {
+    "creation": "UInput object created, but its evdev device handle was None (no readable event device).",
+    "space_probe": "The focused selector remained on Outbound; see uinput-space-probe-1000.json.",
+    "physical_keyboard": "Not used."
+  },
+  "conclusion": "Enter/Space native activation is inconclusive because this session did not provide a reliable injected keyboard path. Pointer and AT-SPI activation passed. This is not a confirmed application defect."
+}
