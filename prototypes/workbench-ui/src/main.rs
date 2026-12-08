@@ -11,8 +11,9 @@ use std::time::Duration;
 
 use electrocad_electromagnetics::{
     infer_discharge_route_current_directions, sample_polyline_contributions_field,
-    DischargeRouteAttachment, DischargeRouteRole, DischargeTerminal, FieldError, MagneticField,
-    RouteVertexEndpoint, StoredRouteCurrentDirection,
+    DischargeRouteAttachment, DischargeRouteRole, DischargeTerminal,
+    ElectromagneticMaterialProfile, FieldError, MagneticField, RoundConductorFieldSample,
+    RouteVertexEndpoint, SolidRoundConductor, StoredRouteCurrentDirection,
 };
 use electrocad_geometry::{GeometryError, Point3, Polyline3};
 use electrocad_project::{
@@ -653,6 +654,8 @@ const ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES: [isize; 2] = [99, 100];
 const ROUTE_ATTACHMENT_TARGET_TAB_INDICES: [isize; 4] = [101, 102, 103, 104];
 const ROUTE_ATTACHMENT_REMOVE_TAB_INDICES: [isize; 2] = [105, 106];
 const ROUTE_ATTACHMENT_CANCEL_TAB_INDEX: isize = 107;
+const ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX: isize = 108;
+const ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX: isize = 109;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
 const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 40;
@@ -805,8 +808,8 @@ enum ResultsScrollTarget {
 // Direct children of `results-scroll-content`, before the energy panels. Keep
 // these counts beside the index function and update them when inserting a new
 // fixed child; the optional min/max notice is the only conditional child.
-const RESULTS_SCROLL_ITEMS_BEFORE_LEDGER: usize = 6;
-const RESULTS_SCROLL_ITEMS_BEFORE_TOLERANCE: usize = 7;
+const RESULTS_SCROLL_ITEMS_BEFORE_LEDGER: usize = 7;
+const RESULTS_SCROLL_ITEMS_BEFORE_TOLERANCE: usize = 8;
 
 fn results_scroll_target_item_index(
     target: ResultsScrollTarget,
@@ -1772,6 +1775,147 @@ enum MagneticProbePreviewStatus {
     DirectionsRequired,
     InvalidProbe(String),
     Sample(Result<MagneticField, FieldError>),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RoundConductorPreviewRole {
+    Outbound,
+    Return,
+}
+
+impl RoundConductorPreviewRole {
+    const ALL: [Self; 2] = [Self::Outbound, Self::Return];
+
+    const fn index(self) -> usize {
+        match self {
+            Self::Outbound => 0,
+            Self::Return => 1,
+        }
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Outbound => "Outbound",
+            Self::Return => "Return",
+        }
+    }
+
+    const fn next(self) -> Self {
+        match self {
+            Self::Outbound => Self::Return,
+            Self::Return => Self::Outbound,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct RoundConductorPreviewSample {
+    role: RoundConductorPreviewRole,
+    selected_sample_index: usize,
+    report_count: usize,
+    time: Seconds,
+    current_magnitude: Amps,
+    wire_awg: u8,
+    radius: Meters,
+    simulation_temperature: Celsius,
+    material_profile: &'static ElectromagneticMaterialProfile,
+    fields: RoundConductorFieldSample,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum RoundConductorPreviewStatus {
+    NoModel,
+    NoReport,
+    Invalid(String),
+    Sample(RoundConductorPreviewSample),
+}
+
+fn round_conductor_preview_status(
+    model: Option<&SimulationModel>,
+    reports: &[StepReport],
+    selected_sample: usize,
+    role: RoundConductorPreviewRole,
+) -> RoundConductorPreviewStatus {
+    let Some(model) = model else {
+        return RoundConductorPreviewStatus::NoModel;
+    };
+    let Some(selected_sample_index) =
+        normalized_result_sample_index(selected_sample, reports.len())
+    else {
+        return RoundConductorPreviewStatus::NoReport;
+    };
+    let Some(report) = reports.get(selected_sample_index) else {
+        return RoundConductorPreviewStatus::NoReport;
+    };
+
+    let wire = model.config().conductors[role.index()];
+    let material_profile = ElectromagneticMaterialProfile::for_material(wire.material);
+    let properties = match material_profile.round_conductor_properties() {
+        Ok(properties) => properties,
+        Err(error) => return RoundConductorPreviewStatus::Invalid(error.to_string()),
+    };
+    let diameter = match wire.diameter() {
+        Ok(diameter) => diameter,
+        Err(error) => {
+            return RoundConductorPreviewStatus::Invalid(format!(
+                "{} wire diameter unavailable: {error}",
+                role.name()
+            ));
+        }
+    };
+    let radius = match Meters::new(diameter.get() * 0.5) {
+        Ok(radius) if radius.get() > 0.0 => radius,
+        Ok(_) => {
+            return RoundConductorPreviewStatus::Invalid(format!(
+                "{} wire radius must be positive",
+                role.name()
+            ));
+        }
+        Err(error) => {
+            return RoundConductorPreviewStatus::Invalid(format!(
+                "{} wire radius unavailable: {error}",
+                role.name()
+            ));
+        }
+    };
+    let current_magnitude = match Amps::new(report.current.get().abs()) {
+        Ok(current) => current,
+        Err(error) => {
+            return RoundConductorPreviewStatus::Invalid(format!(
+                "selected report current unavailable: {error}"
+            ));
+        }
+    };
+    let conductor = match SolidRoundConductor::new(radius, properties) {
+        Ok(conductor) => conductor,
+        Err(error) => return RoundConductorPreviewStatus::Invalid(error.to_string()),
+    };
+    let fields = match conductor.sample(current_magnitude, radius) {
+        Ok(fields) => fields,
+        Err(error) => return RoundConductorPreviewStatus::Invalid(error.to_string()),
+    };
+    if fields.axial_current_density().is_none()
+        || fields.electron_drift_velocity().is_none()
+        || fields.axial_electric_field().is_none()
+        || fields.radial_poynting_flux().is_none()
+    {
+        return RoundConductorPreviewStatus::Invalid(
+            "surface sample did not include all interior conductor fields".to_owned(),
+        );
+    }
+
+    RoundConductorPreviewStatus::Sample(RoundConductorPreviewSample {
+        role,
+        selected_sample_index,
+        report_count: reports.len(),
+        time: report.time,
+        current_magnitude,
+        wire_awg: wire.awg,
+        radius,
+        simulation_temperature: report.conductor_temperatures[role.index()],
+        material_profile,
+        fields,
+    })
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -3501,6 +3645,12 @@ struct MagneticProbePanelControls {
     scroll_anchor: ScrollAnchor,
     coordinate_a11y_targets: [ResultsA11yScrollTarget; 3],
     direction_a11y_targets: [[ResultsA11yScrollTarget; 2]; 2],
+}
+
+struct RoundConductorPreviewPanelControls {
+    role_focus: [FocusHandle; 2],
+    scroll_anchor: ScrollAnchor,
+    role_a11y_targets: [ResultsA11yScrollTarget; 2],
 }
 
 impl ResultsA11yScrollTarget {
@@ -6185,6 +6335,10 @@ struct Workbench {
     results_sample_details_focus: FocusHandle,
     results_sample_details_open: bool,
     selected_result_sample: usize,
+    round_conductor_preview_role: RoundConductorPreviewRole,
+    round_conductor_preview_role_focus: [FocusHandle; 2],
+    results_round_conductor_preview_scroll_anchor: ScrollAnchor,
+    round_conductor_preview_role_a11y_targets: [ResultsA11yScrollTarget; 2],
     results_magnetic_probe_scroll_anchor: ScrollAnchor,
     magnetic_probe_coordinate_a11y_targets: [ResultsA11yScrollTarget; 3],
     magnetic_probe_direction_a11y_targets: [[ResultsA11yScrollTarget; 2]; 2],
@@ -6783,6 +6937,19 @@ fn activate_magnetic_probe_inference_for_a11y(
     }
 }
 
+fn activate_round_conductor_preview_role_for_a11y(
+    workbench: &mut Workbench,
+    role: RoundConductorPreviewRole,
+    scroll_target: &ResultsA11yScrollTarget,
+    window: &mut Window,
+    cx: &mut Context<Workbench>,
+) {
+    workbench.set_round_conductor_preview_role(role, window, cx);
+    if scroll_target.reveal() {
+        cx.on_next_frame(window, |_, _, cx| cx.notify());
+    }
+}
+
 fn reveal_inspector_target_after_frame(
     target: WireInspectorScrollTarget,
     window: &mut Window,
@@ -7027,7 +7194,11 @@ impl Workbench {
         let results_chart_scroll_anchors: [ScrollAnchor; 3] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(results_scroll.clone()));
         let results_sample_scroll_anchor = ScrollAnchor::for_handle(results_scroll.clone());
+        let results_round_conductor_preview_scroll_anchor =
+            ScrollAnchor::for_handle(results_scroll.clone());
         let results_magnetic_probe_scroll_anchor = ScrollAnchor::for_handle(results_scroll.clone());
+        let round_conductor_preview_role_a11y_targets =
+            std::array::from_fn(|_| ResultsA11yScrollTarget::for_handle(results_scroll.clone()));
         let magnetic_probe_coordinate_a11y_targets =
             std::array::from_fn(|_| ResultsA11yScrollTarget::for_handle(results_scroll.clone()));
         let magnetic_probe_direction_a11y_targets = std::array::from_fn(|_| {
@@ -7431,6 +7602,19 @@ impl Workbench {
                     .tab_stop(true),
                 results_sample_details_open: false,
                 selected_result_sample: 0,
+                round_conductor_preview_role: RoundConductorPreviewRole::Outbound,
+                round_conductor_preview_role_focus: [
+                    cx.focus_handle()
+                        .tab_index(ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX)
+                        .tab_stop(true),
+                    cx.focus_handle()
+                        .tab_index(ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX)
+                        .tab_stop(false),
+                ],
+                results_round_conductor_preview_scroll_anchor:
+                    results_round_conductor_preview_scroll_anchor.clone(),
+                round_conductor_preview_role_a11y_targets:
+                    round_conductor_preview_role_a11y_targets.clone(),
                 results_magnetic_probe_scroll_anchor: results_magnetic_probe_scroll_anchor.clone(),
                 magnetic_probe_coordinate_a11y_targets: magnetic_probe_coordinate_a11y_targets
                     .clone(),
@@ -7830,6 +8014,19 @@ impl Workbench {
                     .tab_stop(true),
                 results_sample_details_open: false,
                 selected_result_sample: 0,
+                round_conductor_preview_role: RoundConductorPreviewRole::Outbound,
+                round_conductor_preview_role_focus: [
+                    cx.focus_handle()
+                        .tab_index(ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX)
+                        .tab_stop(true),
+                    cx.focus_handle()
+                        .tab_index(ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX)
+                        .tab_stop(false),
+                ],
+                results_round_conductor_preview_scroll_anchor:
+                    results_round_conductor_preview_scroll_anchor.clone(),
+                round_conductor_preview_role_a11y_targets:
+                    round_conductor_preview_role_a11y_targets.clone(),
                 results_magnetic_probe_scroll_anchor: results_magnetic_probe_scroll_anchor.clone(),
                 magnetic_probe_coordinate_a11y_targets: magnetic_probe_coordinate_a11y_targets
                     .clone(),
@@ -8354,6 +8551,19 @@ impl Workbench {
                 })
             })
         {
+            window.focus(focus, cx);
+        }
+        cx.notify();
+    }
+
+    fn set_round_conductor_preview_role(
+        &mut self,
+        role: RoundConductorPreviewRole,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.round_conductor_preview_role = role;
+        if let Some(focus) = self.round_conductor_preview_role_focus.get(role.index()) {
             window.focus(focus, cx);
         }
         cx.notify();
@@ -11733,6 +11943,10 @@ impl Render for Workbench {
                     self.relative_tolerance_focus.clone(),
                     self.assess_tolerance_focus.clone(),
                     self.selected_result_sample,
+                    self.round_conductor_preview_role,
+                    self.round_conductor_preview_role_focus.clone(),
+                    self.results_round_conductor_preview_scroll_anchor.clone(),
+                    self.round_conductor_preview_role_a11y_targets.clone(),
                     self.results_chart_focus.clone(),
                     self.results_chart_details_focus.clone(),
                     self.results_chart_scroll_anchors.clone(),
@@ -24123,6 +24337,10 @@ fn results_panel(
     relative_focus: FocusHandle,
     assess_focus: FocusHandle,
     selected_sample_index: usize,
+    round_conductor_preview_role: RoundConductorPreviewRole,
+    round_conductor_preview_role_focus: [FocusHandle; 2],
+    round_conductor_preview_scroll_anchor: ScrollAnchor,
+    round_conductor_preview_role_a11y_targets: [ResultsA11yScrollTarget; 2],
     chart_focus: [FocusHandle; 3],
     chart_details_focus: [FocusHandle; 3],
     chart_scroll_anchors: [ScrollAnchor; 3],
@@ -24281,6 +24499,21 @@ fn results_panel(
             direction_a11y_targets: magnetic_probe_direction_a11y_targets,
         },
     );
+    let round_conductor_preview = round_conductor_preview_panel(
+        cx,
+        round_conductor_preview_status(
+            model,
+            &result.reports,
+            selected_sample_index,
+            round_conductor_preview_role,
+        ),
+        round_conductor_preview_role,
+        RoundConductorPreviewPanelControls {
+            role_focus: round_conductor_preview_role_focus,
+            scroll_anchor: round_conductor_preview_scroll_anchor,
+            role_a11y_targets: round_conductor_preview_role_a11y_targets,
+        },
+    );
     let tolerance = tolerance_panel(
         cx,
         absolute_input,
@@ -24329,6 +24562,7 @@ fn results_panel(
             ))
             .child(sample_inspector)
             .child(magnetic_probe)
+            .child(round_conductor_preview)
             .child(ledger)
             .child(tolerance);
     div()
@@ -24973,6 +25207,459 @@ fn magnetic_probe_panel(
                 .text_color(rgb(DIM))
                 .child("Selected report current treated as steady · zero-radius filaments in vacuum · directions follow declared attachments when complete, with manual overrides available."),
         )
+        .into_any_element()
+}
+
+fn round_conductor_preview_role_tab_stops(selected: RoundConductorPreviewRole) -> [bool; 2] {
+    [
+        selected == RoundConductorPreviewRole::Outbound,
+        selected == RoundConductorPreviewRole::Return,
+    ]
+}
+
+fn round_conductor_preview_role_accessible_name(
+    role: RoundConductorPreviewRole,
+    selected: bool,
+) -> String {
+    format!(
+        "{} conductor preview{}",
+        role.name(),
+        if selected { ", selected" } else { "" }
+    )
+}
+
+fn round_conductor_preview_metric_values(
+    fields: RoundConductorFieldSample,
+) -> Result<[(&'static str, f64, &'static str); 6], String> {
+    let axial_current_density = fields
+        .axial_current_density()
+        .map(|value| value.get())
+        .ok_or_else(|| "axial current density is unavailable at this sample".to_owned())?;
+    let electron_drift_velocity = fields
+        .electron_drift_velocity()
+        .map(|value| value.get())
+        .ok_or_else(|| "electron drift velocity is unavailable at this sample".to_owned())?;
+    let axial_electric_field = fields
+        .axial_electric_field()
+        .map(|value| value.get())
+        .ok_or_else(|| "interior axial electric field is unavailable at this sample".to_owned())?;
+    let radial_poynting_flux = fields
+        .radial_poynting_flux()
+        .map(|value| value.get())
+        .ok_or_else(|| "radial Poynting flux is unavailable at this sample".to_owned())?;
+    let values = [
+        ("Jz", axial_current_density, "A/m²"),
+        ("Electron drift", electron_drift_velocity, "m/s"),
+        ("Ez", axial_electric_field, "V/m"),
+        (
+            "Bθ · self-field",
+            fields.azimuthal_magnetic_flux_density().get(),
+            "T",
+        ),
+        ("Sr · outward +", radial_poynting_flux, "W/m²"),
+        (
+            "Joule heating",
+            fields.joule_heating_per_length().get(),
+            "W/m",
+        ),
+    ];
+    if values.iter().any(|(_, value, _)| !value.is_finite()) {
+        return Err("one or more conductor preview values are non-finite".to_owned());
+    }
+    Ok(values)
+}
+
+fn round_conductor_preview_metric(
+    label: &'static str,
+    value: f64,
+    unit: &'static str,
+) -> AnyElement {
+    let displayed = format!("{} {unit}", format_compact_sample_value(value));
+    div()
+        .flex_1()
+        .min_w(px(118.0))
+        .flex()
+        .flex_col()
+        .justify_between()
+        .gap_1()
+        .px_2()
+        .py_1()
+        .bg(rgb(PANEL_ALT))
+        .rounded_md()
+        .id(format!("round-conductor-preview-metric-{label}"))
+        .role(gpui::accesskit::Role::Group)
+        .aria_label(round_conductor_preview_metric_accessible_name(
+            label, value, unit,
+        ))
+        .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+        .child(div().text_xs().text_color(rgb(TEXT)).child(displayed))
+        .into_any_element()
+}
+
+fn round_conductor_preview_metric_accessible_name(
+    label: &'static str,
+    value: f64,
+    unit: &'static str,
+) -> String {
+    format!("{label}: {} {unit}", format_compact_sample_value(value))
+}
+
+fn round_conductor_material_data_summary(
+    material_profile: &ElectromagneticMaterialProfile,
+) -> String {
+    let source_profile = material_profile.source_material_profile();
+    format!(
+        "EM profile ID: {}. Carrier-density assumption: {}. Carrier-density uncertainty and limits: {}. Base-property profile ID: {}. Base-property profile: {}. Provenance: {}. Base-property uncertainty and limits: {}. Base-property source references: {}. Carrier-density source references: {}.",
+        material_profile.stable_id(),
+        material_profile.carrier_density_assumption(),
+        material_profile.carrier_density_uncertainty(),
+        source_profile.stable_id,
+        source_profile.profile_name,
+        source_profile.provenance,
+        source_profile.uncertainty_note,
+        source_profile.sources.join("; "),
+        material_profile.carrier_density_sources().join("; "),
+    )
+}
+
+fn round_conductor_preview_role_button(
+    cx: &mut Context<Workbench>,
+    role: RoundConductorPreviewRole,
+    selected: RoundConductorPreviewRole,
+    controls: &RoundConductorPreviewPanelControls,
+) -> AnyElement {
+    let index = role.index();
+    let tab_stops = round_conductor_preview_role_tab_stops(selected);
+    let is_selected = tab_stops[index];
+    let tab_index = match role {
+        RoundConductorPreviewRole::Outbound => ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX,
+        RoundConductorPreviewRole::Return => ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX,
+    };
+    let focus = controls.role_focus[index]
+        .clone()
+        .tab_index(tab_index)
+        .tab_stop(is_selected);
+    let focus_for_mouse = focus.clone();
+    let focus_for_track = focus.clone();
+    let focus_role = role;
+    let scroll_for_click = controls.scroll_anchor.clone();
+    let scroll_for_key = controls.scroll_anchor.clone();
+    let target = controls.role_a11y_targets[index].clone();
+    let workbench_for_a11y = cx.entity().downgrade();
+    let id = match role {
+        RoundConductorPreviewRole::Outbound => "round-conductor-preview-outbound",
+        RoundConductorPreviewRole::Return => "round-conductor-preview-return",
+    };
+    div()
+        .flex_1()
+        .px_2()
+        .py_1()
+        .bg(rgb(if is_selected { 0x163038 } else { PANEL_ALT }))
+        .border_1()
+        .border_color(rgb(if is_selected { ACCENT } else { BORDER }))
+        .rounded_md()
+        .text_xs()
+        .text_color(rgb(if is_selected { ACCENT } else { BODY }))
+        .id(id)
+        .debug_selector(move || id.to_owned())
+        .role(gpui::accesskit::Role::RadioButton)
+        .aria_label(round_conductor_preview_role_accessible_name(role, is_selected))
+        .aria_selected(is_selected)
+        .aria_description(format!(
+            "Select the {} wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger.",
+            role.name().to_lowercase()
+        ))
+        .tab_index(if is_selected { tab_index } else { -1 })
+        .tab_stop(is_selected)
+        .track_focus(&focus_for_track)
+        .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+        .on_click(cx.listener(move |this, _, window, cx| {
+            this.set_round_conductor_preview_role(role, window, cx);
+            scroll_results_content_anchor(&scroll_for_click, window, cx);
+        }))
+        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+            let _ = workbench_for_a11y.update(app, |this, cx| {
+                activate_round_conductor_preview_role_for_a11y(
+                    this,
+                    role,
+                    &target,
+                    window,
+                    cx,
+                );
+            });
+        })
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            window.focus(&focus_for_mouse, cx);
+        })
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            let key = event.keystroke.key.as_str();
+            if matches!(key, "left" | "arrowleft" | "right" | "arrowright") {
+                this.set_round_conductor_preview_role(focus_role.next(), window, cx);
+                scroll_results_content_anchor(&scroll_for_key, window, cx);
+                window.prevent_default();
+            } else if matches!(key, "enter" | "space" | " ") {
+                this.set_round_conductor_preview_role(focus_role, window, cx);
+                scroll_results_content_anchor(&scroll_for_key, window, cx);
+                window.prevent_default();
+            } else if key == "tab" {
+                scroll_results_content_anchor(&scroll_for_key, window, cx);
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev(cx);
+                } else {
+                    window.focus_next(cx);
+                }
+                window.prevent_default();
+            }
+        }))
+        .child(role.name())
+        .into_any_element()
+}
+
+fn round_conductor_preview_panel(
+    cx: &mut Context<Workbench>,
+    preview: RoundConductorPreviewStatus,
+    selected_role: RoundConductorPreviewRole,
+    controls: RoundConductorPreviewPanelControls,
+) -> AnyElement {
+    let options = RoundConductorPreviewRole::ALL
+        .map(|role| round_conductor_preview_role_button(cx, role, selected_role, &controls));
+    let caveat = "Steady uniform current in an infinite solid cylinder; material resistivity fixed at 20 °C. Local +Z follows conventional current, so electron drift points −Z. Bθ is this conductor’s self-field; the other conductor and return path are omitted. Sr is positive outward; negative Sr means energy flows from the field into the conductor. External electric field and Poynting flux are unspecified. This read-only preview does not feed back into the simulation, project, report, or energy ledger.";
+    let status_message = match &preview {
+        RoundConductorPreviewStatus::NoModel => {
+            "No simulation model is loaded for the selected conductor.".to_owned()
+        }
+        RoundConductorPreviewStatus::NoReport => {
+            "Run the simulation to select a retained report sample.".to_owned()
+        }
+        RoundConductorPreviewStatus::Invalid(error) => {
+            format!("Preview unavailable: {error}. No zero value is substituted.")
+        }
+        RoundConductorPreviewStatus::Sample(_) => String::new(),
+    };
+    let mut material_provenance_note: Option<AnyElement> = None;
+    let body = match preview {
+        RoundConductorPreviewStatus::NoModel
+        | RoundConductorPreviewStatus::NoReport
+        | RoundConductorPreviewStatus::Invalid(_) => div()
+            .w_full()
+            .text_xs()
+            .text_color(rgb(ORANGE))
+            .id("round-conductor-preview-status")
+            .role(gpui::accesskit::Role::Status)
+            .aria_label(status_message.clone())
+            .child(status_message)
+            .into_any_element(),
+        RoundConductorPreviewStatus::Sample(sample) => {
+            match round_conductor_preview_metric_values(sample.fields) {
+                Err(error) => {
+                    let status =
+                        format!("Preview unavailable: {error}. No zero value is substituted.");
+                    div()
+                        .w_full()
+                        .text_xs()
+                        .text_color(rgb(ORANGE))
+                        .id("round-conductor-preview-status")
+                        .role(gpui::accesskit::Role::Status)
+                        .aria_label(status.clone())
+                        .child(status)
+                        .into_any_element()
+                }
+                Ok(metrics) => {
+                    let sample_report_index = sample.selected_sample_index + 1;
+                    let current = sample.current_magnitude.get();
+                    let radius = sample.radius.get();
+                    let simulation_temperature = sample.simulation_temperature.get();
+                    let material_profile = sample.material_profile;
+                    let source_profile = material_profile.source_material_profile();
+                    let sample_summary = format!(
+                        "Report {sample_report_index}/{} · t = {} s · |I| = {} A · local +Z follows conventional current",
+                        sample.report_count,
+                        format_compact_sample_value(sample.time.get()),
+                        format_compact_sample_value(current),
+                    );
+                    let geometry_summary = format!(
+                        "{} · AWG {} · bare r = {} m · wire T = {} °C (display only; EM properties at 20 °C)",
+                        sample.role.name(),
+                        sample.wire_awg,
+                        format_compact_sample_value(radius),
+                        format_compact_sample_value(simulation_temperature),
+                    );
+                    let material_summary = format!(
+                        "{} · EM reference {:.1} °C",
+                        source_profile.profile_name, source_profile.reference_temperature_c,
+                    );
+                    let material_data_summary =
+                        round_conductor_material_data_summary(material_profile);
+                    let carrier_count = format_compact_sample_value(
+                        material_profile.ideal_free_electrons_per_atom(),
+                    );
+                    let electron_label = if material_profile.ideal_free_electrons_per_atom() == 1.0
+                    {
+                        "electron"
+                    } else {
+                        "electrons"
+                    };
+                    let assumption = format!(
+                        "Carrier density is an ideal free-electron estimate ({carrier_count} {electron_label}/atom), not measured; source-property limits are below."
+                    );
+                    let sample_summary_accessible = format!(
+                        "Report {sample_report_index} of {}. Exact retained report time = {} s; exact current magnitude = {} A. Local +Z follows conventional current.",
+                        sample.report_count,
+                        format_retained_sample_value(sample.time.get()),
+                        format_retained_sample_value(current),
+                    );
+                    let geometry_summary_accessible = format!(
+                        "{} conductor, AWG {}. Exact nominal bare radius = {} m; exact post-step simulation wire temperature = {} °C. Wire temperature is display only and is not used by this reference-temperature preview.",
+                        sample.role.name(),
+                        sample.wire_awg,
+                        format_retained_sample_value(radius),
+                        format_retained_sample_value(simulation_temperature),
+                    );
+                    let metric_rows = metrics.chunks(3).map(|row| {
+                        div()
+                            .w_full()
+                            .flex()
+                            .gap_1()
+                            .children(row.iter().map(|(label, value, unit)| {
+                                round_conductor_preview_metric(label, *value, unit)
+                            }))
+                            .into_any_element()
+                    });
+                    let exact_metrics = metrics
+                        .iter()
+                        .map(|(label, value, unit)| {
+                            format!("{label} = {} {unit}", format_retained_sample_value(*value))
+                        })
+                        .collect::<Vec<_>>()
+                        .join("; ");
+                    material_provenance_note = Some(
+                        div()
+                            .w_full()
+                            .text_xs()
+                            .text_color(rgb(DIM))
+                            .id("round-conductor-preview-material-provenance")
+                            .debug_selector(|| {
+                                "round-conductor-preview-material-provenance".to_owned()
+                            })
+                            .role(gpui::accesskit::Role::Note)
+                            .aria_label("Material profile provenance and references")
+                            .aria_description(material_data_summary.clone())
+                            .child(material_data_summary)
+                            .into_any_element(),
+                    );
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .id("round-conductor-preview-values")
+                        .role(gpui::accesskit::Role::Group)
+                        .aria_label("Selected report local conductor surface values")
+                        .aria_description(format!(
+                            "{sample_summary_accessible} {geometry_summary_accessible} {material_summary}. {assumption}. Exact computed surface values: {exact_metrics}."
+                        ))
+                        .child(
+                            div()
+                                .w_full()
+                                .text_xs()
+                                .text_color(rgb(BODY))
+                                .child(sample_summary),
+                        )
+                        .child(
+                            div()
+                                .w_full()
+                                .text_xs()
+                                .text_color(rgb(BODY))
+                                .child(geometry_summary),
+                        )
+                        .child(
+                            div()
+                                .w_full()
+                                .text_xs()
+                                .text_color(rgb(MUTED))
+                                .child(material_summary),
+                        )
+                        .child(
+                            div()
+                                .w_full()
+                                .text_xs()
+                                .text_color(rgb(DIM))
+                                .child(assumption),
+                        )
+                        .child(
+                            div()
+                                .w_full()
+                                .flex()
+                                .flex_col()
+                                .gap_1()
+                                .id("round-conductor-preview-metrics")
+                                .debug_selector(|| "round-conductor-preview-metrics".to_owned())
+                                .children(metric_rows),
+                        )
+                        .into_any_element()
+                }
+            }
+        }
+    };
+    let role_targets = controls.role_a11y_targets.clone();
+    let caveat_element = div()
+        .w_full()
+        .text_xs()
+        .text_color(rgb(DIM))
+        .id("round-conductor-preview-caveat")
+        .debug_selector(|| "round-conductor-preview-caveat".to_owned())
+        .role(gpui::accesskit::Role::Note)
+        .aria_label(caveat)
+        .child(caveat)
+        .into_any_element();
+    div()
+        .w_full()
+        .flex_none()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .p_2()
+        .bg(rgb(PANEL))
+        .border_1()
+        .border_color(rgb(BORDER))
+        .rounded_md()
+        .id("round-conductor-preview-panel")
+        .debug_selector(|| "round-conductor-preview-panel".to_owned())
+        .anchor_scroll(Some(controls.scroll_anchor))
+        .role(gpui::accesskit::Role::Group)
+        .aria_label("Local round-conductor surface preview")
+        .aria_description(caveat)
+        .child(
+            div()
+                .text_xs()
+                .text_color(rgb(ACCENT))
+                .child("ROUND CONDUCTOR · LOCAL SURFACE PREVIEW"),
+        )
+        .child(
+            div()
+                .id("round-conductor-preview-role-group")
+                .role(gpui::accesskit::Role::RadioGroup)
+                .aria_label("Conductor used by local round-conductor preview")
+                .aria_description(
+                    "Choose the outbound or return conductor for this read-only local preview.",
+                )
+                .child(
+                    div()
+                        .flex()
+                        .gap_1()
+                        .on_children_prepainted(move |children, _, _| {
+                            for (index, target) in role_targets.iter().enumerate() {
+                                if let Some(bounds) = children.get(index) {
+                                    target.remember_bounds(*bounds);
+                                }
+                            }
+                        })
+                        .children(options),
+                ),
+        )
+        .child(body)
+        .child(caveat_element)
+        .when_some(material_provenance_note, |panel, note| panel.child(note))
         .into_any_element()
 }
 
@@ -40745,22 +41432,22 @@ mod result_view_tests {
     }
 
     #[test]
-    fn results_energy_target_indices_account_for_the_optional_many_report_notice() {
+    fn results_energy_target_indices_account_for_preview_and_many_report_notice() {
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, false),
-            6
+            7
         );
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::Tolerance, false),
-            7
+            8
         );
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, true),
-            7
+            8
         );
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::Tolerance, true),
-            8
+            9
         );
     }
 
@@ -43509,5 +44196,543 @@ mod scroll_wheel_routing_tests {
         check_library_overflow_hint(1_000.0, 700.0, true);
         check_library_overflow_hint(1_256.0, 756.0, true);
         check_library_overflow_hint(1_256.0, 3_000.0, false);
+    }
+}
+
+#[cfg(test)]
+mod round_conductor_preview_tests {
+    use super::{
+        demonstration_model, round_conductor_material_data_summary,
+        round_conductor_preview_metric_accessible_name, round_conductor_preview_metric_values,
+        round_conductor_preview_role_accessible_name, round_conductor_preview_role_tab_stops,
+        round_conductor_preview_status, Material, RoundConductorPreviewRole,
+        RoundConductorPreviewStatus, SimulationModel, StepReport,
+    };
+    use electrocad_simulation::{step, WireConfig};
+    use electrocad_units::{Amps, Celsius, Meters, Seconds};
+
+    fn model() -> SimulationModel {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors = [
+            WireConfig::from_awg(Material::Copper, 12, Meters::new(1.0).unwrap()),
+            WireConfig::from_awg(Material::Aluminum, 10, Meters::new(1.5).unwrap()),
+        ];
+        SimulationModel::new(config).expect("preview test model is valid")
+    }
+
+    fn reports(model: &SimulationModel) -> Vec<StepReport> {
+        let mut state = model.initial_state();
+        (0..3)
+            .map(|_| {
+                step(model, &mut state, Seconds::new(1.0).unwrap())
+                    .expect("deterministic discharge step succeeds")
+            })
+            .collect()
+    }
+
+    fn sample(
+        model: &SimulationModel,
+        reports: &[StepReport],
+        selected: usize,
+        role: RoundConductorPreviewRole,
+    ) -> super::RoundConductorPreviewSample {
+        match round_conductor_preview_status(Some(model), reports, selected, role) {
+            RoundConductorPreviewStatus::Sample(sample) => sample,
+            status => panic!("expected local conductor sample, received {status:?}"),
+        }
+    }
+
+    #[test]
+    fn missing_model_and_report_have_explicit_states() {
+        let model = model();
+        assert_eq!(
+            round_conductor_preview_status(None, &[], 0, RoundConductorPreviewRole::Outbound),
+            RoundConductorPreviewStatus::NoModel
+        );
+        assert_eq!(
+            round_conductor_preview_status(
+                Some(&model),
+                &[],
+                0,
+                RoundConductorPreviewRole::Outbound
+            ),
+            RoundConductorPreviewStatus::NoReport
+        );
+    }
+
+    #[test]
+    fn selected_report_and_awg_wire_supply_surface_preview_inputs() {
+        let model = model();
+        let mut reports = reports(&model);
+        let wire = model.config().conductors[0];
+        let selected_time = reports[1].time;
+        let selected_current = reports[1].current.get().abs();
+        reports[1].conductor_temperatures[0] = Celsius::new(82.0).unwrap();
+
+        let outbound = sample(&model, &reports, 1, RoundConductorPreviewRole::Outbound);
+        assert_eq!(outbound.selected_sample_index, 1);
+        assert_eq!(outbound.report_count, 3);
+        assert_eq!(outbound.time, selected_time);
+        assert_eq!(outbound.current_magnitude.get(), selected_current);
+        assert_eq!(outbound.wire_awg, wire.awg);
+        assert_eq!(outbound.radius.get(), wire.diameter().unwrap().get() * 0.5);
+        assert_eq!(outbound.simulation_temperature, Celsius::new(82.0).unwrap());
+        assert_eq!(outbound.fields.temperature().get(), 293.15);
+        assert_eq!(
+            outbound.material_profile.stable_id(),
+            "copper_iacs_round_conductor_em_v1"
+        );
+
+        let returned = sample(&model, &reports, 1, RoundConductorPreviewRole::Return);
+        assert_eq!(returned.wire_awg, 10);
+        assert_eq!(
+            returned.material_profile.stable_id(),
+            "aluminum_1350_ec_h1x_round_conductor_em_v1"
+        );
+        assert_ne!(returned.radius, outbound.radius);
+    }
+
+    #[test]
+    fn local_positive_z_and_outward_positive_flux_have_expected_signs() {
+        let model = model();
+        let mut reports = reports(&model);
+        reports[0].current = Amps::new(-reports[0].current.get().abs()).unwrap();
+        let preview = sample(&model, &reports, 0, RoundConductorPreviewRole::Outbound);
+        assert!(preview.current_magnitude.get() > 0.0);
+        let values = round_conductor_preview_metric_values(preview.fields)
+            .expect("all interior surface values are present");
+        assert!(values[0].1 > 0.0, "Jz follows local conventional current");
+        assert!(values[1].1 < 0.0, "electron drift opposes local +Z");
+        assert!(values[2].1 > 0.0, "Ohmic Ez follows local +Z");
+        assert!(values[3].1 > 0.0, "Bθ is the positive-current self-field");
+        assert!(values[4].1 < 0.0, "passive Joule heating has inward Sr");
+        assert!(values[5].1 > 0.0, "Joule heat per length is nonnegative");
+    }
+
+    #[test]
+    fn valid_zero_current_report_displays_zero_instead_of_an_error_state() {
+        let model = model();
+        let mut reports = reports(&model);
+        reports[1].current = Amps::new(0.0).unwrap();
+
+        let preview = sample(&model, &reports, 1, RoundConductorPreviewRole::Outbound);
+        assert_eq!(preview.current_magnitude, Amps::new(0.0).unwrap());
+        let values = round_conductor_preview_metric_values(preview.fields)
+            .expect("zero current is a valid field sample");
+        assert!(values.iter().all(|(_, value, _)| *value == 0.0));
+    }
+
+    #[test]
+    fn unavailable_external_sample_fields_return_an_error_instead_of_zero() {
+        let radius = Meters::new(0.005).unwrap();
+        let properties = super::ElectromagneticMaterialProfile::for_material(Material::Copper)
+            .round_conductor_properties()
+            .unwrap();
+        let conductor = super::SolidRoundConductor::new(radius, properties).unwrap();
+        let outside = conductor
+            .sample(Amps::new(2.0).unwrap(), Meters::new(0.01).unwrap())
+            .unwrap();
+
+        let error = round_conductor_preview_metric_values(outside)
+            .expect_err("the exterior electric/Poynting fields are unspecified");
+        assert!(error.contains("axial current density"));
+    }
+
+    #[test]
+    fn sample_navigation_and_role_choice_do_not_mutate_design_or_reports() {
+        let model = model();
+        let original_config = model.config().clone();
+        let reports = reports(&model);
+        let original_reports = reports.clone();
+        let first = sample(&model, &reports, 0, RoundConductorPreviewRole::Outbound);
+        let last = sample(&model, &reports, 2, RoundConductorPreviewRole::Outbound);
+        assert_ne!(first.time, last.time);
+        assert_ne!(first.current_magnitude, last.current_magnitude);
+        assert_eq!(reports, original_reports);
+        assert_eq!(model.config(), &original_config);
+    }
+
+    #[test]
+    fn role_radio_accessible_names_and_roving_tab_stop_are_explicit() {
+        assert_eq!(
+            round_conductor_preview_role_tab_stops(RoundConductorPreviewRole::Outbound),
+            [true, false]
+        );
+        assert_eq!(
+            round_conductor_preview_role_tab_stops(RoundConductorPreviewRole::Return),
+            [false, true]
+        );
+        assert_eq!(
+            round_conductor_preview_role_accessible_name(RoundConductorPreviewRole::Outbound, true),
+            "Outbound conductor preview, selected"
+        );
+        assert_eq!(
+            round_conductor_preview_role_accessible_name(RoundConductorPreviewRole::Return, false),
+            "Return conductor preview"
+        );
+    }
+
+    #[test]
+    fn metric_accessible_values_match_visible_precision_and_units() {
+        let value = 1.234_567_891_234e6;
+        assert_eq!(
+            round_conductor_preview_metric_accessible_name("Jz", value, "A/m²"),
+            format!("Jz: {} A/m²", super::format_compact_sample_value(value))
+        );
+        assert_eq!(
+            round_conductor_preview_metric_accessible_name("Sr · outward +", -0.125, "W/m²"),
+            "Sr · outward +: -0.125 W/m²"
+        );
+    }
+
+    #[test]
+    fn material_summary_exposes_profile_provenance_limits_and_both_source_sets() {
+        let material_profile =
+            super::ElectromagneticMaterialProfile::for_material(Material::Copper);
+        let source_profile = material_profile.source_material_profile();
+        let summary = round_conductor_material_data_summary(material_profile);
+        assert!(summary.contains(source_profile.profile_name));
+        assert!(summary.contains(source_profile.stable_id));
+        assert!(summary.contains(source_profile.provenance));
+        assert!(summary.contains(source_profile.uncertainty_note));
+        assert!(summary.contains(source_profile.sources[0]));
+        assert!(summary.contains(material_profile.carrier_density_sources()[0]));
+    }
+}
+
+#[cfg(all(test, feature = "gpui-test-support"))]
+mod round_conductor_preview_test_platform_tests {
+    use super::{
+        demonstration_model, format_retained_sample_value,
+        round_conductor_preview_role_accessible_name, round_conductor_preview_status, DeliveredRun,
+        EnergyDisplayUnit, Material, ResultsScrollEdge, RoundConductorPreviewRole,
+        RoundConductorPreviewStatus, RunSession, SimulationModel, Workbench, WorkerFinish,
+    };
+    use electrocad_simulation::{step, EnergyLedger, SimulationConfig, StepReport};
+    use electrocad_units::{Meters, Seconds};
+    use gpui::{point, px, size, AppContext, Modifiers, TestAppContext, VisualTestContext};
+
+    fn draw(visual: &mut VisualTestContext) {
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        visual.run_until_parked();
+    }
+
+    fn draw_settled(visual: &mut VisualTestContext) {
+        for _ in 0..3 {
+            draw(visual);
+        }
+    }
+
+    fn fixture_model() -> SimulationModel {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.conductors[0] = electrocad_simulation::WireConfig::from_awg(
+            Material::Copper,
+            12,
+            Meters::new(1.0).unwrap(),
+        );
+        config.conductors[1] = electrocad_simulation::WireConfig::from_awg(
+            Material::Aluminum,
+            10,
+            Meters::new(1.5).unwrap(),
+        );
+        SimulationModel::new(config).unwrap()
+    }
+
+    fn install_result(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) {
+        let model = fixture_model();
+        let mut state = model.initial_state();
+        let reports = (0..3)
+            .map(|_| step(&model, &mut state, Seconds::new(1.0).unwrap()).unwrap())
+            .collect();
+        let result = super::ResultSnapshot::from_session(
+            &RunSession {
+                model: model.clone(),
+                state,
+                reports,
+                target_time_s: 3.0,
+            },
+            WorkerFinish::ReachedTarget,
+            false,
+        )
+        .unwrap();
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.model = Some(model);
+                workbench.run = DeliveredRun {
+                    result: Some(result),
+                    status: "Complete · reached t = 3.000 s".to_owned(),
+                    ..Default::default()
+                };
+                workbench.visible_run_id = Some(41);
+                workbench.show_results = true;
+                workbench.selected_result_sample = 0;
+                workbench.energy_display_unit = EnergyDisplayUnit::Joules;
+                workbench.round_conductor_preview_role = RoundConductorPreviewRole::Outbound;
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+    }
+
+    fn click(visual: &mut VisualTestContext, selector: &'static str) {
+        let bounds = visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} is painted"));
+        visual.simulate_click(
+            point(
+                px(bounds.origin.x.0 + bounds.size.width.0 / 2.0),
+                px(bounds.origin.y.0 + bounds.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+    }
+
+    fn project_ledger_report_state(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut VisualTestContext,
+    ) -> (
+        SimulationConfig,
+        Vec<StepReport>,
+        EnergyLedger,
+        u64,
+        Option<super::ProjectGeometry>,
+        String,
+    ) {
+        visual.read_entity(view, |workbench, _| {
+            (
+                workbench.model.as_ref().unwrap().config().clone(),
+                workbench.run.result.as_ref().unwrap().reports.clone(),
+                workbench.run.result.as_ref().unwrap().ledger,
+                workbench.project_revision,
+                workbench.project_geometry.clone(),
+                workbench.project_name.clone(),
+            )
+        })
+    }
+
+    fn assert_project_ledger_reports_unchanged(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut VisualTestContext,
+        expected: &(
+            SimulationConfig,
+            Vec<StepReport>,
+            EnergyLedger,
+            u64,
+            Option<super::ProjectGeometry>,
+            String,
+        ),
+    ) {
+        assert_eq!(&project_ledger_report_state(view, visual), expected);
+    }
+
+    fn assert_preview_metrics_and_caveat_fit_results_viewport(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        width: f32,
+        height: f32,
+    ) {
+        let role_target = visual.read_entity(view, |workbench, _| {
+            workbench.round_conductor_preview_role_a11y_targets[0].clone()
+        });
+        visual.update(|_, cx| {
+            view.update(cx, |_, cx| {
+                assert!(role_target.reveal(), "Outbound radio target has bounds");
+                cx.notify();
+            });
+        });
+        draw_settled(visual);
+
+        let (scroll, current_offset) = visual.read_entity(view, |workbench, _| {
+            (
+                workbench.results_scroll.clone(),
+                workbench.results_scroll.offset(),
+            )
+        });
+        let results_viewport = visual
+            .debug_bounds("results-scroll-content")
+            .expect("Results scroll viewport is painted");
+        let metric_grid = visual
+            .debug_bounds("round-conductor-preview-metrics")
+            .expect("all six round-conductor metrics are painted");
+        let caveat = visual
+            .debug_bounds("round-conductor-preview-caveat")
+            .expect("the complete round-conductor caveat is painted");
+        let readout_span = caveat.origin.y.0 + caveat.size.height.0 - metric_grid.origin.y.0;
+        assert!(
+            readout_span <= results_viewport.size.height.0 + 0.5,
+            "at {width}×{height}, metrics-to-caveat span {readout_span:.1}px exceeds Results viewport height {:.1}px",
+            results_viewport.size.height.0,
+        );
+
+        let desired_y = current_offset.y.0 - metric_grid.origin.y.0 + results_viewport.origin.y.0;
+        let desired_y = desired_y.clamp(-scroll.max_offset().y.0, 0.0);
+        visual.update(|_, cx| {
+            view.update(cx, |_, cx| {
+                scroll.set_offset(gpui::point(current_offset.x, px(desired_y)));
+                cx.notify();
+            });
+        });
+        draw_settled(visual);
+
+        let results_viewport = visual
+            .debug_bounds("results-scroll-content")
+            .expect("Results scroll viewport is painted after reveal");
+        let metric_grid = visual
+            .debug_bounds("round-conductor-preview-metrics")
+            .expect("all six round-conductor metrics remain painted after reveal");
+        let caveat = visual
+            .debug_bounds("round-conductor-preview-caveat")
+            .expect("the complete caveat remains painted after reveal");
+        eprintln!(
+            "{width}×{height}: metrics y={:.1}..{:.1}, caveat y={:.1}..{:.1}, Results viewport y={:.1}..{:.1}",
+            metric_grid.origin.y.0,
+            metric_grid.origin.y.0 + metric_grid.size.height.0,
+            caveat.origin.y.0,
+            caveat.origin.y.0 + caveat.size.height.0,
+            results_viewport.origin.y.0,
+            results_viewport.origin.y.0 + results_viewport.size.height.0,
+        );
+        assert!(
+            metric_grid.origin.y.0 >= results_viewport.origin.y.0 - 0.5
+                && caveat.origin.y.0 + caveat.size.height.0
+                    <= results_viewport.origin.y.0 + results_viewport.size.height.0 + 0.5,
+            "at {width}×{height}, all metrics and the complete caveat must be visible together; metric y={}, caveat bottom={}, viewport y={} height={}",
+            metric_grid.origin.y.0,
+            caveat.origin.y.0 + caveat.size.height.0,
+            results_viewport.origin.y.0,
+            results_viewport.size.height.0,
+        );
+    }
+
+    fn exercise_at_size(width: f32, height: f32) {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        draw_settled(visual);
+        install_result(&view, visual);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        assert_preview_metrics_and_caveat_fit_results_viewport(visual, &view, width, height);
+
+        let before = project_ledger_report_state(&view, visual);
+        let role_focus = visual.read_entity(&view, |workbench, _| {
+            workbench.round_conductor_preview_role_focus.clone()
+        });
+        assert!(visual
+            .debug_bounds("round-conductor-preview-panel")
+            .is_some());
+        assert!(visual
+            .debug_bounds("round-conductor-preview-outbound")
+            .is_some());
+        assert!(visual
+            .debug_bounds("round-conductor-preview-return")
+            .is_some());
+        assert_eq!(
+            round_conductor_preview_role_accessible_name(RoundConductorPreviewRole::Outbound, true),
+            "Outbound conductor preview, selected"
+        );
+        assert_eq!(
+            round_conductor_preview_role_accessible_name(RoundConductorPreviewRole::Return, false),
+            "Return conductor preview"
+        );
+        if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+            assert!(tree.contains("Conductor used by local round-conductor preview"));
+            assert!(tree.contains("Outbound conductor preview, selected"));
+            assert!(tree.contains("Return conductor preview"));
+            let exact_summary = visual.read_entity(&view, |workbench, _| {
+                let report = &workbench.run.result.as_ref().unwrap().reports[0];
+                format!(
+                    "Exact retained report time = {} s; exact current magnitude = {} A",
+                    format_retained_sample_value(report.time.get()),
+                    format_retained_sample_value(report.current.get().abs()),
+                )
+            });
+            assert!(tree.contains(&exact_summary));
+            assert!(tree.contains("Exact computed surface values"));
+        }
+
+        let return_target = visual.read_entity(&view, |workbench, _| {
+            workbench.round_conductor_preview_role_a11y_targets[1].clone()
+        });
+        visual.update(|_, cx| {
+            view.update(cx, |_, cx| {
+                if return_target.reveal() {
+                    cx.notify();
+                }
+            });
+        });
+        draw_settled(visual);
+        click(visual, "round-conductor-preview-return");
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench.round_conductor_preview_role),
+            RoundConductorPreviewRole::Return
+        );
+        assert_project_ledger_reports_unchanged(&view, visual, &before);
+
+        visual.update(|window, cx| {
+            window.focus(&role_focus[1], cx);
+        });
+        visual.run_until_parked();
+        visual.simulate_keystrokes("left");
+        draw_settled(visual);
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench.round_conductor_preview_role),
+            RoundConductorPreviewRole::Outbound,
+            "arrow key moves the radio selection"
+        );
+        assert!(visual.update(|window, _| role_focus[0].is_focused(window)));
+        assert_project_ledger_reports_unchanged(&view, visual, &before);
+
+        visual.update(|window, cx| {
+            window.focus(&role_focus[1], cx);
+        });
+        visual.run_until_parked();
+        visual.simulate_keystrokes("space");
+        draw_settled(visual);
+        assert_eq!(
+            visual.read_entity(&view, |workbench, _| workbench.round_conductor_preview_role),
+            RoundConductorPreviewRole::Return,
+            "Space activates the focused radio"
+        );
+        assert_project_ledger_reports_unchanged(&view, visual, &before);
+
+        click(visual, "results-sample-next");
+        let (selected_sample, model, reports) = visual.read_entity(&view, |workbench, _| {
+            (
+                workbench.selected_result_sample,
+                workbench.model.clone().unwrap(),
+                workbench.run.result.as_ref().unwrap().reports.clone(),
+            )
+        });
+        assert_eq!(selected_sample, 1, "Next selects the next retained report");
+        let preview = round_conductor_preview_status(
+            Some(&model),
+            &reports,
+            selected_sample,
+            RoundConductorPreviewRole::Outbound,
+        );
+        let RoundConductorPreviewStatus::Sample(preview) = preview else {
+            panic!("selected report has an available round conductor preview")
+        };
+        assert_eq!(preview.selected_sample_index, 1);
+        assert_eq!(preview.time, reports[1].time);
+        assert_eq!(
+            preview.current_magnitude.get(),
+            reports[1].current.get().abs()
+        );
+        assert_project_ledger_reports_unchanged(&view, visual, &before);
+        eprintln!("{width}×{height}: round conductor preview role and sample interactions passed");
+    }
+
+    #[gpui::test]
+    fn role_and_sample_controls_are_accessible_and_view_only_at_both_sizes() {
+        exercise_at_size(1_000.0, 700.0);
+        exercise_at_size(1_256.0, 756.0);
     }
 }

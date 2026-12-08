@@ -1,0 +1,24 @@
+[Local round-conductor surface preview]
+Steady uniform current in an infinite solid cylinder; material resistivity fixed at 20 °C. Local +Z follows conventional current, so electron drift points −Z. Bθ is this conductor’s self-field; the other conductor and return path are omitted. Sr is positive outward; negative Sr means energy flows from the field into the conductor. External electric field and Poynting flux are unspecified. This read-only preview does not feed back into the simulation, project, report, or energy ledger.
+
+[Selected report local conductor surface values]
+Report 3599 of 3600. Exact retained report time = 3599 s; exact current magnitude = 1.9915955384195454 A. Local +Z follows conventional current. Return conductor, AWG 12. Exact nominal bare radius = 0.001026262694246974 m; exact post-step simulation wire temperature = 25.327233609873584 °C. Wire temperature is display only and is not used by this reference-temperature preview. Copper IACS / standard annealed conductor · EM reference 20.0 °C. Carrier density is an ideal free-electron estimate (1 electron/atom), not measured; source-property limits are below.. Exact computed surface values: Jz = 601913.6438159215 A/m²; Electron drift = -0.000044592246191447826 m/s; Ez = 0.010377593133030301 V/m; Bθ · self-field = 0.00038812587640982775 T; Sr · outward + = -3.2052312906571077 W/m²; Joule heating = 0.02066796818327646 W/m.
+
+[Material profile provenance and references]
+EM profile ID: copper_iacs_round_conductor_em_v1. Carrier-density assumption: ideal free-electron estimate assuming one conduction electron per copper atom. Carrier-density uncertainty and limits: This is an ideal free-electron count, not a measured carrier density; no uncertainty is assigned to the model assumption. The mass density and atomic weight are rounded reference values.. Base-property profile ID: copper_iacs_standard_annealed_v1. Base-property profile: Copper IACS / standard annealed conductor. Provenance: IACS standard annealed copper electrical reference; density from the same conductor reference; specific heat is a room-temperature elemental-copper proxy. The resistance coefficient is applied to nominal 20 °C geometry without a separate thermal-expansion correction.. Base-property uncertainty and limits: The cited sources do not state formal measurement uncertainties for these profile values. The NBS table values and JANAF heat-capacity point are rounded references, not lot-specific measurements.. Base-property source references: NBS Handbook 100, Copper Wire Tables (1966): https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf; NIST Chemistry WebBook / JANAF copper heat capacity: https://webbook.nist.gov/cgi/inchi?ID=C7440508&Table=on&Type=JANAFS. Carrier-density source references: NIST Atomic Weights and Isotopic Compositions for Copper: https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Cu; NIST elemental data index for copper ground-state configuration: https://physics.nist.gov/cgi-bin/Elements/elInfo.pl?element=29; NIST CODATA 2022, exact Avogadro constant: https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf.
+
+[Run energy ledger]
+Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.
+Battery chemical decrease: 344147.72773962107 J
+Battery internal-resistance heat: 1142.338527279642 J
+Battery polarization-resistor heat: 0 J
+Polarization-capacitor stored energy change: 0 J
+Load energy: 342701.5581839193 J
+Wire stored heat · aggregate: 14.827233644932315 J
+Net wire-to-ambient convection · aggregate: 289.0037948069944 J
+Numerical residual: -0.00000002976059931825148 J
+
+[Sample 3599 of 3600 · t = 3599 s]
+Visible values are rounded; Show exact sample values reveals full precision.
+
+Radio state observed: Return conductor preview, selected

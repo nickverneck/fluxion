@@ -75,6 +75,10 @@ surface, inward Poynting power per unit length equals Joule heating and
 discharge energy ledger; this remains a steady analytical preview rather than
 a finite-conductor or transient Maxwell solve. See
 [analytical magnetics](analytical-magnetics.md#solid-round-conductor-steady-current-preview).
+The Workbench Results preview applies it locally to the selected report current
+and nominal conductor radius. Its reference resistivity stays at 20 °C even
+when the separately displayed simulation wire temperature differs; the return
+path is omitted and the preview does not change the report or energy ledger.
 
 ## Wire temperature
 

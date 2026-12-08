@@ -263,6 +263,16 @@ return path, external E or energy flow, finite-length end effects, nonuniform
 current, skin/proximity effects, thermal feedback, or transient Maxwell
 equations. Drift speeds at or above `c` are rejected as outside the model.
 
+The Workbench Results panel may apply this model to the selected retained
+report's current magnitude and the selected wire's nominal AWG radius. It
+defines the local +Z axis along conventional current and samples the conductor
+surface. The simulation's post-step wire temperature is shown separately but
+is not used: the electromagnetic profile supplies resistivity only at 20 °C.
+The displayed `Bθ` is the selected conductor's self-field; the other conductor
+and return-path contribution is omitted. External E and Poynting flux remain
+unspecified. These local values are not the full routed-circuit field and do
+not alter the simulation result or energy ledger.
+
 ### Lumped-discharge route field frames
 
 `sample_discharge_magnetic_field_frames` accepts a two-conductor discharge
