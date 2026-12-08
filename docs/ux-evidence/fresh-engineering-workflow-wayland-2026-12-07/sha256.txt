@@ -1,0 +1,7 @@
+00bde89038df53b52209cf93731da2dfd59c6f7d3841af6cb64dc950ad7ea718  docs/ux-evidence/fresh-engineering-workflow-wayland-2026-12-07/screenshots/aluminum-change-invalidates-results-1256x756.png
+a3f86395e98b65891a3040d474748d8efb90a8de571a94670fd4c58698398e99  docs/ux-evidence/fresh-engineering-workflow-wayland-2026-12-07/screenshots/design-initial-1000x700.png
+50e605d44fdee4a9fec72cd601938ba37e24fb8b327f3b9ebea233b8fd6dabb2  docs/ux-evidence/fresh-engineering-workflow-wayland-2026-12-07/screenshots/design-initial-1256x756.png
+a6dd73fb84134bb86c95b2a9af2deb2c4f1c9fcdfce9fd507da0f108e7cc34a6  docs/ux-evidence/fresh-engineering-workflow-wayland-2026-12-07/screenshots/outbound-properties-1000x700.png
+95749b98a855029244b732f5816575f297a9c4599788aaa12c4fbea57d99ea65  docs/ux-evidence/fresh-engineering-workflow-wayland-2026-12-07/screenshots/results-1000x700.png
+7c80256641d5f839ddd4c546fb2646e65272084a7f398922aee92089c6208ee3  docs/ux-evidence/fresh-engineering-workflow-wayland-2026-12-07/screenshots/results-1256x756.png
+a6efee97cf33dc436aa38d9f378eae399855ef33431f8b97abc692a4d2ca759e  docs/ux-evidence/fresh-engineering-workflow-wayland-2026-12-07/one-hour-run-accessibility-summary.json

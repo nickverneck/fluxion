@@ -1,0 +1,96 @@
+{
+  "wall_seconds": 1.3798641790053807,
+  "rows": [
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "selected": false,
+      "enabled": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "selected": true,
+      "enabled": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "selected": false,
+      "enabled": true,
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Show Results view",
+      "role": "button",
+      "selected": true,
+      "enabled": true,
+      "description": "In Results view, Home scrolls to plots and End to the energy ledger. The Ledger and Tolerance controls jump to those sections. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute."
+    },
+    {
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "role": "panel",
+      "selected": false,
+      "enabled": true,
+      "description": "Visible values are rounded; Show exact sample values reveals full precision."
+    },
+    {
+      "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+      "role": "panel",
+      "selected": false,
+      "enabled": true,
+      "description": ""
+    },
+    {
+      "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+      "role": "panel",
+      "selected": false,
+      "enabled": true,
+      "description": ""
+    },
+    {
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+      "role": "panel",
+      "selected": false,
+      "enabled": true,
+      "description": ""
+    },
+    {
+      "name": "Battery chemical decrease: 344147.72773962107 J",
+      "role": "list item",
+      "selected": false,
+      "enabled": true,
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy."
+    },
+    {
+      "name": "Battery internal-resistance heat: 1142.338527279642 J",
+      "role": "list item",
+      "selected": false,
+      "enabled": true,
+      "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model."
+    },
+    {
+      "name": "Load energy: 342701.5581839193 J",
+      "role": "list item",
+      "selected": false,
+      "enabled": true,
+      "description": "Positive means energy is delivered across the boundary to the external resistive load."
+    },
+    {
+      "name": "Residual tolerance assessment in joules",
+      "role": "panel",
+      "selected": false,
+      "enabled": true,
+      "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection."
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "selected": false,
+      "enabled": true,
+      "description": ""
+    }
+  ]
+}
