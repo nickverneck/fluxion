@@ -1,0 +1,14 @@
+{
+    "address": "2",
+    "id": 2,
+    "type": "normal",
+    "name": "2",
+    "monitor": "FALLBACK",
+    "monitorID": 0,
+    "windows": 1,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a675ccc690",
+    "lastwindowtitle": "ES1! 7,261.00 ▲ +0.41% Unnamed copy - Google Chrome",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+}

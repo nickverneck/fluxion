@@ -1,0 +1,6 @@
+Workbench window clients remaining: 0
+Active workspace: 2 on FALLBACK
+Focused window: google-chrome
+Cursor: 353,293
+Hyprland outputs: FALLBACK 1920x1080 (headless)
+AT-SPI enabled: (<false>,)

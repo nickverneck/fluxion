@@ -1,0 +1,12 @@
+Review revision: c8401c8063e2d60bef64559de8fcc628cd8a58da
+Build command: cargo +1.97.1 build --manifest-path prototypes/workbench-ui/Cargo.toml
+Launched executable: prototypes/workbench-ui/target/debug/electrocad-workbench-prototype
+Launched process: PID 764230, native Wayland (xwayland=false)
+
+SHA-256:
+8e44fafca37ba7d0109844bfacdb4d771452e12b62bcada3aea5b3b720433a27  prototypes/workbench-ui/src/main.rs
+9b5e789571ab3f48057ab0e97416fbe13c052d61e00337a19f09acd407d61072  prototypes/workbench-ui/src/viewport.rs
+9967984da8e48b9c699ae3198ab8959d5bcae1e32f526d6eb0cefcbf3686ff44  prototypes/workbench-ui/Cargo.toml
+d5b625f256430e8a23540008a04182e48f987c4b254b01025fa15aa060a44d88  prototypes/workbench-ui/target/debug/electrocad-workbench-prototype
+
+An initial stale prebuilt executable was mistakenly launched from target/workbench-ui/debug/ (SHA-256 fcd2b9d0fd3614033338a2395453281f45753a945836cf446b50af003dabe833). Its captures are kept under stale-prebuilt-binary/ and excluded from all findings. The standalone manifest target above was rebuilt and relaunched before the valid review.

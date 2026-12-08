@@ -1,0 +1,4 @@
+card1-DP-1: disconnected
+card1-DP-2: disconnected
+card1-DP-3: disconnected
+card1-HDMI-A-1: disconnected
