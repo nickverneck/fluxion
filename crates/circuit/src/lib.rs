@@ -4764,6 +4764,102 @@ mod tests {
     }
 
     #[test]
+    fn solves_reverse_saturation_current_source_shockley_against_inverse_law() {
+        // Synthetic fixed-300 K ideal Shockley behavior near the reverse
+        // saturation-current asymptote. A current sink and diode both point
+        // node-to-ground; for 0 < f < 1 the finite KCL root is
+        // V = VT*ln1p(-f). Reverse breakdown and other non-ideal effects are
+        // not included.
+        let saturation_current = 1.0e-12;
+        let temperature_k = 300.0;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let cases: [(f64, f64); 3] = [
+            (0.9, -0.059_526_429_332_331_7),
+            (0.99, -0.119_052_858_664_663),
+            (0.999, -0.178_579_287_996_995),
+        ];
+
+        for (fraction, golden_voltage) in cases {
+            let expected_voltage = thermal_voltage * (-fraction).ln_1p();
+            let expected_source_current = fraction * saturation_current;
+            let expected_diode_current =
+                saturation_current * (expected_voltage / thermal_voltage).exp_m1();
+            let expected_tangent_ratio = (expected_voltage / thermal_voltage).exp();
+
+            // These pinned roots and tangent ratios independently identify
+            // the inverse Shockley reference and its approach to the finite-
+            // root limit. At f=1 the ideal law has no finite root.
+            close(expected_voltage, golden_voltage, 2.0e-15);
+            close(expected_diode_current, -expected_source_current, 3.0e-24);
+            close(expected_tangent_ratio, 1.0 - fraction, 2.0e-15);
+
+            for reverse_elements in [false, true] {
+                let mut circuit = Circuit::new();
+                let node = circuit.add_node("junction").unwrap();
+                let add_diode = |circuit: &mut Circuit| {
+                    circuit
+                        .add_shockley_diode(
+                            "D1",
+                            node.clone(),
+                            NodeId::ground(),
+                            amps(saturation_current),
+                            1.0,
+                            kelvins(temperature_k),
+                        )
+                        .unwrap();
+                };
+                let add_sink = |circuit: &mut Circuit| {
+                    circuit
+                        .add_current_source(
+                            "I1",
+                            node.clone(),
+                            NodeId::ground(),
+                            amps(expected_source_current),
+                        )
+                        .unwrap();
+                };
+                if reverse_elements {
+                    add_sink(&mut circuit);
+                    add_diode(&mut circuit);
+                } else {
+                    add_diode(&mut circuit);
+                    add_sink(&mut circuit);
+                }
+
+                let default_result = circuit.solve_dc().unwrap();
+                let explicit_50 = circuit
+                    .solve_dc_with_options(DcNewtonOptions {
+                        max_iterations: 50,
+                        ..DcNewtonOptions::default()
+                    })
+                    .unwrap();
+                for result in [&default_result, &explicit_50] {
+                    let voltage = result.node_voltage(&node).unwrap().get();
+                    let diode_current = result.branch_current("D1").unwrap().get();
+                    let sink_current = result.branch_current("I1").unwrap().get();
+
+                    close(voltage, expected_voltage, 2.0e-12);
+                    // 3e-24 A is 3e-12 relative to the 1e-12 A Is scale:
+                    // tight enough to resolve these pA branches while
+                    // allowing binary64 exponential/current-rounding noise.
+                    close(diode_current, expected_diode_current, 3.0e-24);
+                    close(sink_current, expected_source_current, 3.0e-24);
+                    assert!(voltage < 0.0);
+                    assert!(diode_current < 0.0);
+                    assert!(sink_current > 0.0);
+
+                    // Both reported references are node-to-ground, so their
+                    // signed currents sum to the original one-node KCL row.
+                    close(diode_current + sink_current, 0.0, 3.0e-24);
+                    assert!(result.componentwise_backward_error() <= 1.0e-12);
+                    assert_eq!(result.matrix_order(), 1);
+                }
+                assert_eq!(default_result, explicit_50);
+            }
+        }
+    }
+
+    #[test]
     fn solves_antiparallel_shockley_diodes_and_reverse_leakage_against_bisection() {
         // Synthetic 5 V, 1 kΩ source with ideal fixed-300 K Shockley diodes
         // in opposite orientations. D1 is forward biased; D2 is reverse

@@ -622,6 +622,35 @@ This synthetic ideal law excludes reverse breakdown, charge storage, series
 resistance, temperature dependence, and self-heating, and it does not
 establish general nonlinear convergence.
 
+A separate reverse-side current-source reference puts a fixed-`300 K` ideal
+diode (`Is=1e-12 A`, `n=1`) and a current sink in parallel from one non-ground
+node to ground. Both branch references point node-to-ground, with
+`Isink=f*Is`. The independent inverse Shockley solution follows directly from
+`ID+Isink=0` and `ID=Is*expm1(V/VT)`: `V=VT*ln1p(-f)`, valid for `0<f<1`;
+`f=1` has no finite root. The tested fractions stop at `f=0.999`, leaving a
+finite root while approaching the ideal law's reverse-current asymptote. The
+zero-bias-to-root diode tangent-conductance ratio is
+`g(V)/g(0)=exp(V/VT)=1-f`.
+
+| `f` | Independent root `V` | `g(V)/g(0)` | Diode branch `ID` | Sink branch `Isink` |
+|---:|---:|---:|---:|---:|
+| 0.9 | −0.0595264293323317 V | 0.1 | −9e−13 A | +9e−13 A |
+| 0.99 | −0.119052858664663 V | 0.01 | −9.9e−13 A | +9.9e−13 A |
+| 0.999 | −0.178579287996995 V | 0.001 | −9.99e−13 A | +9.99e−13 A |
+
+The test checks the pinned inverse-law roots, both branch signs and currents,
+the original one-node KCL, and original-equation componentwise backward error
+for default and explicit `max_iterations=50` solves with both insertion
+orders. Golden-root bounds are `2e-15 V`; circuit node voltage uses
+`2e-12 V`. Branch and KCL checks use `3e-24 A`, or `3e-12` relative to the
+`1e-12 A` saturation-current scale. This is a tight pA-scale comparison that
+allows binary64 `exp`/`expm1` and current-rounding noise while remaining much
+smaller than milliampere-scale tolerances. Componentwise backward error must
+remain `<=1e-12`. This is only ideal fixed-temperature, no-breakdown behavior
+near the Shockley reverse asymptote; it does not validate a real diode's
+breakdown, leakage, temperature dependence, charge storage, series resistance,
+self-heating, or general nonlinear convergence.
+
 An additional source-constraint fixture places a synthetic `0.7 V` ideal
 voltage source between two ungrounded nodes, grounds each terminal through a
 separate `1 kΩ` resistor, and connects an ideal Shockley diode from ground
@@ -655,6 +684,7 @@ Reference tests and tolerances for the current DC slice:
 | Series voltage sources | The source constraints set intermediate/output nodes to `5 V`/`12 V`; a `1 kΩ` grounded load draws `12 mA`, and both source branch references report `−12 mA` | `1e-12 V`; `1e-15 A` |
 | Current source and resistor | A `2 A` source directed node-to-ground in parallel with `4 Ω` gives `V=−IR=−8 V`; the resistor reference current is `−2 A` | `1e-12 V`; `1e-15 A` |
 | Current-source-driven Shockley saturation-current sweep | One node is driven from ground by a `1 mA` current source and connected to ground through a fixed-`300 K` ideal diode with `n=1`. For `Is=[1e-3,1e-6,1e-12,1e-18] A`, independent inverse Shockley law `V=VT*ln1p(I/Is)` gives roots `[0.0179192407638041,0.17860512707939255,0.5357378640168374,0.8928964399849757] V`. The tangent-conductance ratio from zero-bias initialization to the root is exactly `1+I/Is`, spanning `[2,1001,1e9+1,1e15+1]`. Checks positive `1 mA` source/diode currents under ground-to-node / node-to-ground conventions, one-node KCL, default and explicit 50-update solves, reversed insertion, and original-equation componentwise residual for each `Is`. This synthetic algorithm/reference sweep is not a calibrated material or device operating envelope. | Golden roots `2e-15 V`; solver nodes `2e-12 V`; branch currents and KCL `2e-15 A`; componentwise residual `<=1e-12` |
+| Reverse-saturation current-source Shockley reference | One node has a fixed-`300 K` ideal diode (`Is=1e-12 A`, `n=1`) and a current sink, both node-to-ground. For `f=[0.9,0.99,0.999]`, `Isink=f*Is`; independent inverse law `V=VT*ln1p(-f)` gives roots `[−0.0595264293323317,−0.119052858664663,−0.178579287996995] V`; tangent ratios are `1-f=[0.1,0.01,0.001]`. Checks `ID=−f*Is`, positive sink/negative diode signs, KCL, default and explicit 50-update solves, reversed insertion, and original-equation componentwise residual. The finite-root range is `0<f<1`; this only samples ideal fixed-temperature no-breakdown behavior near the asymptote. | Golden roots `2e-15 V`; solver node `2e-12 V`; branch currents/KCL `3e-24 A` (3e-12 relative to `Is`); componentwise residual `<=1e-12` |
 | Missing ground/floating nodes | A resistor-only network with no ground terminal reports missing reference; a grounded resistor plus a disconnected resistor pair reports the pair as floating | Exact diagnostic variants and node IDs |
 | Ideal voltage-source loops | Parallel identical constraints are reported as redundant; parallel `5 V` and `6 V` constraints report a `−1 V` loop residual and are rejected as inconsistent | Exact diagnostic variant; `64 ε` scaled voltage comparison |
 | Structural sparse-pattern deficiency | `[[1,0],[0,0]] x = [1,0]` has no structural pivot for column 1; faer 0.24.4 reports `SymbolicSingular { index: 1 }` during symbolic LU analysis | Exact `StructurallySingular { pivot: 1 }` variant; zero-based backend pivot index |
