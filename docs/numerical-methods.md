@@ -599,6 +599,31 @@ scalar root KCL sum uses `1e-16 A`; these fixture-specific allowances cover
 binary64 evaluation and solver iteration and are not claims about
 physical-device accuracy.
 
+A separate current-source fixture isolates a much larger tangent change. A
+fixed-`300 K` ideal Shockley diode with `Is=1e-18 A`, `n=1`, and an initial
+voltage of zero is connected from the single non-ground node to ground, while
+a `1 mA` ideal current source points from ground into that node. Its independent
+closed-form reference is the inverse Shockley law
+`V=VT*ln1p(I/Is)=0.8928964399849757 V`, with
+`VT=8.617333262145179e-5 V/K*300 K`. The diode differential conductance is
+`Is/VT≈3.86817270718336e-17 S` at the zero-volt initial state and
+`(Is/VT)*exp(V/VT)≈0.038681727071833566 S` at the root, about a `1e15` change.
+This makes the fixture a focused safeguarded-Newton response test under a
+fifteen-order tangent-conductance change. That ratio describes the diode's
+local differential conductance in this fixture; it is not a matrix condition
+number or a general convergence guarantee. The test checks that both branch
+references report `+1 mA`, their signed one-node KCL, and the original-equation
+componentwise residual for default and explicit
+`max_iterations=50` solves with both insertion orders. The golden-root bound is
+`2e-15 V`, consistent with binary64 evaluation of the closed form; solver node
+voltage uses `2e-12 V`, twice the configured absolute voltage-update tolerance;
+branch-current and KCL checks use `2e-15 A`, well above roundoff at 1 mA while
+still detecting incorrect signs or material current error. The solved
+componentwise backward error must remain `<=1e-12`. This synthetic finite-
+temperature ideal law excludes reverse breakdown, charge storage, series
+resistance, temperature dependence, and self-heating. It adds no solver-policy
+change and does not establish general nonlinear convergence.
+
 An additional source-constraint fixture places a synthetic `0.7 V` ideal
 voltage source between two ungrounded nodes, grounds each terminal through a
 separate `1 kΩ` resistor, and connects an ideal Shockley diode from ground
@@ -631,6 +656,7 @@ Reference tests and tolerances for the current DC slice:
 | Two-leg 12 V resistor bridge (production MNA) | Independent nodal solution `VA=120/17 V`, `VB=96/17 V`; branch currents `IV1=−39/4250 A`, `IRsa=21/4250 A`, `IRag=3/850 A`, `IRsb=18/4250 A`, `IRbg=24/4250 A`, `IRab=6/4250 A` for the stated branch directions. Checks supply/A/B KCL, componentwise residual, and reversed element insertion order using production `Circuit::solve_dc`. | `1e-12 V`; `5e-15 A` branch/KCL; componentwise backward error `<=1e-12` |
 | Series voltage sources | The source constraints set intermediate/output nodes to `5 V`/`12 V`; a `1 kΩ` grounded load draws `12 mA`, and both source branch references report `−12 mA` | `1e-12 V`; `1e-15 A` |
 | Current source and resistor | A `2 A` source directed node-to-ground in parallel with `4 Ω` gives `V=−IR=−8 V`; the resistor reference current is `−2 A` | `1e-12 V`; `1e-15 A` |
+| Stiff current-source-driven Shockley diode | One node is driven from ground by a `1 mA` current source and connected to ground through a fixed-`300 K` ideal diode with `Is=1e-18 A`, `n=1`. Independent inverse Shockley law gives `V=VT*ln1p(I/Is)=0.8928964399849757 V`. Diode tangent conductance rises from `Is/VT≈3.86817270718336e−17 S` at the zero-volt initial state to `≈0.038681727071833566 S` at the root, a `1e15` change. Checks positive `1 mA` source/diode currents under ground-to-node / node-to-ground conventions, one-node KCL, default and explicit 50-update solves, reversed insertion, and original-equation componentwise residual. | Golden root `2e-15 V`; solver node `2e-12 V`; branch currents and KCL `2e-15 A`; componentwise residual `<=1e-12` |
 | Missing ground/floating nodes | A resistor-only network with no ground terminal reports missing reference; a grounded resistor plus a disconnected resistor pair reports the pair as floating | Exact diagnostic variants and node IDs |
 | Ideal voltage-source loops | Parallel identical constraints are reported as redundant; parallel `5 V` and `6 V` constraints report a `−1 V` loop residual and are rejected as inconsistent | Exact diagnostic variant; `64 ε` scaled voltage comparison |
 | Structural sparse-pattern deficiency | `[[1,0],[0,0]] x = [1,0]` has no structural pivot for column 1; faer 0.24.4 reports `SymbolicSingular { index: 1 }` during symbolic LU analysis | Exact `StructurallySingular { pivot: 1 }` variant; zero-based backend pivot index |
