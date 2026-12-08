@@ -8583,11 +8583,17 @@ impl Workbench {
                 has_many_reports_notice,
             ));
         cx.notify();
-        // The ScrollHandle applies `active_item` during prepaint, after this
-        // frame's render has already read the prior offset for the position
-        // chip and button states. Request one more frame so those controls are
-        // derived from the newly applied offset without needing another input.
-        cx.on_next_frame(window, |_, _, cx| cx.notify());
+        // GPUI runs this callback before drawing the next frame. The scroll
+        // handle applies `active_item` during that frame's prepaint, after the
+        // position chip and button states were rendered from the previous
+        // offset. Queue one follow-up notification so a second frame derives
+        // those controls from the applied offset. `request_animation_frame`
+        // cannot be called here because its current-view lookup requires the
+        // paint/prepaint phase.
+        let view_id = cx.entity().entity_id();
+        cx.on_next_frame(window, move |_, window, _| {
+            window.on_next_frame(move |_, app| app.notify(view_id));
+        });
     }
 
     fn activate_results_field_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -40576,7 +40582,8 @@ mod hierarchy_accessibility_action_tests {
             );
 
             activate_key(visual, "enter");
-            draw_settled(visual);
+            draw(visual);
+            assert_results_scroll_controls_match_offset(&view, visual, width, height);
             assert!(
                 visual.update(|window, _| role_focus[0].is_focused(window)),
                 "Enter reveals Field preview and focuses the already-selected Outbound radio"
@@ -40648,6 +40655,7 @@ mod hierarchy_accessibility_action_tests {
 
             activate_key(visual, "space");
             draw_settled(visual);
+            assert_results_scroll_controls_match_offset(&view, visual, width, height);
             assert!(
                 visual.update(|window, _| role_focus[0].is_focused(window)),
                 "Space on the selected radio leaves focus on Outbound at {width}×{height}"
@@ -40704,7 +40712,8 @@ mod hierarchy_accessibility_action_tests {
             draw(visual);
             visual.update(|window, cx| window.focus(&field_preview, cx));
             activate_key(visual, "space");
-            draw_settled(visual);
+            draw(visual);
+            assert_results_scroll_controls_match_offset(&view, visual, width, height);
             assert!(
                 visual.update(|window, _| role_focus[0].is_focused(window)),
                 "Space on Field reveals the preview and focuses the already-selected radio at {width}×{height}"
@@ -40727,7 +40736,8 @@ mod hierarchy_accessibility_action_tests {
                     workbench.activate_results_field_preview(window, cx);
                 })
             });
-            draw_settled(visual);
+            draw(visual);
+            assert_results_scroll_controls_match_offset(&view, visual, width, height);
             assert!(
                 visual.update(|window, _| role_focus[0].is_focused(window)),
                 "the registered AccessKit Click path reveals Field and focuses the selected radio"
@@ -40745,8 +40755,18 @@ mod hierarchy_accessibility_action_tests {
                 })
             });
             draw(visual);
-            click_bounds(visual, "results-scroll-field-preview");
-            draw_settled(visual);
+            let field_bounds = visual
+                .debug_bounds("results-scroll-field-preview")
+                .expect("Field pointer target remains painted at Results bottom");
+            visual.simulate_click(
+                point(
+                    px(field_bounds.origin.x.0 + field_bounds.size.width.0 / 2.0),
+                    px(field_bounds.origin.y.0 + field_bounds.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw(visual);
+            assert_results_scroll_controls_match_offset(&view, visual, width, height);
             assert!(
                 visual.update(|window, _| role_focus[0].is_focused(window)),
                 "pointer activation reveals Field and focuses the selected radio"

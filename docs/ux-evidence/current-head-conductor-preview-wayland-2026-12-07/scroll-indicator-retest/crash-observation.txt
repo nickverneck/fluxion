@@ -1,0 +1,18 @@
+Native Wayland P3 #56 retest — failure observation
+
+Run: PID 667980, com.electrocad.workbench, native Wayland, 1256x756, workspace 2.
+Input: /tmp/electrocad-uxinput.py key KEY_ENTER
+Focus before input: Show local conductor field preview (Button), obtained by one Tab from Show Results view.
+Result: Workbench exited before a post-activation AT-SPI snapshot or screenshot.
+
+Panic output from the cargo run session:
+thread 'main' (667980) panicked at /home/nick/.cargo/registry/src/index.crates.io-*/bite-gp-authoring-1.25.203/src/window.rs:6042:31:
+this method can only be called during request_layout, prepaint, or paint
+note: run with RUST_BACKTRACE=1 environment variable to display a backtrace
+
+Dependency source inspection:
+Window::request_animation_frame calls self.current_view() at bite-gp-authoring-1.25.203/src/window.rs:3051-3053.
+Window::current_view calls debug_assert_paint_or_prepaint() at bite-gp-authoring-1.25.203/src/window.rs:6042.
+The current application callback invokes request_animation_frame from Window::on_next_frame at prototypes/workbench-ui/src/main.rs:8591.
+
+Cleanup: PID 667980 absent; no project saved; workspace 2 and cursor 353,295 unchanged; toolkit-accessibility=false; screen-reader-enabled=false; org.a11y.Status.IsEnabled=false.

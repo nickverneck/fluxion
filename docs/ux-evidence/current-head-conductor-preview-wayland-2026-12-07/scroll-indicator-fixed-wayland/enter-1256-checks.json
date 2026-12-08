@@ -1,0 +1,199 @@
+{
+  "case": "enter-1256",
+  "immediate": {
+    "snapshot": "enter-1256-immediate",
+    "window_size": [
+      1256,
+      756
+    ],
+    "position": "Results scroll position: middle",
+    "up": true,
+    "down": true,
+    "selected_radio": "Outbound conductor preview, selected",
+    "focused_radio": true,
+    "outer_card_bounds": [
+      244,
+      197,
+      712,
+      549
+    ],
+    "metric_bounds": {
+      "Jz: 601913.64 A/m²": [
+        253,
+        283,
+        345,
+        27
+      ],
+      "Electron drift: -4.4592246e-5 m/s": [
+        602,
+        283,
+        345,
+        27
+      ],
+      "Ez: 0.010377593 V/m": [
+        253,
+        314,
+        345,
+        27
+      ],
+      "Bθ · self-field: 3.8812588e-4 T": [
+        602,
+        314,
+        345,
+        27
+      ],
+      "Sr · outward +: -3.2052313 W/m²": [
+        253,
+        345,
+        345,
+        27
+      ],
+      "Joule heating: 0.020667968 W/m": [
+        602,
+        345,
+        345,
+        27
+      ]
+    },
+    "caveat_bounds": [
+      253,
+      376,
+      694,
+      76
+    ],
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s"
+  },
+  "plus_1s": {
+    "snapshot": "enter-1256-plus-1s",
+    "window_size": [
+      1256,
+      756
+    ],
+    "position": "Results scroll position: middle",
+    "up": true,
+    "down": true,
+    "selected_radio": "Outbound conductor preview, selected",
+    "focused_radio": true,
+    "outer_card_bounds": [
+      244,
+      197,
+      712,
+      549
+    ],
+    "metric_bounds": {
+      "Jz: 601913.64 A/m²": [
+        253,
+        283,
+        345,
+        27
+      ],
+      "Electron drift: -4.4592246e-5 m/s": [
+        602,
+        283,
+        345,
+        27
+      ],
+      "Ez: 0.010377593 V/m": [
+        253,
+        314,
+        345,
+        27
+      ],
+      "Bθ · self-field: 3.8812588e-4 T": [
+        602,
+        314,
+        345,
+        27
+      ],
+      "Sr · outward +: -3.2052313 W/m²": [
+        253,
+        345,
+        345,
+        27
+      ],
+      "Joule heating: 0.020667968 W/m": [
+        602,
+        345,
+        345,
+        27
+      ]
+    },
+    "caveat_bounds": [
+      253,
+      376,
+      694,
+      76
+    ],
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s"
+  },
+  "idle": {
+    "snapshot": "enter-1256-idle",
+    "window_size": [
+      1256,
+      756
+    ],
+    "position": "Results scroll position: middle",
+    "up": true,
+    "down": true,
+    "selected_radio": "Outbound conductor preview, selected",
+    "focused_radio": true,
+    "outer_card_bounds": [
+      244,
+      197,
+      712,
+      549
+    ],
+    "metric_bounds": {
+      "Jz: 601913.64 A/m²": [
+        253,
+        283,
+        345,
+        27
+      ],
+      "Electron drift: -4.4592246e-5 m/s": [
+        602,
+        283,
+        345,
+        27
+      ],
+      "Ez: 0.010377593 V/m": [
+        253,
+        314,
+        345,
+        27
+      ],
+      "Bθ · self-field: 3.8812588e-4 T": [
+        602,
+        314,
+        345,
+        27
+      ],
+      "Sr · outward +: -3.2052313 W/m²": [
+        253,
+        345,
+        345,
+        27
+      ],
+      "Joule heating: 0.020667968 W/m": [
+        602,
+        345,
+        345,
+        27
+      ]
+    },
+    "caveat_bounds": [
+      253,
+      376,
+      694,
+      76
+    ],
+    "selected_sample": "Sample 3600 of 3600 · t = 3600 s"
+  },
+  "idle_cpu": {
+    "pid": 670971,
+    "idle_seconds": 3.300107659000787,
+    "cpu_ticks": 1,
+    "cpu_seconds": 0.01,
+    "cpu_percent_one_core": 0.3030204173105013
+  }
+}
