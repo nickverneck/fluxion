@@ -1,0 +1,25 @@
+# Runtime and input environment
+
+Date: 2026-12-08 (local time, America/New_York)
+Repository source: `8532c4843e57078ea3e8450d1ea9bffce08a955b`
+Workbench binary SHA-256: `d5b625f256430e8a23540008a04182e48f987c4b254b01025fa15aa060a44d88`
+
+## Desktop
+
+- Hyprland 0.57.2, native Wayland session (`XDG_CURRENT_DESKTOP=Hyprland`, `WAYLAND_DISPLAY=wayland-1`). `XDG_SESSION_TYPE` was unset and `DISPLAY=:0` was present; Hyprland reports the Workbench client as `xwayland=false`.
+- Monitor: `HDMI-A-1`, 3840×2160, scale 1.
+- Baseline before launch: Ghostty on workspace 1, Chrome active on workspace 2, cursor `(353, 294)`. The Workbench was not running at baseline.
+- The review Workbench process was isolated on workspace 3 at `(100,100)`, with exact client sizes 1256×756 and 1000×700.
+- Project shown: `48 V discharge bench`, status `NEW PROJECT`; Battery remained selected; simulation stayed Ready with no run ID, blank current/voltage/SOC/temperature/residual values, and no populated energy ledger. No field was edited, no project was saved, and no simulation was run.
+
+## Input source
+
+Library wheel input was injected with Python `python-evdev` `UInput` through `/dev/uinput`, using the transient virtual device `ElectroCAD UX Critic Virtual Wheel`. Each notch was one `EV_REL / REL_WHEEL_HI_RES` event at ±120, separated by 120 ms; negative values requested downward scrolling and positive values upward. The per-sequence log records the transient kernel event node (`/dev/input/event25`) and its removal. Hyprland's persistent `devices` inventory does not list this short-lived device before or after each sequence; the captured Workbench content visibly changed during each sequence. Pointer movement and the single Library-tab click used Hyprland Lua cursor/button dispatch, not physical pointer input. The event path and exact sequences are preserved in `input-log.jsonl`.
+
+No physical wheel/trackpad event was observed. The detected physical Razer Viper Ultimate path was `/dev/input/event20` (`root:input`, mode 0660); the current user is not in the `input` group. `/dev/uinput` has an ACL for the current user, which permitted the virtual-device writes. Therefore this verifies injected compositor input only; the backlog's real-hardware acceptance remains open.
+
+## Accessibility and restoration
+
+A read-only AT-SPI query found only `xdg-desktop-portal-gtk`; the Workbench did not export an AT-SPI node. GNOME toolkit accessibility and screen-reader settings both read `false`. No accessibility setting was changed.
+
+After the review, the Workbench and temporary workspace 3 were removed. Ghostty and Chrome client addresses, PIDs, workspaces, geometries, and floating states match the pre-launch snapshot. Workspace 2 and Chrome focus were restored, and the cursor returned to `(353, 294)`. The virtual wheel device has no remaining sysfs node or Hyprland device entry. See `restoration-checks.json`.

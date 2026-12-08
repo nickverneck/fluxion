@@ -1,0 +1,30 @@
+{
+  "captured_at": "2026-12-08T05:17:35.822-05:00",
+  "atspi_init_result": 0,
+  "atspi_enabled_property": {
+    "value": "(<false>,)",
+    "returncode": 0
+  },
+  "screen_reader_enabled_property": {
+    "value": "Error: GDBus.Error:org.freedesktop.DBus.Error.InvalidArgs: No such property “ScreenReaderEnabled”\n(According to introspection data, you need to pass 'ss')",
+    "returncode": 1
+  },
+  "toolkit_accessibility_setting": {
+    "value": "false",
+    "returncode": 0
+  },
+  "screen_reader_setting": {
+    "value": "false",
+    "returncode": 0
+  },
+  "desktop_tree": [
+    {
+      "name": "xdg-desktop-portal-gtk",
+      "role": "application",
+      "child_count": 0,
+      "actions": []
+    }
+  ],
+  "workbench_accessible_node_present": false,
+  "note": "Read-only AT-SPI snapshot; no global accessibility setting was changed."
+}

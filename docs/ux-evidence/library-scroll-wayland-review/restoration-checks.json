@@ -1,0 +1,96 @@
+{
+  "baseline_clients": [
+    {
+      "class": "com.mitchellh.ghostty",
+      "address": "0x55a675685aa0",
+      "workspace": 1,
+      "at": [
+        22,
+        22
+      ],
+      "size": [
+        3796,
+        2116
+      ],
+      "floating": false,
+      "pid": 1038,
+      "xwayland": false
+    },
+    {
+      "class": "google-chrome",
+      "address": "0x55a675ccc690",
+      "workspace": 2,
+      "at": [
+        22,
+        22
+      ],
+      "size": [
+        3796,
+        2116
+      ],
+      "floating": false,
+      "pid": 628737,
+      "xwayland": false
+    }
+  ],
+  "restored_clients": [
+    {
+      "class": "com.mitchellh.ghostty",
+      "address": "0x55a675685aa0",
+      "workspace": 1,
+      "at": [
+        22,
+        22
+      ],
+      "size": [
+        3796,
+        2116
+      ],
+      "floating": false,
+      "pid": 1038,
+      "xwayland": false
+    },
+    {
+      "class": "google-chrome",
+      "address": "0x55a675ccc690",
+      "workspace": 2,
+      "at": [
+        22,
+        22
+      ],
+      "size": [
+        3796,
+        2116
+      ],
+      "floating": false,
+      "pid": 628737,
+      "xwayland": false
+    }
+  ],
+  "client_geometry_and_workspaces_identical": true,
+  "baseline_active_workspace_id": 2,
+  "restored_active_workspace_id": 2,
+  "active_workspace_restored": true,
+  "baseline_last_window_address": "0x55a675ccc690",
+  "restored_active_window": {
+    "address": "0x55a675ccc690",
+    "class": "google-chrome",
+    "pid": 628737
+  },
+  "original_chrome_focused": true,
+  "baseline_workspace_ids_from_clients": [
+    1,
+    2
+  ],
+  "restored_workspace_ids": [
+    1,
+    2
+  ],
+  "temporary_workspace_removed": true,
+  "cursor_after": "353, 294",
+  "cursor_restored_to_353_294": true,
+  "workbench_client_present_after": false,
+  "virtual_wheel_present_in_hyprland_devices_after": false,
+  "workbench_process_or_virtual_device_search_output": "workbench_process_pgrep_rc=1\nworkbench_process_pids=(none)\nvirtual_wheel_sysfs_devices=[]\n",
+  "all_restoration_checks_pass": true
+}
