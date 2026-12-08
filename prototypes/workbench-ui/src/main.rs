@@ -716,7 +716,7 @@ const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger
 const ASSESS_ENERGY_TOLERANCE_TAB_INDEX: isize = 29;
 const RESULTS_FIELD_PREVIEW_TAB_INDEX: isize = 32;
 const RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME: &str = "Show local conductor field preview";
-const RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION: &str = "Moves only the Results scroll position to the local conductor field preview. It does not change the selected sample, simulation data, design inputs, or cumulative energy ledger.";
+const RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION: &str = "Shows the local conductor field preview and focuses its currently selected conductor choice. It does not change the selected sample, conductor choice, simulation data, design inputs, or cumulative energy ledger.";
 const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 33;
 const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 34;
 const RESULTS_CHART_TAB_INDICES: [isize; 3] = [35, 36, 37];
@@ -8590,13 +8590,13 @@ impl Workbench {
         cx.on_next_frame(window, |_, _, cx| cx.notify());
     }
 
-    fn activate_results_field_preview_for_accessibility(
-        &mut self,
-        focus: &FocusHandle,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        window.focus(focus, cx);
+    fn activate_results_field_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(focus) = self
+            .round_conductor_preview_role_focus
+            .get(self.round_conductor_preview_role.index())
+        {
+            window.focus(focus, cx);
+        }
         self.scroll_results_to_target(ResultsScrollTarget::FieldPreview, window, cx);
     }
 
@@ -26550,8 +26550,6 @@ fn results_field_preview_button(cx: &mut Context<Workbench>, focus: FocusHandle)
         .tab_stop(true);
     let focus_for_track = focus.clone();
     let focus_for_mouse = focus.clone();
-    let focus_for_click = focus.clone();
-    let focus_for_a11y = focus.clone();
     let workbench_for_a11y = cx.entity().downgrade();
 
     div()
@@ -26576,12 +26574,11 @@ fn results_field_preview_button(cx: &mut Context<Workbench>, focus: FocusHandle)
         .aria_label(RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME)
         .aria_description(RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION)
         .on_click(cx.listener(move |this, _, window, cx| {
-            window.focus(&focus_for_click, cx);
-            this.scroll_results_to_target(ResultsScrollTarget::FieldPreview, window, cx);
+            this.activate_results_field_preview(window, cx);
         }))
         .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
             let _ = workbench_for_a11y.update(app, |this, cx| {
-                this.activate_results_field_preview_for_accessibility(&focus_for_a11y, window, cx);
+                this.activate_results_field_preview(window, cx);
             });
         })
         .on_mouse_down(MouseButton::Left, move |_, window, cx| {
@@ -26590,7 +26587,7 @@ fn results_field_preview_button(cx: &mut Context<Workbench>, focus: FocusHandle)
         .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
             match event.keystroke.key.as_str() {
                 "enter" | "space" | " " => {
-                    this.scroll_results_to_target(ResultsScrollTarget::FieldPreview, window, cx);
+                    this.activate_results_field_preview(window, cx);
                     window.prevent_default();
                 }
                 "tab" => {
@@ -27786,14 +27783,16 @@ mod results_accessibility_tests {
     }
 
     #[test]
-    fn field_preview_accessible_name_and_description_match_scroll_only_action() {
+    fn field_preview_accessible_name_and_description_explain_focus_transfer() {
         assert_eq!(
             RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME,
             "Show local conductor field preview"
         );
         for expected in [
-            "Moves only the Results scroll position",
+            "Shows the local conductor field preview",
+            "focuses its currently selected conductor choice",
             "selected sample",
+            "conductor choice",
             "simulation data",
             "design inputs",
             "cumulative energy ledger",
@@ -40322,6 +40321,34 @@ mod hierarchy_accessibility_action_tests {
         }
     }
 
+    fn assert_field_preview_destination_visible(
+        visual: &mut VisualTestContext,
+        width: f32,
+        height: f32,
+    ) {
+        let viewport = visual
+            .debug_bounds("results-scroll-content")
+            .expect("Results viewport is painted");
+        let viewport_bottom = viewport.origin.y.0 + viewport.size.height.0;
+        for selector in [
+            "round-conductor-preview-heading",
+            "round-conductor-preview-outbound",
+            "round-conductor-preview-return",
+            "round-conductor-preview-context",
+            "round-conductor-preview-metrics",
+            "round-conductor-preview-caveat",
+        ] {
+            let bounds = visual
+                .debug_bounds(selector)
+                .unwrap_or_else(|| panic!("{selector} is painted after Field activation"));
+            assert!(
+                bounds.origin.y.0 >= viewport.origin.y.0 - 0.5
+                    && bounds.origin.y.0 + bounds.size.height.0 <= viewport_bottom + 0.5,
+                "{selector} is fully visible after Field activation at {width}×{height}: {bounds:?}, viewport={viewport:?}"
+            );
+        }
+    }
+
     fn assert_results_scroll_controls_match_offset(
         view: &gpui::Entity<Workbench>,
         visual: &mut VisualTestContext,
@@ -40505,12 +40532,13 @@ mod hierarchy_accessibility_action_tests {
             draw(visual);
 
             let before = field_preview_preserved_state(&view, visual);
-            let (results_tab, field_preview, previous_sample) =
+            let (results_tab, field_preview, previous_sample, role_focus) =
                 visual.read_entity(&view, |workbench, _| {
                     (
                         workbench.results_tab_focus.clone(),
                         workbench.results_field_preview_focus.clone(),
                         workbench.results_previous_sample_focus.clone(),
+                        workbench.round_conductor_preview_role_focus.clone(),
                     )
                 });
 
@@ -40550,8 +40578,8 @@ mod hierarchy_accessibility_action_tests {
             activate_key(visual, "enter");
             draw_settled(visual);
             assert!(
-                visual.update(|window, _| field_preview.is_focused(window)),
-                "Enter activates the destination and leaves focus on Field preview"
+                visual.update(|window, _| role_focus[0].is_focused(window)),
+                "Enter reveals Field preview and focuses the already-selected Outbound radio"
             );
             let viewport = visual
                 .debug_bounds("results-scroll-content")
@@ -40621,34 +40649,109 @@ mod hierarchy_accessibility_action_tests {
             activate_key(visual, "space");
             draw_settled(visual);
             assert!(
-                visual.update(|window, _| field_preview.is_focused(window)),
-                "Space activates the focused Field action at {width}×{height}"
+                visual.update(|window, _| role_focus[0].is_focused(window)),
+                "Space on the selected radio leaves focus on Outbound at {width}×{height}"
             );
             assert_eq!(
                 field_preview_preserved_state(&view, visual),
                 before,
-                "Space changes only Results scroll state at {width}×{height}"
+                "Space on the already-selected radio does not change design or simulation state at {width}×{height}"
             );
 
+            activate_key(visual, "right");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| role_focus[1].is_focused(window)),
+                "the focused radio arrow-switches to Return without leaving the group at {width}×{height}"
+            );
+            let selected_return = field_preview_preserved_state(&view, visual);
+            assert_eq!(
+                selected_return.preview_role,
+                super::RoundConductorPreviewRole::Return,
+                "the arrow key changes only the view-only preview role"
+            );
+            activate_key(visual, "left");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| role_focus[0].is_focused(window)),
+                "the radio arrow-switches back to Outbound at {width}×{height}"
+            );
+            assert_eq!(
+                field_preview_preserved_state(&view, visual),
+                before,
+                "the round-trip radio change restores the original state at {width}×{height}"
+            );
+            activate_key(visual, "tab");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| {
+                    !role_focus[0].is_focused(window) && !role_focus[1].is_focused(window)
+                }),
+                "Tab leaves the one-stop conductor radio group without visiting the unselected option at {width}×{height}"
+            );
+            activate_key(visual, "shift-tab");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| role_focus[0].is_focused(window)),
+                "Shift+Tab returns from the next stop to the selected conductor radio at {width}×{height}"
+            );
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                })
+            });
+            draw(visual);
+            visual.update(|window, cx| window.focus(&field_preview, cx));
+            activate_key(visual, "space");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| role_focus[0].is_focused(window)),
+                "Space on Field reveals the preview and focuses the already-selected radio at {width}×{height}"
+            );
+            assert_field_preview_destination_visible(visual, width, height);
+            assert_eq!(
+                field_preview_preserved_state(&view, visual),
+                before,
+                "Space on Field focuses without changing the sample, selected role, design, run, or ledger at {width}×{height}"
+            );
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                })
+            });
+            draw(visual);
             visual.update(|window, cx| {
                 view.update(cx, |workbench, cx| {
-                    let focus = workbench.results_field_preview_focus.clone();
-                    workbench.activate_results_field_preview_for_accessibility(&focus, window, cx);
+                    workbench.activate_results_field_preview(window, cx);
                 })
             });
             draw_settled(visual);
             assert!(
-                visual.update(|window, _| field_preview.is_focused(window)),
-                "the registered AccessKit Click path focuses its destination"
+                visual.update(|window, _| role_focus[0].is_focused(window)),
+                "the registered AccessKit Click path reveals Field and focuses the selected radio"
             );
+            assert_field_preview_destination_visible(visual, width, height);
             assert_eq!(
                 field_preview_preserved_state(&view, visual),
                 before,
-                "AccessKit Click changes only Results scroll state at {width}×{height}"
+                "AccessKit Click focuses but does not mutate the selected role or simulation state at {width}×{height}"
             );
 
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.scroll_results_to_edge(ResultsScrollEdge::Bottom, cx);
+                })
+            });
+            draw(visual);
             click_bounds(visual, "results-scroll-field-preview");
             draw_settled(visual);
+            assert!(
+                visual.update(|window, _| role_focus[0].is_focused(window)),
+                "pointer activation reveals Field and focuses the selected radio"
+            );
+            assert_field_preview_destination_visible(visual, width, height);
             assert_eq!(
                 field_preview_preserved_state(&view, visual),
                 before,

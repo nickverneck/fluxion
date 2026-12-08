@@ -1,0 +1,1066 @@
+{
+  "method": "Exact AT-SPI semantic-name comparison across the listed retained-run snapshots; excludes focus state, geometry bounds, and scroll controls.",
+  "unchanged": true,
+  "snapshots": [
+    {
+      "snapshot": "results-top-1256",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "enter-focus-1256",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "space-focus-1256",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "pointer-focus-1256",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "atspi-focus-immediate-1256",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "enter-focus-1000",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "atspi-focus-1000",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "pointer-focus-1000",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "role-return-1000",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "snapshot": "role-outbound-restored-1000",
+      "matches_results_top_semantic_nodes": true,
+      "semantic_nodes": [
+        {
+          "role": "frame",
+          "name": "ElectroCAD - 48 V discharge bench",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Battery: 48 V · 20 Ah",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Return wire: Cu · AWG 12 · 2.00 m",
+          "text": ""
+        },
+        {
+          "role": "tree item",
+          "name": "Load: 24.00 Ω resistive",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Sample 3600 of 3600 · t = 3600 s",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery chemical decrease: 344147.72773962107 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery internal-resistance heat: 1142.338527279642 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Battery polarization-resistor heat: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Polarization-capacitor stored energy change: 0 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Load energy: 342701.5581839193 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Wire stored heat · aggregate: 14.827233644932315 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "text": ""
+        },
+        {
+          "role": "list item",
+          "name": "Numerical residual: -0.00000002976059931825148 J",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "NO LIMIT · choose and apply both tolerances",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Complete · reached t = 3600.000 s",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation started.",
+          "text": ""
+        },
+        {
+          "role": "status bar",
+          "name": "Simulation complete. Results are available.",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "Final sample values",
+          "text": ""
+        },
+        {
+          "role": "panel",
+          "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+          "text": ""
+        }
+      ]
+    }
+  ]
+}
