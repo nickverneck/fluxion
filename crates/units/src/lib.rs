@@ -67,6 +67,7 @@ macro_rules! si_quantity {
 si_quantity!(Seconds, "s");
 si_quantity!(Volts, "V");
 si_quantity!(Amps, "A");
+si_quantity!(AmpsPerSecond, "A/s");
 si_quantity!(Ohms, "Ω");
 si_quantity!(Farads, "F");
 si_quantity!(Henries, "H");
@@ -98,6 +99,8 @@ mod tests {
     fn values_preserve_units_and_reject_non_finite_values() {
         let voltage = Volts::new(48.0).unwrap();
         assert_eq!(voltage.get(), 48.0);
+        let current_slope = AmpsPerSecond::new(-0.5).unwrap();
+        assert_eq!(current_slope.get(), -0.5);
         let capacitance = Farads::new(1.0e-6).unwrap();
         assert_eq!(capacitance.get(), 1.0e-6);
         let inductance = Henries::new(1.0e-3).unwrap();
@@ -109,6 +112,7 @@ mod tests {
         assert_eq!(Kelvins::new(300.0).unwrap().get(), 300.0);
         assert!(Kelvins::new(f64::NEG_INFINITY).is_err());
         assert!(Amps::new(f64::NAN).is_err());
+        assert!(AmpsPerSecond::new(f64::INFINITY).is_err());
         assert_ne!(Seconds::new(1.0).unwrap().to_string(), voltage.to_string());
     }
 }

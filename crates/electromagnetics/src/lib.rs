@@ -7,6 +7,7 @@
 
 mod discharge;
 mod export;
+mod induction;
 mod materials;
 mod solid_round_conductor;
 
@@ -16,6 +17,9 @@ pub use discharge::{
     RouteVertexEndpoint, StoredRouteCurrentDirection,
 };
 pub use export::write_magnetic_field_frames_csv;
+pub use induction::{
+    ideal_long_air_core_solenoid_induction_sample, SolenoidCurrentInterval, SolenoidInductionSample,
+};
 pub use materials::ElectromagneticMaterialProfile;
 pub use solid_round_conductor::{
     ResistivityTemperaturePoint, RoundConductorAxis, RoundConductorError,
@@ -133,7 +137,7 @@ impl fmt::Display for FieldFramesError {
 
 impl std::error::Error for FieldFramesError {}
 
-/// Invalid source geometry or a field value outside the representable f64
+/// Invalid source geometry or a model result outside the representable f64
 /// range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FieldError {
@@ -148,6 +152,14 @@ pub enum FieldError {
     InvalidLoopRadius,
     /// A solenoid length must be strictly positive.
     InvalidSolenoidLength,
+    /// An ideal solenoid radius must be strictly positive.
+    InvalidSolenoidRadius,
+    /// A field observation radius must be nonnegative.
+    InvalidObservationRadius,
+    /// The first time of an induction interval must be nonnegative.
+    NegativeInductionStartTime,
+    /// The induction interval must have a representable, strictly positive duration.
+    NonIncreasingSolenoidCurrentInterval,
     /// The requested ideal coil must contain at least one turn.
     ZeroTurns,
     /// The norm of finite coordinates cannot be represented as an f64.
@@ -171,12 +183,22 @@ impl fmt::Display for FieldError {
             }
             Self::InvalidLoopRadius => f.write_str("loop radius must be positive"),
             Self::InvalidSolenoidLength => f.write_str("solenoid length must be positive"),
+            Self::InvalidSolenoidRadius => f.write_str("solenoid radius must be positive"),
+            Self::InvalidObservationRadius => {
+                f.write_str("field observation radius must be nonnegative")
+            }
+            Self::NegativeInductionStartTime => {
+                f.write_str("solenoid current interval start time must be nonnegative")
+            }
+            Self::NonIncreasingSolenoidCurrentInterval => f.write_str(
+                "solenoid current interval end time must be greater than its start time",
+            ),
             Self::ZeroTurns => f.write_str("coil turn count must be positive"),
             Self::GeometryOutOfRange(model) => {
                 write!(f, "derived geometry for {model} is outside f64 range")
             }
             Self::FieldOutOfRange(model) => {
-                write!(f, "magnetic field for {model} is outside f64 range")
+                write!(f, "model result for {model} is outside f64 range")
             }
         }
     }

@@ -81,6 +81,12 @@ const fn error_code(error: FieldError) -> &'static str {
         FieldError::InvalidSegmentLength => "invalid_segment_length",
         FieldError::InvalidLoopRadius => "invalid_loop_radius",
         FieldError::InvalidSolenoidLength => "invalid_solenoid_length",
+        FieldError::InvalidSolenoidRadius => "invalid_solenoid_radius",
+        FieldError::InvalidObservationRadius => "invalid_observation_radius",
+        FieldError::NegativeInductionStartTime => "negative_induction_start_time",
+        FieldError::NonIncreasingSolenoidCurrentInterval => {
+            "non_increasing_solenoid_current_interval"
+        }
         FieldError::ZeroTurns => "zero_turns",
         FieldError::GeometryOutOfRange(_) => "geometry_out_of_range",
         FieldError::FieldOutOfRange(_) => "field_out_of_range",

@@ -413,6 +413,35 @@ the exterior field, finite-length end effects, leakage, winding pitch, or
 conductor geometry. Air is approximated as vacuum (`μᵣ = 1`); no magnetic core
 or nonlinear constitutive behavior is included.
 
+### Faraday induction from a linear solenoid-current interval
+
+`ideal_long_air_core_solenoid_induction_sample` takes an explicitly bounded
+interval `[t₀,t₁]` with endpoint currents `I₀` and `I₁`. The current is assumed
+linear over the whole interval, so the reported derivative is `(I₁−I₀)/(t₁−t₀)`
+for that segment; no derivative is inferred across a piecewise-linear knot.
+The returned `Bz` is the ideal interior field at `t₁`, while the induced
+azimuthal electric field is constant over the interval for its constant slope.
+The axis is +Z and positive azimuth follows the right-hand rule.
+
+With turn density `n=N/L`, solenoid radius `R`, and observation radius `r`,
+Faraday's law applied to the changing uniform interior flux gives
+
+```text
+Eφ(r) = −(μ₀ n/2) r (dI/dt)          for 0 ≤ r ≤ R
+Eφ(r) = −(μ₀ n/2) (R²/r) (dI/dt)    for r > R
+```
+
+At the center, `Eφ=0`; the two expressions are continuous at `r=R`. The ideal
+exterior magnetic field is set to zero, but the interior flux remains enclosed
+by exterior circular paths and induces nonzero `Eφ`. Tests compare
+`2πrEφ = −dΦ/dt` independently for interior, surface, and exterior paths and
+check current-ramp reversal, zero slope, turn/slope scaling, and representable
+range errors. The induced-field equations follow the circular-loop application
+of Faraday's law in [MIT OpenCourseWare 8.02, Chapter 10](https://ocw.mit.edu/courses/8-02-physics-ii-electricity-and-magnetism-spring-2007/ce1720fd4b21def8c2189ff4779f27f7_cha10faraday_law.pdf#page=10).
+The model excludes finite-end effects, propagation delay,
+winding and core effects, eddy currents, back-reaction on the circuit, and a
+full Maxwell solution.
+
 ## Constants, numerical behavior, and validation
 
 `VACUUM_PERMEABILITY_HENRY_PER_METER` uses the 2022 CODATA recommended value
@@ -431,8 +460,14 @@ length, and turn count must be positive; the wire's transverse radius must be
 nonzero. If a required geometric norm cannot be represented, or a nonzero
 field magnitude would overflow or underflow even the smallest subnormal `f64`,
 the function returns `FieldError` instead of silently returning infinity or
-zero. Ordinary finite engineering-scale evaluations use direct formulas;
-log-domain fallback is used only for extreme magnitudes.
+zero. Ordinary finite evaluations for the steady wire, segment, loop, and
+static-solenoid models use direct formulas, with log-domain fallback for
+extreme magnitudes. The current-interval induction path uses direct quotient
+arithmetic when representable, tries a scaled quotient if `I₁−I₀` overflows,
+and uses log-domain fallback if either quotient overflows or underflows.
+Nonzero induced `Eφ` is evaluated in the log domain to preserve representable
+results across extreme scales; a `10³⁰⁸`-scale reference is checked at
+`2×10⁻¹³` relative tolerance.
 
 Reference tests document their assumptions in the test comments. The finite
 segment midpoint test uses
