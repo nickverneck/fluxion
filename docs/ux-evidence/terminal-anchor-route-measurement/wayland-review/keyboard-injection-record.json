@@ -1,0 +1,45 @@
+{
+  "method": "Native Hyprland Wayland injections into the running Workbench; each test began from a separately captured Battery positive selector state, followed by one Space action and one after snapshot. Shortcut and explicit key-down/up tests were isolated; each is one input only.",
+  "results": [
+    {
+      "test": "1000\u00d7700 shortcut",
+      "input": "one send_shortcut Space",
+      "before_snapshot": "known-battery-positive-before-shortcut.json",
+      "before": "Saved terminal target: Battery positive",
+      "after_snapshot": "after-one-shortcut-space.json",
+      "after": "Saved terminal target: Load A",
+      "expected_after_one_press": "Saved terminal target: Battery negative",
+      "observed": "Battery positive \u2192 Load A, skipping Battery negative"
+    },
+    {
+      "test": "1000\u00d7700 explicit key state",
+      "input": "one explicit Space down/up pair",
+      "before_snapshot": "known-battery-positive-before-key-state.json",
+      "before": "Saved terminal target: Battery positive",
+      "after_snapshot": "after-one-key-state-space.json",
+      "after": "Saved terminal target: Load A",
+      "expected_after_one_press": "Saved terminal target: Battery negative",
+      "observed": "Battery positive \u2192 Load A, skipping Battery negative"
+    },
+    {
+      "test": "1256\u00d7756 shortcut",
+      "input": "one send_shortcut Space",
+      "before_snapshot": "wide-known-battery-positive-before-shortcut.json",
+      "before": "Saved terminal target: Battery positive",
+      "after_snapshot": "wide-after-one-shortcut-space.json",
+      "after": "Saved terminal target: Load A",
+      "expected_after_one_press": "Saved terminal target: Battery negative",
+      "observed": "Battery positive \u2192 Load A, skipping Battery negative"
+    },
+    {
+      "test": "1256\u00d7756 explicit key state",
+      "input": "one explicit Space down/up pair",
+      "before_snapshot": "wide-known-battery-positive-before-key-state.json",
+      "before": "Saved terminal target: Battery positive",
+      "after_snapshot": "wide-after-one-key-state-space.json",
+      "after": "Saved terminal target: Load A",
+      "expected_after_one_press": "Saved terminal target: Battery negative",
+      "observed": "Battery positive \u2192 Load A, skipping Battery negative"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "captured_at": "2026-12-08T04:59:08.796490-05:00",
+  "baseline_snapshot": "fixture-loaded-1000.json",
+  "after_snapshots": [
+    "space-4-battery-positive-1000.json",
+    "space-4-battery-positive-1256.json"
+  ],
+  "baseline": {
+    "window_title": "ElectroCAD - Disposable route endpoint separation review fixture",
+    "saved_terminal_symbols": [
+      {
+        "name": "Battery terminal positive, instance electrocad:fixed:battery:v1 location symbol",
+        "description": "Battery terminal positive, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = 0.12 m; y = 0.05 m; z = 0 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Battery terminal negative, instance electrocad:fixed:battery:v1 location symbol",
+        "description": "Battery terminal negative, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = 1.4 m; y = 0.05 m; z = 2 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1 location symbol",
+        "description": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 1 m; y = 0 m; z = 2 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1 location symbol",
+        "description": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 0 m; y = 0.05 m; z = 0.3 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      }
+    ],
+    "simulation_status": [
+      "Project opened · next run starts at t = 0 s"
+    ],
+    "result_metrics": [
+      {
+        "name": "Simulation result metrics",
+        "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+      }
+    ],
+    "run_controls": [
+      "Run 1 hour",
+      "Run Until",
+      "Single Step"
+    ]
+  },
+  "after_1000x700": {
+    "window_title": "ElectroCAD - Disposable route endpoint separation review fixture",
+    "saved_terminal_symbols": [
+      {
+        "name": "Battery terminal positive, instance electrocad:fixed:battery:v1 location symbol",
+        "description": "Battery terminal positive, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = 0.12 m; y = 0.05 m; z = 0 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Battery terminal negative, instance electrocad:fixed:battery:v1 location symbol",
+        "description": "Battery terminal negative, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = 1.4 m; y = 0.05 m; z = 2 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1 location symbol",
+        "description": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 1 m; y = 0 m; z = 2 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1 location symbol",
+        "description": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 0 m; y = 0.05 m; z = 0.3 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      }
+    ],
+    "simulation_status": [
+      "Project opened · next run starts at t = 0 s"
+    ],
+    "result_metrics": [
+      {
+        "name": "Simulation result metrics",
+        "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+      }
+    ],
+    "run_controls": [
+      "Run 1 hour",
+      "Run Until",
+      "Single Step"
+    ]
+  },
+  "after_1256x756": {
+    "window_title": "ElectroCAD - Disposable route endpoint separation review fixture",
+    "saved_terminal_symbols": [
+      {
+        "name": "Battery terminal positive, instance electrocad:fixed:battery:v1 location symbol",
+        "description": "Battery terminal positive, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = 0.12 m; y = 0.05 m; z = 0 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Battery terminal negative, instance electrocad:fixed:battery:v1 location symbol",
+        "description": "Battery terminal negative, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = 1.4 m; y = 0.05 m; z = 2 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1 location symbol",
+        "description": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 1 m; y = 0 m; z = 2 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      },
+      {
+        "name": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1 location symbol",
+        "description": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 0 m; y = 0.05 m; z = 0.3 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+      }
+    ],
+    "simulation_status": [
+      "Project opened · next run starts at t = 0 s"
+    ],
+    "result_metrics": [
+      {
+        "name": "Simulation result metrics",
+        "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+      }
+    ],
+    "run_controls": [
+      "Run 1 hour",
+      "Run Until",
+      "Single Step"
+    ]
+  },
+  "checks": {
+    "all_four_saved_terminal_symbol_descriptions_unchanged": true,
+    "simulation_remained_unrun_at_t_zero": true,
+    "report_energy_metrics_remained_unavailable": true,
+    "run_save_single_step_actions_absent_after_fixture_load": true,
+    "project_window_title_unchanged": true
+  },
+  "input_log_event_targets_after_fixture_open": [
+    "Open project",
+    "Outbound wire: Cu · AWG 12 · 3.00 m",
+    "Measurement target mode: Same route",
+    "Measurement target mode: Other route",
+    "Measurement target mode: XYZ coordinate",
+    "Measure from Outbound wire point P1",
+    "Measurement target mode: Saved terminal",
+    "Measurement target mode: Same route",
+    "Measurement target mode: XYZ coordinate",
+    "Measure from Outbound wire point P1",
+    "Measurement target mode: Saved terminal",
+    "Measurement target mode: Same route",
+    "Measurement target mode: XYZ coordinate",
+    "Measurement target mode: Saved terminal",
+    "Measurement target mode: Same route"
+  ],
+  "note": "The fixture itself was opened in a disposable Workbench window for this review. After fixture loading, the selector and mode-control inputs were view-state only; no design edit, Save, Run, or Single Step action was invoked. The selected target and measurement result naturally varied during the selector checks and are not compared as invariant model state."
+}

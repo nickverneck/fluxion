@@ -1,0 +1,14 @@
+{
+  "toolkit_accessibility": "false",
+  "screen_reader": "false",
+  "atspi_service": "inactive",
+  "wayland_display": "wayland-1",
+  "display": ":0",
+  "xdg_session_type": null,
+  "hyprland_version": "Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 clean (VERSION: bump to 0.57.2).",
+  "hyprland_config_path": "/home/nick/.config/hypr/hyprland.conf",
+  "hyprland_config_sha256": "c83df941c573ceb21a32035e1af90b341a95a489945528644d0dc162ae0b7bfa",
+  "clipboard_bytes": 0,
+  "clipboard_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "atspi": "inactive"
+}

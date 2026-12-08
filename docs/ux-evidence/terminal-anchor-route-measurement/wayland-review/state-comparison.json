@@ -1,0 +1,28 @@
+{
+  "before": "measured-battery-positive-1256.json",
+  "after": "measured-load-b-1256.json",
+  "comparison": "Same opened project and selected saved route vertex; only the measurement target/result changed.",
+  "unchanged_state": {
+    "project_title": "ElectroCAD - Disposable route endpoint separation review fixture",
+    "saved_outbound_point": {
+      "name": "Saved \u00b7 Outbound \u00b7 P1/3",
+      "description": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy."
+    },
+    "run_status": "Project opened \u00b7 next run starts at t = 0 s",
+    "run_button_enabled": true,
+    "pause_button": "Pause, unavailable",
+    "resume_button": "Resume, unavailable",
+    "simulation_metrics": {
+      "name": "Simulation result metrics",
+      "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+    },
+    "wire_temperature_panel": "WIRE TEMP \u00b7 Outbound wire temperature \u2014 \u00b0C \u00b7 Return wire temperature \u2014 \u00b0C"
+  },
+  "expected_target_result_change": {
+    "before": "Outbound wire point P1 to Battery positive saved terminal anchor",
+    "after": "Outbound wire point P1 to Load B saved terminal anchor"
+  },
+  "unexpected_changes": {},
+  "pass": true,
+  "saved_or_run_actions": "No Save, Run, Single Step, or project edit action was invoked."
+}

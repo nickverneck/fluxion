@@ -1,0 +1,14 @@
+{
+    "address": "3",
+    "id": 3,
+    "type": "normal",
+    "name": "3",
+    "monitor": "HDMI-A-1",
+    "monitorID": 0,
+    "windows": 1,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a675cc26b0",
+    "lastwindowtitle": "ElectroCAD - Disposable route endpoint separation review fixture",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+}

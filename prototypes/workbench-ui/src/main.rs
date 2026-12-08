@@ -5723,17 +5723,18 @@ enum RouteMeasurementTargetMode {
     SameRoute,
     OtherRoute,
     Coordinates,
+    TerminalAnchor,
 }
 
-const MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT: &str =
-    "Distance can't prove contact/connectivity.";
+const MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT: &str = "Distance can't prove contact/connectivity.";
 
 impl RouteMeasurementTargetMode {
     fn next(self) -> Self {
         match self {
             Self::SameRoute => Self::OtherRoute,
             Self::OtherRoute => Self::Coordinates,
-            Self::Coordinates => Self::SameRoute,
+            Self::Coordinates => Self::TerminalAnchor,
+            Self::TerminalAnchor => Self::SameRoute,
         }
     }
 
@@ -5742,6 +5743,7 @@ impl RouteMeasurementTargetMode {
             Self::SameRoute => "Same route",
             Self::OtherRoute => "Other route",
             Self::Coordinates => "XYZ coordinate",
+            Self::TerminalAnchor => "Saved terminal",
         }
     }
 }
@@ -5753,6 +5755,10 @@ enum RouteMeasurementResultTarget {
         point_index: usize,
     },
     ManualCoordinate(Point3),
+    SavedTerminalAnchor {
+        terminal_id: ComponentTerminalId,
+        position: Point3,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -5775,6 +5781,7 @@ enum RouteMeasurementOutcome {
         target: RouteMeasurementResultTarget,
         message: String,
     },
+    NoSavedTerminalAnchors,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -5786,6 +5793,8 @@ struct RouteMeasurementNotice {
     target_role: DischargeRoleId,
     target_input: String,
     target_coordinates_m: [String; 3],
+    target_terminal_id: Option<ComponentTerminalId>,
+    target_terminal_position: Option<Point3>,
     outcome: RouteMeasurementOutcome,
 }
 
@@ -5797,6 +5806,8 @@ struct RouteMeasurementNoticeContext<'a> {
     target_role: DischargeRoleId,
     target_input: &'a str,
     target_coordinates_m: &'a [String; 3],
+    target_terminal_id: Option<ComponentTerminalId>,
+    target_terminal_position: Option<Point3>,
 }
 
 #[cfg(test)]
@@ -5823,6 +5834,8 @@ fn route_measurement_notice_for_point<'a>(
             target_role,
             target_input,
             target_coordinates_m: &[String::new(), String::new(), String::new()],
+            target_terminal_id: None,
+            target_terminal_position: None,
         },
     )
 }
@@ -5839,6 +5852,8 @@ fn route_measurement_notice_for_target<'a>(
             && notice.target_role == context.target_role
             && notice.target_input == context.target_input
             && &notice.target_coordinates_m == context.target_coordinates_m
+            && notice.target_terminal_id == context.target_terminal_id
+            && notice.target_terminal_position == context.target_terminal_position
     })
 }
 
@@ -5846,6 +5861,7 @@ fn route_measurement_notice_for_target<'a>(
 enum RouteMeasurementError {
     PointOutOfRange { index: usize, point_count: usize },
     RouteGeometryUnavailable { role: DischargeRoleId },
+    TerminalAnchorUnavailable { terminal_id: ComponentTerminalId },
     Geometry(GeometryError),
 }
 
@@ -5864,6 +5880,11 @@ impl std::fmt::Display for RouteMeasurementError {
                     route_role_name(*role)
                 )
             }
+            Self::TerminalAnchorUnavailable { terminal_id } => write!(
+                formatter,
+                "saved {} terminal anchor is unavailable",
+                terminal_id_label(*terminal_id)
+            ),
             Self::Geometry(error) => write!(formatter, "{error}"),
         }
     }
@@ -5895,6 +5916,10 @@ fn measurement_target_role(
             DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor,
             RouteMeasurementTargetMode::Coordinates,
         )
+        | (
+            DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor,
+            RouteMeasurementTargetMode::TerminalAnchor,
+        )
         | (DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad, _) => source_role,
     }
 }
@@ -5905,10 +5930,12 @@ fn parse_route_measurement_coordinates_m(
     let mut coordinates = [0.0; 3];
     for (axis_index, input) in coordinates_m.into_iter().enumerate() {
         let axis = ["X", "Y", "Z"][axis_index];
-        coordinates[axis_index] = input
-            .trim()
-            .parse::<f64>()
-            .map_err(|_| (axis_index, format!("Enter a finite {axis} coordinate in metres")))?;
+        coordinates[axis_index] = input.trim().parse::<f64>().map_err(|_| {
+            (
+                axis_index,
+                format!("Enter a finite {axis} coordinate in metres"),
+            )
+        })?;
         if !coordinates[axis_index].is_finite() {
             return Err((
                 axis_index,
@@ -5971,9 +5998,8 @@ fn measure_saved_route_vertex_to_coordinate(
     source_point_index: usize,
     target: Point3,
 ) -> Result<Meters, RouteMeasurementError> {
-    let geometry = geometry.ok_or(RouteMeasurementError::RouteGeometryUnavailable {
-        role: source_role,
-    })?;
+    let geometry =
+        geometry.ok_or(RouteMeasurementError::RouteGeometryUnavailable { role: source_role })?;
     let source_route = route_for_role(geometry, source_role)
         .ok_or(RouteMeasurementError::RouteGeometryUnavailable { role: source_role })?;
     let source = source_route
@@ -5987,6 +6013,23 @@ fn measure_saved_route_vertex_to_coordinate(
     source
         .distance_to(target)
         .map_err(RouteMeasurementError::Geometry)
+}
+
+fn measure_saved_route_vertex_to_terminal_anchor(
+    geometry: Option<&ProjectGeometry>,
+    source_role: DischargeRoleId,
+    source_point_index: usize,
+    terminal_locations: &[TerminalLocation],
+    terminal_id: ComponentTerminalId,
+) -> Result<Meters, RouteMeasurementError> {
+    let location = terminal_location_for_id(terminal_locations, terminal_id)
+        .ok_or(RouteMeasurementError::TerminalAnchorUnavailable { terminal_id })?;
+    measure_saved_route_vertex_to_coordinate(
+        geometry,
+        source_role,
+        source_point_index,
+        location.position(),
+    )
 }
 
 fn measure_route_vertices(
@@ -6068,6 +6111,7 @@ struct InspectorEditors<'a> {
     route_inspection_notice: Option<&'a str>,
     route_measurement_target_input: &'a str,
     route_measurement_target_mode: RouteMeasurementTargetMode,
+    route_measurement_terminal_id: Option<ComponentTerminalId>,
     route_measurement_coordinates_m: &'a [String; 3],
     route_measurement_target_route_focus: FocusHandle,
     route_measurement_target_focus: FocusHandle,
@@ -6529,6 +6573,7 @@ struct Workbench {
     route_inspection_notice: Option<RouteInspectionNotice>,
     route_measurement_target_input: String,
     route_measurement_target_mode: RouteMeasurementTargetMode,
+    route_measurement_terminal_id: Option<ComponentTerminalId>,
     route_measurement_coordinates_m: [String; 3],
     route_measurement_notice: Option<RouteMeasurementNotice>,
     ambient_temperature_input: String,
@@ -7572,6 +7617,7 @@ impl Workbench {
                 route_inspection_notice: None,
                 route_measurement_target_input: "1".to_owned(),
                 route_measurement_target_mode: RouteMeasurementTargetMode::SameRoute,
+                route_measurement_terminal_id: None,
                 route_measurement_coordinates_m: std::array::from_fn(|_| String::new()),
                 route_measurement_notice: None,
                 ambient_temperature_input: model.config().ambient_temperature.get().to_string(),
@@ -8059,6 +8105,7 @@ impl Workbench {
                 route_inspection_notice: None,
                 route_measurement_target_input: "1".to_owned(),
                 route_measurement_target_mode: RouteMeasurementTargetMode::SameRoute,
+                route_measurement_terminal_id: None,
                 route_measurement_coordinates_m: std::array::from_fn(|_| String::new()),
                 route_measurement_notice: None,
                 ambient_temperature_input: String::new(),
@@ -10918,11 +10965,40 @@ impl Workbench {
         changed
     }
 
-    fn toggle_route_measurement_target(&mut self, cx: &mut Context<Self>) -> RouteMeasurementTargetMode {
+    fn toggle_route_measurement_target(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) -> RouteMeasurementTargetMode {
         self.route_measurement_target_mode = self.route_measurement_target_mode.next();
         self.route_measurement_notice = None;
         cx.notify();
         self.route_measurement_target_mode
+    }
+
+    fn cycle_route_measurement_terminal_target(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) -> Option<ComponentTerminalId> {
+        let current = selected_route_measurement_terminal_id(
+            self.route_measurement_terminal_id,
+            &self.terminal_locations,
+        );
+        let current_index = current.and_then(|terminal_id| {
+            self.terminal_locations
+                .iter()
+                .position(|location| location.terminal().terminal_id() == terminal_id)
+        });
+        let next = if self.terminal_locations.is_empty() {
+            None
+        } else {
+            let next_index =
+                current_index.map_or(0, |index| (index + 1) % self.terminal_locations.len());
+            Some(self.terminal_locations[next_index].terminal().terminal_id())
+        };
+        self.route_measurement_terminal_id = next;
+        self.route_measurement_notice = None;
+        cx.notify();
+        next
     }
 
     fn update_route_measurement_coordinate(
@@ -10953,6 +11029,18 @@ impl Workbench {
         let target_role = measurement_target_role(role, target_mode);
         let target_input = self.route_measurement_target_input.clone();
         let target_coordinates_m = self.route_measurement_coordinates_m.clone();
+        let target_terminal_id = (target_mode == RouteMeasurementTargetMode::TerminalAnchor)
+            .then(|| {
+                selected_route_measurement_terminal_id(
+                    self.route_measurement_terminal_id,
+                    &self.terminal_locations,
+                )
+            })
+            .flatten();
+        let target_terminal_location = target_terminal_id.and_then(|terminal_id| {
+            terminal_location_for_id(&self.terminal_locations, terminal_id)
+        });
+        let target_terminal_position = target_terminal_location.map(TerminalLocation::position);
         let outcome = match target_mode {
             RouteMeasurementTargetMode::SameRoute | RouteMeasurementTargetMode::OtherRoute => {
                 let Some(target_route) = self
@@ -11023,6 +11111,47 @@ impl Workbench {
                     },
                 }
             }
+            RouteMeasurementTargetMode::TerminalAnchor => {
+                let Some(location) = target_terminal_location else {
+                    self.route_measurement_notice = Some(RouteMeasurementNotice {
+                        project_revision: self.project_revision,
+                        role,
+                        source_point_index,
+                        target_mode,
+                        target_role,
+                        target_input,
+                        target_coordinates_m,
+                        target_terminal_id: None,
+                        target_terminal_position: None,
+                        outcome: RouteMeasurementOutcome::NoSavedTerminalAnchors,
+                    });
+                    cx.notify();
+                    return true;
+                };
+                let terminal_id = location.terminal().terminal_id();
+                let position = location.position();
+                let target = RouteMeasurementResultTarget::SavedTerminalAnchor {
+                    terminal_id,
+                    position,
+                };
+                match measure_saved_route_vertex_to_terminal_anchor(
+                    self.project_geometry.as_ref(),
+                    role,
+                    source_point_index,
+                    &self.terminal_locations,
+                    terminal_id,
+                ) {
+                    Ok(chord_distance) => RouteMeasurementOutcome::Measured {
+                        target,
+                        chord_distance,
+                        centerline_distance: None,
+                    },
+                    Err(error) => RouteMeasurementOutcome::Unavailable {
+                        target,
+                        message: format!("Measurement unavailable · {error}"),
+                    },
+                }
+            }
         };
         self.route_measurement_notice = Some(RouteMeasurementNotice {
             project_revision: self.project_revision,
@@ -11032,6 +11161,8 @@ impl Workbench {
             target_role,
             target_input,
             target_coordinates_m,
+            target_terminal_id,
+            target_terminal_position,
             outcome,
         });
         cx.notify();
@@ -11989,6 +12120,18 @@ impl Render for Workbench {
                     ),
                     target_input: &self.route_measurement_target_input,
                     target_coordinates_m: &self.route_measurement_coordinates_m,
+                    target_terminal_id: selected_route_measurement_terminal_target(
+                        self.route_measurement_target_mode,
+                        self.route_measurement_terminal_id,
+                        &self.terminal_locations,
+                    )
+                    .map(|(terminal_id, _)| terminal_id),
+                    target_terminal_position: selected_route_measurement_terminal_target(
+                        self.route_measurement_target_mode,
+                        self.route_measurement_terminal_id,
+                        &self.terminal_locations,
+                    )
+                    .map(|(_, position)| position),
                 },
             )
             .is_some()
@@ -12646,14 +12789,13 @@ impl Render for Workbench {
                 route_point_return_to_editor_focus: self.route_point_return_to_editor_focus.clone(),
                 route_measurement_target_input: &self.route_measurement_target_input,
                 route_measurement_target_mode: self.route_measurement_target_mode,
+                route_measurement_terminal_id: self.route_measurement_terminal_id,
                 route_measurement_coordinates_m: &self.route_measurement_coordinates_m,
                 route_measurement_target_route_focus: self
                     .route_measurement_target_route_focus
                     .clone(),
                 route_measurement_target_focus: self.route_measurement_target_focus.clone(),
-                route_measurement_coordinate_focus: self
-                    .route_measurement_coordinate_focus
-                    .clone(),
+                route_measurement_coordinate_focus: self.route_measurement_coordinate_focus.clone(),
                 route_measurement_coordinate_scroll_targets: self
                     .route_measurement_coordinate_scroll_targets
                     .clone(),
@@ -12674,6 +12816,18 @@ impl Render for Workbench {
                         ),
                         target_input: &self.route_measurement_target_input,
                         target_coordinates_m: &self.route_measurement_coordinates_m,
+                        target_terminal_id: selected_route_measurement_terminal_target(
+                            self.route_measurement_target_mode,
+                            self.route_measurement_terminal_id,
+                            &self.terminal_locations,
+                        )
+                        .map(|(terminal_id, _)| terminal_id),
+                        target_terminal_position: selected_route_measurement_terminal_target(
+                            self.route_measurement_target_mode,
+                            self.route_measurement_terminal_id,
+                            &self.terminal_locations,
+                        )
+                        .map(|(_, position)| position),
                     },
                 ),
             },
@@ -16269,10 +16423,8 @@ mod project_file_tests {
         .expect("the origin-to-(3,4,12) distance is representable");
         assert_eq!(distance.get(), 13.0, "3-4-12 reference distance is 13 m");
 
-        let description = full_precision_manual_coordinate_measurement_description(
-            distance.get(),
-            target,
-        );
+        let description =
+            full_precision_manual_coordinate_measurement_description(distance.get(), target);
         assert!(description.contains(&format!(
             "3D straight-line separation = {:.16e} m",
             distance.get()
@@ -16285,8 +16437,123 @@ mod project_file_tests {
     }
 
     #[test]
+    fn saved_terminal_anchor_measurement_uses_explicit_si_point_only() {
+        let geometry = geometry_fixture(0.0);
+        let components = ProjectComponentIds::fixed_model_defaults();
+        let location = TerminalLocation::new(
+            TerminalRef::new(
+                components.battery().clone(),
+                ComponentTerminalId::BatteryPositive,
+            ),
+            Point3::from_meters(3.0, 4.0, 12.0).unwrap(),
+        );
+        let distance = measure_saved_route_vertex_to_terminal_anchor(
+            Some(&geometry),
+            DischargeRoleId::OutboundConductor,
+            0,
+            std::slice::from_ref(&location),
+            ComponentTerminalId::BatteryPositive,
+        )
+        .expect("the explicit saved battery anchor is measurable");
+        assert_eq!(distance.get(), 13.0, "3-4-12 reference separation is 13 m");
+        assert_eq!(
+            selected_route_measurement_terminal_target(
+                RouteMeasurementTargetMode::TerminalAnchor,
+                Some(ComponentTerminalId::BatteryPositive),
+                std::slice::from_ref(&location),
+            ),
+            Some((
+                ComponentTerminalId::BatteryPositive,
+                Point3::from_meters(3.0, 4.0, 12.0).unwrap(),
+            ))
+        );
+        assert_eq!(
+            selected_route_measurement_terminal_target(
+                RouteMeasurementTargetMode::Coordinates,
+                Some(ComponentTerminalId::BatteryPositive),
+                std::slice::from_ref(&location),
+            ),
+            None,
+            "saved terminal selection is irrelevant to the existing XYZ mode"
+        );
+        let description = full_precision_terminal_anchor_measurement_description(
+            distance.get(),
+            ComponentTerminalId::BatteryPositive,
+            location.position(),
+        );
+        assert!(description.contains("Battery positive terminal anchor"));
+        assert!(description.contains("3.0000000000000000e0"));
+        assert!(description.contains("does not imply contact or electrical connectivity"));
+    }
+
+    #[test]
+    fn missing_or_unrepresentable_terminal_anchor_measurement_is_explicit() {
+        let geometry = geometry_fixture(0.0);
+        assert!(selected_route_measurement_terminal_target(
+            RouteMeasurementTargetMode::TerminalAnchor,
+            None,
+            &[],
+        )
+        .is_none());
+        assert_eq!(
+            measure_saved_route_vertex_to_terminal_anchor(
+                Some(&geometry),
+                DischargeRoleId::OutboundConductor,
+                0,
+                &[],
+                ComponentTerminalId::BatteryPositive,
+            ),
+            Err(RouteMeasurementError::TerminalAnchorUnavailable {
+                terminal_id: ComponentTerminalId::BatteryPositive,
+            }),
+            "the resolver does not infer an anchor from a route attachment or coordinate"
+        );
+
+        let components = ProjectComponentIds::fixed_model_defaults();
+        let distant_anchor = TerminalLocation::new(
+            TerminalRef::new(
+                components.battery().clone(),
+                ComponentTerminalId::BatteryPositive,
+            ),
+            Point3::from_meters(-f64::MAX, 0.0, 0.0).unwrap(),
+        );
+        let extreme_geometry = ProjectGeometry::new(
+            Polyline3::new(vec![
+                Point3::from_meters(f64::MAX, 0.0, 0.0).unwrap(),
+                Point3::from_meters(f64::MAX / 2.0, 0.0, 0.0).unwrap(),
+            ])
+            .unwrap(),
+            Polyline3::new(vec![
+                Point3::from_meters(0.0, 0.0, 0.0).unwrap(),
+                Point3::from_meters(1.0, 0.0, 0.0).unwrap(),
+            ])
+            .unwrap(),
+        );
+        assert_eq!(
+            measure_saved_route_vertex_to_terminal_anchor(
+                Some(&extreme_geometry),
+                DischargeRoleId::OutboundConductor,
+                0,
+                std::slice::from_ref(&distant_anchor),
+                ComponentTerminalId::BatteryPositive,
+            ),
+            Err(RouteMeasurementError::Geometry(
+                GeometryError::UnrepresentableDistance
+            )),
+            "f64 overflow is surfaced and never displayed as an infinite measurement"
+        );
+    }
+
+    #[test]
     fn manual_coordinate_parser_rejects_invalid_nonfinite_and_out_of_domain_drafts() {
-        for (axis, draft) in [(0, ""), (1, "north"), (2, "NaN"), (0, "inf"), (1, "-inf"), (2, "1e309")] {
+        for (axis, draft) in [
+            (0, ""),
+            (1, "north"),
+            (2, "NaN"),
+            (0, "inf"),
+            (1, "-inf"),
+            (2, "1e309"),
+        ] {
             let mut coordinates = ["0", "0", "0"];
             coordinates[axis] = draft;
             let error = parse_route_measurement_coordinates_m(coordinates)
@@ -16332,6 +16599,8 @@ mod project_file_tests {
             target_role: DischargeRoleId::OutboundConductor,
             target_input: "3".to_owned(),
             target_coordinates_m: std::array::from_fn(|_| String::new()),
+            target_terminal_id: None,
+            target_terminal_position: None,
             outcome: RouteMeasurementOutcome::Measured {
                 target: RouteMeasurementResultTarget::SavedRoutePoint {
                     role: DischargeRoleId::OutboundConductor,
@@ -16426,6 +16695,8 @@ mod project_file_tests {
             target_role: DischargeRoleId::OutboundConductor,
             target_input: String::new(),
             target_coordinates_m: coordinate_drafts.clone(),
+            target_terminal_id: None,
+            target_terminal_position: None,
             outcome: RouteMeasurementOutcome::Measured {
                 target: RouteMeasurementResultTarget::ManualCoordinate(
                     Point3::from_meters(3.0, 4.0, 12.0).unwrap(),
@@ -16445,6 +16716,8 @@ mod project_file_tests {
                     target_role: DischargeRoleId::OutboundConductor,
                     target_input: "",
                     target_coordinates_m: drafts,
+                    target_terminal_id: None,
+                    target_terminal_position: None,
                 },
             )
         };
@@ -16466,6 +16739,63 @@ mod project_file_tests {
                 "changing exact coordinate draft {axis} hides the previous result"
             );
         }
+    }
+
+    #[test]
+    fn terminal_anchor_measurement_status_is_scoped_to_selected_saved_anchor() {
+        let position = Point3::from_meters(3.0, 4.0, 12.0).unwrap();
+        let notice = RouteMeasurementNotice {
+            project_revision: 9,
+            role: DischargeRoleId::OutboundConductor,
+            source_point_index: 0,
+            target_mode: RouteMeasurementTargetMode::TerminalAnchor,
+            target_role: DischargeRoleId::OutboundConductor,
+            target_input: String::new(),
+            target_coordinates_m: std::array::from_fn(|_| String::new()),
+            target_terminal_id: Some(ComponentTerminalId::BatteryPositive),
+            target_terminal_position: Some(position),
+            outcome: RouteMeasurementOutcome::Measured {
+                target: RouteMeasurementResultTarget::SavedTerminalAnchor {
+                    terminal_id: ComponentTerminalId::BatteryPositive,
+                    position,
+                },
+                chord_distance: Meters::new(13.0).unwrap(),
+                centerline_distance: None,
+            },
+        };
+        let empty_coordinates: [String; 3] = std::array::from_fn(|_| String::new());
+        let context = |terminal_id, position| RouteMeasurementNoticeContext {
+            project_revision: 9,
+            role: DischargeRoleId::OutboundConductor,
+            source_point_index: Some(0),
+            target_mode: RouteMeasurementTargetMode::TerminalAnchor,
+            target_role: DischargeRoleId::OutboundConductor,
+            target_input: "",
+            target_coordinates_m: &empty_coordinates,
+            target_terminal_id: terminal_id,
+            target_terminal_position: position,
+        };
+        assert_eq!(
+            route_measurement_notice_for_target(
+                Some(&notice),
+                context(Some(ComponentTerminalId::BatteryPositive), Some(position)),
+            ),
+            Some(&notice),
+            "an unchanged saved terminal keeps the measurement visible"
+        );
+        assert!(route_measurement_notice_for_target(
+            Some(&notice),
+            context(Some(ComponentTerminalId::LoadA), Some(position)),
+        )
+        .is_none());
+        assert!(route_measurement_notice_for_target(
+            Some(&notice),
+            context(
+                Some(ComponentTerminalId::BatteryPositive),
+                Some(Point3::from_meters(13.0, 4.0, 12.0).unwrap()),
+            ),
+        )
+        .is_none());
     }
 
     #[test]
@@ -19685,12 +20015,52 @@ fn terminal_id_index(terminal_id: ComponentTerminalId) -> usize {
 }
 
 fn route_attachment_terminal_label(terminal: &TerminalRef) -> &'static str {
-    match terminal.terminal_id() {
+    terminal_id_label(terminal.terminal_id())
+}
+
+fn terminal_id_label(terminal_id: ComponentTerminalId) -> &'static str {
+    match terminal_id {
         ComponentTerminalId::BatteryPositive => "Battery positive",
         ComponentTerminalId::BatteryNegative => "Battery negative",
         ComponentTerminalId::LoadA => "Load A",
         ComponentTerminalId::LoadB => "Load B",
     }
+}
+
+fn terminal_location_for_id(
+    locations: &[TerminalLocation],
+    terminal_id: ComponentTerminalId,
+) -> Option<&TerminalLocation> {
+    locations
+        .iter()
+        .find(|location| location.terminal().terminal_id() == terminal_id)
+}
+
+fn selected_route_measurement_terminal_id(
+    selected: Option<ComponentTerminalId>,
+    locations: &[TerminalLocation],
+) -> Option<ComponentTerminalId> {
+    selected
+        .filter(|terminal_id| terminal_location_for_id(locations, *terminal_id).is_some())
+        .or_else(|| {
+            locations
+                .first()
+                .map(|location| location.terminal().terminal_id())
+        })
+}
+
+fn selected_route_measurement_terminal_target(
+    mode: RouteMeasurementTargetMode,
+    selected: Option<ComponentTerminalId>,
+    locations: &[TerminalLocation],
+) -> Option<(ComponentTerminalId, Point3)> {
+    (mode == RouteMeasurementTargetMode::TerminalAnchor)
+        .then(|| selected_route_measurement_terminal_id(selected, locations))
+        .flatten()
+        .and_then(|terminal_id| {
+            terminal_location_for_id(locations, terminal_id)
+                .map(|location| (terminal_id, location.position()))
+        })
 }
 
 fn route_attachment_terminal_component_id(
@@ -19835,6 +20205,7 @@ fn inspector_panel(
         route_inspection_notice,
         route_measurement_target_input,
         route_measurement_target_mode,
+        route_measurement_terminal_id,
         route_measurement_coordinates_m,
         route_measurement_target_route_focus,
         route_measurement_target_focus,
@@ -19890,14 +20261,18 @@ fn inspector_panel(
         let target_role = measurement_target_role(summary.role, route_measurement_target_mode);
         let target_role_name = route_role_name(target_role);
         let target_mode = route_measurement_target_mode;
+        let has_saved_terminal_anchors = !terminal_locations.is_empty();
         let target_value = route_measurement_target_input.to_owned();
         let target_accessible_value = target_value.clone();
-        let target_point_count = if target_mode == RouteMeasurementTargetMode::Coordinates {
-            0
-        } else {
+        let target_point_count = if matches!(
+            target_mode,
+            RouteMeasurementTargetMode::SameRoute | RouteMeasurementTargetMode::OtherRoute
+        ) {
             project_geometry
                 .and_then(|geometry| route_for_role(geometry, target_role))
                 .map_or(0, |route| route.points().len())
+        } else {
+            0
         };
         let target_route_focus_for_click = route_measurement_target_route_focus.clone();
         let coordinate_focus_for_click = route_measurement_coordinate_focus[0].clone();
@@ -19905,9 +20280,14 @@ fn inspector_panel(
         let coordinate_focus_for_key = route_measurement_coordinate_focus[0].clone();
         let coordinate_scroll_for_key = route_measurement_coordinate_scroll_targets[0].clone();
         let target_focus_for_click = route_measurement_target_focus.clone();
+        let target_focus_for_key = route_measurement_target_focus.clone();
+        let target_focus_for_input = route_measurement_target_focus.clone();
+        let run_focus_for_mode_click = route_measurement_run_focus.clone();
+        let run_focus_for_mode_key = route_measurement_run_focus.clone();
         let run_focus_for_click = route_measurement_run_focus.clone();
         let notice_scroll_target_for_input = route_measurement_notice_scroll_target.clone();
         let notice_scroll_target_for_button = route_measurement_notice_scroll_target.clone();
+        let notice_scroll_target_for_key = route_measurement_notice_scroll_target.clone();
         let coordinate_error = route_measurement_notice.and_then(|notice| match &notice.outcome {
             RouteMeasurementOutcome::InvalidCoordinates {
                 axis_index, message, ..
@@ -20035,7 +20415,7 @@ fn inspector_panel(
             .role(gpui::accesskit::Role::Button)
             .aria_label(format!("Measurement target mode: {}", target_mode.label()))
             .aria_description(format!(
-                "Current target mode: {}. Activate to cycle among the selected route, the other saved route, and a manual XYZ coordinate in SI metres. Changing modes clears the previous measurement; coordinate targets remain view-only and are not saved as project geometry. Distance does not establish contact or electrical connectivity.",
+                "Current target mode: {}. Activate to cycle among the selected route, the other saved route, a manual XYZ coordinate in SI metres, and an explicitly saved component terminal anchor. Changing modes clears the previous measurement. Manual coordinates are view-only. Terminal targets use saved anchor points only. Distance does not establish contact or electrical connectivity.",
                 target_mode.label()
             ))
             .on_click(cx.listener(move |this, _, window, cx| {
@@ -20047,6 +20427,12 @@ fn inspector_panel(
                         window,
                         cx,
                     );
+                } else if mode == RouteMeasurementTargetMode::TerminalAnchor {
+                    if has_saved_terminal_anchors {
+                        window.focus(&target_focus_for_click, cx);
+                    } else {
+                        window.focus(&run_focus_for_mode_click, cx);
+                    }
                 } else {
                     window.focus(&target_route_focus_for_click, cx);
                 }
@@ -20068,11 +20454,89 @@ fn inspector_panel(
                             window,
                             cx,
                         );
+                    } else if mode == RouteMeasurementTargetMode::TerminalAnchor {
+                        if has_saved_terminal_anchors {
+                            window.focus(&target_focus_for_key, cx);
+                        } else {
+                            window.focus(&run_focus_for_mode_key, cx);
+                        }
                     }
                     window.prevent_default();
                 }
             }))
             .child(target_mode.label());
+        let selected_terminal_target = selected_route_measurement_terminal_target(
+            target_mode,
+            route_measurement_terminal_id,
+            terminal_locations,
+        );
+        let terminal_target_control = if let Some((terminal_id, position)) = selected_terminal_target {
+            let focus_for_click = route_measurement_target_focus.clone();
+            let terminal_label = terminal_id_label(terminal_id);
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .px_2()
+                .py_1()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(TEXT))
+                .id("route-measurement-terminal-target")
+                .debug_selector(|| "route-measurement-terminal-target".to_owned())
+                .tab_index(ROUTE_MEASUREMENT_TARGET_TAB_INDEX)
+                .track_focus(&route_measurement_target_focus)
+                .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
+                .role(gpui::accesskit::Role::Button)
+                .aria_label(format!("Saved terminal target: {terminal_label}"))
+                .aria_value(terminal_label)
+                .aria_description(format!(
+                    "Cycle through the explicitly saved battery and load terminal anchors. Current target is {terminal_label} at ({:.16e}, {:.16e}, {:.16e}) SI metres. This is a saved anchor point only; it does not imply contact or electrical connectivity.",
+                    position.x().get(),
+                    position.y().get(),
+                    position.z().get(),
+                ))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.cycle_route_measurement_terminal_target(cx);
+                    window.focus(&focus_for_click, cx);
+                }))
+                .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+                    if let Some(reverse) = route_point_tab_navigation_direction(
+                        &event.keystroke.key,
+                        event.keystroke.modifiers.shift,
+                    ) {
+                        if reverse {
+                            window.focus_prev(cx);
+                        } else {
+                            window.focus_next(cx);
+                        }
+                        window.prevent_default();
+                    }
+                }))
+                .child(terminal_label)
+                .into_any_element()
+        } else {
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .px_2()
+                .py_1()
+                .bg(rgb(PANEL_ALT))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .id("route-measurement-terminal-target-unavailable")
+                .debug_selector(|| "route-measurement-terminal-target-unavailable".to_owned())
+                .role(gpui::accesskit::Role::Status)
+                .aria_label("No saved terminal anchors")
+                .aria_description("Add an explicit saved Battery positive, Battery negative, Load A, or Load B anchor in project geometry to measure to a component terminal. Same route, other route, and XYZ measurement modes remain available.")
+                .child("No saved terminal anchors")
+                .into_any_element()
+        };
         let target_input = div()
             .flex_1()
             .min_w(px(0.0))
@@ -20098,7 +20562,7 @@ fn inspector_panel(
             .track_focus(&route_measurement_target_focus)
             .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
             .on_click(cx.listener(move |_, _, window, cx| {
-                window.focus(&target_focus_for_click, cx);
+                window.focus(&target_focus_for_input, cx);
             }))
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 if this.update_route_measurement_target(&event.keystroke) {
@@ -20149,6 +20613,16 @@ fn inspector_panel(
                 RouteMeasurementTargetMode::Coordinates => format!(
                     "Measure from saved {role_name} point P{point_number} to the entered XYZ coordinate in SI metres. Reports only geometric 3D straight-line separation. The coordinate remains view-only and is not saved as project geometry; distance, including zero distance, does not imply physical contact or electrical connectivity."
                 ),
+                RouteMeasurementTargetMode::TerminalAnchor => {
+                    if let Some((terminal_id, _)) = selected_terminal_target {
+                        format!(
+                            "Measure from saved {role_name} point P{point_number} to the explicitly saved {} terminal anchor. Reports only overflow-checked SI straight-line separation between those two points. It does not use route attachments or infer contact, a route path, or electrical connectivity.",
+                            terminal_id_label(terminal_id),
+                        )
+                    } else {
+                        "No explicit Battery positive, Battery negative, Load A, or Load B terminal anchor is saved. Measurement is unavailable until an anchor is saved. Other route and XYZ modes remain available.".to_owned()
+                    }
+                }
             })
             .on_click(cx.listener(move |this, _, window, cx| {
                 window.focus(&run_focus_for_click, cx);
@@ -20160,12 +20634,21 @@ fn inspector_panel(
                     );
                 }
             }))
-            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "tab" {
                     if event.keystroke.modifiers.shift {
                         window.focus_prev(cx);
                     } else {
                         window.focus_next(cx);
+                    }
+                    window.prevent_default();
+                } else if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                    if this.measure_selected_route_to_target(cx) {
+                        reveal_inspector_target_after_frame(
+                            notice_scroll_target_for_key.clone(),
+                            window,
+                            cx,
+                        );
                     }
                     window.prevent_default();
                 }
@@ -20185,6 +20668,14 @@ fn inspector_panel(
                         .children(coordinate_inputs),
                 )
                 .child(div().w_full().flex().justify_end().child(measure_button))
+                .into_any_element()
+        } else if target_mode == RouteMeasurementTargetMode::TerminalAnchor {
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(terminal_target_control)
+                .child(measure_button)
                 .into_any_element()
         } else {
             div()
@@ -23221,11 +23712,23 @@ fn route_measurement_notice_element(
                 chord_distance.get(),
                 *target,
             ),
+            (
+                RouteMeasurementResultTarget::SavedTerminalAnchor {
+                    terminal_id,
+                    position,
+                },
+                None,
+            ) => full_precision_terminal_anchor_measurement_description(
+                chord_distance.get(),
+                *terminal_id,
+                *position,
+            ),
             _ => full_precision_geometric_separation_description(chord_distance.get()),
         },
         RouteMeasurementOutcome::InvalidTarget { message, .. }
         | RouteMeasurementOutcome::InvalidCoordinates { message, .. }
         | RouteMeasurementOutcome::Unavailable { message, .. } => message.clone(),
+        RouteMeasurementOutcome::NoSavedTerminalAnchors => "No explicit saved terminal anchor is available. Add a Battery positive, Battery negative, Load A, or Load B anchor to the project to use this target mode.".to_owned(),
     };
     let (color, label, first_line, second_line) = match &notice.outcome {
         RouteMeasurementOutcome::Measured {
@@ -23283,6 +23786,21 @@ fn route_measurement_notice_element(
                     ),
                     MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT.to_owned(),
                 ),
+            (
+                RouteMeasurementResultTarget::SavedTerminalAnchor { terminal_id, .. },
+                None,
+            ) => (
+                GOOD,
+                format!(
+                    "{role_name} point P{source_number} to {} saved terminal anchor",
+                    terminal_id_label(*terminal_id)
+                ),
+                format!(
+                    "3D straight-line separation: {}",
+                    route_length_display(chord_distance.get())
+                ),
+                MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT.to_owned(),
+            ),
             (RouteMeasurementResultTarget::ManualCoordinate(target), Some(_)) => (
                 ORANGE,
                 format!("{role_name} point P{source_number} manual coordinate result is unavailable"),
@@ -23291,6 +23809,18 @@ fn route_measurement_notice_element(
                     chord_distance.get(),
                     *target,
                 ),
+            ),
+            (
+                RouteMeasurementResultTarget::SavedTerminalAnchor { terminal_id, .. },
+                Some(_),
+            ) => (
+                ORANGE,
+                format!(
+                    "{role_name} point P{source_number} {} anchor result is unavailable",
+                    terminal_id_label(*terminal_id)
+                ),
+                "A saved terminal anchor has no route centerline path.".to_owned(),
+                full_precision_geometric_separation_description(chord_distance.get()),
             ),
         },
         RouteMeasurementOutcome::InvalidTarget { input, message } => {
@@ -23316,6 +23846,12 @@ fn route_measurement_notice_element(
             format!("{} target coordinate {input:?} is invalid", ["X", "Y", "Z"][*axis_index]),
             message.clone(),
         ),
+        RouteMeasurementOutcome::NoSavedTerminalAnchors => (
+            ORANGE,
+            format!("{role_name} point P{source_number} terminal-anchor measurement unavailable"),
+            "No explicit terminal anchor is saved in this project.".to_owned(),
+            "Add a Battery positive, Battery negative, Load A, or Load B anchor to the project, or select another target mode.".to_owned(),
+        ),
         RouteMeasurementOutcome::Unavailable {
             target,
             message,
@@ -23336,12 +23872,25 @@ fn route_measurement_notice_element(
                 "No representable finite geometric distance is available for the saved and entered points.".to_owned(),
                 message.clone(),
             ),
+            RouteMeasurementResultTarget::SavedTerminalAnchor { terminal_id, .. } => (
+                ORANGE,
+                format!(
+                    "{role_name} point P{source_number} to {} saved anchor measurement unavailable",
+                    terminal_id_label(*terminal_id)
+                ),
+                "No representable finite geometric distance is available for the saved route and terminal-anchor points.".to_owned(),
+                message.clone(),
+            ),
         },
     };
-    let compact_manual_result = matches!(
+    let compact_geometric_result = matches!(
         &notice.outcome,
         RouteMeasurementOutcome::Measured {
             target: RouteMeasurementResultTarget::ManualCoordinate(_),
+            centerline_distance: None,
+            ..
+        } | RouteMeasurementOutcome::Measured {
+            target: RouteMeasurementResultTarget::SavedTerminalAnchor { .. },
             centerline_distance: None,
             ..
         }
@@ -23368,10 +23917,10 @@ fn route_measurement_notice_element(
         .border_color(rgb(color))
         .text_xs()
         .text_color(rgb(color))
-        .when(compact_manual_result, |card| {
+        .when(compact_geometric_result, |card| {
             card.text_size(px(11.0)).gap_0().py_0()
         })
-        .when(!compact_manual_result, |card| card.child(heading))
+        .when(!compact_geometric_result, |card| card.child(heading))
         .child(first_line)
         .child(second_line)
         .on_children_prepainted(move |children, window, _| {
@@ -23418,6 +23967,21 @@ fn full_precision_manual_coordinate_measurement_description(
         target.x().get(),
         target.y().get(),
         target.z().get(),
+    )
+}
+
+fn full_precision_terminal_anchor_measurement_description(
+    separation_m: f64,
+    terminal_id: ComponentTerminalId,
+    position: Point3,
+) -> String {
+    format!(
+        "Full-precision f64 SI values: 3D straight-line separation to the explicitly saved {} terminal anchor at ({:.16e}, {:.16e}, {:.16e}) m = {:.16e} m. This is point-to-point geometry only and does not imply contact or electrical connectivity.",
+        terminal_id_label(terminal_id),
+        position.x().get(),
+        position.y().get(),
+        position.z().get(),
+        separation_m,
     )
 }
 
@@ -28243,13 +28807,13 @@ mod results_accessibility_tests {
         ROUTE_ATTACHMENT_CANCEL_TAB_INDEX, ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES,
         ROUTE_ATTACHMENT_REMOVE_TAB_INDICES, ROUTE_ATTACHMENT_TARGET_TAB_INDICES,
         ROUTE_MEASUREMENT_COORDINATE_TAB_INDICES, ROUTE_MEASUREMENT_RUN_TAB_INDEX,
-        ROUTE_MEASUREMENT_TARGET_ROUTE_TAB_INDEX,
-        ROUTE_MEASUREMENT_TARGET_TAB_INDEX, ROUTE_POINT_APPLY_TAB_INDEX,
-        ROUTE_POINT_COORDINATE_TAB_INDICES, ROUTE_POINT_DRAFT_ACTION_TAB_INDEX,
-        ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX, ROUTE_POINT_GO_TAB_INDEX,
-        ROUTE_POINT_INDEX_INPUT_TAB_INDEX, ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX,
-        ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX, ROUTE_POINT_KEEP_EDITING_TAB_INDEX,
-        ROUTE_POINT_NEXT_TAB_INDEX, ROUTE_POINT_PREVIOUS_TAB_INDEX, ROUTE_POINT_REMOVE_TAB_INDEX,
+        ROUTE_MEASUREMENT_TARGET_ROUTE_TAB_INDEX, ROUTE_MEASUREMENT_TARGET_TAB_INDEX,
+        ROUTE_POINT_APPLY_TAB_INDEX, ROUTE_POINT_COORDINATE_TAB_INDICES,
+        ROUTE_POINT_DRAFT_ACTION_TAB_INDEX, ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX,
+        ROUTE_POINT_GO_TAB_INDEX, ROUTE_POINT_INDEX_INPUT_TAB_INDEX,
+        ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX, ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX,
+        ROUTE_POINT_KEEP_EDITING_TAB_INDEX, ROUTE_POINT_NEXT_TAB_INDEX,
+        ROUTE_POINT_PREVIOUS_TAB_INDEX, ROUTE_POINT_REMOVE_TAB_INDEX,
         ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, TERMINAL_LOCATION_APPLY_TAB_INDEX,
         TERMINAL_LOCATION_CANCEL_TAB_INDEX, TERMINAL_LOCATION_COORDINATE_TAB_INDICES,
         TERMINAL_LOCATION_EDIT_TAB_INDICES, TERMINAL_LOCATION_REMOVE_TAB_INDEX,
@@ -31559,11 +32123,11 @@ mod route_inspector_visibility_layout_tests {
         inspector_title_display, native_window_title, route_point_context_row,
         route_point_controls_accessible_description, route_point_controls_accessible_name,
         route_point_draft_status_message, route_segment_display_label, step, viewport,
-        DeliveredRun, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, ResultSnapshot,
-        RolePresentation, RouteMeasurementNotice, RouteMeasurementOutcome,
-        RouteMeasurementResultTarget, RouteMeasurementTargetMode, RoutePointFocusStop,
-        MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT,
-        RunSession, WireField, WireFocusStop, Workbench, WorkerCommand, WorkerFinish,
+        ComponentTerminalId, DeliveredRun, DischargeRoleId, Point3, Polyline3, Project,
+        ProjectGeometry, ResultSnapshot, RolePresentation, RouteMeasurementNotice,
+        RouteMeasurementOutcome, RouteMeasurementResultTarget, RouteMeasurementTargetMode,
+        RoutePointFocusStop, RunSession, TerminalLocation, TerminalRef, WireField, WireFocusStop,
+        Workbench, WorkerCommand, WorkerFinish, MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT,
         ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION, ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION,
         ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_POINT_CONTROLS_BUTTON_LABEL,
         ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, ROUTE_POINT_TABLE_PREVIEW_LIMIT,
@@ -32372,10 +32936,8 @@ mod route_inspector_visibility_layout_tests {
                 let Some(RouteMeasurementNotice {
                     outcome:
                         RouteMeasurementOutcome::Measured {
-                            target: RouteMeasurementResultTarget::SavedRoutePoint {
-                                point_index,
-                                ..
-                            },
+                            target:
+                                RouteMeasurementResultTarget::SavedRoutePoint { point_index, .. },
                             ..
                         },
                     ..
@@ -32530,10 +33092,8 @@ mod route_inspector_visibility_layout_tests {
                         .map(|notice| &notice.outcome)
                     {
                         Some(RouteMeasurementOutcome::Measured {
-                            target: RouteMeasurementResultTarget::SavedRoutePoint {
-                                point_index,
-                                ..
-                            },
+                            target:
+                                RouteMeasurementResultTarget::SavedRoutePoint { point_index, .. },
                             ..
                         }) => Some(*point_index),
                         _ => None,
@@ -32605,12 +33165,10 @@ mod route_inspector_visibility_layout_tests {
             configure_route_inspector(visual, &view, "1");
             visual.update(|_, cx| {
                 view.update(cx, |workbench, cx| {
-                    workbench.route_measurement_target_mode = RouteMeasurementTargetMode::Coordinates;
-                    workbench.route_measurement_coordinates_m = [
-                        "0".to_owned(),
-                        "0".to_owned(),
-                        "0".to_owned(),
-                    ];
+                    workbench.route_measurement_target_mode =
+                        RouteMeasurementTargetMode::Coordinates;
+                    workbench.route_measurement_coordinates_m =
+                        ["0".to_owned(), "0".to_owned(), "0".to_owned()];
                     workbench.route_measurement_notice = None;
                     cx.notify();
                 })
@@ -32667,10 +33225,22 @@ mod route_inspector_visibility_layout_tests {
             );
 
             if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
-                assert!(tree.contains("temporary target XYZ"), "full coordinate context stays accessible: {tree}");
-                assert!(tree.contains("view-only"), "the target remains identified as view-only: {tree}");
-                assert!(tree.contains("not saved as project geometry"), "the full non-persistence caveat remains accessible: {tree}");
-                assert!(tree.contains("including zero distance"), "the full zero-distance caveat remains accessible: {tree}");
+                assert!(
+                    tree.contains("temporary target XYZ"),
+                    "full coordinate context stays accessible: {tree}"
+                );
+                assert!(
+                    tree.contains("view-only"),
+                    "the target remains identified as view-only: {tree}"
+                );
+                assert!(
+                    tree.contains("not saved as project geometry"),
+                    "the full non-persistence caveat remains accessible: {tree}"
+                );
+                assert!(
+                    tree.contains("including zero distance"),
+                    "the full zero-distance caveat remains accessible: {tree}"
+                );
             }
 
             let after = visual.read_entity(&view, |workbench, _| {
@@ -32693,21 +33263,369 @@ mod route_inspector_visibility_layout_tests {
                     std::sync::Arc::clone(&result.plot_data),
                 )
             });
-            assert_eq!(after.0, before.0, "manual measurement preserves project revision");
-            assert_eq!(after.1, before.1, "manual measurement preserves saved geometry");
-            assert_eq!(after.2, before.2, "manual measurement preserves selected route");
-            assert_eq!(after.3, before.3, "manual measurement preserves source point");
-            assert_eq!(after.4, before.4, "manual measurement preserves camera state");
-            assert_eq!(after.5, before.5, "manual measurement preserves visible run ID");
-            assert_eq!(after.6, before.6, "manual measurement preserves run counter");
+            assert_eq!(
+                after.0, before.0,
+                "manual measurement preserves project revision"
+            );
+            assert_eq!(
+                after.1, before.1,
+                "manual measurement preserves saved geometry"
+            );
+            assert_eq!(
+                after.2, before.2,
+                "manual measurement preserves selected route"
+            );
+            assert_eq!(
+                after.3, before.3,
+                "manual measurement preserves source point"
+            );
+            assert_eq!(
+                after.4, before.4,
+                "manual measurement preserves camera state"
+            );
+            assert_eq!(
+                after.5, before.5,
+                "manual measurement preserves visible run ID"
+            );
+            assert_eq!(
+                after.6, before.6,
+                "manual measurement preserves run counter"
+            );
             assert_eq!(after.7, before.7, "manual measurement preserves run status");
-            assert_eq!(after.8, before.8, "manual measurement preserves energy ledger");
-            assert_eq!(after.9, before.9, "manual measurement preserves report count");
+            assert_eq!(
+                after.8, before.8,
+                "manual measurement preserves energy ledger"
+            );
+            assert_eq!(
+                after.9, before.9,
+                "manual measurement preserves report count"
+            );
             assert!(
                 std::sync::Arc::ptr_eq(&after.10, &before.10),
                 "manual measurement preserves immutable plot data"
             );
         }
+    }
+
+    #[gpui::test]
+    fn saved_terminal_anchor_target_is_pointer_keyboard_and_tab_reachable_and_read_only() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            configure_route_inspector(visual, &view, "1");
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.terminal_locations = vec![
+                        TerminalLocation::new(
+                            TerminalRef::new(
+                                workbench.component_ids.battery().clone(),
+                                ComponentTerminalId::BatteryPositive,
+                            ),
+                            Point3::from_meters(3.0, 4.0, 12.0).unwrap(),
+                        ),
+                        TerminalLocation::new(
+                            TerminalRef::new(
+                                workbench.component_ids.battery().clone(),
+                                ComponentTerminalId::BatteryNegative,
+                            ),
+                            Point3::from_meters(8.0, 9.0, 10.0).unwrap(),
+                        ),
+                        TerminalLocation::new(
+                            TerminalRef::new(
+                                workbench.component_ids.resistive_load().clone(),
+                                ComponentTerminalId::LoadA,
+                            ),
+                            Point3::from_meters(5.0, 6.0, 7.0).unwrap(),
+                        ),
+                        TerminalLocation::new(
+                            TerminalRef::new(
+                                workbench.component_ids.resistive_load().clone(),
+                                ComponentTerminalId::LoadB,
+                            ),
+                            Point3::from_meters(1.0, 2.0, 3.0).unwrap(),
+                        ),
+                    ];
+                    workbench.route_measurement_target_mode =
+                        RouteMeasurementTargetMode::TerminalAnchor;
+                    workbench.route_measurement_terminal_id =
+                        Some(ComponentTerminalId::BatteryPositive);
+                    assert!(workbench.measure_selected_route_to_target(cx));
+                    assert!(workbench.route_measurement_notice.is_some());
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let selector = assert_visible_in_window(
+                visual,
+                "route-measurement-terminal-target",
+                width,
+                height,
+            );
+            assert!(selector.size.width.0 > 0.0 && selector.size.height.0 > 0.0);
+            visual.simulate_click(
+                point(
+                    px(selector.origin.x.0 + selector.size.width.0 / 2.0),
+                    px(selector.origin.y.0 + selector.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+            assert!(visual.update(|window, cx| view
+                .read(cx)
+                .route_measurement_target_focus
+                .is_focused(window)));
+            assert!(visual.update(|_, cx| {
+                let workbench = view.read(cx);
+                workbench.route_measurement_terminal_id == Some(ComponentTerminalId::BatteryNegative)
+                    && workbench.route_measurement_notice.is_none()
+            }), "pointer cycling picks the next stored terminal ID and clears the stale measurement");
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_measurement_terminal_id =
+                        Some(ComponentTerminalId::BatteryPositive);
+                    workbench.route_measurement_notice = None;
+                    cx.notify();
+                })
+            });
+            for expected in [
+                ComponentTerminalId::BatteryNegative,
+                ComponentTerminalId::LoadA,
+                ComponentTerminalId::LoadB,
+                ComponentTerminalId::BatteryPositive,
+            ] {
+                let before_key = visual.read_entity(&view, |workbench, _| {
+                    workbench.route_measurement_terminal_id.unwrap()
+                });
+                visual.simulate_keystrokes("space");
+                draw_settled(visual);
+                assert!(
+                    visual.update(|_, cx| {
+                        let workbench = view.read(cx);
+                        workbench.route_measurement_terminal_id == Some(before_key)
+                            && workbench.route_measurement_notice.is_none()
+                    }),
+                    "Space keydown has no manual activation before GPUI synthesizes its click"
+                );
+                visual.simulate_click(
+                    point(
+                        px(selector.origin.x.0 + selector.size.width.0 / 2.0),
+                        px(selector.origin.y.0 + selector.size.height.0 / 2.0),
+                    ),
+                    Modifiers::none(),
+                );
+                draw_settled(visual);
+                assert!(
+                    visual.update(|_, cx| {
+                        let workbench = view.read(cx);
+                        workbench.route_measurement_terminal_id == Some(expected)
+                            && workbench.route_measurement_notice.is_none()
+                    }),
+                    "one synthesized Space activation advances once in saved order"
+                );
+            }
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_measurement_terminal_id =
+                        Some(ComponentTerminalId::BatteryPositive);
+                    workbench.route_measurement_notice = None;
+                    cx.notify();
+                })
+            });
+            visual.simulate_keystrokes("enter");
+            draw_settled(visual);
+            assert!(
+                visual.update(|_, cx| {
+                    let workbench = view.read(cx);
+                    workbench.route_measurement_terminal_id
+                        == Some(ComponentTerminalId::BatteryPositive)
+                        && workbench.route_measurement_notice.is_none()
+                }),
+                "Enter keydown does not duplicate GPUI's synthesized button click"
+            );
+            visual.simulate_click(
+                point(
+                    px(selector.origin.x.0 + selector.size.width.0 / 2.0),
+                    px(selector.origin.y.0 + selector.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+            assert!(
+                visual.update(|_, cx| {
+                    let workbench = view.read(cx);
+                    workbench.route_measurement_terminal_id
+                        == Some(ComponentTerminalId::BatteryNegative)
+                        && workbench.route_measurement_notice.is_none()
+                }),
+                "one synthesized Enter activation advances exactly one saved anchor"
+            );
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.route_measurement_terminal_id =
+                        Some(ComponentTerminalId::BatteryPositive);
+                    workbench.route_measurement_notice = None;
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            visual.simulate_keystrokes("tab");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, cx| view
+                    .read(cx)
+                    .route_measurement_run_focus
+                    .is_focused(window)),
+                "Tab reaches Measure after the terminal selector at {width}×{height}"
+            );
+
+            let before = visual.read_entity(&view, |workbench, _| {
+                let result = workbench.run.result.as_ref().unwrap();
+                (
+                    workbench.project_revision,
+                    workbench.project_geometry.clone(),
+                    workbench.terminal_locations.clone(),
+                    workbench.selected.get(),
+                    workbench.route_point_draft.point_index,
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                )
+            });
+            visual.simulate_keystrokes("enter");
+            draw_settled(visual);
+            assert!(
+                visual.update(|_, cx| {
+                    let workbench = view.read(cx);
+                    matches!(
+                        workbench.route_measurement_notice.as_ref().map(|notice| &notice.outcome),
+                        Some(RouteMeasurementOutcome::Measured {
+                            target: RouteMeasurementResultTarget::SavedTerminalAnchor {
+                                terminal_id: ComponentTerminalId::BatteryPositive,
+                                position,
+                            },
+                            chord_distance,
+                            centerline_distance: None,
+                        }) if *position == Point3::from_meters(3.0, 4.0, 12.0).unwrap()
+                            && chord_distance.get() == 13.0
+                    )
+                }),
+                "keyboard activation measures exact 3-4-12→13 m saved point separation"
+            );
+            assert!(visual
+                .debug_bounds("route-measurement-primary-result")
+                .is_some());
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(tree.contains("Saved terminal target: Battery positive"));
+                assert!(tree.contains("saved anchor point only"));
+                assert!(tree.contains("does not imply physical contact or electrical connectivity"));
+            }
+
+            let after = visual.read_entity(&view, |workbench, _| {
+                let result = workbench.run.result.as_ref().unwrap();
+                (
+                    workbench.project_revision,
+                    workbench.project_geometry.clone(),
+                    workbench.terminal_locations.clone(),
+                    workbench.selected.get(),
+                    workbench.route_point_draft.point_index,
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                )
+            });
+            assert_eq!(after.0, before.0, "measurement preserves project revision");
+            assert_eq!(
+                after.1, before.1,
+                "measurement preserves saved route geometry"
+            );
+            assert_eq!(
+                after.2, before.2,
+                "measurement preserves explicit anchor data"
+            );
+            assert_eq!(
+                after.3, before.3,
+                "measurement preserves selected component"
+            );
+            assert_eq!(
+                after.4, before.4,
+                "measurement preserves selected route vertex"
+            );
+            assert_eq!(after.5, before.5, "measurement preserves the camera");
+            assert_eq!(
+                after.6, before.6,
+                "measurement preserves visible run identity"
+            );
+            assert_eq!(after.7, before.7, "measurement preserves run counter");
+            assert_eq!(after.8, before.8, "measurement preserves run status");
+            assert_eq!(after.9, before.9, "measurement preserves energy ledger");
+            assert_eq!(after.10, before.10, "measurement preserves report count");
+            assert!(std::sync::Arc::ptr_eq(&after.11, &before.11));
+        }
+    }
+
+    #[gpui::test]
+    fn terminal_anchor_mode_explains_empty_state_and_keeps_other_modes_available() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_000.0), px(700.0)));
+        draw_settled(visual);
+        configure_route_inspector(visual, &view, "1");
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.route_measurement_target_mode =
+                    RouteMeasurementTargetMode::TerminalAnchor;
+                workbench.terminal_locations.clear();
+                workbench.route_measurement_notice = None;
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        assert_visible_in_window(
+            visual,
+            "route-measurement-terminal-target-unavailable",
+            1_000.0,
+            700.0,
+        );
+        click_measure_action(visual);
+        assert!(visual.update(|_, cx| matches!(
+            view.read(cx)
+                .route_measurement_notice
+                .as_ref()
+                .map(|notice| &notice.outcome),
+            Some(RouteMeasurementOutcome::NoSavedTerminalAnchors)
+        )));
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                assert_eq!(
+                    workbench.toggle_route_measurement_target(cx),
+                    RouteMeasurementTargetMode::SameRoute
+                );
+                assert!(workbench.route_measurement_notice.is_none());
+                assert_eq!(
+                    workbench.toggle_route_measurement_target(cx),
+                    RouteMeasurementTargetMode::OtherRoute
+                );
+                assert_eq!(
+                    workbench.toggle_route_measurement_target(cx),
+                    RouteMeasurementTargetMode::Coordinates
+                );
+                assert!(workbench.route_measurement_notice.is_none());
+            })
+        });
     }
 
     #[gpui::test]
@@ -32762,7 +33680,8 @@ mod route_inspector_visibility_layout_tests {
             assert!(
                 visual.update(|_, cx| {
                     let workbench = view.read(cx);
-                    workbench.route_measurement_target_mode == RouteMeasurementTargetMode::OtherRoute
+                    workbench.route_measurement_target_mode
+                        == RouteMeasurementTargetMode::OtherRoute
                         && workbench.route_measurement_notice.is_none()
                 }),
                 "switching target route clears any older result"
@@ -32772,16 +33691,15 @@ mod route_inspector_visibility_layout_tests {
             assert!(
                 visual.update(|_, cx| {
                     let workbench = view.read(cx);
-                    workbench.route_measurement_target_mode == RouteMeasurementTargetMode::Coordinates
+                    workbench.route_measurement_target_mode
+                        == RouteMeasurementTargetMode::Coordinates
                         && workbench.route_measurement_notice.is_none()
                 }),
                 "Space reveals the conditional XYZ target and clears any stale result"
             );
             assert!(
                 visual.update(|window, cx| {
-                    view.read(cx)
-                        .route_measurement_coordinate_focus[0]
-                        .is_focused(window)
+                    view.read(cx).route_measurement_coordinate_focus[0].is_focused(window)
                 }),
                 "keyboard activation transfers focus to the X coordinate field"
             );
@@ -32811,9 +33729,7 @@ mod route_inspector_visibility_layout_tests {
             draw_settled(visual);
             assert!(
                 visual.update(|window, cx| {
-                    view.read(cx)
-                        .route_measurement_coordinate_focus[1]
-                        .is_focused(window)
+                    view.read(cx).route_measurement_coordinate_focus[1].is_focused(window)
                 }),
                 "pointer activation focuses the selected coordinate field"
             );
@@ -32828,9 +33744,7 @@ mod route_inspector_visibility_layout_tests {
             draw_settled(visual);
             assert!(
                 visual.update(|window, cx| {
-                    view.read(cx)
-                        .route_measurement_coordinate_focus[0]
-                        .is_focused(window)
+                    view.read(cx).route_measurement_coordinate_focus[0].is_focused(window)
                 }),
                 "pointer activation returns focus to X for keyboard entry"
             );
@@ -32839,9 +33753,7 @@ mod route_inspector_visibility_layout_tests {
             visual.simulate_keystrokes("tab");
             assert!(
                 visual.update(|window, cx| {
-                    view.read(cx)
-                        .route_measurement_coordinate_focus[1]
-                        .is_focused(window)
+                    view.read(cx).route_measurement_coordinate_focus[1].is_focused(window)
                 }),
                 "Tab advances from X to Y"
             );
@@ -32849,9 +33761,7 @@ mod route_inspector_visibility_layout_tests {
             visual.simulate_keystrokes("tab");
             assert!(
                 visual.update(|window, cx| {
-                    view.read(cx)
-                        .route_measurement_coordinate_focus[2]
-                        .is_focused(window)
+                    view.read(cx).route_measurement_coordinate_focus[2].is_focused(window)
                 }),
                 "Tab advances from Y to Z"
             );
@@ -32893,24 +33803,63 @@ mod route_inspector_visibility_layout_tests {
                     std::sync::Arc::clone(&result.plot_data),
                 )
             });
-            assert_eq!(after_manual.0, before.0, "manual measurement preserves project revision");
-            assert_eq!(after_manual.1, before.1, "manual measurement preserves saved geometry");
-            assert_eq!(after_manual.2, before.2, "manual measurement preserves selected route");
-            assert_eq!(after_manual.3, before.3, "manual measurement preserves source point");
-            assert_eq!(after_manual.4, before.4, "manual measurement preserves camera state");
-            assert_eq!(after_manual.5, before.5, "manual measurement preserves visible run ID");
-            assert_eq!(after_manual.6, before.6, "manual measurement preserves run counter");
-            assert_eq!(after_manual.7, before.7, "manual measurement preserves run status");
-            assert_eq!(after_manual.8, before.8, "manual measurement preserves energy ledger");
-            assert_eq!(after_manual.9, before.9, "manual measurement preserves report count");
+            assert_eq!(
+                after_manual.0, before.0,
+                "manual measurement preserves project revision"
+            );
+            assert_eq!(
+                after_manual.1, before.1,
+                "manual measurement preserves saved geometry"
+            );
+            assert_eq!(
+                after_manual.2, before.2,
+                "manual measurement preserves selected route"
+            );
+            assert_eq!(
+                after_manual.3, before.3,
+                "manual measurement preserves source point"
+            );
+            assert_eq!(
+                after_manual.4, before.4,
+                "manual measurement preserves camera state"
+            );
+            assert_eq!(
+                after_manual.5, before.5,
+                "manual measurement preserves visible run ID"
+            );
+            assert_eq!(
+                after_manual.6, before.6,
+                "manual measurement preserves run counter"
+            );
+            assert_eq!(
+                after_manual.7, before.7,
+                "manual measurement preserves run status"
+            );
+            assert_eq!(
+                after_manual.8, before.8,
+                "manual measurement preserves energy ledger"
+            );
+            assert_eq!(
+                after_manual.9, before.9,
+                "manual measurement preserves report count"
+            );
             assert!(
                 std::sync::Arc::ptr_eq(&after_manual.10, &before.10),
                 "manual measurement preserves immutable plot data"
             );
             if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
-                assert!(tree.contains("view-only"), "manual result states its view-only scope: {tree}");
-                assert!(tree.contains("not saved as project geometry"), "manual result states it is not saved: {tree}");
-                assert!(tree.contains("physical contact or electrical connectivity"), "manual result disclaims contact/connectivity: {tree}");
+                assert!(
+                    tree.contains("view-only"),
+                    "manual result states its view-only scope: {tree}"
+                );
+                assert!(
+                    tree.contains("not saved as project geometry"),
+                    "manual result states it is not saved: {tree}"
+                );
+                assert!(
+                    tree.contains("physical contact or electrical connectivity"),
+                    "manual result disclaims contact/connectivity: {tree}"
+                );
             }
             reveal_measurement_notice(visual, &view);
             assert!(visual
@@ -32931,25 +33880,32 @@ mod route_inspector_visibility_layout_tests {
             visual.simulate_keystrokes("e 3 0 9");
             visual.simulate_keystrokes("enter");
             draw_settled(visual);
-            assert!(visual.update(|_, cx| {
-                let workbench = view.read(cx);
-                matches!(
-                    workbench.route_measurement_notice.as_ref().map(|notice| &notice.outcome),
-                    Some(RouteMeasurementOutcome::InvalidCoordinates {
-                        axis_index: 2,
-                        input,
-                        ..
-                    }) if input == "1e309"
-                )
-            }), "an overflowing Z draft produces a clear field/result error");
             assert!(
-                visual.debug_bounds("route-measurement-coordinate-z").is_some(),
+                visual.update(|_, cx| {
+                    let workbench = view.read(cx);
+                    matches!(
+                        workbench.route_measurement_notice.as_ref().map(|notice| &notice.outcome),
+                        Some(RouteMeasurementOutcome::InvalidCoordinates {
+                            axis_index: 2,
+                            input,
+                            ..
+                        }) if input == "1e309"
+                    )
+                }),
+                "an overflowing Z draft produces a clear field/result error"
+            );
+            assert!(
+                visual
+                    .debug_bounds("route-measurement-coordinate-z")
+                    .is_some(),
                 "the invalid field remains attached for correction"
             );
 
-            // Cycle Coordinates → Same route → Other route using pointer input
-            // so the existing cross-route route target remains covered.
+            // Cycle Coordinates → unavailable saved terminal → Same route →
+            // Other route using pointer input so existing route targets remain
+            // reachable with an empty terminal-location list.
             for expected_mode in [
+                RouteMeasurementTargetMode::TerminalAnchor,
                 RouteMeasurementTargetMode::SameRoute,
                 RouteMeasurementTargetMode::OtherRoute,
             ] {
@@ -32990,10 +33946,11 @@ mod route_inspector_visibility_layout_tests {
                     .as_ref()
                     .expect("cross-route measurement publishes a result");
                 let RouteMeasurementOutcome::Measured {
-                    target: RouteMeasurementResultTarget::SavedRoutePoint {
-                        role: target_role,
-                        point_index,
-                    },
+                    target:
+                        RouteMeasurementResultTarget::SavedRoutePoint {
+                            role: target_role,
+                            point_index,
+                        },
                     chord_distance,
                     centerline_distance,
                     ..
@@ -33080,7 +34037,8 @@ mod route_inspector_visibility_layout_tests {
                 visual.update(|_, cx| {
                     let workbench = view.read(cx);
                     workbench.route_measurement_notice.is_none()
-                        && workbench.route_measurement_target_mode == RouteMeasurementTargetMode::Coordinates
+                        && workbench.route_measurement_target_mode
+                            == RouteMeasurementTargetMode::Coordinates
                 }),
                 "changing the target mode makes the old result unavailable"
             );

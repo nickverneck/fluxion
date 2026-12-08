@@ -1,0 +1,175 @@
+{
+  "captured_at": "2026-12-08T04:58:22.952980-05:00",
+  "checks": {
+    "clients": {
+      "matches_baseline": true,
+      "baseline": [
+        {
+          "pid": 1038,
+          "class": "com.mitchellh.ghostty",
+          "initialClass": "com.mitchellh.ghostty",
+          "address": "0x55a675685aa0",
+          "workspace": {
+            "address": "1",
+            "id": 1,
+            "type": "normal",
+            "name": "1"
+          },
+          "xwayland": false,
+          "mapped": true
+        },
+        {
+          "pid": 628737,
+          "class": "google-chrome",
+          "initialClass": "google-chrome",
+          "address": "0x55a675ccc690",
+          "workspace": {
+            "address": "2",
+            "id": 2,
+            "type": "normal",
+            "name": "2"
+          },
+          "xwayland": false,
+          "mapped": true
+        }
+      ],
+      "restored": [
+        {
+          "pid": 1038,
+          "class": "com.mitchellh.ghostty",
+          "initialClass": "com.mitchellh.ghostty",
+          "address": "0x55a675685aa0",
+          "workspace": {
+            "address": "1",
+            "id": 1,
+            "type": "normal",
+            "name": "1"
+          },
+          "xwayland": false,
+          "mapped": true
+        },
+        {
+          "pid": 628737,
+          "class": "google-chrome",
+          "initialClass": "google-chrome",
+          "address": "0x55a675ccc690",
+          "workspace": {
+            "address": "2",
+            "id": 2,
+            "type": "normal",
+            "name": "2"
+          },
+          "xwayland": false,
+          "mapped": true
+        }
+      ]
+    },
+    "workspaces": {
+      "matches_baseline": true,
+      "baseline": [
+        {
+          "id": 1,
+          "name": "1",
+          "monitor": "HDMI-A-1",
+          "windows": 1,
+          "hasfullscreen": false,
+          "ispersistent": false
+        },
+        {
+          "id": 2,
+          "name": "2",
+          "monitor": "HDMI-A-1",
+          "windows": 1,
+          "hasfullscreen": false,
+          "ispersistent": false
+        }
+      ],
+      "restored": [
+        {
+          "id": 1,
+          "name": "1",
+          "monitor": "HDMI-A-1",
+          "windows": 1,
+          "hasfullscreen": false,
+          "ispersistent": false
+        },
+        {
+          "id": 2,
+          "name": "2",
+          "monitor": "HDMI-A-1",
+          "windows": 1,
+          "hasfullscreen": false,
+          "ispersistent": false
+        }
+      ]
+    },
+    "active_workspace": {
+      "matches_baseline": true,
+      "baseline": {
+        "id": 2,
+        "name": "2",
+        "monitor": "HDMI-A-1",
+        "windows": 1,
+        "hasfullscreen": false,
+        "lastwindow": "0x55a675ccc690",
+        "ispersistent": false
+      },
+      "restored": {
+        "id": 2,
+        "name": "2",
+        "monitor": "HDMI-A-1",
+        "windows": 1,
+        "hasfullscreen": false,
+        "lastwindow": "0x55a675ccc690",
+        "ispersistent": false
+      }
+    },
+    "activewindow_is_chrome": true,
+    "monitors_match_baseline": true,
+    "devices_match_baseline": true,
+    "config_errors_match_baseline": true,
+    "cursor_matches_baseline": true,
+    "hyprland_config_matches_baseline": true,
+    "clipboard_empty": true,
+    "toolkit_accessibility_false": true,
+    "screen_reader_false": true,
+    "atspi_disabled_when_restored": true,
+    "atspi_service_inactive": true,
+    "atspi_registry_inactive": true,
+    "workbench_closed": true,
+    "chrome_title_change_is_dynamic": {
+      "baseline": "ES1! 7,267.50 \u25b2 +0.5% Unnamed copy - Google Chrome",
+      "restored": "ES1! 7,266.50 \u25b2 +0.49% Unnamed copy - Google Chrome",
+      "note": "Chrome content updated its page title during the test; process, address, and focused workspace are unchanged."
+    }
+  },
+  "artifacts": [
+    "accessibility-before.json",
+    "accessibility-enable.json",
+    "accessibility-restore.json",
+    "accessibility-toggle.py",
+    "baseline-activeworkspace.json",
+    "baseline-clients.json",
+    "baseline-configerrors.json",
+    "baseline-cursor.txt",
+    "baseline-devices.json",
+    "baseline-hyprland-config.sha256",
+    "baseline-monitors.json",
+    "baseline-state.json",
+    "baseline-workspaces.json",
+    "desktop-before.png",
+    "desktop-restored.png",
+    "restored-activewindow.json",
+    "restored-activeworkspace.json",
+    "restored-atspi-registry.txt",
+    "restored-atspi-service.txt",
+    "restored-clients.json",
+    "restored-clipboard.txt",
+    "restored-configerrors.json",
+    "restored-cursor.txt",
+    "restored-devices.json",
+    "restored-hyprland-config.sha256",
+    "restored-monitors.json",
+    "restored-workspaces.json"
+  ]
+}

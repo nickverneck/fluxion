@@ -1,0 +1,39 @@
+{
+  "checks": {
+    "active_workspace_restored": true,
+    "original_window_process_and_identity_restored": true,
+    "original_client_set_restored": true,
+    "temporary_workbench_absent": true,
+    "workspace_set_restored": true,
+    "cursor_restored": true,
+    "devices_unchanged": true,
+    "hyprland_config_errors_unchanged": true,
+    "toolkit_accessibility_false": true,
+    "screen_reader_false": true,
+    "atspi_bus_disabled": true,
+    "clipboard_empty": true
+  },
+  "pass": true,
+  "restored_active_window": {
+    "pid": 628737,
+    "class": "google-chrome",
+    "workspace": 2
+  },
+  "restored_clients": [
+    [
+      1038,
+      "com.mitchellh.ghostty",
+      1
+    ],
+    [
+      628737,
+      "google-chrome",
+      2
+    ]
+  ],
+  "restored_clipboard_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "baseline_recorded_hyprland_config_sha256": "c46f95764b822ae6c0b6d4e362dd480ec554e8f875bbd9a9cef3c992f7bab269",
+  "current_hyprland_conf_sha256": "c83df941c573ceb21a32035e1af90b341a95a489945528644d0dc162ae0b7bfa",
+  "hyprland_config_digest_match": false,
+  "config_note": "The critic did not write a Hyprland configuration file. The baseline digest artifact has no path metadata and differs from the current ~/.config/hypr/hyprland.conf digest; config hash restoration is therefore unverified."
+}

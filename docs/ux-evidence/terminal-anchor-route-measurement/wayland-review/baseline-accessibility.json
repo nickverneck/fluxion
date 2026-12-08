@@ -1,0 +1,14 @@
+[
+  {
+    "key": "org.gnome.desktop.interface toolkit-accessibility",
+    "returncode": 0,
+    "stdout": "false",
+    "stderr": ""
+  },
+  {
+    "key": "org.gnome.desktop.a11y.applications screen-reader-enabled",
+    "returncode": 0,
+    "stdout": "false",
+    "stderr": ""
+  }
+]
