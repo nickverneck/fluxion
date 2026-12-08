@@ -1,0 +1,108 @@
+{
+  "checks": {
+    "native_test_window_closed": true,
+    "prototype_process_absent": true,
+    "preexisting_clients_unchanged": true,
+    "monitor_state_restored": true,
+    "active_workspace_restored_to_4": true,
+    "cursor_restored": true,
+    "toolkit_accessibility_restored": true,
+    "atspi_restored": true,
+    "screen_reader_setting_restored": true,
+    "hyprland_config_unchanged": true
+  },
+  "passed": true,
+  "before_clients": [
+    {
+      "address": "0x55a675685aa0",
+      "class": "com.mitchellh.ghostty",
+      "pid": 1038,
+      "size": [
+        3796,
+        2116
+      ],
+      "xwayland": false,
+      "workspace_id": 1
+    },
+    {
+      "address": "0x55a675ccc690",
+      "class": "google-chrome",
+      "pid": 628737,
+      "size": [
+        3796,
+        2116
+      ],
+      "xwayland": false,
+      "workspace_id": 2
+    }
+  ],
+  "after_clients": [
+    {
+      "address": "0x55a675685aa0",
+      "class": "com.mitchellh.ghostty",
+      "pid": 1038,
+      "size": [
+        3796,
+        2116
+      ],
+      "xwayland": false,
+      "workspace_id": 1
+    },
+    {
+      "address": "0x55a675ccc690",
+      "class": "google-chrome",
+      "pid": 628737,
+      "size": [
+        3796,
+        2116
+      ],
+      "xwayland": false,
+      "workspace_id": 2
+    }
+  ],
+  "before_monitors": [
+    {
+      "name": "HDMI-A-1",
+      "width": 3840,
+      "height": 2160,
+      "scale": 1,
+      "focused": true,
+      "dpmsStatus": true,
+      "active_workspace_id": 4
+    }
+  ],
+  "after_monitors": [
+    {
+      "name": "HDMI-A-1",
+      "width": 3840,
+      "height": 2160,
+      "scale": 1,
+      "focused": true,
+      "dpmsStatus": true,
+      "active_workspace_id": 4
+    }
+  ],
+  "active_workspace_after": {
+    "address": "4",
+    "id": 4,
+    "type": "normal",
+    "name": "4",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 0,
+    "hasfullscreen": false,
+    "lastwindow": "0x0",
+    "lastwindowtitle": "",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+  },
+  "cursor_before": "3839, 1080",
+  "cursor_after": "3839, 1080",
+  "toolkit_accessibility_before": "false",
+  "toolkit_accessibility_after": "false",
+  "atspi_before": "(<false>,)",
+  "atspi_after": "(<false>,)",
+  "hyprland_config_sha256_before": "c83df941c573ceb21a32035e1af90b341a95a489945528644d0dc162ae0b7bfa",
+  "hyprland_config_sha256_after": "c83df941c573ceb21a32035e1af90b341a95a489945528644d0dc162ae0b7bfa",
+  "prototype_pid_checked": 824860
+}

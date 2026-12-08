@@ -1,0 +1,4 @@
+Workbench test window closed without saving; no prototype process remains.
+The original active workspace is 4, with no test client. Ghostty and Chrome retain their original client identity; the monitor state and Hyprland configuration hash match baseline.
+Cursor restored to (3839,1080). GNOME toolkit accessibility, AT-SPI IsEnabled, and screen-reader setting are restored to their original false values.
+The changed AWG 14 design and one-hour simulation existed only in memory and were discarded when the test window closed.

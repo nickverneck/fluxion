@@ -1,0 +1,73 @@
+{
+  "active_workspace_before": 4,
+  "active_workspace_after": 4,
+  "workspace_restored": true,
+  "original_clients_before": [
+    [
+      "com.mitchellh.ghostty",
+      1038,
+      1
+    ],
+    [
+      "google-chrome",
+      628737,
+      2
+    ]
+  ],
+  "original_clients_after": [
+    [
+      "com.mitchellh.ghostty",
+      1038,
+      1
+    ],
+    [
+      "google-chrome",
+      628737,
+      2
+    ]
+  ],
+  "original_clients_restored": true,
+  "monitor_signature_before": [
+    [
+      1,
+      "HDMI-A-1",
+      3840,
+      2160,
+      1,
+      "XRGB8888",
+      true
+    ]
+  ],
+  "monitor_signature_after": [
+    [
+      1,
+      "HDMI-A-1",
+      3840,
+      2160,
+      1,
+      "XRGB8888",
+      true
+    ]
+  ],
+  "monitor_state_restored": true,
+  "cursor_before": {
+    "x": 3839,
+    "y": 1080
+  },
+  "cursor_after": {
+    "x": 3839,
+    "y": 1080
+  },
+  "cursor_restored": true,
+  "toolkit_accessibility_before": "false",
+  "toolkit_accessibility_after": "false",
+  "toolkit_accessibility_restored": true,
+  "atspi_enabled_before": "false",
+  "atspi_enabled_after": "(<false>,)",
+  "atspi_restored": true,
+  "screen_reader_before": "false",
+  "screen_reader_after": "false",
+  "screen_reader_restored": true,
+  "test_process_closed": true,
+  "all_restored": true
+}

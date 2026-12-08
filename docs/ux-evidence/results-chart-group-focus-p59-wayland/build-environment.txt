@@ -1,0 +1,4 @@
+Session: native Hyprland Wayland, WAYLAND_DISPLAY=wayland-1
+Build command: CARGO_TARGET_DIR=/home/nick/dev/fluxion/target/workbench-ui cargo +1.97.1 build --manifest-path prototypes/workbench-ui/Cargo.toml --bin electrocad-workbench-prototype
+Launched process PID: 869910
+Executable: /home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype

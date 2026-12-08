@@ -1,0 +1,17 @@
+[
+  {
+    "step": 1,
+    "before": "Results scroll position: middle",
+    "after": "Results scroll position: middle"
+  },
+  {
+    "step": 2,
+    "before": "Results scroll position: middle",
+    "after": "Results scroll position: middle"
+  },
+  {
+    "step": 3,
+    "before": "Results scroll position: middle",
+    "after": "Results scroll position: top"
+  }
+]

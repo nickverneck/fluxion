@@ -1,0 +1,2 @@
+method return time=1796750714.751512 sender=:1.2133 -> destination=:1.2786 serial=726 reply_serial=2
+   variant       boolean true

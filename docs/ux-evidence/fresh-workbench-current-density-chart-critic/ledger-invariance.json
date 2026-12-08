@@ -1,0 +1,126 @@
+{
+  "observations": {
+    "rerun-complete-1256x756": {
+      "window": {
+        "size": [
+          1256,
+          756
+        ],
+        "xwayland": false
+      },
+      "sample": [
+        "Sample 3600 of 3600 · t = 3600 s"
+      ],
+      "current_density": [
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601756.36 A/m² · Return · Cu AWG14: 956830.09 A/m²"
+      ],
+      "ledger": [
+        "Battery chemical decrease: 344057.8142568956 J",
+        "Battery internal-resistance heat: 1141.7417009185726 J",
+        "Load energy: 342522.51027556567 J",
+        "Wire stored heat · aggregate: 16.765097684538095 J",
+        "Net wire-to-ambient convection · aggregate: 376.79718271150045 J",
+        "Numerical residual: 0.00000001532782789581688 J"
+      ],
+      "ledger_panel": [
+        "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules."
+      ]
+    },
+    "previous-focus-start-1000x700": {
+      "window": {
+        "size": [
+          1000,
+          700
+        ],
+        "xwayland": false
+      },
+      "sample": [
+        "Sample 3599 of 3600 · t = 3599 s"
+      ],
+      "current_density": [
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601756.36 A/m² · Return · Cu AWG14: 956830.09 A/m²"
+      ],
+      "ledger": [
+        "Battery chemical decrease: 344057.8142568956 J",
+        "Battery internal-resistance heat: 1141.7417009185726 J",
+        "Load energy: 342522.51027556567 J",
+        "Wire stored heat · aggregate: 16.765097684538095 J",
+        "Net wire-to-ambient convection · aggregate: 376.79718271150045 J",
+        "Numerical residual: 0.00000001532782789581688 J"
+      ],
+      "ledger_panel": [
+        "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules."
+      ]
+    },
+    "previous-focus-start-1256x756": {
+      "window": {
+        "size": [
+          1256,
+          756
+        ],
+        "xwayland": false
+      },
+      "sample": [
+        "Sample 3598 of 3600 · t = 3598 s"
+      ],
+      "current_density": [
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601756.36 A/m² · Return · Cu AWG14: 956830.09 A/m²"
+      ],
+      "ledger": [
+        "Battery chemical decrease: 344057.8142568956 J",
+        "Battery internal-resistance heat: 1141.7417009185726 J",
+        "Load energy: 342522.51027556567 J",
+        "Wire stored heat · aggregate: 16.765097684538095 J",
+        "Net wire-to-ambient convection · aggregate: 376.79718271150045 J",
+        "Numerical residual: 0.00000001532782789581688 J"
+      ],
+      "ledger_panel": [
+        "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules."
+      ]
+    },
+    "final-sample-3600-1000x700": {
+      "window": {
+        "size": [
+          1000,
+          700
+        ],
+        "xwayland": false
+      },
+      "sample": [
+        "Sample 3600 of 3600 · t = 3600 s"
+      ],
+      "current_density": [
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601756.36 A/m² · Return · Cu AWG14: 956830.09 A/m²"
+      ],
+      "ledger": [
+        "Battery chemical decrease: 344057.8142568956 J",
+        "Battery internal-resistance heat: 1141.7417009185726 J",
+        "Load energy: 342522.51027556567 J",
+        "Wire stored heat · aggregate: 16.765097684538095 J",
+        "Net wire-to-ambient convection · aggregate: 376.79718271150045 J",
+        "Numerical residual: 0.00000001532782789581688 J"
+      ],
+      "ledger_panel": [
+        "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules."
+      ]
+    }
+  },
+  "final_sample_restored": true,
+  "ledger_unchanged_after_sample_navigation": true,
+  "ledger_before": [
+    "Battery chemical decrease: 344057.8142568956 J",
+    "Battery internal-resistance heat: 1141.7417009185726 J",
+    "Load energy: 342522.51027556567 J",
+    "Wire stored heat · aggregate: 16.765097684538095 J",
+    "Net wire-to-ambient convection · aggregate: 376.79718271150045 J",
+    "Numerical residual: 0.00000001532782789581688 J"
+  ],
+  "ledger_after": [
+    "Battery chemical decrease: 344057.8142568956 J",
+    "Battery internal-resistance heat: 1141.7417009185726 J",
+    "Load energy: 342522.51027556567 J",
+    "Wire stored heat · aggregate: 16.765097684538095 J",
+    "Net wire-to-ambient convection · aggregate: 376.79718271150045 J",
+    "Numerical residual: 0.00000001532782789581688 J"
+  ]
+}

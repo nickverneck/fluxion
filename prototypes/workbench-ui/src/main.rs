@@ -625,65 +625,65 @@ const GOOD: u32 = 0x76d7a5;
 const MIN_SUPPORTED_WINDOW_WIDTH: f32 = 1_000.0;
 const MIN_SUPPORTED_WINDOW_HEIGHT: f32 = 700.0;
 const ELECTROCAD_APP_ID: &str = "com.electrocad.workbench";
-const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 65;
-const ROUTE_POINT_GO_TAB_INDEX: isize = 66;
-const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 67;
-const ROUTE_POINT_NEXT_TAB_INDEX: isize = 68;
-const ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX: isize = 69;
-const ROUTE_POINT_REMOVE_TAB_INDEX: isize = 70;
-const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [71, 72, 73];
-const ROUTE_POINT_APPLY_TAB_INDEX: isize = 74;
-const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 75;
-const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 76;
-const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 77;
-const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 78;
-const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 79;
-const ROUTE_MEASUREMENT_TARGET_ROUTE_TAB_INDEX: isize = 80;
-const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 81;
-const ROUTE_MEASUREMENT_COORDINATE_TAB_INDICES: [isize; 3] = [82, 83, 84];
-const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 85;
-const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 86;
-const MAGNETIC_PROBE_COORDINATE_TAB_INDICES: [isize; 3] = [87, 88, 89];
-const MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES: [isize; 2] = [90, 91];
-const MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES: [isize; 2] = [92, 93];
-const MAGNETIC_PROBE_INFERENCE_TAB_INDEX: isize = 94;
-const TERMINAL_LOCATION_EDIT_TAB_INDICES: [isize; 4] = [95, 96, 97, 98];
-const TERMINAL_LOCATION_COORDINATE_TAB_INDICES: [isize; 3] = [99, 100, 101];
-const TERMINAL_LOCATION_APPLY_TAB_INDEX: isize = 102;
-const TERMINAL_LOCATION_REMOVE_TAB_INDEX: isize = 103;
-const TERMINAL_LOCATION_CANCEL_TAB_INDEX: isize = 104;
-const ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES: [isize; 2] = [105, 106];
-const ROUTE_ATTACHMENT_TARGET_TAB_INDICES: [isize; 4] = [107, 108, 109, 110];
-const ROUTE_ATTACHMENT_REMOVE_TAB_INDICES: [isize; 2] = [111, 112];
-const ROUTE_ATTACHMENT_CANCEL_TAB_INDEX: isize = 113;
-const ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX: isize = 114;
-const ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX: isize = 115;
+const ROUTE_POINT_INDEX_INPUT_TAB_INDEX: isize = 67;
+const ROUTE_POINT_GO_TAB_INDEX: isize = 68;
+const ROUTE_POINT_PREVIOUS_TAB_INDEX: isize = 69;
+const ROUTE_POINT_NEXT_TAB_INDEX: isize = 70;
+const ROUTE_POINT_INSERT_MIDPOINT_TAB_INDEX: isize = 71;
+const ROUTE_POINT_REMOVE_TAB_INDEX: isize = 72;
+const ROUTE_POINT_COORDINATE_TAB_INDICES: [isize; 3] = [73, 74, 75];
+const ROUTE_POINT_APPLY_TAB_INDEX: isize = 76;
+const ROUTE_POINT_DRAFT_ACTION_TAB_INDEX: isize = 77;
+const ROUTE_POINT_KEEP_EDITING_TAB_INDEX: isize = 78;
+const ROUTE_POINT_FOCUS_BUTTON_TAB_INDEX: isize = 79;
+const COMMAND_PALETTE_FIELD_TAB_INDEX: isize = 80;
+const ROUTE_POINT_INSPECT_LOCAL_TAB_INDEX: isize = 81;
+const ROUTE_MEASUREMENT_TARGET_ROUTE_TAB_INDEX: isize = 82;
+const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 83;
+const ROUTE_MEASUREMENT_COORDINATE_TAB_INDICES: [isize; 3] = [84, 85, 86];
+const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 87;
+const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 88;
+const MAGNETIC_PROBE_COORDINATE_TAB_INDICES: [isize; 3] = [89, 90, 91];
+const MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES: [isize; 2] = [92, 93];
+const MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES: [isize; 2] = [94, 95];
+const MAGNETIC_PROBE_INFERENCE_TAB_INDEX: isize = 96;
+const TERMINAL_LOCATION_EDIT_TAB_INDICES: [isize; 4] = [97, 98, 99, 100];
+const TERMINAL_LOCATION_COORDINATE_TAB_INDICES: [isize; 3] = [101, 102, 103];
+const TERMINAL_LOCATION_APPLY_TAB_INDEX: isize = 104;
+const TERMINAL_LOCATION_REMOVE_TAB_INDEX: isize = 105;
+const TERMINAL_LOCATION_CANCEL_TAB_INDEX: isize = 106;
+const ROUTE_ATTACHMENT_ENDPOINT_TAB_INDICES: [isize; 2] = [107, 108];
+const ROUTE_ATTACHMENT_TARGET_TAB_INDICES: [isize; 4] = [109, 110, 111, 112];
+const ROUTE_ATTACHMENT_REMOVE_TAB_INDICES: [isize; 2] = [113, 114];
+const ROUTE_ATTACHMENT_CANCEL_TAB_INDEX: isize = 115;
+const ROUND_CONDUCTOR_PREVIEW_OUTBOUND_TAB_INDEX: isize = 116;
+const ROUND_CONDUCTOR_PREVIEW_RETURN_TAB_INDEX: isize = 117;
 const PROPERTIES_SCROLL_UP_TAB_INDEX: isize = 10;
 const PROPERTIES_SCROLL_DOWN_TAB_INDEX: isize = 11;
-const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 41;
-const LOAD_RESISTANCE_TAB_INDEX: isize = 42;
-const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 43;
-const ENERGY_DISPLAY_UNIT_TAB_INDEX: isize = 44;
-const BATTERY_CAPACITY_TAB_INDEX: isize = 45;
-const BATTERY_CAPACITY_APPLY_TAB_INDEX: isize = 46;
-const BATTERY_RESISTANCE_TAB_INDEX: isize = 47;
-const BATTERY_RESISTANCE_APPLY_TAB_INDEX: isize = 48;
-const BATTERY_NOMINAL_VOLTAGE_TAB_INDEX: isize = 49;
-const BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX: isize = 50;
-const BATTERY_CUTOFF_VOLTAGE_TAB_INDEX: isize = 51;
-const BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX: isize = 52;
-const WIRE_COPPER_TAB_INDEX: isize = 53;
-const WIRE_ALUMINUM_TAB_INDEX: isize = 54;
-const WIRE_AWG_TAB_INDEX: isize = 55;
-const WIRE_AWG_APPLY_TAB_INDEX: isize = 56;
-const WIRE_LENGTH_TAB_INDEX: isize = 57;
-const WIRE_LENGTH_APPLY_TAB_INDEX: isize = 58;
-const WIRE_INITIAL_TEMPERATURE_TAB_INDEX: isize = 59;
-const WIRE_INITIAL_TEMPERATURE_APPLY_TAB_INDEX: isize = 60;
-const WIRE_AMBIENT_TEMPERATURE_TAB_INDEX: isize = 61;
-const WIRE_AMBIENT_TEMPERATURE_APPLY_TAB_INDEX: isize = 62;
-const WIRE_CONVECTION_TAB_INDEX: isize = 63;
-const WIRE_CONVECTION_APPLY_TAB_INDEX: isize = 64;
+const RESULTS_SAMPLE_DETAILS_TAB_INDEX: isize = 43;
+const LOAD_RESISTANCE_TAB_INDEX: isize = 44;
+const LOAD_RESISTANCE_APPLY_TAB_INDEX: isize = 45;
+const ENERGY_DISPLAY_UNIT_TAB_INDEX: isize = 46;
+const BATTERY_CAPACITY_TAB_INDEX: isize = 47;
+const BATTERY_CAPACITY_APPLY_TAB_INDEX: isize = 48;
+const BATTERY_RESISTANCE_TAB_INDEX: isize = 49;
+const BATTERY_RESISTANCE_APPLY_TAB_INDEX: isize = 50;
+const BATTERY_NOMINAL_VOLTAGE_TAB_INDEX: isize = 51;
+const BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX: isize = 52;
+const BATTERY_CUTOFF_VOLTAGE_TAB_INDEX: isize = 53;
+const BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX: isize = 54;
+const WIRE_COPPER_TAB_INDEX: isize = 55;
+const WIRE_ALUMINUM_TAB_INDEX: isize = 56;
+const WIRE_AWG_TAB_INDEX: isize = 57;
+const WIRE_AWG_APPLY_TAB_INDEX: isize = 58;
+const WIRE_LENGTH_TAB_INDEX: isize = 59;
+const WIRE_LENGTH_APPLY_TAB_INDEX: isize = 60;
+const WIRE_INITIAL_TEMPERATURE_TAB_INDEX: isize = 61;
+const WIRE_INITIAL_TEMPERATURE_APPLY_TAB_INDEX: isize = 62;
+const WIRE_AMBIENT_TEMPERATURE_TAB_INDEX: isize = 63;
+const WIRE_AMBIENT_TEMPERATURE_APPLY_TAB_INDEX: isize = 64;
+const WIRE_CONVECTION_TAB_INDEX: isize = 65;
+const WIRE_CONVECTION_APPLY_TAB_INDEX: isize = 66;
 const ROUTE_POINT_TABLE_PREVIEW_LIMIT: usize = 64;
 const ROUTE_ONLY_VIEWPORT_BADGE: &str =
     "BARE-METAL ENVELOPES · TRUE SCALE\nCENTERLINES ARE VIEW GUIDES · NO INSULATION/TERMINALS/POSES";
@@ -715,14 +715,22 @@ const PROPERTIES_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_STEP_PX: f32 = 160.0;
 const RESULTS_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const RESULTS_SCROLL_VISIBLE_HINT: &str = "Results · Home: plots · End: ledger";
+const RESULTS_DISCLOSURE_FOCUS_MARGIN_PX: f32 = 4.0;
+// The focus-visible 2 px border grows these disclosure buttons by 2 px total.
+// Reveal their last prepainted bounds with the extra space so the final outline
+// still has the standard 4 px margin after focus styling is applied.
+const RESULTS_DISCLOSURE_FOCUS_BORDER_GROWTH_PX: f32 = 2.0;
+const RESULTS_DISCLOSURE_FOCUS_REVEAL_INSET_PX: f32 =
+    RESULTS_DISCLOSURE_FOCUS_MARGIN_PX + RESULTS_DISCLOSURE_FOCUS_BORDER_GROWTH_PX;
 const ASSESS_ENERGY_TOLERANCE_TAB_INDEX: isize = 29;
 const RESULTS_FIELD_PREVIEW_TAB_INDEX: isize = 32;
 const RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME: &str = "Show local conductor field preview";
 const RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION: &str = "Shows the local conductor field preview and focuses its currently selected conductor choice. It does not change the selected sample, conductor choice, simulation data, design inputs, or cumulative energy ledger.";
 const RESULTS_PREVIOUS_SAMPLE_TAB_INDEX: isize = 33;
 const RESULTS_NEXT_SAMPLE_TAB_INDEX: isize = 34;
-const RESULTS_CHART_TAB_INDICES: [isize; 3] = [35, 36, 37];
-const RESULTS_CHART_DETAILS_TAB_INDICES: [isize; 3] = [38, 39, 40];
+const RESULTS_CHART_TAB_INDICES: [isize; 4] = [35, 36, 37, 38];
+const RESULTS_CHART_DETAILS_TAB_INDICES: [isize; 4] = [39, 40, 41, 42];
+const CURRENT_DENSITY_CHART_SEMANTICS: &str = "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate.";
 
 const ROUND_CONDUCTOR_PREVIEW_CAVEAT: &str = "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.";
 
@@ -842,9 +850,9 @@ enum ResultsScrollButtonTarget {
 // Direct children of `results-scroll-content`, before the energy panels. Keep
 // these counts beside the index function and update them when inserting a new
 // fixed child; the optional min/max notice is the only conditional child.
-const RESULTS_SCROLL_ITEMS_BEFORE_FIELD_PREVIEW: usize = 6;
-const RESULTS_SCROLL_ITEMS_BEFORE_LEDGER: usize = 7;
-const RESULTS_SCROLL_ITEMS_BEFORE_TOLERANCE: usize = 8;
+const RESULTS_SCROLL_ITEMS_BEFORE_FIELD_PREVIEW: usize = 7;
+const RESULTS_SCROLL_ITEMS_BEFORE_LEDGER: usize = 8;
+const RESULTS_SCROLL_ITEMS_BEFORE_TOLERANCE: usize = 9;
 
 fn results_scroll_target_item_index(
     target: ResultsScrollTarget,
@@ -3702,15 +3710,20 @@ impl ResultsA11yScrollTarget {
     }
 
     fn reveal(&self) -> bool {
+        self.reveal_with_inset(px(4.0))
+    }
+
+    fn reveal_with_inset(&self, inset: Pixels) -> bool {
         let Some(target) = *self.bounds.borrow() else {
             return false;
         };
         let current = self.scroll.offset();
-        let Some(next) = inspector_reveal_offset(
+        let Some(next) = inspector_reveal_offset_with_inset(
             self.scroll.bounds(),
             target,
             current,
             self.scroll.max_offset(),
+            inset,
         ) else {
             return false;
         };
@@ -3923,7 +3936,16 @@ fn inspector_reveal_offset(
     current: gpui::Point<Pixels>,
     max_offset: gpui::Point<Pixels>,
 ) -> Option<gpui::Point<Pixels>> {
-    let inset = px(4.0);
+    inspector_reveal_offset_with_inset(viewport, target, current, max_offset, px(4.0))
+}
+
+fn inspector_reveal_offset_with_inset(
+    viewport: Bounds<Pixels>,
+    target: Bounds<Pixels>,
+    current: gpui::Point<Pixels>,
+    max_offset: gpui::Point<Pixels>,
+    inset: Pixels,
+) -> Option<gpui::Point<Pixels>> {
     let viewport_top = viewport.top() + inset;
     let viewport_bottom = viewport.bottom() - inset;
     let mut next = current;
@@ -6631,14 +6653,17 @@ struct Workbench {
     results_tab_focus: FocusHandle,
     results_field_preview_focus: FocusHandle,
     results_scroll: ScrollHandle,
-    results_chart_focus: [FocusHandle; 3],
-    results_chart_details_focus: [FocusHandle; 3],
-    results_chart_scroll_anchors: [ScrollAnchor; 3],
-    results_chart_details_open: [bool; 3],
+    results_chart_focus: [FocusHandle; 4],
+    results_chart_details_focus: [FocusHandle; 4],
+    results_chart_scroll_anchors: [ScrollAnchor; 4],
+    results_chart_group_scroll_targets: [ResultsA11yScrollTarget; 4],
+    results_chart_details_scroll_targets: [ResultsA11yScrollTarget; 4],
+    results_chart_details_open: [bool; 4],
     results_sample_scroll_anchor: ScrollAnchor,
     results_previous_sample_focus: FocusHandle,
     results_next_sample_focus: FocusHandle,
     results_sample_details_focus: FocusHandle,
+    results_sample_details_scroll_target: ResultsA11yScrollTarget,
     results_sample_details_open: bool,
     selected_result_sample: usize,
     round_conductor_preview_role: RoundConductorPreviewRole,
@@ -7497,9 +7522,15 @@ impl Workbench {
                 .tab_index(RESULTS_CHART_DETAILS_TAB_INDICES[index])
                 .tab_stop(true)
         });
-        let results_chart_scroll_anchors: [ScrollAnchor; 3] =
+        let results_chart_scroll_anchors: [ScrollAnchor; 4] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(results_scroll.clone()));
+        let results_chart_group_scroll_targets: [ResultsA11yScrollTarget; 4] =
+            std::array::from_fn(|_| ResultsA11yScrollTarget::for_handle(results_scroll.clone()));
+        let results_chart_details_scroll_targets: [ResultsA11yScrollTarget; 4] =
+            std::array::from_fn(|_| ResultsA11yScrollTarget::for_handle(results_scroll.clone()));
         let results_sample_scroll_anchor = ScrollAnchor::for_handle(results_scroll.clone());
+        let results_sample_details_scroll_target =
+            ResultsA11yScrollTarget::for_handle(results_scroll.clone());
         let results_round_conductor_preview_scroll_anchor =
             ScrollAnchor::for_handle(results_scroll.clone());
         let results_magnetic_probe_scroll_anchor = ScrollAnchor::for_handle(results_scroll.clone());
@@ -7968,7 +7999,9 @@ impl Workbench {
                 results_chart_focus: results_chart_focus.clone(),
                 results_chart_details_focus: results_chart_details_focus.clone(),
                 results_chart_scroll_anchors: results_chart_scroll_anchors.clone(),
-                results_chart_details_open: [false; 3],
+                results_chart_group_scroll_targets: results_chart_group_scroll_targets.clone(),
+                results_chart_details_scroll_targets: results_chart_details_scroll_targets.clone(),
+                results_chart_details_open: [false; 4],
                 results_sample_scroll_anchor: results_sample_scroll_anchor.clone(),
                 results_previous_sample_focus: cx
                     .focus_handle()
@@ -7982,6 +8015,7 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(RESULTS_SAMPLE_DETAILS_TAB_INDEX)
                     .tab_stop(true),
+                results_sample_details_scroll_target: results_sample_details_scroll_target.clone(),
                 results_sample_details_open: false,
                 selected_result_sample: 0,
                 round_conductor_preview_role: RoundConductorPreviewRole::Outbound,
@@ -8451,7 +8485,9 @@ impl Workbench {
                 results_chart_focus,
                 results_chart_details_focus,
                 results_chart_scroll_anchors,
-                results_chart_details_open: [false; 3],
+                results_chart_group_scroll_targets,
+                results_chart_details_scroll_targets,
+                results_chart_details_open: [false; 4],
                 results_sample_scroll_anchor,
                 results_previous_sample_focus: cx
                     .focus_handle()
@@ -8465,6 +8501,7 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(RESULTS_SAMPLE_DETAILS_TAB_INDEX)
                     .tab_stop(true),
+                results_sample_details_scroll_target: results_sample_details_scroll_target.clone(),
                 results_sample_details_open: false,
                 selected_result_sample: 0,
                 round_conductor_preview_role: RoundConductorPreviewRole::Outbound,
@@ -8576,21 +8613,6 @@ impl Workbench {
 
         for (focus, anchor) in workbench
             .results_chart_focus
-            .iter()
-            .zip(workbench.results_chart_scroll_anchors.iter())
-        {
-            let focus = focus.clone();
-            let anchor = anchor.clone();
-            cx.on_focus(&focus, window, move |this, window, cx| {
-                if this.show_results {
-                    scroll_results_content_anchor(&anchor, window, cx);
-                }
-            })
-            .detach();
-        }
-
-        for (focus, anchor) in workbench
-            .results_chart_details_focus
             .iter()
             .zip(workbench.results_chart_scroll_anchors.iter())
         {
@@ -8866,6 +8888,42 @@ impl Workbench {
         }
         self.results_scroll.set_offset(point(current.x, next_y));
         cx.notify();
+    }
+
+    fn reveal_focused_results_content(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.show_results {
+            return;
+        }
+        let Some(focused) = window.focused(cx) else {
+            return;
+        };
+        let chart_group_index = self
+            .results_chart_focus
+            .iter()
+            .position(|focus| focus == &focused);
+        let chart_details_index = self
+            .results_chart_details_focus
+            .iter()
+            .position(|focus| focus == &focused);
+        if let Some(index) = chart_group_index {
+            if self.results_chart_group_scroll_targets[index]
+                .reveal_with_inset(px(RESULTS_DISCLOSURE_FOCUS_MARGIN_PX))
+            {
+                cx.notify();
+            }
+            return;
+        }
+        let target = chart_details_index
+            .map(|index| self.results_chart_details_scroll_targets[index].clone())
+            .or_else(|| {
+                (self.results_sample_details_focus == focused)
+                    .then(|| self.results_sample_details_scroll_target.clone())
+            });
+        if let Some(target) = target {
+            if target.reveal_with_inset(px(RESULTS_DISCLOSURE_FOCUS_REVEAL_INSET_PX)) {
+                cx.notify();
+            }
+        }
     }
 
     fn scroll_results_to_target(
@@ -12601,12 +12659,15 @@ impl Render for Workbench {
                     self.results_chart_focus.clone(),
                     self.results_chart_details_focus.clone(),
                     self.results_chart_scroll_anchors.clone(),
+                    self.results_chart_group_scroll_targets.clone(),
+                    self.results_chart_details_scroll_targets.clone(),
                     self.results_chart_details_open,
                     self.results_previous_sample_focus.clone(),
                     self.results_next_sample_focus.clone(),
                     self.results_sample_details_focus.clone(),
                     self.results_sample_details_open,
                     self.results_sample_scroll_anchor.clone(),
+                    self.results_sample_details_scroll_target.clone(),
                     &self.results_scroll,
                     self.results_field_preview_focus.clone(),
                     self.energy_display_unit,
@@ -12887,6 +12948,8 @@ impl Render for Workbench {
             .child(right);
 
         let fidelity = div()
+            .id("workbench-fidelity-banner")
+            .debug_selector(|| "workbench-fidelity-banner".to_owned())
             .px_2()
             .py_1()
             .bg(rgb(0x2c2631))
@@ -12913,6 +12976,7 @@ impl Render for Workbench {
                     } else {
                         window.focus_next(cx);
                     }
+                    this.reveal_focused_results_content(window, cx);
                     cx.notify();
                     window.prevent_default();
                 }
@@ -25317,6 +25381,7 @@ enum PlotChartKind {
     Current,
     Voltage,
     Temperature,
+    CurrentDensity,
 }
 
 #[derive(Debug)]
@@ -25387,6 +25452,7 @@ struct ResultPlotData {
     current: PlotChartData,
     voltage: PlotChartData,
     temperature: PlotChartData,
+    current_density: PlotChartData,
 }
 
 impl ResultPlotData {
@@ -25430,13 +25496,18 @@ impl ResultPlotData {
         );
         let temperature = PlotChartData::new(
             reports,
-            wire_temperature_plot_lines(reports, temperature_labels),
+            wire_temperature_plot_lines(reports, temperature_labels.clone()),
+        );
+        let current_density = PlotChartData::new(
+            reports,
+            wire_current_density_plot_lines(reports, temperature_labels),
         );
         Self {
             times,
             current,
             voltage,
             temperature,
+            current_density,
         }
     }
 
@@ -25445,6 +25516,7 @@ impl ResultPlotData {
             PlotChartKind::Current => &self.current,
             PlotChartKind::Voltage => &self.voltage,
             PlotChartKind::Temperature => &self.temperature,
+            PlotChartKind::CurrentDensity => &self.current_density,
         }
     }
 }
@@ -25697,6 +25769,29 @@ fn wire_temperature_plot_lines(reports: &[StepReport], labels: [String; 2]) -> V
         values: reports
             .iter()
             .map(|report| report.conductor_temperatures[conductor_index].get())
+            .collect(),
+    })
+    .collect()
+}
+
+fn wire_current_density_plot_lines(reports: &[StepReport], labels: [String; 2]) -> Vec<PlotLine> {
+    [
+        (0, BLUE, PlotLinePattern::Solid),
+        (1, ORANGE, PlotLinePattern::Dashed),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, (conductor_index, color, pattern))| PlotLine {
+        label: format!("{} · average", labels[index]),
+        color,
+        pattern,
+        values: reports
+            .iter()
+            .map(|report| {
+                report.conductor_endpoint_cross_section_average_current_density_magnitudes
+                    [conductor_index]
+                    .get()
+            })
             .collect(),
     })
     .collect()
@@ -26001,6 +26096,7 @@ fn view_tab(
                 } else {
                     window.focus_next(cx);
                 }
+                this.reveal_focused_results_content(window, cx);
                 window.prevent_default();
             }
         }))
@@ -26035,15 +26131,18 @@ fn results_panel(
     round_conductor_preview_role_focus: [FocusHandle; 2],
     round_conductor_preview_scroll_anchor: ScrollAnchor,
     round_conductor_preview_role_a11y_targets: [ResultsA11yScrollTarget; 2],
-    chart_focus: [FocusHandle; 3],
-    chart_details_focus: [FocusHandle; 3],
-    chart_scroll_anchors: [ScrollAnchor; 3],
-    chart_details_open: [bool; 3],
+    chart_focus: [FocusHandle; 4],
+    chart_details_focus: [FocusHandle; 4],
+    chart_scroll_anchors: [ScrollAnchor; 4],
+    chart_group_scroll_targets: [ResultsA11yScrollTarget; 4],
+    chart_details_scroll_targets: [ResultsA11yScrollTarget; 4],
+    chart_details_open: [bool; 4],
     previous_sample_focus: FocusHandle,
     next_sample_focus: FocusHandle,
     sample_details_focus: FocusHandle,
     sample_details_open: bool,
     sample_scroll_anchor: ScrollAnchor,
+    sample_details_scroll_target: ResultsA11yScrollTarget,
     scroll_handle: &ScrollHandle,
     field_preview_focus: FocusHandle,
     energy_display_unit: EnergyDisplayUnit,
@@ -26089,6 +26188,8 @@ fn results_panel(
             focus: chart_focus[0].clone(),
             details_focus: chart_details_focus[0].clone(),
             scroll_anchor: chart_scroll_anchors[0].clone(),
+            group_scroll_target: chart_group_scroll_targets[0].clone(),
+            details_scroll_target: chart_details_scroll_targets[0].clone(),
             tab_index: RESULTS_CHART_TAB_INDICES[0],
             details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[0],
             details_open: chart_details_open[0],
@@ -26108,6 +26209,8 @@ fn results_panel(
             focus: chart_focus[1].clone(),
             details_focus: chart_details_focus[1].clone(),
             scroll_anchor: chart_scroll_anchors[1].clone(),
+            group_scroll_target: chart_group_scroll_targets[1].clone(),
+            details_scroll_target: chart_details_scroll_targets[1].clone(),
             tab_index: RESULTS_CHART_TAB_INDICES[1],
             details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[1],
             details_open: chart_details_open[1],
@@ -26127,10 +26230,33 @@ fn results_panel(
             focus: chart_focus[2].clone(),
             details_focus: chart_details_focus[2].clone(),
             scroll_anchor: chart_scroll_anchors[2].clone(),
+            group_scroll_target: chart_group_scroll_targets[2].clone(),
+            details_scroll_target: chart_details_scroll_targets[2].clone(),
             tab_index: RESULTS_CHART_TAB_INDICES[2],
             details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[2],
             details_open: chart_details_open[2],
             details_index: 2,
+        },
+    );
+    let current_density_chart = plot_panel(
+        window,
+        cx,
+        "Wire current density",
+        "A/m²",
+        &result.reports,
+        Arc::clone(&plot_data),
+        PlotChartKind::CurrentDensity,
+        CURRENT_DENSITY_CHART_SEMANTICS,
+        ChartFocusTarget {
+            focus: chart_focus[3].clone(),
+            details_focus: chart_details_focus[3].clone(),
+            scroll_anchor: chart_scroll_anchors[3].clone(),
+            group_scroll_target: chart_group_scroll_targets[3].clone(),
+            details_scroll_target: chart_details_scroll_targets[3].clone(),
+            tab_index: RESULTS_CHART_TAB_INDICES[3],
+            details_tab_index: RESULTS_CHART_DETAILS_TAB_INDICES[3],
+            details_open: chart_details_open[3],
+            details_index: 3,
         },
     );
     let charts = div()
@@ -26142,10 +26268,15 @@ fn results_panel(
         .child(current_chart.chart)
         .child(voltage_chart.chart)
         .child(temperature_chart.chart);
+    let current_density_chart_row = div()
+        .w_full()
+        .flex_none()
+        .child(current_density_chart.chart);
     let chart_details = chart_details_region([
         current_chart.details,
         voltage_chart.details,
         temperature_chart.details,
+        current_density_chart.details,
     ]);
 
     let conductor_labels = [
@@ -26171,9 +26302,12 @@ fn results_panel(
         result,
         selected_sample_index,
         conductor_labels,
-        sample_details_focus,
-        sample_details_open,
-        sample_scroll_anchor,
+        SampleDetailsControls {
+            focus: sample_details_focus,
+            open: sample_details_open,
+            scroll_anchor: sample_scroll_anchor,
+            scroll_target: sample_details_scroll_target,
+        },
     );
 
     let ledger = energy_ledger_panel(result, energy_display_unit);
@@ -26251,6 +26385,7 @@ fn results_panel(
                 ))
             })
             .child(charts)
+            .child(current_density_chart_row)
             .child(chart_details)
             .child(div().flex_none().text_xs().text_color(rgb(MUTED)).child(
                 "Y* is the displayed axis range after plot padding: 5% of data span, or 5% of max magnitude floored at 1 unit for near-constant data.",
@@ -27811,10 +27946,12 @@ fn result_sample_inspector(
     result: &ResultSnapshot,
     selected_index: usize,
     conductor_labels: [String; 2],
-    details_focus: FocusHandle,
-    details_open: bool,
-    scroll_anchor: ScrollAnchor,
+    details: SampleDetailsControls,
 ) -> AnyElement {
+    let details_focus = details.focus;
+    let details_open = details.open;
+    let scroll_anchor = details.scroll_anchor;
+    let details_scroll_target = details.scroll_target;
     let selected_index =
         normalized_result_sample_index(selected_index, result.reports.len()).unwrap_or(0);
     let copy = result_sample_copy(
@@ -27852,8 +27989,9 @@ fn result_sample_inspector(
     let details_focus = details_focus.tab_stop(details_enabled);
     let details_focus_for_a11y = details_focus.clone();
     let workbench_for_a11y = workbench.clone();
-    let details_scroll_anchor_for_click = scroll_anchor.clone();
-    let details_scroll_anchor_for_a11y = scroll_anchor.clone();
+    let details_target_for_reveal = details_scroll_target.clone();
+    let details_target_for_a11y = details_scroll_target.clone();
+    let details_target_for_bounds = details_scroll_target.clone();
     let details_button = div()
         .px_2()
         .py_1()
@@ -27884,9 +28022,11 @@ fn result_sample_inspector(
                 return;
             }
             if this.toggle_results_sample_details(cx) {
-                let anchor = details_scroll_anchor_for_click.clone();
-                cx.on_next_frame(window, move |_, window, cx| {
-                    scroll_results_content_anchor(&anchor, window, cx);
+                let target = details_target_for_reveal.clone();
+                cx.on_next_frame(window, move |_, _, cx| {
+                    if target.reveal() {
+                        cx.notify();
+                    }
                 });
             }
         }))
@@ -27894,12 +28034,15 @@ fn result_sample_inspector(
             if !details_enabled {
                 return;
             }
-            let anchor = details_scroll_anchor_for_a11y.clone();
+            let target = details_target_for_a11y.clone();
             let _ = workbench_for_a11y.update(app, |this, cx| {
                 window.focus(&details_focus_for_a11y, cx);
                 if this.toggle_results_sample_details(cx) {
-                    cx.on_next_frame(window, move |_, window, cx| {
-                        scroll_results_content_anchor(&anchor, window, cx);
+                    let target = target.clone();
+                    cx.on_next_frame(window, move |_, _, cx| {
+                        if target.reveal() {
+                            cx.notify();
+                        }
                     });
                 }
             });
@@ -27991,7 +28134,17 @@ fn result_sample_inspector(
                 .aria_description("Endpoint magnitude of conventional current divided by each wire's nominal bare AWG cross-sectional area. This is a lumped average, not a spatial field or a direction; the local infinite-cylinder Jz preview is separate.")
                 .child(current_density_magnitudes),
         )
-        .child(details_button)
+        .child(
+            div()
+                .w_full()
+                .flex_none()
+                .on_children_prepainted(move |children, _, _| {
+                    if let Some(bounds) = children.first() {
+                        details_target_for_bounds.remember_bounds(*bounds);
+                    }
+                })
+                .child(details_button),
+        )
         .child(exact_details_paragraph)
         .into_any_element()
 }
@@ -28291,10 +28444,19 @@ struct ChartFocusTarget {
     focus: FocusHandle,
     details_focus: FocusHandle,
     scroll_anchor: ScrollAnchor,
+    group_scroll_target: ResultsA11yScrollTarget,
+    details_scroll_target: ResultsA11yScrollTarget,
     tab_index: isize,
     details_tab_index: isize,
     details_open: bool,
     details_index: usize,
+}
+
+struct SampleDetailsControls {
+    focus: FocusHandle,
+    open: bool,
+    scroll_anchor: ScrollAnchor,
+    scroll_target: ResultsA11yScrollTarget,
 }
 
 struct PlotPanel {
@@ -28302,7 +28464,7 @@ struct PlotPanel {
     details: AnyElement,
 }
 
-fn chart_details_region(details: [AnyElement; 3]) -> AnyElement {
+fn chart_details_region(details: [AnyElement; 4]) -> AnyElement {
     div()
         .w_full()
         .flex_none()
@@ -28412,7 +28574,7 @@ fn plot_panel(
     let line_legend: Vec<_> = lines
         .iter()
         .map(|line| {
-            div()
+            let legend = div()
                 .flex()
                 .flex_row()
                 .items_center()
@@ -28426,9 +28588,77 @@ fn plot_panel(
                         .text_color(rgb(BODY))
                         .child(line.label.clone()),
                 )
-                .into_any_element()
+                .into_any_element();
+            if title == "Wire current density" {
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .child(legend)
+                    .into_any_element()
+            } else {
+                legend
+            }
         })
         .collect();
+    let compact_chart_layout = window.bounds().size.width.0 < 1_180.0;
+    let compact_density_legend = title == "Wire current density" && compact_chart_layout;
+    let chart_range_and_time = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap_2()
+        .child(
+            div()
+                .min_w(px(0.0))
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(format!("Y* {range_label} {unit}")),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(rgb(MUTED))
+                .child(time_label.clone()),
+        );
+    let range_area = if compact_density_legend {
+        chart_range_and_time.into_any_element()
+    } else {
+        div()
+            .flex_none()
+            .text_xs()
+            .text_color(rgb(MUTED))
+            .child(format!("Y* {range_label} {unit}"))
+            .into_any_element()
+    };
+    let time_area = (!compact_density_legend).then(|| {
+        div()
+            .flex_none()
+            .text_xs()
+            .text_color(rgb(MUTED))
+            .child(time_label)
+            .into_any_element()
+    });
+    let legend_region = if compact_density_legend {
+        div()
+            .w_full()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .children(line_legend)
+            .into_any_element()
+    } else {
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .children(line_legend)
+            .into_any_element()
+    };
     let plot_data_for_draw = Arc::clone(&plot_data);
     let graph = canvas(
         |_, _, _| (),
@@ -28536,7 +28766,9 @@ fn plot_panel(
                 .pr_1()
                 .children(y_tick_labels),
         )
-        .child(graph);
+        .child(graph)
+        .id(format!("results-chart-graph-{details_index}"))
+        .debug_selector(move || format!("results-chart-graph-{details_index}"));
     let time_axis = div()
         .w_full()
         .flex_none()
@@ -28571,24 +28803,29 @@ fn plot_panel(
         .aria_label(chart_details_toggle_name(title, details_open))
         .aria_expanded(details_open);
     let details_focus_for_a11y = focus.details_focus.clone();
-    let details_scroll_anchor_for_click = focus.scroll_anchor.clone();
-    let details_scroll_anchor_for_a11y = focus.scroll_anchor.clone();
+    let details_target_for_reveal = focus.details_scroll_target.clone();
+    let details_target_for_a11y = focus.details_scroll_target.clone();
     let details_button = details_button
         .on_click(cx.listener(move |this, _, window, cx| {
             if this.toggle_results_chart_details(details_index, cx) {
-                let anchor = details_scroll_anchor_for_click.clone();
-                cx.on_next_frame(window, move |_, window, cx| {
-                    scroll_results_content_anchor(&anchor, window, cx);
+                let target = details_target_for_reveal.clone();
+                cx.on_next_frame(window, move |_, _, cx| {
+                    if target.reveal() {
+                        cx.notify();
+                    }
                 });
             }
         }))
         .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
-            let anchor = details_scroll_anchor_for_a11y.clone();
+            let target = details_target_for_a11y.clone();
             let _ = workbench_for_a11y.update(app, |this, cx| {
                 window.focus(&details_focus_for_a11y, cx);
                 if this.toggle_results_chart_details(details_index, cx) {
-                    cx.on_next_frame(window, move |_, window, cx| {
-                        scroll_results_content_anchor(&anchor, window, cx);
+                    let target = target.clone();
+                    cx.on_next_frame(window, move |_, _, cx| {
+                        if target.reveal() {
+                            cx.notify();
+                        }
                     });
                 }
             });
@@ -28621,6 +28858,8 @@ fn plot_panel(
         })
         .child(details_accessible_text);
 
+    let group_scroll_target = focus.group_scroll_target.clone();
+    let details_scroll_target = focus.details_scroll_target.clone();
     let chart = div()
         .flex_1()
         .min_w(px(0.0))
@@ -28628,20 +28867,28 @@ fn plot_panel(
         .flex_col()
         .gap_1()
         .p_2()
+        .when(compact_chart_layout, |chart| chart.p_1().gap(px(2.0)))
         .bg(rgb(PANEL))
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
+        .on_children_prepainted(move |children, _, _| {
+            if let Some(bounds) = children.last() {
+                details_scroll_target.remember_bounds(*bounds);
+            }
+        })
         .id(match title {
             "Current" => "results-current-chart",
             "Terminal/load" => "results-voltage-chart",
             "Wire temp" => "results-temperature-chart",
+            "Wire current density" => "results-current-density-chart",
             _ => "results-chart",
         })
         .debug_selector(move || match title {
             "Current" => "results-current-chart".to_owned(),
             "Terminal/load" => "results-voltage-chart".to_owned(),
             "Wire temp" => "results-temperature-chart".to_owned(),
+            "Wire current density" => "results-current-density-chart".to_owned(),
             _ => "results-chart".to_owned(),
         })
         .anchor_scroll(Some(focus.scroll_anchor))
@@ -28651,6 +28898,7 @@ fn plot_panel(
         .focus_visible(results_chart_focus_style)
         .role(gpui::accesskit::Role::Group)
         .aria_label(accessible_name)
+        .aria_description(series_semantics.to_owned())
         .child(
             div()
                 .flex_none()
@@ -28658,28 +28906,38 @@ fn plot_panel(
                 .text_color(rgb(TEXT))
                 .child(format!("{title} · {unit}")),
         )
-        .child(
-            div()
-                .flex_none()
-                .text_xs()
-                .text_color(rgb(MUTED))
-                .child(format!("Y* {range_label} {unit}")),
-        )
+        .when(title == "Wire current density", |chart| {
+            chart.child(
+                div()
+                    .flex_none()
+                    .text_xs()
+                    .text_color(rgb(MUTED))
+                    .child("Endpoint |I| / nominal bare AWG area · lumped average, not a local Jz field or direction."),
+            )
+        })
+        .child(range_area)
         .child(graph_row)
         .child(time_axis)
-        .children(line_legend)
-        .child(
-            div()
-                .flex_none()
-                .text_xs()
-                .text_color(rgb(MUTED))
-                .child(time_label),
-        )
+        .child(legend_region)
+        .when_some(time_area, |chart, time| chart.child(time))
         .child(details_button)
+        .into_any_element();
+    // The pinned GPUI build exposes child prepaint bounds but not an element's
+    // own bounds. This layout-neutral wrapper records the focusable chart's
+    // exact live bounds for keyboard reveal.
+    let chart_with_group_bounds = div()
+        .flex_1()
+        .min_w(px(0.0))
+        .child(chart)
+        .on_children_prepainted(move |children, _, _| {
+            if let Some(bounds) = children.first() {
+                group_scroll_target.remember_bounds(*bounds);
+            }
+        })
         .into_any_element();
 
     PlotPanel {
-        chart,
+        chart: chart_with_group_bounds,
         details: details_text.into_any_element(),
     }
 }
@@ -28692,7 +28950,7 @@ fn chart_details_accessible_text(details_open: bool, description: &str) -> Strin
     }
 }
 
-fn close_chart_details(details_open: &mut [bool; 3]) {
+fn close_chart_details(details_open: &mut [bool; 4]) {
     details_open.fill(false);
 }
 
@@ -28829,17 +29087,18 @@ mod results_accessibility_tests {
         result_sample_navigation_transition, results_chart_focus_style,
         sample_scope_metrics_accessible_description, set_simulation_action_accessibility_disabled,
         simulation_metric_display_label, simulation_snapshot_sample_scope,
-        toggle_result_sample_details_state, view_tab_index, EnergyDisplayUnit, PlotLine,
-        PlotLinePattern, PlotLineSampleCache, PlotRange, ResultPlotData, ResultSampleDirection,
-        ACCENT, ASSESS_ENERGY_TOLERANCE_TAB_INDEX, BATTERY_CAPACITY_APPLY_TAB_INDEX,
-        BATTERY_CAPACITY_TAB_INDEX, BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX,
-        BATTERY_CUTOFF_VOLTAGE_TAB_INDEX, BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX,
-        BATTERY_NOMINAL_VOLTAGE_TAB_INDEX, BATTERY_RESISTANCE_APPLY_TAB_INDEX,
-        BATTERY_RESISTANCE_TAB_INDEX, COMMAND_PALETTE_FIELD_TAB_INDEX, DIRECT_SAMPLE_LIMIT,
+        toggle_result_sample_details_state, view_tab_index, EnergyDisplayUnit, PlotChartKind,
+        PlotLine, PlotLinePattern, PlotLineSampleCache, PlotRange, ResultPlotData,
+        ResultSampleDirection, ACCENT, ASSESS_ENERGY_TOLERANCE_TAB_INDEX,
+        BATTERY_CAPACITY_APPLY_TAB_INDEX, BATTERY_CAPACITY_TAB_INDEX,
+        BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX, BATTERY_CUTOFF_VOLTAGE_TAB_INDEX,
+        BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX, BATTERY_NOMINAL_VOLTAGE_TAB_INDEX,
+        BATTERY_RESISTANCE_APPLY_TAB_INDEX, BATTERY_RESISTANCE_TAB_INDEX, BLUE,
+        COMMAND_PALETTE_FIELD_TAB_INDEX, CURRENT_DENSITY_CHART_SEMANTICS, DIRECT_SAMPLE_LIMIT,
         ENERGY_DISPLAY_UNIT_TAB_INDEX, LOAD_RESISTANCE_APPLY_TAB_INDEX, LOAD_RESISTANCE_TAB_INDEX,
         MAGNETIC_PROBE_COORDINATE_TAB_INDICES, MAGNETIC_PROBE_INFERENCE_TAB_INDEX,
         MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES, MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES,
-        RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
+        ORANGE, RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
         RESULTS_FIELD_PREVIEW_ACCESSIBLE_DESCRIPTION, RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME,
         RESULTS_FIELD_PREVIEW_TAB_INDEX, RESULTS_NEXT_SAMPLE_TAB_INDEX,
         RESULTS_PREVIOUS_SAMPLE_TAB_INDEX, RESULTS_SAMPLE_DETAILS_TAB_INDEX,
@@ -29028,7 +29287,53 @@ mod results_accessibility_tests {
                 .map(|sample| sample.conductor_temperatures[1].get())
                 .collect::<Vec<_>>()
         );
-        for chart in [&plot.current, &plot.voltage, &plot.temperature] {
+        assert_eq!(plot.current_density.lines.len(), 2);
+        assert_eq!(
+            plot.current_density.lines[0].label,
+            "Outbound wire · average"
+        );
+        assert_eq!(plot.current_density.lines[1].label, "Return wire · average");
+        assert_eq!(plot.current_density.lines[0].values, [2.0e6, 3.0e6, 4.0e6]);
+        assert_eq!(plot.current_density.lines[1].values, [2.2e6, 3.3e6, 4.4e6]);
+        assert_eq!(
+            plot.current_density.lines[0].pattern,
+            PlotLinePattern::Solid
+        );
+        assert_eq!(
+            plot.current_density.lines[1].pattern,
+            PlotLinePattern::Dashed
+        );
+        assert_eq!(plot.current_density.lines[0].color, BLUE);
+        assert_eq!(plot.current_density.lines[1].color, ORANGE);
+        assert_eq!(
+            plot.current_density.range,
+            PlotRange::from_reports(&reports, &plot.current_density.lines)
+        );
+        let density_description = plot_accessible_description(
+            "Wire current density",
+            "A/m²",
+            &reports,
+            &plot.current_density.lines,
+            plot.current_density.range,
+            CURRENT_DENSITY_CHART_SEMANTICS,
+        );
+        assert!(density_description.contains("A/m²"));
+        assert!(density_description.contains("Outbound wire · average"));
+        assert!(density_description.contains("Return wire · average"));
+        assert!(density_description
+            .contains("lumped cross-section average with no direction or spatial field"));
+        assert!(density_description.contains("local infinite-cylinder Jz preview is separate"));
+        assert!(plot
+            .chart(PlotChartKind::CurrentDensity)
+            .lines
+            .iter()
+            .all(|line| line.values.len() == reports.len()));
+        for chart in [
+            &plot.current,
+            &plot.voltage,
+            &plot.temperature,
+            &plot.current_density,
+        ] {
             assert_eq!(chart.range, PlotRange::from_reports(&reports, &chart.lines));
         }
     }
@@ -29114,11 +29419,11 @@ mod results_accessibility_tests {
 
     #[test]
     fn chart_disclosures_close_when_results_are_replaced_or_reset() {
-        let mut details_open = [true, false, true];
+        let mut details_open = [true, false, true, false];
 
         close_chart_details(&mut details_open);
 
-        assert_eq!(details_open, [false; 3]);
+        assert_eq!(details_open, [false; 4]);
     }
 
     #[test]
@@ -29285,7 +29590,7 @@ mod results_accessibility_tests {
     }
 
     #[test]
-    fn pinned_sample_navigation_precedes_charts_and_details_stay_after_them() {
+    fn pinned_sample_navigation_precedes_four_charts_and_their_details() {
         assert_eq!(
             view_tab_index(true) + 1,
             RESULTS_FIELD_PREVIEW_TAB_INDEX,
@@ -29312,25 +29617,27 @@ mod results_accessibility_tests {
                 RESULTS_CHART_TAB_INDICES[0],
                 RESULTS_CHART_TAB_INDICES[0] + 1,
                 RESULTS_CHART_TAB_INDICES[0] + 2,
+                RESULTS_CHART_TAB_INDICES[0] + 3,
             ],
-            "Current, Terminal/load, and Wire temp are consecutive chart stops"
+            "Current, Terminal/load, Wire temp, and Current density are consecutive chart stops"
         );
         assert_eq!(
-            RESULTS_CHART_TAB_INDICES[2] + 1,
+            RESULTS_CHART_TAB_INDICES[3] + 1,
             RESULTS_CHART_DETAILS_TAB_INDICES[0],
             "the first exact-details disclosure follows the chart summaries"
         );
         assert_eq!(
             RESULTS_CHART_DETAILS_TAB_INDICES,
             [
-                RESULTS_CHART_TAB_INDICES[2] + 1,
-                RESULTS_CHART_TAB_INDICES[2] + 2,
-                RESULTS_CHART_TAB_INDICES[2] + 3,
+                RESULTS_CHART_TAB_INDICES[3] + 1,
+                RESULTS_CHART_TAB_INDICES[3] + 2,
+                RESULTS_CHART_TAB_INDICES[3] + 3,
+                RESULTS_CHART_TAB_INDICES[3] + 4,
             ],
-            "the three exact-details disclosures follow the chart groups"
+            "all four exact-details disclosures follow the chart groups"
         );
         assert_eq!(
-            RESULTS_CHART_DETAILS_TAB_INDICES[2] + 1,
+            RESULTS_CHART_DETAILS_TAB_INDICES[3] + 1,
             RESULTS_SAMPLE_DETAILS_TAB_INDEX,
             "exact sample disclosure follows all chart disclosures"
         );
@@ -29462,7 +29769,7 @@ mod results_accessibility_tests {
 
         assert_eq!(
             stops,
-            (27..=115).collect::<Vec<_>>(),
+            (27..=117).collect::<Vec<_>>(),
             "every Results, load, battery, wire, route, probe, terminal, and conductor stop has one ordered index"
         );
     }
@@ -36149,12 +36456,19 @@ mod chart_details_layout_tests {
                     .debug_selector(|| format!("results-chart-details-{index}"))
                     .into_any_element()
             });
+            let density_chart = div()
+                .w_full()
+                .h(px(100.0))
+                .flex_none()
+                .id("current-density-chart")
+                .debug_selector(|| "current-density-chart".to_owned());
 
             div()
                 .size_full()
                 .flex()
                 .flex_col()
                 .child(chart_cards)
+                .child(density_chart)
                 .child(chart_details_region(details))
         }
     }
@@ -36177,6 +36491,9 @@ mod chart_details_layout_tests {
         let first_detail = visual
             .debug_bounds("results-chart-details-0")
             .expect("stable detail Paragraph has painted bounds");
+        let density_chart = visual
+            .debug_bounds("current-density-chart")
+            .expect("full-width current-density chart has painted bounds");
 
         assert!(
             first_detail.size.width >= region.size.width - px(1.0),
@@ -36187,8 +36504,16 @@ mod chart_details_layout_tests {
             "detail Paragraph should be much wider than an individual chart card"
         );
         assert!(
-            first_detail.origin.y >= first_card.origin.y + first_card.size.height,
-            "full-width detail section should follow the chart row"
+            density_chart.size.width >= region.size.width - px(1.0),
+            "current-density chart should use the full Results width: {density_chart:?} vs {region:?}"
+        );
+        assert!(
+            density_chart.origin.y >= first_card.origin.y + first_card.size.height,
+            "full-width current-density chart should follow the three-card chart row"
+        );
+        assert!(
+            first_detail.origin.y >= density_chart.origin.y + density_chart.size.height,
+            "chart detail section should follow the current-density plot"
         );
     }
 }
@@ -36197,17 +36522,21 @@ mod chart_details_layout_tests {
 mod results_disclosure_focus_layout_tests {
     use super::{
         demonstration_model, plot_accessible_description, result_sample_copy, step,
-        wire_series_label, wire_temperature_plot_lines, DeliveredRun, PlotRange, ResultSnapshot,
-        RunSession, Workbench, WorkerFinish,
+        wire_current_density_plot_lines, wire_series_label, wire_temperature_plot_lines,
+        DeliveredRun, PlotRange, ResultSnapshot, RunSession, Workbench, WorkerFinish,
+        CURRENT_DENSITY_CHART_SEMANTICS,
     };
     use electrocad_units::Seconds;
-    use gpui::{point, px, size, FocusHandle, Modifiers, TestAppContext, VisualTestContext};
+    use gpui::{
+        point, px, size, AppContext, FocusHandle, Modifiers, TestAppContext, VisualTestContext,
+    };
     use std::sync::Arc;
 
     #[derive(Clone, Copy)]
     enum Disclosure {
         Sample,
         WireTemperatureChart,
+        WireCurrentDensityChart,
     }
 
     impl Disclosure {
@@ -36215,6 +36544,7 @@ mod results_disclosure_focus_layout_tests {
             match self {
                 Self::Sample => "results-sample-details-toggle",
                 Self::WireTemperatureChart => "results-chart-details-toggle-2",
+                Self::WireCurrentDensityChart => "results-chart-details-toggle-3",
             }
         }
 
@@ -36222,6 +36552,7 @@ mod results_disclosure_focus_layout_tests {
             match self {
                 Self::Sample => "results-sample-exact-values",
                 Self::WireTemperatureChart => "results-chart-details-2",
+                Self::WireCurrentDensityChart => "results-chart-details-3",
             }
         }
 
@@ -36229,6 +36560,7 @@ mod results_disclosure_focus_layout_tests {
             match self {
                 Self::Sample => workbench.results_sample_details_open,
                 Self::WireTemperatureChart => workbench.results_chart_details_open[2],
+                Self::WireCurrentDensityChart => workbench.results_chart_details_open[3],
             }
         }
 
@@ -36236,6 +36568,7 @@ mod results_disclosure_focus_layout_tests {
             match self {
                 Self::Sample => &workbench.results_sample_details_focus,
                 Self::WireTemperatureChart => &workbench.results_chart_details_focus[2],
+                Self::WireCurrentDensityChart => &workbench.results_chart_details_focus[3],
             }
         }
     }
@@ -36286,12 +36619,240 @@ mod results_disclosure_focus_layout_tests {
                     "Conductor temperatures are post-step values at each report time.",
                 )
             }
+            Disclosure::WireCurrentDensityChart => {
+                let lines = wire_current_density_plot_lines(&result.reports, labels);
+                let range = PlotRange::from_reports(&result.reports, &lines);
+                plot_accessible_description(
+                    "Wire current density",
+                    "A/m²",
+                    &result.reports,
+                    &lines,
+                    range,
+                    CURRENT_DENSITY_CHART_SEMANTICS,
+                )
+            }
         }
     }
 
     fn draw(visual: &mut VisualTestContext) {
         visual.update(|window, cx| window.draw(cx).clear(cx));
         visual.run_until_parked();
+    }
+
+    fn draw_settled(visual: &mut VisualTestContext) {
+        for _ in 0..3 {
+            draw(visual);
+        }
+    }
+
+    fn assert_focused_results_control_visible(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        selector: &'static str,
+        width: f32,
+        height: f32,
+    ) {
+        let control = visual
+            .debug_bounds(selector)
+            .expect("focused disclosure has painted bounds");
+        let banner = visual
+            .debug_bounds("workbench-fidelity-banner")
+            .expect("fixed fidelity banner has painted bounds");
+        let viewport = visual.update(|_, cx| view.read(cx).results_scroll.bounds());
+        let viewport_bottom = viewport.origin.y.0 + viewport.size.height.0;
+        let control_bottom = control.origin.y.0 + control.size.height.0;
+        assert!(
+            viewport_bottom <= banner.origin.y.0 + 0.5,
+            "Results viewport must end above the fixed caveat banner at {width}×{height}: {viewport:?} vs {banner:?}"
+        );
+        assert!(
+            control.origin.y.0 >= viewport.origin.y.0 + 4.0 - 0.5
+                && control_bottom <= viewport_bottom - 4.0 + 0.5,
+            "focused disclosure must fit within the unobscured Results viewport with a 4 px focus margin at {width}×{height}: {control:?} vs {viewport:?}"
+        );
+        assert!(
+            control_bottom <= banner.origin.y.0 - 4.0 + 0.5,
+            "focused disclosure and its outline must remain above the fidelity banner at {width}×{height}: {control:?} vs {banner:?}"
+        );
+    }
+
+    fn assert_focused_results_chart_visible(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        selector: &'static str,
+        width: f32,
+        height: f32,
+    ) {
+        let chart = visual
+            .debug_bounds(selector)
+            .expect("focused chart group has painted bounds");
+        let banner = visual
+            .debug_bounds("workbench-fidelity-banner")
+            .expect("fixed fidelity banner has painted bounds");
+        let viewport = visual.update(|_, cx| view.read(cx).results_scroll.bounds());
+        let viewport_bottom = viewport.origin.y.0 + viewport.size.height.0;
+        let chart_right = chart.origin.x.0 + chart.size.width.0;
+        let chart_bottom = chart.origin.y.0 + chart.size.height.0;
+        let viewport_right = viewport.origin.x.0 + viewport.size.width.0;
+        assert!(
+            viewport_bottom <= banner.origin.y.0 + 0.5,
+            "Results viewport must end above the fixed caveat banner at {width}×{height}: {viewport:?} vs {banner:?}"
+        );
+        assert!(
+            chart.origin.x.0 >= viewport.origin.x.0 - 0.5
+                && chart_right <= viewport_right + 0.5
+                && chart.origin.y.0 >= viewport.origin.y.0 + 4.0 - 0.5
+                && chart_bottom <= viewport_bottom - 4.0 + 0.5,
+            "focused chart group and outline must fit inside the unobscured Results viewport with a 4 px margin at {width}×{height}: {chart:?} vs {viewport:?}"
+        );
+        assert!(
+            chart_bottom <= banner.origin.y.0 - 4.0 + 0.5,
+            "focused chart group and outline must remain above the fidelity banner at {width}×{height}: {chart:?} vs {banner:?}"
+        );
+    }
+
+    fn focus_chart_by_key(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+        focus: &FocusHandle,
+        selector: &'static str,
+        key: &str,
+        width: f32,
+        height: f32,
+    ) {
+        let chart_before = visual
+            .debug_bounds(selector)
+            .expect("chart group has painted bounds before focus traversal");
+        let (viewport_before, offset_before) = visual.update(|_, cx| {
+            let workbench = view.read(cx);
+            (
+                workbench.results_scroll.bounds(),
+                workbench.results_scroll.offset(),
+            )
+        });
+        let chart_before_bottom = chart_before.origin.y.0 + chart_before.size.height.0;
+        let viewport_before_bottom = viewport_before.origin.y.0 + viewport_before.size.height.0;
+        let already_visible = chart_before.origin.x.0 >= viewport_before.origin.x.0 + 4.0
+            && chart_before.origin.x.0 + chart_before.size.width.0
+                <= viewport_before.origin.x.0 + viewport_before.size.width.0 - 4.0
+            && chart_before.origin.y.0 >= viewport_before.origin.y.0 + 4.0
+            && chart_before_bottom <= viewport_before_bottom - 4.0;
+
+        visual.simulate_keystrokes(key);
+        draw_settled(visual);
+
+        assert!(
+            visual.update(|window, _| focus.is_focused(window)),
+            "{key:?} reaches the expected chart group at {width}×{height}"
+        );
+        assert_focused_results_chart_visible(visual, view, selector, width, height);
+        if already_visible {
+            let offset_after = visual.update(|_, cx| view.read(cx).results_scroll.offset());
+            assert_eq!(
+                offset_after, offset_before,
+                "focus traversal must not scroll when the chart group already fits with a 4 px margin at {width}×{height}"
+            );
+        }
+    }
+
+    fn overlay_invariant(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) -> String {
+        visual.read_entity(view, |workbench, _| {
+            format!(
+                "{:?}",
+                (
+                    workbench.project_revision,
+                    workbench.geometry_revision,
+                    workbench.project_name.clone(),
+                    workbench.model.as_ref().map(|model| model.config().clone()),
+                    workbench.project_geometry.clone(),
+                    workbench.visible_run_id,
+                    workbench.run.status.clone(),
+                    workbench.run.result.as_ref().map(|result| (
+                        result.time_s,
+                        result.current_a,
+                        result.ledger.clone(),
+                        result.residual_j,
+                        result.reports.clone(),
+                    )),
+                    workbench.selected_result_sample,
+                    workbench.results_chart_details_open,
+                    workbench.results_sample_details_open,
+                )
+            )
+        })
+    }
+
+    fn check_chart_group_focus_at_size(width: f32, height: f32) {
+        let mut app = TestAppContext::single();
+        let (view, mut visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(width), px(height)));
+        draw(&mut visual);
+
+        let result = completed_result();
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.run = DeliveredRun {
+                    result: Some(result),
+                    status: "Complete · reached t = 1.000 s".to_owned(),
+                    ..Default::default()
+                };
+                workbench.show_results = true;
+                cx.notify();
+            })
+        });
+        draw_settled(&mut visual);
+        let (chart_focus, next_sample_focus) = visual.read_entity(&view, |workbench, _| {
+            (
+                workbench.results_chart_focus.clone(),
+                workbench.results_next_sample_focus.clone(),
+            )
+        });
+        let selectors = [
+            "results-current-chart",
+            "results-voltage-chart",
+            "results-temperature-chart",
+            "results-current-density-chart",
+        ];
+        let before = overlay_invariant(&view, &mut visual);
+
+        // Enter the first chart with a real Tab from the preceding sample
+        // navigation stop, exercising the same global key path under review.
+        visual.update(|window, cx| {
+            view.update(cx, |_, cx| window.focus(&next_sample_focus, cx));
+        });
+        visual.run_until_parked();
+        visual.simulate_keystrokes("tab");
+        draw_settled(&mut visual);
+        assert!(visual.update(|window, _| chart_focus[0].is_focused(window)));
+        assert_focused_results_chart_visible(&mut visual, &view, selectors[0], width, height);
+
+        for index in 1..chart_focus.len() {
+            focus_chart_by_key(
+                &mut visual,
+                &view,
+                &chart_focus[index],
+                selectors[index],
+                "tab",
+                width,
+                height,
+            );
+        }
+        for index in (0..chart_focus.len() - 1).rev() {
+            focus_chart_by_key(
+                &mut visual,
+                &view,
+                &chart_focus[index],
+                selectors[index],
+                "shift-tab",
+                width,
+                height,
+            );
+        }
+        assert_eq!(
+            overlay_invariant(&view, &mut visual),
+            before,
+            "chart focus traversal preserves project, completed result, selected sample, and energy ledger state"
+        );
     }
 
     fn reveal_control(
@@ -36360,6 +36921,184 @@ mod results_disclosure_focus_layout_tests {
             })
         });
         draw(visual);
+
+        if matches!(disclosure, Disclosure::WireCurrentDensityChart) {
+            let current_density_chart = visual
+                .debug_bounds("results-current-density-chart")
+                .expect("current-density plot is rendered");
+            let temperature_chart = visual
+                .debug_bounds("results-temperature-chart")
+                .expect("existing temperature chart remains rendered");
+            let scroll_bounds = visual
+                .debug_bounds("results-scroll-content")
+                .expect("Results scroll viewport is rendered");
+            assert!(
+                current_density_chart.size.width.0 >= scroll_bounds.size.width.0 - 1.0,
+                "current-density plot spans the Results width at {width}×{height}: {current_density_chart:?} vs {scroll_bounds:?}"
+            );
+            assert!(
+                current_density_chart.size.height.0 >= 100.0,
+                "current-density plot includes its 100 px graph region at {width}×{height}: {current_density_chart:?}"
+            );
+            assert!(
+                current_density_chart.origin.y.0
+                    >= temperature_chart.origin.y.0 + temperature_chart.size.height.0,
+                "full-width density chart follows the existing three-card row"
+            );
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(tree.contains("Wire current density chart"));
+                assert!(tree.contains("A/m²"));
+                assert!(tree.contains("Outbound · Cu AWG12 · average"));
+                assert!(tree.contains("Endpoint |I| / nominal bare AWG area"));
+                assert!(tree
+                    .contains("lumped cross-section average with no direction or spatial field"));
+                assert!(tree.contains("local infinite-cylinder Jz preview is separate"));
+                assert!(tree.contains("Show details"));
+            }
+            let density_details_toggle = visual
+                .debug_bounds("results-chart-details-toggle-3")
+                .expect("current-density disclosure has painted bounds");
+            let density_graph = visual
+                .debug_bounds("results-chart-graph-3")
+                .expect("current-density graph region has painted bounds");
+            assert!(
+                (density_graph.size.height.0 - 100.0).abs() < 0.5,
+                "compact density card preserves its full 100 px graph region at {width}×{height}: {density_graph:?}"
+            );
+            assert!(
+                density_details_toggle.size.height.0 > 0.0,
+                "current-density disclosure has nonzero bounds at {width}×{height}: {density_details_toggle:?}"
+            );
+            let chart_details_region = visual
+                .debug_bounds("results-chart-details-region")
+                .expect("chart disclosure region has painted bounds");
+            assert!(
+                chart_details_region.origin.y.0
+                    >= current_density_chart.origin.y.0 + current_density_chart.size.height.0,
+                "disclosure region follows the full-width plot without overlap at {width}×{height}: {chart_details_region:?} vs {current_density_chart:?}"
+            );
+
+            let (temperature_focus, density_focus, chart_details_focus) =
+                visual.read_entity(&view, |workbench, _| {
+                    (
+                        workbench.results_chart_focus[2].clone(),
+                        workbench.results_chart_focus[3].clone(),
+                        workbench.results_chart_details_focus.clone(),
+                    )
+                });
+            visual.update(|window, cx| {
+                view.update(cx, |_, cx| window.focus(&temperature_focus, cx));
+            });
+            visual.run_until_parked();
+            visual.simulate_keystrokes("tab");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| density_focus.is_focused(window)),
+                "Tab after Wire temp reaches the visible current-density chart at {width}×{height}"
+            );
+            visual.simulate_keystrokes("tab");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| chart_details_focus[0].is_focused(window)),
+                "the first chart disclosure follows all four chart groups"
+            );
+            assert_focused_results_control_visible(
+                visual,
+                &view,
+                "results-chart-details-toggle-0",
+                width,
+                height,
+            );
+            for (details_index, details_focus) in chart_details_focus.iter().enumerate().skip(1) {
+                visual.simulate_keystrokes("tab");
+                draw_settled(visual);
+                assert!(
+                    visual.update(|window, _| details_focus.is_focused(window)),
+                    "Tab reaches chart disclosure {details_index} at {width}×{height}"
+                );
+                let details_selector = [
+                    "results-chart-details-toggle-0",
+                    "results-chart-details-toggle-1",
+                    "results-chart-details-toggle-2",
+                    "results-chart-details-toggle-3",
+                ][details_index];
+                assert_focused_results_control_visible(
+                    visual,
+                    &view,
+                    details_selector,
+                    width,
+                    height,
+                );
+            }
+            let density_button = visual
+                .debug_bounds("results-chart-details-toggle-3")
+                .expect("current-density details button has painted bounds");
+            visual.simulate_click(
+                point(
+                    px(density_button.origin.x.0 + density_button.size.width.0 / 2.0),
+                    px(density_button.origin.y.0 + density_button.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+            assert!(
+                visual.update(|_, cx| view.read(cx).results_chart_details_open[3]),
+                "current-density details are open before focus moves to exact sample values"
+            );
+            visual.simulate_keystrokes("tab");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, cx| {
+                    view.read(cx)
+                        .results_sample_details_focus
+                        .is_focused(window)
+                }),
+                "Tab from the open density disclosure reaches exact sample details"
+            );
+            assert_focused_results_control_visible(
+                visual,
+                &view,
+                "results-sample-details-toggle",
+                width,
+                height,
+            );
+            assert!(
+                visual.update(|_, cx| view.read(cx).results_chart_details_open[3]),
+                "revealing exact sample values does not collapse the current-density details"
+            );
+            visual.simulate_keystrokes("shift-tab");
+            draw_settled(visual);
+            assert!(
+                visual.update(|window, _| { chart_details_focus[3].is_focused(window) }),
+                "Shift+Tab from exact sample values returns to the current-density disclosure"
+            );
+            assert_focused_results_control_visible(
+                visual,
+                &view,
+                "results-chart-details-toggle-3",
+                width,
+                height,
+            );
+            assert!(
+                visual.update(|_, cx| view.read(cx).results_chart_details_open[3]),
+                "reverse focus traversal preserves the open current-density details"
+            );
+            let density_button = visual
+                .debug_bounds("results-chart-details-toggle-3")
+                .expect("current-density details button remains painted");
+            visual.simulate_click(
+                point(
+                    px(density_button.origin.x.0 + density_button.size.width.0 / 2.0),
+                    px(density_button.origin.y.0 + density_button.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+            assert!(
+                !visual.update(|_, cx| view.read(cx).results_chart_details_open[3]),
+                "test closes density details before the independent disclosure click checks"
+            );
+        }
 
         assert!(
             !visual.update(|_, cx| disclosure.open(view.read(cx))),
@@ -36456,12 +37195,22 @@ mod results_disclosure_focus_layout_tests {
     }
 
     #[gpui::test]
-    fn exact_sample_and_wire_temperature_disclosures_keep_focus_visible_at_compact_and_wide_sizes()
-    {
+    fn results_disclosures_keep_focus_visible_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
-            for disclosure in [Disclosure::Sample, Disclosure::WireTemperatureChart] {
+            for disclosure in [
+                Disclosure::Sample,
+                Disclosure::WireTemperatureChart,
+                Disclosure::WireCurrentDensityChart,
+            ] {
                 check_disclosure_at_size(width, height, disclosure);
             }
+        }
+    }
+
+    #[gpui::test]
+    fn results_chart_groups_keep_focus_visible_at_compact_and_wide_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            check_chart_group_focus_at_size(width, height);
         }
     }
 }
@@ -44684,27 +45433,27 @@ mod result_view_tests {
     fn results_scroll_target_indices_account_for_preview_and_many_report_notice() {
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::FieldPreview, false),
-            6
+            7
         );
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, false),
-            7
+            8
         );
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::Tolerance, false),
-            8
+            9
         );
         assert_eq!(
             results_scroll_target_item_index(ResultsScrollTarget::FieldPreview, true),
-            7
-        );
-        assert_eq!(
-            results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, true),
             8
         );
         assert_eq!(
-            results_scroll_target_item_index(ResultsScrollTarget::Tolerance, true),
+            results_scroll_target_item_index(ResultsScrollTarget::EnergyLedger, true),
             9
+        );
+        assert_eq!(
+            results_scroll_target_item_index(ResultsScrollTarget::Tolerance, true),
+            10
         );
     }
 

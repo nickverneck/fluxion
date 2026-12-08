@@ -1,0 +1,40 @@
+[{
+    "address": "1",
+    "id": 1,
+    "type": "normal",
+    "name": "1",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 1,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a675685aa0",
+    "lastwindowtitle": "~",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+},{
+    "address": "2",
+    "id": 2,
+    "type": "normal",
+    "name": "2",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 1,
+    "hasfullscreen": false,
+    "lastwindow": "0x55a675ccc690",
+    "lastwindowtitle": "ES1! 7,275.25 ▲ +0.61% Unnamed copy - Google Chrome",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+},{
+    "address": "4",
+    "id": 4,
+    "type": "normal",
+    "name": "4",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 0,
+    "hasfullscreen": false,
+    "lastwindow": "0x0",
+    "lastwindowtitle": "",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+}]

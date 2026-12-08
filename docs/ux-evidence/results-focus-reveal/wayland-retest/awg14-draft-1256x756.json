@@ -1,0 +1,1277 @@
+{
+  "label": "awg14-draft-1256x756",
+  "captured_at": "2026-12-08T11:46:21.064-05:00",
+  "window": {
+    "address": "0x55a675cc26b0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "workspace": {
+      "address": "4",
+      "id": 4,
+      "type": "normal",
+      "name": "4"
+    },
+    "floating": true,
+    "monitor": 1,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 857196,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "1800014e"
+  },
+  "nodes": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": false,
+        "focusable": false,
+        "visible": false
+      }
+    },
+    {
+      "name": "ElectroCAD - 48 V discharge bench",
+      "role": "frame",
+      "children": 43,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1077,
+        13,
+        163,
+        29
+      ],
+      "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P."
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        63,
+        89,
+        164,
+        30
+      ],
+      "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit."
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        124,
+        102,
+        29
+      ],
+      "description": "Save the current design inputs as an ElectroCAD JSON project."
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        125,
+        124,
+        102,
+        29
+      ],
+      "description": "Choose a location and save the current ElectroCAD design as a project."
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        158,
+        208,
+        29
+      ],
+      "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead."
+    },
+    {
+      "name": "Show project path",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        191,
+        192,
+        36,
+        29
+      ],
+      "description": "Show the project path field to enter a file location."
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "children": 2,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        234,
+        208,
+        29
+      ]
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        234,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        125,
+        234,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "More component roles above and below; scroll in either direction.",
+      "role": "comment",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        324,
+        43,
+        19
+      ]
+    },
+    {
+      "name": "Scroll hierarchy upward",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        124,
+        322,
+        24,
+        24
+      ],
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera."
+    },
+    {
+      "name": "Scroll hierarchy downward",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        150,
+        322,
+        24,
+        24
+      ],
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera."
+    },
+    {
+      "name": "Select Battery",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        176,
+        323,
+        51,
+        21
+      ],
+      "description": "Pointer shortcut to select Battery and reveal its hierarchy row."
+    },
+    {
+      "name": "Design panel",
+      "role": "scroll pane",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        375,
+        208,
+        149
+      ]
+    },
+    {
+      "name": "Physical component hierarchy",
+      "role": "tree",
+      "children": 4,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        253,
+        208,
+        240
+      ]
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        253,
+        208,
+        60
+      ],
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        313,
+        208,
+        60
+      ],
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 2.00 m",
+      "role": "tree item",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        373,
+        208,
+        60
+      ],
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        433,
+        208,
+        60
+      ],
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        111,
+        420,
+        29
+      ],
+      "description": "Illustrative fixed-role layout preview. Geometry is not to scale and contains no field data."
+    },
+    {
+      "name": "Fit scene to viewport",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        785,
+        111,
+        70,
+        29
+      ]
+    },
+    {
+      "name": "Reset camera to default view",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        863,
+        111,
+        80,
+        29
+      ]
+    },
+    {
+      "name": "Show camera view controls",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        831,
+        490,
+        112,
+        30
+      ],
+      "description": "Shows the camera axes and six axis snap buttons."
+    },
+    {
+      "name": "Properties for Return wire",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        69,
+        167,
+        23
+      ]
+    },
+    {
+      "name": "More properties below; scroll downward.",
+      "role": "comment",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        1132,
+        69,
+        12,
+        23
+      ]
+    },
+    {
+      "name": "Scroll Properties upward, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1181,
+        69,
+        24,
+        24
+      ],
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera."
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1209,
+        69,
+        24,
+        24
+      ],
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera."
+    },
+    {
+      "name": "Material for Return wire",
+      "role": "panel",
+      "children": 2,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        365,
+        256,
+        37
+      ]
+    },
+    {
+      "name": "Copper selected for Return wire",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        365,
+        124,
+        37
+      ],
+      "description": "Copper IACS / standard annealed conductor material profile for the lumped wire model."
+    },
+    {
+      "name": "Select Aluminum for Return wire",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1109,
+        365,
+        124,
+        37
+      ],
+      "description": "Aluminum 1350 EC H1x maximum material profile for the lumped wire model."
+    },
+    {
+      "name": "Return wire conductor size in AWG",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": true,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        437,
+        155,
+        39
+      ],
+      "description": "Enter a whole AWG size from 0 through 40."
+    },
+    {
+      "name": "Apply Return wire conductor size",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        438,
+        51,
+        37
+      ],
+      "description": "Validate and apply the conductor size for Return wire to the design model."
+    },
+    {
+      "name": "Return wire bare conductor diameter: 2.0525253884939479e-3 m",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        488,
+        256,
+        42
+      ],
+      "description": "Nominal bare-conductor diameter calculated from the AWG diameter equation for AWG 12. The exact round-trip SI value is 2.0525253884939479e-3 m. Insulation is excluded."
+    },
+    {
+      "name": "Return wire 2D conductor cross-section diagram",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        542,
+        184,
+        144
+      ],
+      "description": "View-only 2D cross-section diagram of the nominal solid round bare conductor, derived from AWG 12. Exact SI diameter: 2.0525253884939479e-3 m. The fixed diagram circle diameter is 32 logical px. Main camera target-plane apparent diameter: unavailable. Computed display magnification relative to that target-plane diameter: unavailable. Insulation and stranded-wire construction are excluded. The main 3D route remains at true SI scale, and its centerline remains the pick and measurement guide. Main viewport target-plane scale or apparent diameter was unavailable or invalid; magnification was not computed."
+    },
+    {
+      "name": "Return wire conductor length in m",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        721,
+        176,
+        37
+      ],
+      "description": "Enter a finite, positive conductor length in metres."
+    },
+    {
+      "name": "Apply Return wire conductor length",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        721,
+        51,
+        37
+      ],
+      "description": "Validate and apply the conductor length for Return wire to the design model."
+    },
+    {
+      "name": "Return wire initial temperature in °C",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        793,
+        172,
+        37
+      ],
+      "description": "Enter the selected conductor's initial temperature within its material profile range."
+    },
+    {
+      "name": "Apply Return wire initial temperature",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        793,
+        51,
+        37
+      ],
+      "description": "Validate and apply the initial temperature for Return wire to the design model."
+    },
+    {
+      "name": "Shared ambient temperature in °C",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        865,
+        172,
+        37
+      ],
+      "description": "One ambient temperature is shared by both conductors and must be within both material profile ranges."
+    },
+    {
+      "name": "Apply shared ambient temperature",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        865,
+        51,
+        37
+      ],
+      "description": "Validate and apply the shared ambient temperature to both conductors."
+    },
+    {
+      "name": "Shared convection coefficient in W/(m²·K)",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        937,
+        128,
+        37
+      ],
+      "description": "One finite, non-negative coefficient is applied from the fixed shared ambient temperature to both lumped wire thermal nodes; zero means no convective exchange."
+    },
+    {
+      "name": "Apply shared convection coefficient",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        937,
+        51,
+        37
+      ],
+      "description": "Validate and apply one convection coefficient to both lumped wire thermal nodes."
+    },
+    {
+      "name": "Symbolic route endpoint associations for Return wire",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        1106,
+        256,
+        281
+      ]
+    },
+    {
+      "name": "No saved Return wire route",
+      "role": "status bar",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        986,
+        1340,
+        238,
+        38
+      ]
+    },
+    {
+      "name": "Ready · 1 s fixed steps · 1 h run",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        94,
+        594,
+        571,
+        19
+      ]
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        12,
+        635,
+        78,
+        37
+      ],
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state."
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        118,
+        635,
+        84,
+        37
+      ],
+      "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+      "value": 3600.0
+    },
+    {
+      "name": "Run Until",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        221,
+        635,
+        70,
+        37
+      ],
+      "description": "Run toward the finite absolute simulation time entered in seconds."
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        299,
+        635,
+        53,
+        37
+      ],
+      "description": "Pause after the current fixed simulation step completes."
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        360,
+        635,
+        64,
+        37
+      ],
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target."
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        432,
+        635,
+        83,
+        37
+      ],
+      "description": "Advance exactly one fixed simulation step, then pause."
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        523,
+        635,
+        58,
+        37
+      ],
+      "description": "No active or paused simulation to cancel"
+    },
+    {
+      "name": "Simulation result metrics",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        12,
+        675,
+        1232,
+        57
+      ],
+      "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+    },
+    {
+      "name": "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        756,
+        675,
+        240,
+        57
+      ]
+    }
+  ]
+}

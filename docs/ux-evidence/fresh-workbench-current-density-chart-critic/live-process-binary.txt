@@ -1,0 +1,6 @@
+PID=824860
+exe=/home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype
+process_sha256=3e6b3ebd9f8f418b1e39cb818e4eadf1eb429f0976ea89b0714f5851fbdd89af
+workspace_binary_sha256=3e6b3ebd9f8f418b1e39cb818e4eadf1eb429f0976ea89b0714f5851fbdd89af
+source_sha256=5c6a133be91c60d92a6777e70ffc29b462051cee7f838391d515f45fdbf73505
+xwayland=false

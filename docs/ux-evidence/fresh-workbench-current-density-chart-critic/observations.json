@@ -1,0 +1,98 @@
+{
+  "review": "fresh native Wayland Workbench current-density chart critique",
+  "date": "2026-12-08",
+  "session": {
+    "compositor": "Hyprland 0.57.2",
+    "wayland_display": "wayland-1",
+    "monitor": "HDMI-A-1",
+    "monitor_pixels": [3840, 2160],
+    "scale": 1,
+    "window_sizes": [[1000, 700], [1256, 756]],
+    "xwayland": false
+  },
+  "executable": {
+    "path": "/home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype",
+    "sha256": "3e6b3ebd9f8f418b1e39cb818e4eadf1eb429f0976ea89b0714f5851fbdd89af",
+    "source_path": "prototypes/workbench-ui/src/main.rs",
+    "source_sha256": "5c6a133be91c60d92a6777e70ffc29b462051cee7f838391d515f45fdbf73505",
+    "source_hash_matches_live_process_record": true
+  },
+  "in_memory_design": {
+    "outbound": "Cu AWG12",
+    "return": "Cu AWG14",
+    "project_saved": false
+  },
+  "simulation": {
+    "action": "Run 1 hour",
+    "simulated_seconds": 3600,
+    "retained_reports": 3600,
+    "report_interval_seconds": 1,
+    "selected_final_sample_density_A_per_m2": {
+      "outbound_Cu_AWG12": 601756.36,
+      "return_Cu_AWG14": 956830.09
+    },
+    "actual_sample_envelope_notice_visible": {
+      "1000x700": true,
+      "1256x756": true
+    }
+  },
+  "chart_observation": {
+    "three_existing_chart_groups_visible": true,
+    "current_density_plot_visible": {
+      "1000x700": false,
+      "1256x756": false
+    },
+    "current_density_accessible_group_present": false,
+    "current_density_details_button_present": false,
+    "density_caption_and_plot_unit_readable": false,
+    "density_line_colors_and_patterns_visually_distinguishable": false,
+    "density_chart_details_open_close_testable": false,
+    "reason": "The density plot and its disclosure were absent from the settled native layout and AT-SPI tree."
+  },
+  "keyboard_forward_sequence_observed_at_both_sizes": [
+    "Next retained simulation sample",
+    "Current chart",
+    "Terminal/load chart",
+    "Wire temp chart",
+    "Show exact data details for Current chart",
+    "Show exact data details for Terminal/load chart",
+    "Show exact data details for Wire temp chart",
+    "Show exact sample values",
+    "joules (J) energy display control",
+    "Copper selected for Return wire",
+    "Select Aluminum for Return wire"
+  ],
+  "current_density_chart_and_details_skipped_by_tab": true,
+  "reverse_shift_tab_traversal_completed_at_both_sizes": true,
+  "existing_chart_and_disclosure_focus_borders_visible": true,
+  "navigation_targets": {
+    "field_preview_button": {"1000x700": "passed", "1256x756": "passed"},
+    "cumulative_ledger_button": {"1000x700": "passed", "1256x756": "passed"},
+    "tolerance_button": {"1000x700": "passed", "1256x756": "passed"},
+    "synthetic_end_while_previous_focused": "did not move from middle; documented input context, not filed as a defect"
+  },
+  "sample_navigation": {
+    "visited_previous_samples": [3599, 3598],
+    "returned_to_sample": 3600,
+    "ledger_unchanged": true,
+    "evidence": "ledger-invariance.json"
+  },
+  "screen_reader": {
+    "AT_SPI_tree_inspected": true,
+    "audible_orca_output_tested": false,
+    "physical_keyboard_or_pointer_tested": false
+  },
+  "cleanup": {
+    "project_saved": false,
+    "prototype_window_closed": true,
+    "active_workspace_restored": 4,
+    "preexisting_clients_unchanged": true,
+    "monitor_restored": true,
+    "cursor_restored": true,
+    "hyprland_config_unchanged": true,
+    "toolkit_accessibility_restored": true,
+    "atspi_restored": true,
+    "screen_reader_setting_restored": true,
+    "evidence": "restoration-check.json"
+  }
+}

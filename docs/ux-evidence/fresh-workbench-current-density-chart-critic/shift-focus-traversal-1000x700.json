@@ -1,0 +1,278 @@
+{
+  "size": "1000x700",
+  "steps": [
+    {
+      "shift_tab": 1,
+      "focused": {
+        "name": "Copper selected for Return wire",
+        "role": "radio button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": true,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          797,
+          384,
+          89,
+          39
+        ],
+        "description": "Copper IACS / standard annealed conductor material profile for the lumped wire model."
+      }
+    },
+    {
+      "shift_tab": 2,
+      "focused": {
+        "name": "joules (J) selected for energy display",
+        "role": "radio button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": true,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          264,
+          164,
+          27,
+          31
+        ]
+      }
+    },
+    {
+      "shift_tab": 3,
+      "focused": {
+        "name": "Show exact sample values",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          185,
+          680,
+          584,
+          31
+        ],
+        "description": "Show exact shortest round-trip f64 electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter from this retained sample. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals remain separate."
+      }
+    },
+    {
+      "shift_tab": 4,
+      "focused": {
+        "name": "Show exact data details for Wire temp chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          592,
+          448,
+          177,
+          31
+        ]
+      }
+    },
+    {
+      "shift_tab": 5,
+      "focused": {
+        "name": "Show exact data details for Terminal/load chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          388,
+          448,
+          178,
+          31
+        ]
+      }
+    },
+    {
+      "shift_tab": 6,
+      "focused": {
+        "name": "Show exact data details for Current chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          185,
+          425,
+          177,
+          31
+        ]
+      }
+    },
+    {
+      "shift_tab": 7,
+      "focused": {
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG14, 3600 reports, 1–3600 s, displayed Y range: 24.97–25.69 °C",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          583,
+          197,
+          195,
+          289
+        ]
+      }
+    },
+    {
+      "shift_tab": 8,
+      "focused": {
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.78–47.84 V",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          379,
+          197,
+          196,
+          289
+        ]
+      }
+    },
+    {
+      "shift_tab": 9,
+      "focused": {
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          176,
+          197,
+          195,
+          289
+        ]
+      }
+    },
+    {
+      "shift_tab": 10,
+      "focused": {
+        "name": "Next retained simulation sample",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          724,
+          126,
+          45,
+          29
+        ],
+        "description": "Moves only the selected report sample."
+      }
+    },
+    {
+      "shift_tab": 11,
+      "focused": {
+        "name": "Previous retained simulation sample",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          652,
+          126,
+          68,
+          29
+        ],
+        "description": "Moves only the selected report sample."
+      }
+    }
+  ]
+}

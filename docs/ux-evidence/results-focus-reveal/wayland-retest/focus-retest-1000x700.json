@@ -1,0 +1,341 @@
+{
+  "size": "1000x700",
+  "steps": [
+    {
+      "label": "tab-1-1000x700",
+      "expected": "Next retained simulation sample",
+      "focused": {
+        "name": "Next retained simulation sample",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          724,
+          126,
+          45,
+          29
+        ],
+        "description": "Moves only the selected report sample."
+      }
+    },
+    {
+      "label": "tab-2-1000x700",
+      "expected": "Current chart, Circuit current",
+      "focused": {
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          176,
+          197,
+          195,
+          289
+        ]
+      }
+    },
+    {
+      "label": "tab-3-1000x700",
+      "expected": "Terminal/load chart, Battery terminal",
+      "focused": {
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.78–47.84 V",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          379,
+          197,
+          196,
+          289
+        ]
+      }
+    },
+    {
+      "label": "tab-4-1000x700",
+      "expected": "Wire temp chart, Outbound",
+      "focused": {
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG14, 3600 reports, 1–3600 s, displayed Y range: 24.97–25.69 °C",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          583,
+          197,
+          195,
+          289
+        ],
+        "description": "Conductor temperatures are post-step values at each report time."
+      }
+    },
+    {
+      "label": "tab-5-1000x700",
+      "expected": "Wire current density chart, Outbound",
+      "focused": {
+        "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG14 · average, 3600 reports, 1–3600 s, displayed Y range: 5.8e5–9.7e5 A/m²",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          176,
+          197,
+          602,
+          312
+        ],
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate."
+      }
+    },
+    {
+      "label": "tab-6-1000x700",
+      "expected": "Show exact data details for Current chart",
+      "focused": {
+        "name": "Show exact data details for Current chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          185,
+          203,
+          177,
+          31
+        ]
+      }
+    },
+    {
+      "label": "tab-7-1000x700",
+      "expected": "Show exact data details for Terminal/load chart",
+      "focused": {
+        "name": "Show exact data details for Terminal/load chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          388,
+          226,
+          178,
+          31
+        ]
+      }
+    },
+    {
+      "label": "tab-8-1000x700",
+      "expected": "Show exact data details for Wire temp chart",
+      "focused": {
+        "name": "Show exact data details for Wire temp chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          592,
+          226,
+          177,
+          31
+        ]
+      }
+    },
+    {
+      "label": "tab-9-1000x700",
+      "expected": "Show exact data details for Wire current density chart",
+      "focused": {
+        "name": "Show exact data details for Wire current density chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          185,
+          444,
+          584,
+          31
+        ]
+      }
+    },
+    {
+      "label": "density-details-open-space-1000x700",
+      "focused": {
+        "name": "Hide exact data details for Wire current density chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          185,
+          444,
+          584,
+          31
+        ]
+      },
+      "activation": "Space"
+    },
+    {
+      "label": "tab-10-1000x700",
+      "expected": "Show exact sample values",
+      "focused": {
+        "name": "Show exact sample values",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          185,
+          444,
+          584,
+          31
+        ],
+        "description": "Show exact shortest round-trip f64 electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter from this retained sample. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals remain separate."
+      }
+    },
+    {
+      "label": "shift-tab-back-density-1000x700",
+      "expected": "Hide exact data details for Wire current density chart",
+      "focused": {
+        "name": "Hide exact data details for Wire current density chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          185,
+          203,
+          584,
+          31
+        ]
+      }
+    },
+    {
+      "label": "density-details-open-atspi-1000x700",
+      "expected": "Hide exact data details for Wire current density chart",
+      "focused_controls": [
+        {
+          "name": "Hide exact data details for Wire current density chart",
+          "role": "button",
+          "children": 0,
+          "actions": [
+            "click"
+          ],
+          "states": {
+            "focused": true,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          },
+          "extents": [
+            185,
+            203,
+            584,
+            31
+          ]
+        }
+      ]
+    }
+  ]
+}

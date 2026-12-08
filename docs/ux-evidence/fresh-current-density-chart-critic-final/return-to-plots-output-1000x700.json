@@ -1,0 +1,20 @@
+{"at": "2026-12-08T10:53:31.100-05:00", "event": "atspi-click", "target": "Scroll Results upward", "ok": true, "actions": ["click"], "node": {"name": "Scroll Results upward", "role": "button", "children": 0, "actions": ["click"], "states": {"focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "visible": true}, "extents": [726, 93, 24, 24], "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera."}}
+{"at": "2026-12-08T10:53:32.020-05:00", "event": "atspi-click", "target": "Scroll Results upward", "ok": true, "actions": ["click"], "node": {"name": "Scroll Results upward", "role": "button", "children": 0, "actions": ["click"], "states": {"focused": true, "selected": false, "enabled": true, "showing": true, "focusable": true, "visible": true}, "extents": [726, 93, 24, 24], "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera."}}
+{"at": "2026-12-08T10:53:32.934-05:00", "event": "atspi-click", "target": "Scroll Results upward", "ok": true, "actions": ["click"], "node": {"name": "Scroll Results upward", "role": "button", "children": 0, "actions": ["click"], "states": {"focused": true, "selected": false, "enabled": true, "showing": true, "focusable": true, "visible": true}, "extents": [726, 93, 24, 24], "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera."}}
+[
+  {
+    "step": 1,
+    "before": "Results scroll position: middle",
+    "after": "Results scroll position: middle"
+  },
+  {
+    "step": 2,
+    "before": "Results scroll position: middle",
+    "after": "Results scroll position: middle"
+  },
+  {
+    "step": 3,
+    "before": "Results scroll position: middle",
+    "after": "Results scroll position: top"
+  }
+]

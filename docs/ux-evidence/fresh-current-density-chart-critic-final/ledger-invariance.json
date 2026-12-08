@@ -1,0 +1,59 @@
+{
+  "before_sample_navigation": "Sample 3600 of 3600 · t = 3600 s",
+  "after_previous_sample": "Sample 3599 of 3600 · t = 3599 s",
+  "ledger_entries_identical": true,
+  "entry_count_before": 6,
+  "entry_count_after": 6,
+  "before": [
+    {
+      "name": "Battery chemical decrease: 344057.8142568956 J",
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy."
+    },
+    {
+      "name": "Battery internal-resistance heat: 1141.7417009185726 J",
+      "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model."
+    },
+    {
+      "name": "Load energy: 342522.51027556567 J",
+      "description": "Positive means energy is delivered across the boundary to the external resistive load."
+    },
+    {
+      "name": "Wire stored heat · aggregate: 16.765097684538095 J",
+      "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed."
+    },
+    {
+      "name": "Net wire-to-ambient convection · aggregate: 376.79718271150045 J",
+      "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them."
+    },
+    {
+      "name": "Numerical residual: 0.00000001532782789581688 J",
+      "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer."
+    }
+  ],
+  "after": [
+    {
+      "name": "Battery chemical decrease: 344057.8142568956 J",
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy."
+    },
+    {
+      "name": "Battery internal-resistance heat: 1141.7417009185726 J",
+      "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model."
+    },
+    {
+      "name": "Load energy: 342522.51027556567 J",
+      "description": "Positive means energy is delivered across the boundary to the external resistive load."
+    },
+    {
+      "name": "Wire stored heat · aggregate: 16.765097684538095 J",
+      "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed."
+    },
+    {
+      "name": "Net wire-to-ambient convection · aggregate: 376.79718271150045 J",
+      "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them."
+    },
+    {
+      "name": "Numerical residual: 0.00000001532782789581688 J",
+      "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer."
+    }
+  ]
+}

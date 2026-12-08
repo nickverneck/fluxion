@@ -1,0 +1,4 @@
+CARGO_TARGET_DIR=/home/nick/dev/fluxion/target/workbench-ui
+rustc 1.97.1 (8bab26f4f 2026-07-14)
+
+Build command: CARGO_TARGET_DIR=/home/nick/dev/fluxion/target/workbench-ui cargo +1.97.1 build --manifest-path prototypes/workbench-ui/Cargo.toml

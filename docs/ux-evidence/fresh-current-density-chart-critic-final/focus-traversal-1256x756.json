@@ -1,0 +1,288 @@
+{
+  "size": "1256x756",
+  "start": "Previous retained simulation sample",
+  "steps": [
+    {
+      "tab": 1,
+      "expected": "Next retained simulation sample",
+      "focused": {
+        "name": "Next retained simulation sample",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          902,
+          126,
+          45,
+          29
+        ],
+        "description": "Moves only the selected report sample."
+      }
+    },
+    {
+      "tab": 2,
+      "expected": "Current chart",
+      "focused": {
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          244,
+          197,
+          232,
+          289
+        ]
+      }
+    },
+    {
+      "tab": 3,
+      "expected": "Terminal/load chart",
+      "focused": {
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.78–47.84 V",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          484,
+          197,
+          232,
+          289
+        ]
+      }
+    },
+    {
+      "tab": 4,
+      "expected": "Wire temp chart",
+      "focused": {
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG14, 3600 reports, 1–3600 s, displayed Y range: 24.97–25.69 °C",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          724,
+          197,
+          232,
+          289
+        ],
+        "description": "Conductor temperatures are post-step values at each report time."
+      }
+    },
+    {
+      "tab": 5,
+      "expected": "Wire current density chart",
+      "focused": {
+        "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG14 · average, 3600 reports, 1–3600 s, displayed Y range: 5.8e5–9.7e5 A/m²",
+        "role": "panel",
+        "children": 1,
+        "actions": [],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          244,
+          197,
+          712,
+          312
+        ],
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate."
+      }
+    },
+    {
+      "tab": 6,
+      "expected": "Show exact data details for Current chart",
+      "focused": {
+        "name": "Show exact data details for Current chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          253,
+          425,
+          214,
+          31
+        ]
+      }
+    },
+    {
+      "tab": 7,
+      "expected": "Show exact data details for Terminal/load chart",
+      "focused": {
+        "name": "Show exact data details for Terminal/load chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          493,
+          448,
+          214,
+          31
+        ]
+      }
+    },
+    {
+      "tab": 8,
+      "expected": "Show exact data details for Wire temp chart",
+      "focused": {
+        "name": "Show exact data details for Wire temp chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          733,
+          448,
+          214,
+          31
+        ]
+      }
+    },
+    {
+      "tab": 9,
+      "expected": "Show exact data details for Wire current density chart",
+      "focused": {
+        "name": "Hide exact data details for Wire current density chart",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          253,
+          471,
+          694,
+          31
+        ]
+      }
+    },
+    {
+      "tab": 10,
+      "expected": "Show exact sample values",
+      "focused": {
+        "name": "Show exact sample values",
+        "role": "button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          253,
+          871,
+          694,
+          31
+        ],
+        "description": "Show exact shortest round-trip f64 electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter from this retained sample. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals remain separate."
+      }
+    },
+    {
+      "tab": 11,
+      "expected": "first property control",
+      "focused": {
+        "name": "joules (J) selected for energy display",
+        "role": "radio button",
+        "children": 0,
+        "actions": [
+          "click"
+        ],
+        "states": {
+          "focused": true,
+          "selected": true,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          332,
+          164,
+          27,
+          31
+        ]
+      }
+    }
+  ]
+}
