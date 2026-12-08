@@ -1,0 +1,954 @@
+
+(process:674718): atspi-WARNING **: 01:17:26.497: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.498: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.560: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.560: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.560: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.560: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.560: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:26.560: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:26.617: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:26.617: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"at": "2026-12-08T01:17:26.756-05:00", "event": "snapshot", "label": "initial-design-1000x700", "node_count": 49, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:26.849-05:00", "event": "screenshot", "label": "initial-design-1000x700", "path": "initial-design-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+ROLES 1000x700: ['Battery: 48 V · 20 Ah', 'Outbound wire: Cu · AWG 12 · 2.00 m', 'Return wire: Cu · AWG 12 · 2.00 m', 'Load: 24.00 Ω resistive']
+{"at": "2026-12-08T01:17:27.193-05:00", "event": "atspi-click", "target": "Outbound wire: Cu · AWG 12 · 2.00 m", "actions": 1, "ok": true, "node": {"name": "Outbound wire: Cu · AWG 12 · 2.00 m", "role": "tree item", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "description": "Use Enter or Space to select. Up and Down move between hierarchy items.", "extents": [15, 437, 146, 60], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:27.601: AT-SPI: Unknown signature so for RemoveAccessible
+{"at": "2026-12-08T01:17:28.213-05:00", "event": "snapshot", "label": "1000x700-outbound-wire-selected", "node_count": 56, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:28.315-05:00", "event": "screenshot", "label": "1000x700-outbound-wire-selected", "path": "1000x700-outbound-wire-selected.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+1000x700: selected Outbound wire; inspector matches; focused=True
+{"at": "2026-12-08T01:17:28.421-05:00", "event": "atspi-click", "target": "Return wire: Cu · AWG 12 · 2.00 m", "actions": 1, "ok": true, "node": {"name": "Return wire: Cu · AWG 12 · 2.00 m", "role": "tree item", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "description": "Use Enter or Space to select. Up and Down move between hierarchy items.", "extents": [15, 435, 146, 60], "actions": ["click"]}}
+{"at": "2026-12-08T01:17:29.418-05:00", "event": "snapshot", "label": "1000x700-return-wire-selected", "node_count": 56, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:29.522-05:00", "event": "screenshot", "label": "1000x700-return-wire-selected", "path": "1000x700-return-wire-selected.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+1000x700: selected Return wire; inspector matches; focused=True
+{"at": "2026-12-08T01:17:29.628-05:00", "event": "atspi-click", "target": "Load: 24.00 Ω resistive", "actions": 1, "ok": true, "node": {"name": "Load: 24.00 Ω resistive", "role": "tree item", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "description": "Use Enter or Space to select. Up and Down move between hierarchy items.", "extents": [15, 435, 146, 60], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.039: AT-SPI: Unknown signature so for RemoveAccessible
+1000x700: selected Load; inspector matches; focused=True
+{"at": "2026-12-08T01:17:30.400-05:00", "event": "atspi-click", "target": "Battery: 48 V · 20 Ah", "actions": 1, "ok": true, "node": {"name": "Battery: 48 V · 20 Ah", "role": "tree item", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "description": "Use Enter or Space to select. Up and Down move between hierarchy items.", "extents": [15, 230, 146, 60], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:30.811: AT-SPI: Unknown signature so for RemoveAccessible
+1000x700: selected Battery; inspector matches; focused=True
+{"at": "2026-12-08T01:17:31.230-05:00", "event": "atspi-click", "target": "Library", "actions": 1, "ok": true, "node": {"name": "Library", "role": "page tab", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "extents": [90, 234, 71, 29], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.649: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.650: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.650: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.650: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.650: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.650: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:31.650: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"at": "2026-12-08T01:17:31.886-05:00", "event": "snapshot", "label": "library-1000x700", "node_count": 53, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:31.984-05:00", "event": "screenshot", "label": "library-1000x700", "path": "library-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+LIBRARY heading/cue nodes: ['Show full details for Copper IACS / standard annealed conductor', 'Copy full ID and source references for Copper IACS / standard annealed conductor', 'Show full details for Aluminum 1350 EC H1x maximum', 'Copy full ID and source references for Aluminum 1350 EC H1x maximum', 'Scroll Properties upward, unavailable', 'Scroll Properties downward']
+{"at": "2026-12-08T01:17:32.443-05:00", "event": "atspi-click", "target": "Design", "actions": 1, "ok": true, "node": {"name": "Design", "role": "page tab", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "extents": [15, 234, 71, 29], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:32.851: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"at": "2026-12-08T01:17:32.951-05:00", "event": "atspi-click", "target": "Battery: 48 V · 20 Ah", "actions": 1, "ok": true, "node": {"name": "Battery: 48 V · 20 Ah", "role": "tree item", "focused": false, "selected": true, "enabled": true, "showing": true, "focusable": true, "description": "Use Enter or Space to select. Up and Down move between hierarchy items.", "extents": [15, 375, 146, 60], "actions": ["click"]}}
+1000x700: selected Battery; inspector matches; focused=True
+{"at": "2026-12-08T01:17:33.799-05:00", "event": "atspi-click", "target": "Show camera view controls", "actions": 1, "ok": true, "node": {"name": "Show camera view controls", "role": "button", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "description": "Shows the camera axes and six axis snap buttons.", "extents": [653, 438, 112, 30], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:17:34.213: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:34.213: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:34.213: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:34.213: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:34.213: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:34.213: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"at": "2026-12-08T01:17:34.486-05:00", "event": "snapshot", "label": "camera-controls-1000x700", "node_count": 59, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:34.599-05:00", "event": "screenshot", "label": "camera-controls-1000x700", "path": "camera-controls-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+CAMERA controls: ['Reset camera to default view', 'Collapse camera view controls', 'View from positive X side', 'View from negative X side', 'View from positive Y side', 'View from negative Y side', 'View from positive Z side', 'View from negative Z side']
+{"at": "2026-12-08T01:17:35.194-05:00", "event": "camera-action", "target": "View from positive X side", "ok": true}
+{"at": "2026-12-08T01:17:35.590-05:00", "event": "camera-action", "target": "Fit scene to viewport", "ok": true}
+{"at": "2026-12-08T01:17:35.989-05:00", "event": "camera-action", "target": "Reset camera to default view", "ok": true}
+{"at": "2026-12-08T01:17:36.579-05:00", "event": "snapshot", "label": "camera-reset-1000x700", "node_count": 59, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:36.690-05:00", "event": "screenshot", "label": "camera-reset-1000x700", "path": "camera-reset-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:36.799-05:00", "event": "simulation-action", "target": "Run 1 hour", "ok": true}
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.818: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:17:44.819: AT-SPI: Unknown signature so for RemoveAccessible
+{"at": "2026-12-08T01:17:45.286-05:00", "event": "snapshot", "label": "post-run-1000x700", "node_count": 115, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:45.401-05:00", "event": "screenshot", "label": "post-run-1000x700", "path": "post-run-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+POST-RUN named nodes: [{'name': 'Design', 'role': 'page tab', 'focused': False, 'selected': True, 'enabled': True, 'showing': True, 'focusable': True, 'extents': [15, 234, 71, 29], 'actions': ['click']}, {'name': 'Library', 'role': 'page tab', 'focused': False, 'selected': False, 'enabled': True, 'showing': True, 'focusable': True, 'extents': [90, 234, 71, 29], 'actions': ['click']}, {'name': 'Simulation started.', 'role': 'status bar', 'focused': False, 'selected': False, 'enabled': True, 'showing': True, 'focusable': False, 'extents': [11, 519, 1, 1]}, {'name': 'Simulation complete. Results are available.', 'role': 'status bar', 'focused': False, 'selected': False, 'enabled': True, 'showing': True, 'focusable': False, 'extents': [11, 519, 1, 1]}]
+{"at": "2026-12-08T01:17:46.051-05:00", "event": "atspi-click", "target": "Show Results view", "actions": 1, "ok": true, "node": {"name": "Show Results view", "role": "button", "focused": false, "selected": true, "enabled": true, "showing": true, "focusable": true, "description": "In Results view, Home scrolls to plots and End to the energy ledger. The Ledger and Tolerance controls jump to those sections. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.", "extents": [261, 56, 68, 29], "actions": ["click"]}}
+{"at": "2026-12-08T01:17:47.640-05:00", "event": "snapshot", "label": "results-top-1000x700", "node_count": 115, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:47.730-05:00", "event": "screenshot", "label": "results-top-1000x700", "path": "results-top-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:47.885-05:00", "event": "atspi-click", "target": "Previous retained simulation sample", "actions": 1, "ok": true, "node": {"name": "Previous retained simulation sample", "role": "button", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "description": "Moves only the selected report sample.", "extents": [652, 126, 68, 29], "actions": ["click"]}}
+{"at": "2026-12-08T01:17:48.782-05:00", "event": "snapshot", "label": "results-previous-sample-1000x700", "node_count": 115, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:48.891-05:00", "event": "screenshot", "label": "results-previous-sample-1000x700", "path": "results-previous-sample-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:49.066-05:00", "event": "atspi-click", "target": "Next retained simulation sample", "actions": 1, "ok": true, "node": {"name": "Next retained simulation sample", "role": "button", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "description": "Moves only the selected report sample.", "extents": [724, 126, 45, 29], "actions": ["click"]}}
+{"at": "2026-12-08T01:17:49.986-05:00", "event": "snapshot", "label": "results-final-sample-restored-1000x700", "node_count": 115, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:50.096-05:00", "event": "screenshot", "label": "results-final-sample-restored-1000x700", "path": "results-final-sample-restored-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:54.263-05:00", "event": "snapshot", "label": "results-lower-1000x700", "node_count": 115, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:54.372-05:00", "event": "screenshot", "label": "results-lower-1000x700", "path": "results-lower-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+RESULTS content: ['Previous retained simulation sample', 'Next retained simulation sample, unavailable', 'joules (J) selected for energy display', 'Selected sample values', 'Show exact sample values', 'Energy ledger entries, values in J; stored in joules', 'Residual tolerance assessment in joules', 'Final sample values']
+{"at": "2026-12-08T01:17:55.398-05:00", "event": "atspi-click", "target": "Use watt-hours (Wh) for energy display", "actions": 1, "ok": true, "node": {"name": "Use watt-hours (Wh) for energy display", "role": "radio button", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "extents": [293, 164, 37, 29], "actions": ["click"]}}
+{"at": "2026-12-08T01:17:56.294-05:00", "event": "snapshot", "label": "results-energy-wh-1000x700", "node_count": 115, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:56.391-05:00", "event": "screenshot", "label": "results-energy-wh-1000x700", "path": "results-energy-wh-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:56.698-05:00", "event": "atspi-click", "target": "Use kilowatt-hours (kWh) for energy display", "actions": 1, "ok": true, "node": {"name": "Use kilowatt-hours (kWh) for energy display", "role": "radio button", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "extents": [334, 164, 44, 29], "actions": ["click"]}}
+{"at": "2026-12-08T01:17:57.590-05:00", "event": "snapshot", "label": "results-energy-kwh-1000x700", "node_count": 115, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:17:57.681-05:00", "event": "screenshot", "label": "results-energy-kwh-1000x700", "path": "results-energy-kwh-1000x700.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [1420, 730], "size": [1000, 700], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:18:01.614-05:00", "event": "resize", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+
+(process:674718): atspi-WARNING **: 01:18:01.629: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:01.629: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:01.629: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:01.629: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"at": "2026-12-08T01:18:02.107-05:00", "event": "snapshot", "label": "results-top-1256x756", "node_count": 115, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:18:02.208-05:00", "event": "screenshot", "label": "results-top-1256x756", "path": "results-top-1256x756.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:18:02.394-05:00", "event": "atspi-click", "target": "Design", "actions": 1, "ok": true, "node": {"name": "Design", "role": "page tab", "focused": false, "selected": true, "enabled": true, "showing": true, "focusable": true, "extents": [19, 234, 102, 29], "actions": ["click"]}}
+{"at": "2026-12-08T01:18:02.987-05:00", "event": "atspi-click", "target": "Return wire: Cu · AWG 12 · 2.00 m", "actions": 1, "ok": true, "node": {"name": "Return wire: Cu · AWG 12 · 2.00 m", "role": "tree item", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "description": "Use Enter or Space to select. Up and Down move between hierarchy items.", "extents": [19, 495, 208, 60], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.396: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:03.397: AT-SPI: Unknown signature so for RemoveAccessible
+{"at": "2026-12-08T01:18:04.695-05:00", "event": "snapshot", "label": "1256x756-return-wire-selected", "node_count": 118, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:18:04.796-05:00", "event": "screenshot", "label": "1256x756-return-wire-selected", "path": "1256x756-return-wire-selected.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+1256x756: selected Return wire; inspector matches; focused=True
+{"at": "2026-12-08T01:18:04.990-05:00", "event": "atspi-click", "target": "Library", "actions": 1, "ok": true, "node": {"name": "Library", "role": "page tab", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "extents": [125, 234, 102, 29], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.409: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:05.410: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"at": "2026-12-08T01:18:05.898-05:00", "event": "snapshot", "label": "library-1256x756", "node_count": 118, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:18:06.015-05:00", "event": "screenshot", "label": "library-1256x756", "path": "library-1256x756.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:18:06.200-05:00", "event": "atspi-click", "target": "Design", "actions": 1, "ok": true, "node": {"name": "Design", "role": "page tab", "focused": false, "selected": false, "enabled": true, "showing": true, "focusable": true, "extents": [19, 234, 102, 29], "actions": ["click"]}}
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+
+(process:674718): atspi-WARNING **: 01:18:06.606: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: Unknown signature so for RemoveAccessible
+
+(process:674718): atspi-WARNING **: 01:18:06.607: AT-SPI: AddAccessible with unknown signature (so)(so)(so)iiassusau
+
+{"at": "2026-12-08T01:18:06.789-05:00", "event": "atspi-click", "target": "Show Results view", "actions": 1, "ok": true, "node": {"name": "Show Results view", "role": "button", "focused": false, "selected": true, "enabled": true, "showing": true, "focusable": true, "description": "In Results view, Home scrolls to plots and End to the energy ledger. The Ledger and Tolerance controls jump to those sections. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.", "extents": [329, 56, 68, 29], "actions": ["click"]}}
+{"at": "2026-12-08T01:18:08.004-05:00", "event": "snapshot", "label": "results-1256x756", "node_count": 118, "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+{"at": "2026-12-08T01:18:08.125-05:00", "event": "screenshot", "label": "results-1256x756", "path": "results-1256x756.png", "client": {"address": "0x55a675cc26b0", "mapped": true, "hidden": false, "visible": true, "acceptsInput": true, "at": [100, 100], "size": [1256, 756], "workspace": {"address": "3", "id": 3, "type": "normal", "name": "3"}, "floating": true, "monitor": 0, "class": "com.electrocad.workbench", "title": "ElectroCAD - 48 V discharge bench", "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "pid": 674725, "xwayland": false, "pinned": false, "pinFullscreened": false, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "allowedOverFullscreen": true, "grouped": [], "tags": [], "swallowing": "0x0", "focusHistoryID": 0, "inhibitingIdle": false, "xdgTag": "", "xdgDescription": "", "contentType": "none", "tearingHint": false, "stableId": "1800012d"}}
+Walkthrough complete: no project field edit, project save, or fixture mutation.

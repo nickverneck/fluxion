@@ -1,0 +1,7 @@
+Workbench process after cleanup: none.
+Workspace restored to 2; original Ghostty (workspace 1) and Chrome (workspace 2) clients remain; no temporary Workbench client remains.
+Cursor restored to (353, 295).
+Monitor restored to HDMI-A-1 3840x2160, scale 1.
+toolkit-accessibility=false; screen-reader-enabled=false; AT-SPI IsEnabled=false.
+Hyprland configuration SHA-256 matches before/after.
+Chrome page title changed during the run because its live page content updated; client identity, pid, workspace, and geometry remained the same.
