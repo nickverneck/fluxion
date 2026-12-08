@@ -1,0 +1,10 @@
+Review date: 2026-12-08
+Revision: 3d7d8c66a168b80cc09d0833c8972f3d766b7f55
+Hyprland: 0.57.2
+Session: native Wayland, WAYLAND_DISPLAY=wayland-1
+Monitor: HDMI-A-1, 3840x2160, scale 1
+Workbench client sizes: 1256x756 and 1000x700
+XWayland: false
+Input: AT-SPI and Hyprland-injected shortcut/pointer events
+Screen reader: not enabled
+AT-SPI/toolkit accessibility were temporarily enabled for inspection and restored to false.

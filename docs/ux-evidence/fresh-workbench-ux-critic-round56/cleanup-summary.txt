@@ -1,0 +1,6 @@
+Workbench process closed; no project file opened or saved.
+Active workspace restored to 4 with zero windows.
+Original Ghostty (workspace 1) and Chrome (workspace 2) clients remain.
+Cursor restored to (3839,1080).
+HDMI-A-1 remains 3840x2160, scale 1; Hyprland config SHA-256 unchanged.
+AT-SPI status and toolkit-accessibility restored to false.
