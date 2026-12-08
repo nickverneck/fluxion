@@ -1,0 +1,123 @@
+{
+  "purpose": "Native before/after state comparison during view-only manual XYZ route measurement.",
+  "before_snapshot": "fixture-loaded-1000.json",
+  "after_snapshot": "xyz-13m-1256.json",
+  "before_window": {
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 70 point outbound context UX fixture",
+    "pid": 692077,
+    "xwayland": false,
+    "size": [
+      1000,
+      700
+    ]
+  },
+  "after_window": {
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 70 point outbound context UX fixture",
+    "pid": 692077,
+    "xwayland": false,
+    "size": [
+      1256,
+      756
+    ]
+  },
+  "window_size_change_expected": true,
+  "semantic_project_run_energy_nodes_before": [
+    {
+      "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+      "role": "status bar",
+      "description": ""
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+      "role": "tree item",
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 1.02 m",
+      "role": "tree item",
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Load: 10.00 Ω resistive",
+      "role": "tree item",
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Project opened · next run starts at t = 0 s",
+      "role": "panel",
+      "description": ""
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state."
+    },
+    {
+      "name": "Simulation result metrics",
+      "role": "panel",
+      "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+    }
+  ],
+  "semantic_project_run_energy_nodes_after": [
+    {
+      "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+      "role": "status bar",
+      "description": ""
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+      "role": "tree item",
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 1.02 m",
+      "role": "tree item",
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Load: 10.00 Ω resistive",
+      "role": "tree item",
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Project opened · next run starts at t = 0 s",
+      "role": "panel",
+      "description": ""
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state."
+    },
+    {
+      "name": "Simulation result metrics",
+      "role": "panel",
+      "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+    }
+  ],
+  "semantic_project_run_energy_state_equal": true,
+  "visible_run_status": "Project opened · next run starts at t = 0 s",
+  "simulation_report_samples": "none before and after",
+  "energy_metrics": "unavailable placeholders before and after",
+  "manual_measurement": {
+    "name": "Outbound wire point P1 to manual coordinate geometric separation",
+    "description": "Full-precision f64 SI values: 3D straight-line separation = 1.3000000000000000e1 m to temporary target XYZ = (3.0000000000000000e0, 4.0000000000000000e0, 1.2000000000000000e1) m. The coordinate is view-only and is not saved as project geometry. Distance, including zero distance, does not imply physical contact or electrical connectivity."
+  },
+  "fixture": "docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+  "fixture_sha256_worktree": "883b028e019f33f79d5512c0c291c5f9b7c4949d8a82b3b31183b683c7f58f7c",
+  "fixture_sha256_HEAD": "883b028e019f33f79d5512c0c291c5f9b7c4949d8a82b3b31183b683c7f58f7c",
+  "fixture_matches_HEAD": true,
+  "fixture_git_status": "clean"
+}

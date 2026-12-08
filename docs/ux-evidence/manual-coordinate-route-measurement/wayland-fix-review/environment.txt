@@ -1,0 +1,11 @@
+Date: 2026-12-08T03:37:16-05:00
+Hyprland: Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 clean (VERSION: bump to 0.57.2).
+WAYLAND_DISPLAY=wayland-1
+Client PID: 700015
+Client class: com.electrocad.workbench
+Native Wayland (xwayland=False)
+Workspace: 3
+Window sizes: 1000x700 and 1256x756 logical px, at scale 1
+Accessibility: AT-SPI bus property enabled temporarily for inspection; gsettings toolkit-accessibility remained false. Orca unavailable, so no spoken output test.
+Input: pointer coordinates and keyboard shortcuts delivered through Hyprland's Lua input dispatch; AT-SPI actions used to select component/mode; clipboard was empty before fixture-path paste and cleared immediately afterward.
+Build/launch: cargo +1.97.1 build --manifest-path prototypes/workbench-ui/Cargo.toml (passed); run.sh launched from repository root with CARGO_TARGET_DIR=prototypes/workbench-ui/target.

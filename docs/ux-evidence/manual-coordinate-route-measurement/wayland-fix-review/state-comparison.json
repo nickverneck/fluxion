@@ -1,0 +1,483 @@
+{
+  "captured_at": "2026-12-08T03:37:16-05:00",
+  "purpose": "Project, selected source, simulation and energy state before and after the view-only coordinate measurement.",
+  "before_snapshot": "xyz-zero-before-measure.json",
+  "after_snapshot": "xyz-zero-measured-1000.json",
+  "before_window": {
+    "address": "0x55a675cc26b0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "workspace": {
+      "address": "3",
+      "id": 3,
+      "type": "normal",
+      "name": "3"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 70 point outbound context UX fixture",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 700015,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "18000135"
+  },
+  "after_window": {
+    "address": "0x55a675cc26b0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "workspace": {
+      "address": "3",
+      "id": 3,
+      "type": "normal",
+      "name": "3"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 70 point outbound context UX fixture",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 700015,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "18000135"
+  },
+  "semantic_nodes_before": [
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "description": "No active or paused simulation to cancel"
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "description": "Pause after the current fixed simulation step completes."
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target."
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state."
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Advance exactly one fixed simulation step, then pause."
+    },
+    {
+      "name": "Project opened · next run starts at t = 0 s",
+      "role": "panel",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      }
+    },
+    {
+      "name": "Simulation result metrics",
+      "role": "panel",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+    },
+    {
+      "name": "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C",
+      "role": "panel",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      }
+    },
+    {
+      "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+      "role": "status bar",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      }
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Load: 10.00 Ω resistive",
+      "role": "tree item",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+      "role": "tree item",
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 1.02 m",
+      "role": "tree item",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    }
+  ],
+  "semantic_nodes_after": [
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "description": "No active or paused simulation to cancel"
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "description": "Pause after the current fixed simulation step completes."
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target."
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state."
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Advance exactly one fixed simulation step, then pause."
+    },
+    {
+      "name": "Project opened · next run starts at t = 0 s",
+      "role": "panel",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      }
+    },
+    {
+      "name": "Simulation result metrics",
+      "role": "panel",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+    },
+    {
+      "name": "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C",
+      "role": "panel",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      }
+    },
+    {
+      "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+      "role": "status bar",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      }
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Load: 10.00 Ω resistive",
+      "role": "tree item",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 17.93 m",
+      "role": "tree item",
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 1.02 m",
+      "role": "tree item",
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    }
+  ],
+  "semantic_state_equal": true,
+  "selected_source_before_after": "Outbound route point P1 remains selected.",
+  "manual_measurement_accessible_node": {
+    "name": "Outbound wire point P1 to manual coordinate geometric separation",
+    "role": "status bar",
+    "states": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true,
+      "focusable": false,
+      "visible": true
+    },
+    "children": 0,
+    "actions": [],
+    "extents": [
+      797,
+      409,
+      184,
+      56
+    ],
+    "description": "Full-precision f64 SI values: 3D straight-line separation = 0.0000000000000000e0 m to temporary target XYZ = (0.0000000000000000e0, 0.0000000000000000e0, 0.0000000000000000e0) m. The coordinate is view-only and is not saved as project geometry. Distance, including zero distance, does not imply physical contact or electrical connectivity."
+  },
+  "final_route_mode_accessibility_node": {
+    "name": "Outbound wire to Return geometric separation from P1 to P1",
+    "role": "status bar",
+    "states": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true,
+      "focusable": false,
+      "visible": true
+    },
+    "children": 0,
+    "actions": [],
+    "extents": [
+      977,
+      346,
+      256,
+      132
+    ],
+    "description": "Full-precision f64 SI value: geometric 3D straight-line separation = 0.0000000000000000e0 m. Distance alone does not imply physical contact or electrical connectivity."
+  },
+  "run_state": "Project opened · next run starts at t = 0 s; no run was started; simulation result metrics remain unavailable.",
+  "energy_state": "Battery, wire-temperature and residual metrics remain unavailable placeholders; no ledger report sample was created.",
+  "fixture_path": "docs/ux-evidence/selected-point-context-wayland-2026-12-01/70-point-outbound-route.json",
+  "fixture_sha256_worktree": "883b028e019f33f79d5512c0c291c5f9b7c4949d8a82b3b31183b683c7f58f7c",
+  "fixture_sha256_HEAD": "883b028e019f33f79d5512c0c291c5f9b7c4949d8a82b3b31183b683c7f58f7c",
+  "fixture_matches_HEAD": true,
+  "accessibility_state": "org.a11y.Status.IsEnabled was temporarily enabled for AT-SPI inspection; baseline and restored value are false. toolkit-accessibility stayed false."
+}

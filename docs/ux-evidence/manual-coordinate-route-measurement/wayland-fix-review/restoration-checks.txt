@@ -1,0 +1,11 @@
+Restoration checks — 2026-12-08
+
+- Before review: active workspace 2; workspace list 1 and 2; Chrome PID 628737 active on workspace 2; cursor (353, 295).
+- After review: active workspace 2; workspace list again contains only 1 and 2; Chrome PID 628737 is active on workspace 2; cursor (353, 295).
+- Workbench PID 700015: closed; absent from Hyprland clients and process table.
+- Accessibility: org.a11y.Status.IsEnabled restored to false; org.gnome.desktop.interface toolkit-accessibility remained false.
+- Clipboard: empty before fixture-path paste; cleared after paste.
+- No project save, simulation run, report sample, or energy-ledger mutation occurred.
+- The live market value in Chrome’s title changed while the review ran; Chrome was not interacted with.
+
+Raw checks: desktop-before.txt and desktop-after.txt. Captures: desktop-before.png and desktop-after.png.
