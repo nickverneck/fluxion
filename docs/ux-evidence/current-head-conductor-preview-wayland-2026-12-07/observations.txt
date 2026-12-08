@@ -1,0 +1,40 @@
+Native Hyprland Wayland, display 3840×2160 at scale 1. Workbench xwayland=false.
+
+Results scroll count from top to all six field metrics and the full caveat:
+- 1000×700: six activations of Scroll Results downward. Each control reports a step of up to 160 px. At five steps the six metric tiles were visible but the caveat was below the viewport; at six steps the caveat fit.
+- 1256×756: five activations. At step five, live AT-SPI extents were Jz [253,330,229,50], Joule heating [718,384,229,50], and the full caveat [253,438,694,76], ending at y=514 inside the Results viewport ending at y=533.
+
+Keyboard sequence at 1000×700, starting from focused Show Results view:
+1 Previous retained simulation sample
+2 Next retained simulation sample
+3 Current chart
+4 Terminal/load chart
+5 Wire temp chart
+6 Show exact data details for Current chart
+7 Show exact data details for Terminal/load chart
+8 Show exact data details for Wire temp chart
+9 Show exact sample values
+10 J energy display radio group
+11 Battery capacity entry
+12 Apply capacity
+13 Internal resistance entry
+14 Apply resistance
+15 Nominal voltage entry
+16 Apply nominal voltage
+17 Voltage cutoff entry
+18 Apply cutoff
+19–21 Magnetic probe X/Y/Z entries
+22–23 Outbound/Return current direction radios
+24–25 Battery positive/negative terminal location buttons
+26 Return conductor preview radio
+
+At step 26 the Return preview radio was visibly focused and the preview heading/control was revealed, but field values remained below the visible Results region. Jz's AT-SPI bounds began at y=613 and the caveat at y=721. A PageDown event did not move the Results scroll position. The Results scroll buttons were accessible in the tree and invokable as AT-SPI actions but were not encountered in sequential Tab traversal.
+
+Sample and ledger state:
+- Previous moved the selected sample from report 3600 at 3600 s to report 3599 at 3599 s.
+- All eight accessible cumulative ledger item names were identical before and after preview selection/sample navigation. See `keyboard-sample-atspi-1000x700.json`.
+- Outbound/Return preview choice descriptions state that the choice does not modify design, simulation, report, or ledger. Project title remained NEW PROJECT.
+
+Cleanup:
+- Original workspace 2 and its Chrome client remained; original Ghostty client remained on workspace 1.
+- Workbench was closed without saving. `toolkit-accessibility=false`, `screen-reader-enabled=false`, AT-SPI `IsEnabled=false`, and cursor `(353,295)` were restored and verified.

@@ -1,0 +1,201 @@
+{
+  "client": {
+    "address": "0x55a675cc26b0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1000,
+      700
+    ],
+    "workspace": {
+      "address": "2",
+      "id": 2,
+      "type": "normal",
+      "name": "2"
+    },
+    "floating": true,
+    "monitor": 0,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - 48 V discharge bench",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 639093,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "18000128"
+  },
+  "ledger_before": [
+    "Battery chemical decrease: 344147.72773962107 J",
+    "Battery internal-resistance heat: 1142.338527279642 J",
+    "Battery polarization-resistor heat: 0 J",
+    "Polarization-capacitor stored energy change: 0 J",
+    "Load energy: 342701.5581839193 J",
+    "Wire stored heat · aggregate: 14.827233644932315 J",
+    "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+    "Numerical residual: -0.00000002976059931825148 J"
+  ],
+  "ledger_after": [
+    "Battery chemical decrease: 344147.72773962107 J",
+    "Battery internal-resistance heat: 1142.338527279642 J",
+    "Battery polarization-resistor heat: 0 J",
+    "Polarization-capacitor stored energy change: 0 J",
+    "Load energy: 342701.5581839193 J",
+    "Wire stored heat · aggregate: 14.827233644932315 J",
+    "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+    "Numerical residual: -0.00000002976059931825148 J"
+  ],
+  "ledger_unchanged": true,
+  "radio_after_left": [
+    {
+      "name": "Outbound conductor preview, selected",
+      "role": "radio button",
+      "focused": true,
+      "selected": true,
+      "enabled": true,
+      "showing": true,
+      "focusable": true,
+      "description": "Select the outbound wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger.",
+      "extents": [
+        185,
+        229,
+        291,
+        31
+      ],
+      "actions": [
+        "click"
+      ]
+    },
+    {
+      "name": "Return conductor preview",
+      "role": "radio button",
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true,
+      "focusable": true,
+      "description": "Select the return wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger.",
+      "extents": [
+        480,
+        229,
+        289,
+        31
+      ],
+      "actions": [
+        "click"
+      ]
+    }
+  ],
+  "radio_after_space": [
+    {
+      "name": "Outbound conductor preview",
+      "role": "radio button",
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true,
+      "focusable": true,
+      "description": "Select the outbound wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger.",
+      "extents": [
+        185,
+        229,
+        289,
+        31
+      ],
+      "actions": [
+        "click"
+      ]
+    },
+    {
+      "name": "Return conductor preview, selected",
+      "role": "radio button",
+      "focused": true,
+      "selected": true,
+      "enabled": true,
+      "showing": true,
+      "focusable": true,
+      "description": "Select the return wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger.",
+      "extents": [
+        478,
+        229,
+        291,
+        31
+      ],
+      "actions": [
+        "click"
+      ]
+    }
+  ],
+  "selected_radio_after_space": [
+    {
+      "name": "Return conductor preview, selected",
+      "role": "radio button",
+      "focused": false,
+      "selected": true,
+      "enabled": true,
+      "showing": true,
+      "focusable": true,
+      "description": "Select the return wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger.",
+      "extents": [
+        479,
+        229,
+        290,
+        29
+      ],
+      "actions": [
+        "click"
+      ]
+    }
+  ],
+  "field_readout": {
+    "name": "Selected report local conductor surface values",
+    "role": "panel",
+    "focused": false,
+    "selected": false,
+    "enabled": true,
+    "showing": true,
+    "focusable": false,
+    "description": "Report 3599 of 3600. Exact retained report time = 3599 s; exact current magnitude = 1.9915955384195454 A. Local +Z follows conventional current. Return conductor, AWG 12. Exact nominal bare radius = 0.001026262694246974 m; exact post-step simulation wire temperature = 25.327233609873584 °C. Wire temperature is display only and is not used by this reference-temperature preview. Copper IACS / standard annealed conductor · EM reference 20.0 °C. Carrier density is an ideal free-electron estimate (1 electron/atom), not measured; source-property limits are below.. Exact computed surface values: Jz = 601913.6438159215 A/m²; Electron drift = -0.000044592246191447826 m/s; Ez = 0.010377593133030301 V/m; Bθ · self-field = 0.00038812587640982775 T; Sr · outward + = -3.2052312906571077 W/m²; Joule heating = 0.02066796818327646 W/m.",
+    "extents": [
+      185,
+      262,
+      584,
+      234
+    ]
+  },
+  "sample_values": {
+    "name": "Selected sample values",
+    "role": "panel",
+    "focused": false,
+    "selected": false,
+    "enabled": true,
+    "showing": true,
+    "focusable": false,
+    "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, and end-of-step conductor temperatures for the sample selected in the pinned Results navigation row. Interval energy totals are reported separately.",
+    "extents": [
+      176,
+      -154,
+      602,
+      120
+    ]
+  }
+}
