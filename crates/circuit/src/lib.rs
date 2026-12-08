@@ -3400,7 +3400,10 @@ mod tests {
         circuit
     }
 
-    fn synthetic_stiff_diode_current_source_circuit(reverse_elements: bool) -> Circuit {
+    fn synthetic_stiff_diode_current_source_circuit(
+        reverse_elements: bool,
+        saturation_current: f64,
+    ) -> Circuit {
         let mut circuit = Circuit::new();
         let node = circuit.add_node("junction").unwrap();
         let add_source = |circuit: &mut Circuit| {
@@ -3416,7 +3419,7 @@ mod tests {
                     "D1",
                     node.clone(),
                     NodeId::ground(),
-                    amps(1.0e-18),
+                    amps(saturation_current),
                     1.0,
                     kelvins(300.0),
                 )
@@ -4677,65 +4680,86 @@ mod tests {
 
     #[test]
     fn solves_stiff_shockley_diode_with_current_source_against_inverse_law() {
-        // Synthetic ideal Shockley diode at a fixed 300 K. Its differential
-        // conductance changes by about 1e15 between the zero-voltage initial
-        // tangent and the 1 mA root, exercising a large tangent-conductance
-        // change without changing the solver policy. This is not a calibrated
-        // device model and excludes reverse breakdown, junction charge,
-        // series resistance, temperature dependence, and self-heating.
+        // Synthetic ideal Shockley diodes at a fixed 300 K. Sweeping Is from
+        // 1e-3 A to 1e-18 A changes the root-to-initial tangent-conductance
+        // ratio from 2 to about 1e15. This is an algorithm/reference sweep,
+        // not a calibrated material or device envelope, and excludes reverse
+        // breakdown, junction charge, series resistance, temperature
+        // dependence, and self-heating.
         let source_current: f64 = 1.0e-3;
-        let saturation_current: f64 = 1.0e-18;
         let emission_coefficient: f64 = 1.0;
         let temperature_k: f64 = 300.0;
         let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
 
-        // Independent inverse Shockley law, not MNA, a Newton solve, or a
-        // numerical root finder: V = n*VT*ln(1 + I/Is).
-        let expected_voltage =
-            emission_coefficient * thermal_voltage * (source_current / saturation_current).ln_1p();
-        let expected_diode_current = saturation_current
-            * (expected_voltage / (emission_coefficient * thermal_voltage)).exp_m1();
-        let initial_tangent = saturation_current / (emission_coefficient * thermal_voltage);
-        let root_tangent = saturation_current / (emission_coefficient * thermal_voltage)
-            * (expected_voltage / (emission_coefficient * thermal_voltage)).exp();
-        close(expected_voltage, 0.892_896_439_984_975_7, 2.0e-15);
-        close(expected_diode_current, source_current, 2.0e-15);
-        close(initial_tangent, 3.868_172_707_183_36e-17, 2.0e-32);
-        close(root_tangent, 0.038_681_727_071_833_566, 2.0e-17);
-        close(root_tangent / initial_tangent, 1.0e15, 2.0);
+        // Pinned values are evaluated from the stable inverse law
+        // V = n*VT*ln1p(I/Is), independently of MNA/Newton.
+        let cases = [
+            (1.0e-3, 0.017_919_240_763_804_1, 2.0),
+            (1.0e-6, 0.178_605_127_079_392_55, 1_001.0),
+            (1.0e-12, 0.535_737_864_016_837_4, 1_000_000_001.0),
+            (1.0e-18, 0.892_896_439_984_975_7, 1_000_000_000_000_001.0),
+        ];
 
-        for reverse_elements in [false, true] {
-            let circuit = synthetic_stiff_diode_current_source_circuit(reverse_elements);
-            let default_result = circuit.solve_dc().unwrap();
-            let explicit_50 = circuit
-                .solve_dc_with_options(DcNewtonOptions {
-                    max_iterations: 50,
-                    ..DcNewtonOptions::default()
-                })
-                .unwrap();
-            for result in [&default_result, &explicit_50] {
-                let voltage = result
-                    .node_voltage(&NodeId::new("junction").unwrap())
-                    .unwrap()
-                    .get();
-                let diode_current = result.branch_current("D1").unwrap().get();
-                let reported_source_current = result.branch_current("I1").unwrap().get();
+        for (saturation_current, golden_voltage, golden_tangent_ratio) in cases {
+            let expected_voltage = emission_coefficient
+                * thermal_voltage
+                * (source_current / saturation_current).ln_1p();
+            let expected_diode_current = saturation_current
+                * (expected_voltage / (emission_coefficient * thermal_voltage)).exp_m1();
+            let initial_tangent = saturation_current / (emission_coefficient * thermal_voltage);
+            // exp(V/VT)=1+I/Is at the reference root. Using this identity
+            // keeps the independent root tangent finite and well-scaled.
+            let expected_tangent_ratio = 1.0 + source_current / saturation_current;
+            let root_tangent = initial_tangent * expected_tangent_ratio;
+            close(expected_voltage, golden_voltage, 2.0e-15);
+            close(expected_diode_current, source_current, 2.0e-15);
+            close(
+                expected_tangent_ratio,
+                golden_tangent_ratio,
+                golden_tangent_ratio * 2.0e-14,
+            );
+            close(
+                root_tangent / initial_tangent,
+                golden_tangent_ratio,
+                golden_tangent_ratio * 2.0e-14,
+            );
 
-                close(voltage, expected_voltage, 2.0e-12);
-                close(diode_current, expected_diode_current, 2.0e-15);
-                close(reported_source_current, source_current, 2.0e-15);
-                assert!(voltage > 0.0);
-                assert!(diode_current > 0.0);
-                assert!(reported_source_current > 0.0);
+            for reverse_elements in [false, true] {
+                let circuit = synthetic_stiff_diode_current_source_circuit(
+                    reverse_elements,
+                    saturation_current,
+                );
+                let default_result = circuit.solve_dc().unwrap();
+                let explicit_50 = circuit
+                    .solve_dc_with_options(DcNewtonOptions {
+                        max_iterations: 50,
+                        ..DcNewtonOptions::default()
+                    })
+                    .unwrap();
+                for result in [&default_result, &explicit_50] {
+                    let voltage = result
+                        .node_voltage(&NodeId::new("junction").unwrap())
+                        .unwrap()
+                        .get();
+                    let diode_current = result.branch_current("D1").unwrap().get();
+                    let reported_source_current = result.branch_current("I1").unwrap().get();
 
-                // The source is ground-to-node and the diode is node-to-
-                // ground, so their positive reference currents cancel at
-                // this one-node KCL equation.
-                close(diode_current - reported_source_current, 0.0, 2.0e-15);
-                assert!(result.componentwise_backward_error() <= 1.0e-12);
-                assert_eq!(result.matrix_order(), 1);
+                    close(voltage, expected_voltage, 2.0e-12);
+                    close(diode_current, expected_diode_current, 2.0e-15);
+                    close(reported_source_current, source_current, 2.0e-15);
+                    assert!(voltage > 0.0);
+                    assert!(diode_current > 0.0);
+                    assert!(reported_source_current > 0.0);
+
+                    // The source is ground-to-node and the diode is node-to-
+                    // ground, so their positive reference currents cancel at
+                    // this one-node KCL equation.
+                    close(diode_current - reported_source_current, 0.0, 2.0e-15);
+                    assert!(result.componentwise_backward_error() <= 1.0e-12);
+                    assert_eq!(result.matrix_order(), 1);
+                }
+                assert_eq!(default_result, explicit_50);
             }
-            assert_eq!(default_result, explicit_50);
         }
     }
 

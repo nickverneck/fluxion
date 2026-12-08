@@ -1,30 +1,42 @@
-# Current-source-driven Shockley stiffness reference
+# Current-source-driven Shockley tangent-conductance sweep
 
 ## Scope
 
-Added one test-only DC reference for a single node connected to a ground-to-node
-`1 mA` ideal current source and a node-to-ground fixed-temperature Shockley
-diode (`Is=1e-18 A`, `n=1`, `T=300 K`). The inverse Shockley relation gives
-`V=VT*ln1p(I/Is)=0.8928964399849757 V`, independently of MNA/Newton. The
-reference checks the golden root, both positive `1 mA` branch-current
-conventions, one-node KCL, and the original-equation componentwise backward
-error for default and explicit `max_iterations=50` solves, in both source/diode
-insertion orders.
+The existing test-only DC reference now sweeps a single node connected to a
+ground-to-node `1 mA` ideal current source and a node-to-ground fixed-temperature
+Shockley diode (`n=1`, `T=300 K`) over `Is=[1e-3,1e-6,1e-12,1e-18] A`. The
+independent inverse Shockley law `V=VT*ln1p(I/Is)` pins the roots:
 
-At the zero-volt initial state, the diode differential conductance is
-`Is/VT≈3.86817270718336e-17 S`; at the closed-form root it is
-`(Is/VT)*exp(V/VT)≈0.038681727071833566 S`, a change of about `1e15`. This
-records a large local tangent-conductance change for this fixture; it is not a
-matrix condition number or a general convergence guarantee, and it changes no
-solver policy. The synthetic ideal finite-temperature model excludes
-reverse breakdown, charge storage, series resistance, temperature dependence,
-and self-heating. It is not a calibrated diode model or a claim of general
-nonlinear convergence.
+| `Is` (A) | Reference node voltage (V) | Root/initial tangent-conductance ratio `1+I/Is` |
+|---:|---:|---:|
+| `1e-3` | `0.0179192407638041` | `2` |
+| `1e-6` | `0.17860512707939255` | `1001` |
+| `1e-12` | `0.5357378640168374` | `1e9+1` |
+| `1e-18` | `0.8928964399849757` | `1e15+1` |
 
-The golden root uses `2e-15 V`, appropriate for the closed-form f64 evaluation.
-The solved node uses `2e-12 V`, twice the configured `1e-12 V` absolute update
-tolerance. Branch currents and KCL use `2e-15 A`; componentwise backward error
-must be `<=1e-12`. No dependency, UI, or production solver change was made.
+The ratio follows from the analytical diode differential conductance
+`g=(Is/VT)*exp(V/VT)` and the inverse-law identity `exp(V/VT)=1+I/Is`. It
+spans about fifteen orders of magnitude from the zero-volt initial tangent to
+the root. This synthetic parameter range is an algorithm/reference sweep, not
+a calibrated material or device envelope, a matrix condition number, or a
+general convergence guarantee.
+
+For every `Is`, the reference checks the golden root, positive `1 mA`
+source/diode branch currents under the ground-to-node and node-to-ground
+conventions, one-node KCL, and original-equation componentwise backward error
+for default and explicit `max_iterations=50` solves, in both source/diode
+insertion orders. Golden roots use `2e-15 V`, suitable for the closed-form
+binary64 evaluation; solved nodes use `2e-12 V`, twice the configured
+`1e-12 V` absolute update tolerance. Branch currents and KCL use `2e-15 A`;
+componentwise backward error must be `<=1e-12`.
+
+The earlier [source review](source-review.md) covered the original
+`Is=1e-18 A` case only. A fresh independent review of the four-case range sweep
+approved its values, signs, initialization premise, and limits with no
+blockers; see [range-review.md](range-review.md). It notes that explicit
+`max_iterations=50` matches the current default cap and that this sweep does
+not establish general convergence. No solver policy, dependency, or production
+behavior changed.
 
 ## Validation
 
@@ -33,19 +45,13 @@ Commands and results from `/home/nick/dev/fluxion`:
 | Command | Result |
 |---|---|
 | `cargo test -p electrocad-circuit solves_stiff_shockley_diode_with_current_source_against_inverse_law` | Passed: 1 test, 0 failed. |
-| `cargo test -p electrocad-circuit --all-targets` | Passed: 87 circuit library tests and 37 example tests; zero failures. Example targets without tests also completed successfully. |
+| `cargo test -p electrocad-circuit --all-targets` | Passed: 87 library tests and 37 example tests (124 total), 0 failed. |
 | `cargo clippy -p electrocad-circuit --all-targets -- -D warnings` | Passed with no warnings. |
 | `cargo check --workspace --all-targets` | Passed. |
-| `cargo fmt --all` | Passed; formatting applied. |
+| `cargo fmt --all` | Passed. |
 | `cargo fmt --all -- --check` | Passed. |
 | `git diff --check` | Passed. |
 
-The focused test passed under both option paths and both insertion orders. The
-current solver did not fail this reference, so no solver-policy change was
+All four saturation-current cases passed the focused solve with both option
+paths and insertion orders. No case failed, so no solver-policy change was
 needed.
-
-Fresh independent numerical review approved the inverse-law reference, signs,
-KCL, initialization premise, and tolerances with no blockers. It notes that
-explicit `max_iterations=50` matches the current default cap, and that the
-tangent ratio is local to this diode fixture rather than a matrix condition
-number or general convergence claim; see the [source review](source-review.md).
