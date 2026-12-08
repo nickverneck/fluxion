@@ -7,6 +7,7 @@
 
 mod discharge;
 mod export;
+mod materials;
 mod solid_round_conductor;
 
 pub use discharge::{
@@ -15,6 +16,7 @@ pub use discharge::{
     RouteVertexEndpoint, StoredRouteCurrentDirection,
 };
 pub use export::write_magnetic_field_frames_csv;
+pub use materials::ElectromagneticMaterialProfile;
 pub use solid_round_conductor::{
     ResistivityTemperaturePoint, RoundConductorError, RoundConductorFieldSample,
     RoundConductorProperties, SolidRoundConductor, TemperatureResistivityTable,

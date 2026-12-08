@@ -1,9 +1,13 @@
 # Built-in conductor material profiles
 
 Reviewed 2026-11-27. This note documents the source-backed profiles exposed by
-`Material::profile()` in `crates/simulation/src/lib.rs`. They are bounded
-engineering approximations for the lumped MVP, not material certificates or
-validation of the complete electrical/thermal model.
+`Material::profile()` in `crates/simulation/src/lib.rs` and separate
+reference-only electromagnetic profiles in `crates/electromagnetics`. They are
+bounded engineering approximations, not material certificates or validation
+of the complete electrical/thermal or electromagnetic model.
+
+The electromagnetic carrier-density section below was added 2026-12-07; the
+original lumped-profile source review date remains 2026-11-27.
 
 ## Profiles in the MVP
 
@@ -16,6 +20,47 @@ The density and specific heat are held constant at their room-temperature profil
 values. Their source points do not establish temperature-independent behavior
 across the full model range. Each profile exposes its name, SI values, reference
 temperature, range, provenance, and source links for UI and result metadata.
+
+## Electromagnetic carrier-density estimates
+
+The steady solid-round-conductor preview uses a free-electron number density
+for the drift-velocity relation. The two built-in electromagnetic reference
+profiles derive an explicitly ideal estimate from the existing material
+profile's mass density at 20 °C:
+
+```text
+n_e = z * rho_mass * N_A / M
+```
+
+Here `M` is elemental molar mass, `N_A = 6.02214076e23 mol⁻¹` is the exact
+Avogadro constant, and `z` is an assumed mobile-electron count per atom. The
+Copper IACS profile uses `z = 1`; the Aluminum 1350 profile uses `z = 3`, based
+on their neutral-atom outer-electron configurations. These are ideal
+free-electron-model assumptions, not measured carrier densities or claims
+about a full band-structure model. The aluminum estimate applies elemental
+aluminum's molar mass and three-electron assumption to 1350 alloy density;
+alloying-element differences are omitted. No statistical uncertainty is
+available for this approximation.
+
+Using `rho_mass = 8890 kg/m³` and `M = 0.063546 kg/mol`, the copper estimate is
+`8.424893991e28 m⁻³`. Using `rho_mass = 2705 kg/m³` and
+`M = 0.026981538 kg/mol`, the aluminum estimate is `1.811226338e29 m⁻³`.
+These rounded display values are independently checked against the formula in
+tests. The electromagnetic profile IDs version the carrier-count assumptions
+separately from the existing persisted electrical/thermal material profile
+IDs.
+
+| Electromagnetic profile ID | Existing material profile ID |
+|---|---|
+| `copper_iacs_round_conductor_em_v1` | `copper_iacs_standard_annealed_v1` |
+| `aluminum_1350_ec_h1x_round_conductor_em_v1` | `aluminum_1350_ec_h1x_maximum_v1` |
+
+These electromagnetic profiles use only each material's reference resistivity
+at 20 °C. Their valid temperature range is therefore limited to that reference
+point. In particular, the existing `alpha_R` values below describe effective
+wire resistance and are not used to fabricate a volumetric resistivity curve.
+Temperature-dependent electromagnetic sampling requires an explicit caller
+table as documented in [analytical magnetics](analytical-magnetics.md#solid-round-conductor-steady-current-preview).
 
 ## Resistance law and coefficient convention
 
@@ -93,10 +138,14 @@ not typical values or statistical uncertainties.
 
 - NBS/NIST, [*Copper Wire Tables*, NBS Handbook 100 (1966)](https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf): IACS electrical reference, resistance coefficient, linearity discussion, and conductor density. Accessed 2026-11-27.
 - NIST, [Chemistry WebBook / JANAF: copper solid heat capacity](https://webbook.nist.gov/cgi/inchi?ID=C7440508&Table=on&Type=JANAFS): used as a room-temperature elemental-Cu specific-heat proxy. Accessed 2026-11-27.
+- NIST, [Atomic Weights and Isotopic Compositions for Copper](https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Cu): standard atomic weight used in the ideal carrier-density estimate. Accessed 2026-12-07.
+- NIST, [Copper elemental data](https://physics.nist.gov/cgi-bin/Elements/elInfo.pl?element=29): neutral copper ground-state configuration used to state the one-electron-per-atom assumption. Accessed 2026-12-07.
 - ASM International, [*Properties of Wrought Aluminum and Aluminum Alloys*, ASM Handbook chapter DOI](https://doi.org/10.31399/asm.hb.v02.a0001060): 1350 EC grade, resistivity maxima, density, and specific heat. The chapter is also cataloged/hosted by NIST materials data; [the cataloged PDF endpoint](https://materialsdata.nist.gov/bitstream/handle/11115/179/Properties%20of%20Wrought%20Aluminum.pdf?isAllowed=y&sequence=3) currently returns 404. Accessed 2026-11-27.
 - Kanthal, [1350 Aluminum material datasheet](https://www.kanthal.com/en/products/datasheets/material-datasheets/wire/conductive-wire/1350-aluminum/): product-specific resistivity, coefficient notation and 20–100 °C interval, and density. Accessed 2026-11-27.
 - NIST, [Chemistry WebBook / JANAF: aluminum solid heat capacity](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7429905&Table=on&Type=JANAFS): reference check for elemental aluminum heat capacity. Accessed 2026-11-27.
 - ASTM International, [ASTM B233-26 scope](https://store.astm.org/b0233-26.html): current specification scope. The profile does not rely on an independently unverified exact H16 table value. Accessed 2026-11-27.
+- NIST, [Atomic data for aluminum](https://physics.nist.gov/cgi-bin/Ionization/atom.php?element=Al): atomic weight and neutral aluminum ground-state configuration used in the three-electron-per-atom assumption. Accessed 2026-12-07.
+- NIST, [2022 CODATA fundamental constants](https://physics.nist.gov/cuu/Constants/): exact Avogadro constant used by the carrier-density calculation. Accessed 2026-12-07.
 
 ## Limitations
 
