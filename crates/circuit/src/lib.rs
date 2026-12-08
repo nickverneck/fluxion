@@ -472,6 +472,43 @@ struct NonlinearResidualRow {
     componentwise_scale: f64,
 }
 
+/// A two-part sum used where a small physical residual is formed by
+/// cancellation of much larger current terms. The low part retains the
+/// rounding error from adding each term to the high part.
+#[derive(Clone, Copy, Debug, Default)]
+struct CompensatedSum {
+    high: f64,
+    low: f64,
+}
+
+impl CompensatedSum {
+    fn add(&mut self, value: f64) -> bool {
+        if !value.is_finite() {
+            return false;
+        }
+        let next = self.high + value;
+        if !next.is_finite() {
+            return false;
+        }
+        let error = if self.high.abs() >= value.abs() {
+            (self.high - next) + value
+        } else {
+            (value - next) + self.high
+        };
+        let low = self.low + error;
+        if !low.is_finite() {
+            return false;
+        }
+        self.high = next;
+        self.low = low;
+        true
+    }
+
+    fn total(self) -> f64 {
+        self.high + self.low
+    }
+}
+
 fn frozen_nonlinear_merit_scales(
     rows: &[NonlinearResidualRow],
     kcl_row_count: usize,
@@ -1273,7 +1310,7 @@ impl Circuit {
         let node_count = node_indices.len();
         let dimension = state.len();
         let mut coefficients = BTreeMap::<(usize, usize), f64>::new();
-        let mut rhs = vec![0.0; dimension];
+        let mut rhs_sums = vec![CompensatedSum::default(); dimension];
         for element in &self.elements {
             match element {
                 Element::Resistor {
@@ -1299,10 +1336,14 @@ impl Circuit {
                     ..
                 } => {
                     if let Some(positive) = node_index(positive, node_indices) {
-                        rhs[positive] -= current.get();
+                        if !rhs_sums[positive].add(-current.get()) {
+                            return Err(CircuitError::NonFiniteAssembledSystem);
+                        }
                     }
                     if let Some(negative) = node_index(negative, node_indices) {
-                        rhs[negative] += current.get();
+                        if !rhs_sums[negative].add(current.get()) {
+                            return Err(CircuitError::NonFiniteAssembledSystem);
+                        }
                     }
                 }
                 Element::VoltageSource {
@@ -1326,7 +1367,9 @@ impl Circuit {
                         -1.0,
                         id,
                     )?;
-                    rhs[row] = voltage.get();
+                    if !rhs_sums[row].add(voltage.get()) {
+                        return Err(CircuitError::NonFiniteAssembledSystem);
+                    }
                 }
                 Element::ShockleyDiode {
                     anode, cathode, id, ..
@@ -1336,10 +1379,6 @@ impl Circuit {
                     let voltage = terminal_voltage_from_state(anode_index, cathode_index, state);
                     let (current, conductance) =
                         shockley_current_and_conductance(element, voltage)?;
-                    let equivalent_current = current - conductance * voltage;
-                    if !equivalent_current.is_finite() {
-                        return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
-                    }
                     stamp_conductance(
                         &mut coefficients,
                         anode_index,
@@ -1347,15 +1386,44 @@ impl Circuit {
                         conductance,
                         id,
                     )?;
-                    if let Some(anode) = anode_index {
-                        rhs[anode] -= equivalent_current;
-                    }
-                    if let Some(cathode) = cathode_index {
-                        rhs[cathode] += equivalent_current;
+                    if let Some(reverse_terms) = shockley_reverse_terms(element, voltage)? {
+                        // For x=V/Vt<=0 and Rs=0,
+                        // I-gV = -Is + Is*exp(x)*(1-x). Keep both parts
+                        // separate until the complete MNA row is accumulated.
+                        if let Some(anode) = anode_index {
+                            if !rhs_sums[anode].add(reverse_terms.saturation_current)
+                                || !rhs_sums[anode].add(-reverse_terms.tangent_correction)
+                            {
+                                return Err(CircuitError::NonFiniteAssembledSystem);
+                            }
+                        }
+                        if let Some(cathode) = cathode_index {
+                            if !rhs_sums[cathode].add(-reverse_terms.saturation_current)
+                                || !rhs_sums[cathode].add(reverse_terms.tangent_correction)
+                            {
+                                return Err(CircuitError::NonFiniteAssembledSystem);
+                            }
+                        }
+                    } else {
+                        let equivalent_current = current - conductance * voltage;
+                        if !equivalent_current.is_finite() {
+                            return Err(CircuitError::NonFiniteDiodeEvaluation(id.clone()));
+                        }
+                        if let Some(anode) = anode_index {
+                            if !rhs_sums[anode].add(-equivalent_current) {
+                                return Err(CircuitError::NonFiniteAssembledSystem);
+                            }
+                        }
+                        if let Some(cathode) = cathode_index {
+                            if !rhs_sums[cathode].add(equivalent_current) {
+                                return Err(CircuitError::NonFiniteAssembledSystem);
+                            }
+                        }
                     }
                 }
             }
         }
+        let rhs: Vec<_> = rhs_sums.into_iter().map(CompensatedSum::total).collect();
         if rhs.iter().any(|value| !value.is_finite()) {
             return Err(CircuitError::NonFiniteAssembledSystem);
         }
@@ -1379,14 +1447,16 @@ impl Circuit {
             return Err(CircuitError::NonFiniteSolution);
         }
         let dimension = state.len();
-        let mut row_sum = vec![0.0; dimension];
+        let mut row_sum = vec![CompensatedSum::default(); dimension];
         let mut row_magnitude = vec![0.0; dimension];
-        let mut rhs_values = vec![0.0; dimension];
+        let mut rhs_values = vec![CompensatedSum::default(); dimension];
 
-        let mut add_term = |row: usize, term: f64| -> Result<(), CircuitError> {
-            row_sum[row] += term;
-            row_magnitude[row] += term.abs();
-            if !row_sum[row].is_finite() || !row_magnitude[row].is_finite() {
+        let mut add_term = |row: usize, term: f64, scale_term: f64| -> Result<(), CircuitError> {
+            if !row_sum[row].add(term) {
+                return Err(CircuitError::NonFiniteAssembledSystem);
+            }
+            row_magnitude[row] += scale_term;
+            if !row_magnitude[row].is_finite() {
                 return Err(CircuitError::NonFiniteAssembledSystem);
             }
             Ok(())
@@ -1420,10 +1490,14 @@ impl Circuit {
                     // The residual is assembled as A*x - b. A p->n current
                     // source injects -I at p and +I at n in the MNA RHS.
                     if let Some(positive) = node_index(positive, node_indices) {
-                        rhs_values[positive] -= current.get();
+                        if !rhs_values[positive].add(-current.get()) {
+                            return Err(CircuitError::NonFiniteAssembledSystem);
+                        }
                     }
                     if let Some(negative) = node_index(negative, node_indices) {
-                        rhs_values[negative] += current.get();
+                        if !rhs_values[negative].add(current.get()) {
+                            return Err(CircuitError::NonFiniteAssembledSystem);
+                        }
                     }
                 }
                 Element::VoltageSource {
@@ -1443,9 +1517,11 @@ impl Circuit {
                         node_voltage_index(node_index(positive, node_indices), state);
                     let negative_voltage =
                         node_voltage_index(node_index(negative, node_indices), state);
-                    add_term(row, positive_voltage)?;
-                    add_term(row, -negative_voltage)?;
-                    rhs_values[row] = voltage.get();
+                    add_term(row, positive_voltage, positive_voltage.abs())?;
+                    add_term(row, -negative_voltage, negative_voltage.abs())?;
+                    if !rhs_values[row].add(voltage.get()) {
+                        return Err(CircuitError::NonFiniteAssembledSystem);
+                    }
                 }
                 Element::ShockleyDiode {
                     anode, cathode, id, ..
@@ -1454,21 +1530,40 @@ impl Circuit {
                     let cathode_index = node_index(cathode, node_indices);
                     let voltage = terminal_voltage_from_state(anode_index, cathode_index, state);
                     let (current, _) = shockley_current_and_conductance(element, voltage)?;
-                    add_branch_current(anode_index, cathode_index, current, &mut add_term)
-                        .map_err(|error| match error {
-                            CircuitError::NonFiniteAssembledSystem => {
-                                CircuitError::NonFiniteDiodeEvaluation(id.clone())
-                            }
-                            other => other,
-                        })?;
+                    if let Some(reverse_terms) = shockley_reverse_terms(element, voltage)? {
+                        let scale = current.abs();
+                        if let Some(anode) = anode_index {
+                            add_term(anode, -reverse_terms.saturation_current, scale)?;
+                            add_term(anode, reverse_terms.exponential_current, 0.0)?;
+                        }
+                        if let Some(cathode) = cathode_index {
+                            add_term(cathode, reverse_terms.saturation_current, scale)?;
+                            add_term(cathode, -reverse_terms.exponential_current, 0.0)?;
+                        }
+                    } else {
+                        add_branch_current(anode_index, cathode_index, current, &mut add_term)
+                            .map_err(|error| match error {
+                                CircuitError::NonFiniteAssembledSystem => {
+                                    CircuitError::NonFiniteDiodeEvaluation(id.clone())
+                                }
+                                other => other,
+                            })?;
+                    }
                 }
             }
         }
 
         let mut rows = Vec::with_capacity(dimension);
         for row in 0..dimension {
-            let residual = (row_sum[row] - rhs_values[row]).abs();
-            let denominator = row_magnitude[row] + rhs_values[row].abs();
+            let mut equation_residual = row_sum[row];
+            if !equation_residual.add(-rhs_values[row].high)
+                || !equation_residual.add(-rhs_values[row].low)
+            {
+                return Err(CircuitError::NonFiniteAssembledSystem);
+            }
+            let residual = equation_residual.total().abs();
+            let rhs_magnitude = rhs_values[row].total().abs();
+            let denominator = row_magnitude[row] + rhs_magnitude;
             if !residual.is_finite() || !denominator.is_finite() {
                 return Err(CircuitError::NonFiniteAssembledSystem);
             }
@@ -2082,16 +2177,16 @@ fn add_branch_current(
     positive: Option<usize>,
     negative: Option<usize>,
     current: f64,
-    add_term: &mut impl FnMut(usize, f64) -> Result<(), CircuitError>,
+    add_term: &mut impl FnMut(usize, f64, f64) -> Result<(), CircuitError>,
 ) -> Result<(), CircuitError> {
     if !current.is_finite() {
         return Err(CircuitError::NonFiniteAssembledSystem);
     }
     if let Some(positive) = positive {
-        add_term(positive, current)?;
+        add_term(positive, current, current.abs())?;
     }
     if let Some(negative) = negative {
-        add_term(negative, -current)?;
+        add_term(negative, -current, current.abs())?;
     }
     Ok(())
 }
@@ -2112,6 +2207,72 @@ fn shockley_current_and_conductance(
 ) -> Result<(f64, f64), CircuitError> {
     let evaluation = shockley_terminal_evaluation(element, terminal_voltage)?;
     Ok((evaluation.current, evaluation.conductance))
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ShockleyReverseTerms {
+    saturation_current: f64,
+    exponential_current: f64,
+    tangent_correction: f64,
+}
+
+/// Splits the ideal-junction current and tangent intercept for sufficiently
+/// reverse-biased states, where rounding `-Is + small correction` would erase
+/// the correction. Zero bias has an exact `Is` special case; near-zero
+/// negative bias stays on direct `expm1` evaluation. Series-resistance
+/// terminal inversion uses its existing evaluator until its transformed
+/// intercept is handled with the same care.
+fn shockley_reverse_terms(
+    element: &Element,
+    terminal_voltage: f64,
+) -> Result<Option<ShockleyReverseTerms>, CircuitError> {
+    let Element::ShockleyDiode {
+        series_resistance, ..
+    } = element
+    else {
+        return Err(CircuitError::UnexpectedNonlinearElement(
+            element.id().to_owned(),
+        ));
+    };
+    if series_resistance.get() != 0.0 {
+        return Ok(None);
+    }
+    let (_, saturation_current, _, exponent) =
+        shockley_junction_parameters(element, terminal_voltage)?;
+    if exponent == 0.0 {
+        // exp(0) and exp(0)*(1-0) are exactly one; preserve the exact Is
+        // representation instead of introducing a log/exp round-trip.
+        return Ok(Some(ShockleyReverseTerms {
+            saturation_current,
+            exponential_current: saturation_current,
+            tangent_correction: saturation_current,
+        }));
+    }
+    if exponent >= -1.0 {
+        // Near zero, subtracting Is from Is*exp(x) is ill-conditioned and
+        // adding x to ln(Is) can round x away. Keep the direct expm1 path
+        // until the current correction is large enough to resolve safely.
+        return Ok(None);
+    }
+    let log_saturation = saturation_current.ln();
+    let (exponential_current, tangent_correction) = if exponent == f64::NEG_INFINITY {
+        (0.0, 0.0)
+    } else {
+        (
+            (log_saturation + exponent).exp(),
+            (log_saturation + exponent + (-exponent).ln_1p()).exp(),
+        )
+    };
+    if !exponential_current.is_finite() || !tangent_correction.is_finite() {
+        return Err(CircuitError::NonFiniteDiodeEvaluation(
+            element.id().to_owned(),
+        ));
+    }
+    Ok(Some(ShockleyReverseTerms {
+        saturation_current,
+        exponential_current,
+        tangent_correction,
+    }))
 }
 
 fn shockley_terminal_evaluation(
@@ -4897,6 +5058,292 @@ mod tests {
             ),
             "the exact reverse endpoint has no finite root; solver returned {result:?}"
         );
+    }
+
+    #[test]
+    fn solves_finite_roots_near_reverse_saturation_limit() {
+        // The current sink values are chosen below Is, then the reference gap
+        // is recomputed from the exact stored f64 values. Near Is, forming
+        // `1.0 - Isink / Is` loses relative precision; `(Is - Isink) / Is`
+        // retains the representable current difference.
+        let saturation_current: f64 = 1.0e-12;
+        let temperature_k = 300.0;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let mut cases = vec![
+            saturation_current * (1.0 - 1.0e-6),
+            saturation_current * (1.0 - 1.0e-9),
+            saturation_current * (1.0 - 1.0e-12),
+            saturation_current * (1.0 - 1.0e-14),
+        ];
+        cases.push(f64::from_bits(saturation_current.to_bits() - 1));
+
+        for sink_current in cases {
+            assert!(sink_current > 0.0 && sink_current < saturation_current);
+            let current_gap = saturation_current - sink_current;
+            let relative_gap = current_gap / saturation_current;
+            let expected_voltage = thermal_voltage * relative_gap.ln();
+            assert!(expected_voltage.is_finite() && expected_voltage < 0.0);
+            // A quarter of the input current gap keeps branch/KCL checks
+            // informative even when Isink is the adjacent f64 below Is.
+            let kcl_tolerance = 0.25 * current_gap;
+
+            for reverse_elements in [false, true] {
+                let mut circuit = Circuit::new();
+                let node = circuit.add_node("junction").unwrap();
+                let add_diode = |circuit: &mut Circuit| {
+                    circuit
+                        .add_shockley_diode(
+                            "D1",
+                            node.clone(),
+                            NodeId::ground(),
+                            amps(saturation_current),
+                            1.0,
+                            kelvins(temperature_k),
+                        )
+                        .unwrap();
+                };
+                let add_sink = |circuit: &mut Circuit| {
+                    circuit
+                        .add_current_source(
+                            "I1",
+                            node.clone(),
+                            NodeId::ground(),
+                            amps(sink_current),
+                        )
+                        .unwrap();
+                };
+                if reverse_elements {
+                    add_sink(&mut circuit);
+                    add_diode(&mut circuit);
+                } else {
+                    add_diode(&mut circuit);
+                    add_sink(&mut circuit);
+                }
+
+                let default_result = circuit.solve_dc().unwrap();
+                let explicit_50 = circuit
+                    .solve_dc_with_options(DcNewtonOptions {
+                        max_iterations: 50,
+                        ..DcNewtonOptions::default()
+                    })
+                    .unwrap();
+                for result in [&default_result, &explicit_50] {
+                    let voltage = result.node_voltage(&node).unwrap().get();
+                    let diode_current = result.branch_current("D1").unwrap().get();
+                    let reported_sink_current = result.branch_current("I1").unwrap().get();
+                    close(voltage, expected_voltage, 2.0e-12);
+                    close(reported_sink_current, sink_current, kcl_tolerance);
+                    close(diode_current, -sink_current, kcl_tolerance);
+                    close(diode_current + reported_sink_current, 0.0, kcl_tolerance);
+                    assert!(voltage < 0.0);
+                    assert!(diode_current < 0.0);
+                    assert!(reported_sink_current > 0.0);
+                    assert!(result.componentwise_backward_error() <= 1.0e-12);
+                    assert_eq!(result.matrix_order(), 1);
+                }
+                assert_eq!(default_result, explicit_50);
+            }
+        }
+    }
+
+    #[test]
+    fn reverse_shockley_residual_and_tangent_preserve_sub_ulp_kcl_residual() {
+        let saturation_current: f64 = 1.0e-12;
+        let temperature_k = 300.0;
+        let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * temperature_k;
+        let sink_current = saturation_current * (1.0 - 1.0e-12);
+        let current_gap = saturation_current - sink_current;
+        let expected_root = thermal_voltage * (current_gap / saturation_current).ln();
+        let probe_voltage = expected_root + 1.0e-6;
+        let exponent = probe_voltage / thermal_voltage;
+        let exponential_current = saturation_current * exponent.exp();
+        let expected_residual = exponential_current - current_gap;
+        assert!(expected_residual > 0.0);
+        let current_ulp = saturation_current - f64::from_bits(saturation_current.to_bits() - 1);
+        let naive_residual = saturation_current * exponent.exp_m1() + sink_current;
+
+        let mut circuit = Circuit::new();
+        let node = circuit.add_node("junction").unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                node.clone(),
+                NodeId::ground(),
+                amps(saturation_current),
+                1.0,
+                kelvins(temperature_k),
+            )
+            .unwrap();
+        circuit
+            .add_current_source("I1", node.clone(), NodeId::ground(), amps(sink_current))
+            .unwrap();
+        let node_indices = BTreeMap::from([(node, 0)]);
+        let voltage_source_rows = BTreeMap::new();
+        let state = [probe_voltage];
+
+        // A plain `Is*expm1(x) + Isink` cannot resolve this sub-half-ulp KCL
+        // residual, while the rearranged equation `Is*exp(x) - (Is-Isink)`
+        // retains its sign and scale. The naive result may round either way
+        // across libm implementations, but must stay within one Is ulp.
+        assert!(expected_residual.abs() < 0.5 * current_ulp);
+        assert!(naive_residual.abs() <= current_ulp);
+        let rows = circuit
+            .nonlinear_residual_rows(&node_indices, &voltage_source_rows, &state)
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].absolute_residual > 0.0);
+        close(
+            rows[0].absolute_residual,
+            expected_residual.abs(),
+            8.0 * f64::EPSILON * exponential_current,
+        );
+
+        let (entries, rhs) = circuit
+            .assemble_nonlinear_tangent(&node_indices, &voltage_source_rows, &state)
+            .unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!((entries[0].0, entries[0].1), (0, 0));
+        let conductance = entries[0].2;
+        let expected_tangent_target = probe_voltage - expected_residual / conductance;
+        let actual_tangent_target = rhs[0] / conductance;
+        close(actual_tangent_target, expected_tangent_target, 2.0e-12);
+        assert!((actual_tangent_target - expected_root).abs() < 1.0e-9);
+    }
+
+    #[test]
+    fn reverse_shockley_zero_bias_keeps_exact_zero_state() {
+        let saturation_current: f64 = 1.0e-12;
+        let mut circuit = Circuit::new();
+        let node = circuit.add_node("junction").unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                node.clone(),
+                NodeId::ground(),
+                amps(saturation_current),
+                1.0,
+                kelvins(300.0),
+            )
+            .unwrap();
+
+        let terms = shockley_reverse_terms(&circuit.elements[0], 0.0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(terms.exponential_current, saturation_current);
+        assert_eq!(terms.tangent_correction, saturation_current);
+
+        // With no source or load, zero bias is an exact equilibrium. The
+        // decomposition must not create a logarithm/exponential round-trip
+        // offset in either the original KCL row or tangent RHS.
+        let solution = circuit.solve_dc().unwrap();
+        assert_eq!(solution.node_voltage(&node).unwrap().get(), 0.0);
+        assert_eq!(solution.branch_current("D1").unwrap().get(), 0.0);
+        assert_eq!(solution.componentwise_backward_error(), 0.0);
+    }
+
+    #[test]
+    fn reverse_shockley_tiny_negative_bias_uses_cancellation_safe_expm1() {
+        let saturation_current: f64 = 1.0e-12;
+        let temperature_k = 300.0;
+        let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * temperature_k;
+        let probe_exponent = -1.0e-17;
+        let probe_voltage = probe_exponent * thermal_voltage;
+
+        let mut circuit = Circuit::new();
+        let node = circuit.add_node("junction").unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                node.clone(),
+                NodeId::ground(),
+                amps(saturation_current),
+                1.0,
+                kelvins(temperature_k),
+            )
+            .unwrap();
+        let actual_exponent = probe_voltage / thermal_voltage;
+        assert!(actual_exponent < 0.0 && actual_exponent > -1.0);
+        assert!(shockley_reverse_terms(&circuit.elements[0], probe_voltage)
+            .unwrap()
+            .is_none());
+
+        // Near zero, log(Is)+x can round back to log(Is), producing a
+        // positive correction larger than the true negative Shockley current.
+        // Keep the direct expm1 evaluation for this cancellation-sensitive
+        // region.
+        let expected_current = saturation_current * actual_exponent.exp_m1();
+        let node_indices = BTreeMap::from([(node, 0)]);
+        let voltage_source_rows = BTreeMap::new();
+        let rows = circuit
+            .nonlinear_residual_rows(&node_indices, &voltage_source_rows, &[probe_voltage])
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(expected_current < 0.0);
+        assert!(rows[0].absolute_residual > 0.0);
+        assert!(rows[0].absolute_residual < 1.0e-28);
+        close(rows[0].absolute_residual, expected_current.abs(), 1.0e-42);
+    }
+
+    #[test]
+    fn reverse_shockley_resolves_tiny_negative_current_sink_near_zero_bias() {
+        let saturation_current: f64 = 1.0e-12;
+        let temperature_k = 300.0;
+        let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * temperature_k;
+        let sink_current = saturation_current * 1.0e-17;
+        let sink_fraction = sink_current / saturation_current;
+        let expected_voltage = thermal_voltage * (-sink_fraction).ln_1p();
+        let kcl_tolerance = 0.25 * sink_current;
+
+        for reverse_elements in [false, true] {
+            let mut circuit = Circuit::new();
+            let node = circuit.add_node("junction").unwrap();
+            let add_diode = |circuit: &mut Circuit| {
+                circuit
+                    .add_shockley_diode(
+                        "D1",
+                        node.clone(),
+                        NodeId::ground(),
+                        amps(saturation_current),
+                        1.0,
+                        kelvins(temperature_k),
+                    )
+                    .unwrap();
+            };
+            let add_sink = |circuit: &mut Circuit| {
+                circuit
+                    .add_current_source("I1", node.clone(), NodeId::ground(), amps(sink_current))
+                    .unwrap();
+            };
+            if reverse_elements {
+                add_sink(&mut circuit);
+                add_diode(&mut circuit);
+            } else {
+                add_diode(&mut circuit);
+                add_sink(&mut circuit);
+            }
+
+            let default_result = circuit.solve_dc().unwrap();
+            let explicit_50 = circuit
+                .solve_dc_with_options(DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                })
+                .unwrap();
+            for result in [&default_result, &explicit_50] {
+                let voltage = result.node_voltage(&node).unwrap().get();
+                let diode_current = result.branch_current("D1").unwrap().get();
+                let reported_sink_current = result.branch_current("I1").unwrap().get();
+                close(voltage, expected_voltage, 1.0e-33);
+                close(diode_current, -sink_current, kcl_tolerance);
+                close(reported_sink_current, sink_current, kcl_tolerance);
+                close(diode_current + reported_sink_current, 0.0, kcl_tolerance);
+                assert!(voltage < 0.0);
+                assert!(diode_current < 0.0);
+                assert!(reported_sink_current > 0.0);
+                assert!(result.componentwise_backward_error() <= 1.0e-12);
+            }
+            assert_eq!(default_result, explicit_50);
+        }
     }
 
     #[test]

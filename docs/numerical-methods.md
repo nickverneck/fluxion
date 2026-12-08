@@ -651,16 +651,71 @@ near the Shockley reverse asymptote; it does not validate a real diode's
 breakdown, leakage, temperature dependence, charge storage, series resistance,
 self-heating, or general nonlinear convergence.
 
+The solver also tests finite roots closer to the asymptote using the actual
+stored sink current. For these cases the reference gap is
+`ΔI=Is-Isink`, computed before division, and the root is
+`V=VT*ln(ΔI/Is)`. This avoids losing the small difference in
+`1-Isink/Is`. At `Is=1e-12 A`, `n=1`, and `T=300 K`, the sink inputs and
+reference relative gaps are:
+
+| `Isink` (stored f64) | `(Is-Isink)/Is` | Independent root `V` |
+|---:|---:|---:|
+| 9.99999000000000008e−13 A | 9.99999999971420004e−7 | −0.357158575994729111 V |
+| 9.99999999000000012e−13 A | 9.99999968265522539e−10 | −0.535737864811385189 V |
+| 9.99999999998999931e−13 A | 1.00004843587953932e−12 | −0.714315899853956937 V |
+| 9.99999999999990084e−13 A | 9.89547119509237209e−15 | −0.833641660766395121 V |
+| 9.99999999999999778e−13 A (adjacent f64 below `Is`) | 2.01948391736579022e−16 | −0.934252998281996594 V |
+
+For `Rs=0` and reverse exponents `x=V/(nVT)<-1`, the original residual and
+tangent assembly preserve the Shockley terms separately: current is
+`−Is + Is*exp(x)`, and the tangent equivalent current is
+`−Is + Is*exp(x)*(1−x)`. Compensated row sums retain the small exponential
+correction when it is combined with a sink near `Is`. This matters because
+`Is*expm1(x)+Isink` can round to zero even when the mathematical KCL residual
+is nonzero. At exactly `x=0`, the helper assigns both exponential terms
+directly from the stored `Is`, avoiding an inexact `exp(ln(Is))` round trip.
+A no-source, no-load diode regression verifies exact zero node voltage,
+branch current, and componentwise residual. A direct regression uses a point
+`1 µV` above the root where
+`ΔI/Is≈1e-12`: the exact rearranged residual is smaller than half an ulp of
+`Is`, below the resolution of plain f64 branch-current cancellation. The
+compensated original-equation residual retains the positive value and the
+tangent update moves toward the independent root. The root sweep checks both
+element insertion orders, default and explicit 50-update solves, branch
+signs, KCL within `0.25*ΔI`, and each voltage within `2e-12 V`, including the
+adjacent f64 sink below `Is`.
+
+For `Rs=0`, the split/log form is used only at junction exponents `x<-1`.
+At exactly `x=0`, the helper assigns the exponential current and tangent
+correction directly from `Is`; for `−1<=x<0`, it retains the direct `expm1`
+current and existing tangent path because `ln(Is)+x` can round back to
+`ln(Is)` near zero. Forward bias and series-resistance terminal inversion
+keep their existing paths. These branches change arithmetic only; they add
+no breakdown model or convergence tolerance and do not establish general
+nonlinear convergence.
+
+A zero-bias no-source/no-load diode remains exactly at `V=0`, `I=0`, and
+zero componentwise residual. A second one-node reference uses a node-to-ground
+diode and node-to-ground sink `Isink=Is*1e-17 A`; the reverse-biased diode
+current is negative.
+The inverse root is `VT*ln1p(−Isink/Is)=−2.58519997864355373e−19 V`; the
+sink is `1.00000000000000008e−29 A`. Both element orders and default/explicit
+50-update solves match within `1e−33 V`, with current and KCL errors bounded
+by `0.25*Isink`. A direct small-negative-bias residual sample at
+`x≈−1e−17` confirms that the direct `expm1` path retains the negative
+`~1e−29 A` diode current rather than reconstructing it from two near-`Is`
+terms.
+
 At the endpoint `Isink=Is`, KCL is `Is*expm1(V/VT)+Is=0`, or
 `Is*exp(V/VT)=0`, and has no finite voltage root. A focused regression for
-this exact endpoint currently returns `DcNewtonLineSearchFailed` at iteration
-37 rather than a successful operating point. Binary64 `expm1` can round to
-`-1` at sufficiently negative voltage, so the reported componentwise
-backward error (`1.0097419586828954e-16` in the captured run) alone does not
-prove a root. The generic Newton solver reports nonconvergence but does not
-prove nonexistence; the supported conclusion is the clear nonconvergence
-diagnostic for this tested case. The finite references remain limited to
-`0<f<1`.
+this exact endpoint still returns `DcNewtonDidNotConverge` after the 50-update
+limit (`backward_error=9.643749239813843e-23` in the captured run), rather
+than a successful operating point. The generic Newton solver's nonconvergence
+diagnostic does not prove nonexistence; the no-finite-root conclusion follows
+from the ideal Shockley equation. Before the cancellation-aware residual and
+tangent update, this case stopped earlier with `DcNewtonLineSearchFailed` at
+iteration 37 because the rounded residual plateaued. The finite references
+remain limited to `0<f<1`.
 
 An additional source-constraint fixture places a synthetic `0.7 V` ideal
 voltage source between two ungrounded nodes, grounds each terminal through a
