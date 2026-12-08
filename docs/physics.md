@@ -3,7 +3,9 @@
 ElectroCAD's current headless vertical slice is a reduced-order battery,
 resistive circuit, and lumped wire-thermal model. Its values use SI units and
 binary64 arithmetic. It is not SPICE, an electrochemical battery solver, an
-electromagnetic field solve, or a spatial thermal analysis.
+electromagnetic field solve, or a spatial thermal analysis. A separate
+electromagnetics crate contains limited analytical field previews; those do
+not couple back into the discharge solver or its energy ledger.
 
 ## Discharge circuit
 
@@ -54,6 +56,21 @@ and electrothermal feedback are not modeled. This is not a general SPICE or
 nonlinear DAE solver; the detailed equations and scalar reference checks are in
 [numerical methods](numerical-methods.md#fixed-temperature-shockley-backward-euler-transient-slice)
 and [adaptive Shockley transients](numerical-methods.md#adaptive-fixed-temperature-shockley-transients).
+
+## Solid round-conductor steady-current preview
+
+`electrocad-electromagnetics::SolidRoundConductor` computes uniform current
+density, fixed-property Ohmic electric field, electron drift, Ampère-law
+magnetic field, and interior radial Poynting flux for an infinite round
+conductor. It requires explicit caller-supplied resistivity and free-electron
+density with reference temperature, valid range, and provenance. Positive
+conventional current is +Z; electron drift is −Z. External E and Poynting
+fields are unspecified without the drive and return path. At the conductor
+surface, inward Poynting power per unit length equals Joule heating and
+`I²R′`. The values are frozen at the stated reference condition; this is not a
+finite-conductor, temperature-feedback, or transient Maxwell solve, and the
+result is not added to the discharge energy ledger. See
+[analytical magnetics](analytical-magnetics.md#solid-round-conductor-steady-current-preview).
 
 ## Wire temperature
 

@@ -7,6 +7,7 @@
 
 mod discharge;
 mod export;
+mod solid_round_conductor;
 
 pub use discharge::{
     infer_discharge_route_current_directions, sample_discharge_magnetic_field_frames,
@@ -14,6 +15,9 @@ pub use discharge::{
     RouteVertexEndpoint, StoredRouteCurrentDirection,
 };
 pub use export::write_magnetic_field_frames_csv;
+pub use solid_round_conductor::{
+    RoundConductorError, RoundConductorFieldSample, RoundConductorProperties, SolidRoundConductor,
+};
 
 use core::f64::consts::TAU;
 use core::fmt;

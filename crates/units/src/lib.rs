@@ -82,6 +82,13 @@ si_quantity!(AmpHours, "A·h");
 si_quantity!(JoulesPerKelvin, "J/K");
 si_quantity!(JoulesPerKilogramKelvin, "J/(kg·K)");
 si_quantity!(WattsPerSquareMeterKelvin, "W/(m²·K)");
+si_quantity!(OhmMeters, "Ω·m");
+si_quantity!(PerCubicMeter, "m⁻³");
+si_quantity!(AmpsPerSquareMeter, "A/m²");
+si_quantity!(MetersPerSecond, "m/s");
+si_quantity!(VoltsPerMeter, "V/m");
+si_quantity!(WattsPerSquareMeter, "W/m²");
+si_quantity!(WattsPerMeter, "W/m");
 
 #[cfg(test)]
 mod tests {
@@ -97,6 +104,8 @@ mod tests {
         assert_eq!(inductance.get(), 1.0e-3);
         let magnetic_flux_density = Teslas::new(2.5e-4).unwrap();
         assert_eq!(magnetic_flux_density.get(), 2.5e-4);
+        assert_eq!(OhmMeters::new(1.68e-8).unwrap().get(), 1.68e-8);
+        assert_eq!(PerCubicMeter::new(8.5e28).unwrap().get(), 8.5e28);
         assert_eq!(Kelvins::new(300.0).unwrap().get(), 300.0);
         assert!(Kelvins::new(f64::NEG_INFINITY).is_err());
         assert!(Amps::new(f64::NAN).is_err());

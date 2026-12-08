@@ -196,6 +196,57 @@ current behavior, linear field scaling, reversed-path equivalence, and keep
 singular/out-of-range errors local across frames. Invalid chronology and
 current-sample dimensions are rejected before sampling.
 
+### Solid round-conductor steady-current preview
+
+`SolidRoundConductor` models an infinite homogeneous circular conductor along
+the +Z axis with uniform axial current density. Its radius and observation
+distance use `Meters`; current is signed conventional `Amps`. The caller must
+provide `RoundConductorProperties`: positive `OhmMeters` resistivity, positive
+free-electron number density in m⁻³, a reference temperature and source-valid
+temperature range, plus nonempty provenance. The values are frozen at that
+reference condition; no material defaults, temperature interpolation, or
+extrapolation are supplied.
+
+For radius `a`, observation radius `0 ≤ r`, resistivity `ρ`, electron density
+`nₑ`, and signed current `I`, the returned cylindrical components follow
+
+```text
+inside (r ≤ a):  Jz = I/(πa²),  Ez = ρJz,  ve,z = −Jz/(nₑe)
+                 Bθ = μ₀ I r/(2πa²),  Sr = −Ez Bθ/μ₀
+outside (r > a): Bθ = μ₀ I/(2πr)
+at r = 0:        Bθ = 0, Sr = 0
+```
+
+Positive current flows along +Z, electron drift is along −Z, and positive
+`Bθ` follows the right-hand rule. `radial_poynting_flux` is a signed outward
+component, so its conductor-side value is negative (inward) for either current
+polarity. At `r=a`, the API returns the conductor-side values. Outside,
+current density and electron drift are not reported, and external `Ez` and
+Poynting flux are `None`; their values depend on the omitted source and return
+path. `Bθ` is defined on both sides by Ampère's law.
+
+The model returns whole-conductor Joule heating per unit length. At the surface,
+its flux identity is independently checked:
+
+```text
+-2πa Sr(a) = ρI²/(πa²) = I²R′,  where R′ = ρ/(πa²).
+```
+
+The reference fixture uses synthetic caller-supplied values `a=0.05 m`,
+`I=±10 A`, `ρ=1.68e-8 Ω·m`, `nₑ=8.5e28 m⁻³`, and `Tref=293.15 K`; these values
+exercise the formulas and do not assert a copper material database. Tests cover
+the center, interior, surface, exterior, B continuity, electron-drift sign,
+current reversal, zero current, surface Poynting/Joule identity, invalid
+metadata, out-of-range derived states, and a scaled-arithmetic drift case with
+widely separated factors. The `2e-14` relative tolerance bounds arithmetic for
+these exact fixtures; it does not represent material or finite-geometry
+uncertainty.
+
+This is a steady local analytical preview. It does not solve a closed drive or
+return path, external E or energy flow, finite-length end effects, nonuniform
+current, skin/proximity effects, thermal feedback, or transient Maxwell
+equations. Drift speeds at or above `c` are rejected as outside the model.
+
 ### Lumped-discharge route field frames
 
 `sample_discharge_magnetic_field_frames` accepts a two-conductor discharge
