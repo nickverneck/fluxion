@@ -27452,6 +27452,7 @@ struct ResultSampleCopy {
     electrical_values: String,
     polarization_voltage: String,
     conductor_temperatures: String,
+    conductor_current_density_magnitudes: String,
     accessible_summary: String,
 }
 
@@ -27495,8 +27496,19 @@ fn result_sample_copy(
         conductor_labels[1],
         format_retained_sample_value(report.conductor_temperatures[1].get())
     );
+    let exact_conductor_current_density_magnitudes = format!(
+        "{}: {} A/m² · {}: {} A/m²",
+        conductor_labels[0],
+        format_retained_sample_value(
+            report.conductor_endpoint_cross_section_average_current_density_magnitudes[0].get()
+        ),
+        conductor_labels[1],
+        format_retained_sample_value(
+            report.conductor_endpoint_cross_section_average_current_density_magnitudes[1].get()
+        )
+    );
     let accessible_summary = format!(
-        "{position}. {exact_electrical_values}. {exact_polarization_voltage}. End-of-step conductor temperatures: {exact_conductor_temperatures}. Interval energy totals are reported separately."
+        "{position}. {exact_electrical_values}. {exact_polarization_voltage}. End-of-step conductor temperatures: {exact_conductor_temperatures}. Endpoint lumped cross-section-average current-density magnitudes: {exact_conductor_current_density_magnitudes}. These are not local current-density fields; local cylinder Jz is shown in the separate analytical preview. Interval energy totals are reported separately."
     );
     let electrical_values = format!(
         "Circuit current: {} A · Battery terminal voltage: {} V · Load voltage: {} V",
@@ -27512,11 +27524,23 @@ fn result_sample_copy(
         conductor_labels[1],
         format_compact_sample_value(report.conductor_temperatures[1].get())
     );
+    let conductor_current_density_magnitudes = format!(
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): {}: {} A/m² · {}: {} A/m²",
+        conductor_labels[0],
+        format_compact_sample_value(
+            report.conductor_endpoint_cross_section_average_current_density_magnitudes[0].get()
+        ),
+        conductor_labels[1],
+        format_compact_sample_value(
+            report.conductor_endpoint_cross_section_average_current_density_magnitudes[1].get()
+        )
+    );
     Some(ResultSampleCopy {
         position,
         electrical_values,
         polarization_voltage,
         conductor_temperatures,
+        conductor_current_density_magnitudes,
         accessible_summary,
     })
 }
@@ -27810,13 +27834,17 @@ fn result_sample_inspector(
         || "No conductor temperatures".to_owned(),
         |copy| copy.conductor_temperatures.clone(),
     );
+    let current_density_magnitudes = copy.as_ref().map_or_else(
+        || "No conductor current-density samples".to_owned(),
+        |copy| copy.conductor_current_density_magnitudes.clone(),
+    );
     let polarization_voltage = copy.as_ref().map_or_else(
         || "No polarization voltage state".to_owned(),
         |copy| copy.polarization_voltage.clone(),
     );
     let details_enabled = copy.is_some();
     let details_description = if details_enabled {
-        "Show the exact shortest round-trip f64 current, battery terminal voltage, load voltage, endpoint polarization voltage or disabled-branch state, and end-of-step conductor temperatures from this retained sample. Interval energy totals remain separate."
+        "Show exact shortest round-trip f64 electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter from this retained sample. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals remain separate."
     } else {
         "No retained report sample is available to inspect."
     };
@@ -27904,7 +27932,7 @@ fn result_sample_inspector(
         .role(gpui::accesskit::Role::Paragraph)
         .aria_label(exact_details_label)
         .aria_description(if details_open {
-            "Exact shortest round-trip f64 values from the selected retained StepReport, including endpoint polarization voltage or the disabled-branch state; conductor temperatures are end-of-step and interval energy totals are separate."
+            "Exact shortest round-trip f64 values from the selected retained StepReport, including endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and endpoint lumped cross-section-average current-density magnitudes in amperes per square meter. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are separate."
         } else {
             ""
         })
@@ -27931,7 +27959,7 @@ fn result_sample_inspector(
         .anchor_scroll(Some(scroll_anchor.clone()))
         .role(gpui::accesskit::Role::Group)
         .aria_label("Selected sample values")
-        .aria_description("Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, and end-of-step conductor temperatures for the sample selected in the pinned Results navigation row. Interval energy totals are reported separately.")
+        .aria_description("Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.")
         .child(div().w_full().text_xs().text_color(rgb(BODY)).child(values))
         .child(
             div()
@@ -27950,6 +27978,18 @@ fn result_sample_inspector(
                 .text_xs()
                 .text_color(rgb(BODY))
                 .child(temperatures),
+        )
+        .child(
+            div()
+                .w_full()
+                .text_xs()
+                .text_color(rgb(BODY))
+                .id("results-sample-current-density")
+                .debug_selector(|| "results-sample-current-density".to_owned())
+                .role(gpui::accesskit::Role::Paragraph)
+                .aria_label(current_density_magnitudes.clone())
+                .aria_description("Endpoint magnitude of conventional current divided by each wire's nominal bare AWG cross-sectional area. This is a lumped average, not a spatial field or a direction; the local infinite-cylinder Jz preview is separate.")
+                .child(current_density_magnitudes),
         )
         .child(details_button)
         .child(exact_details_paragraph)
@@ -28824,7 +28864,9 @@ mod results_accessibility_tests {
         WIRE_LENGTH_APPLY_TAB_INDEX, WIRE_LENGTH_TAB_INDEX,
     };
     use electrocad_simulation::{EnergyAccountingScope, EnergyLedger, StepReport};
-    use electrocad_units::{Amps, Celsius, Joules, Ohms, Seconds, Volts, Watts};
+    use electrocad_units::{
+        Amps, AmpsPerSquareMeter, Celsius, Joules, Ohms, Seconds, Volts, Watts,
+    };
     use gpui::{rgb, StyleRefinement, Styled};
 
     fn report(time_s: f64, current_a: f64, terminal_v: f64, load_v: f64) -> StepReport {
@@ -28846,6 +28888,10 @@ mod results_accessibility_tests {
             ],
             conductor_resistances: [Ohms::new(0.1).unwrap(), Ohms::new(0.1).unwrap()],
             conductor_voltage_drops: [Volts::new(0.1).unwrap(), Volts::new(0.1).unwrap()],
+            conductor_endpoint_cross_section_average_current_density_magnitudes: [
+                AmpsPerSquareMeter::new(current_a.abs() * 1.0e6).unwrap(),
+                AmpsPerSquareMeter::new(current_a.abs() * 1.1e6).unwrap(),
+            ],
             conductor_temperatures: [Celsius::new(25.0).unwrap(), Celsius::new(26.0).unwrap()],
             conductor_powers: [Watts::new(1.0).unwrap(), Watts::new(1.0).unwrap()],
             energy: EnergyLedger::default(),
@@ -29553,11 +29599,64 @@ mod results_accessibility_tests {
         );
         assert!(copy.accessible_summary.contains("disabled (no branch)"));
         assert!(copy
+            .conductor_current_density_magnitudes
+            .contains("Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz)"));
+        assert!(copy
+            .conductor_current_density_magnitudes
+            .contains("Outbound · Cu AWG14: 2000000 A/m²"));
+        assert!(copy
+            .conductor_current_density_magnitudes
+            .contains("Return · Al AWG14: 2200000 A/m²"));
+        assert!(copy
+            .accessible_summary
+            .contains("not local current-density fields"));
+        assert!(copy
             .accessible_summary
             .contains("Interval energy totals are reported separately"));
 
         let stale = result_sample_copy(usize::MAX, &reports, ["Outbound", "Return"]).unwrap();
         assert_eq!(stale.position, "Sample 2 of 2 · t = 1 s");
+    }
+
+    #[test]
+    fn selected_sample_current_density_shows_zero_and_selected_exact_values() {
+        let mut zero = report(0.0, 1.0, 47.0, 46.0);
+        zero.conductor_endpoint_cross_section_average_current_density_magnitudes =
+            [AmpsPerSquareMeter::ZERO, AmpsPerSquareMeter::ZERO];
+        let mut selected = report(1.0, 2.0, 45.0, 44.0);
+        selected.conductor_endpoint_cross_section_average_current_density_magnitudes = [
+            AmpsPerSquareMeter::new(12_345.678_9).unwrap(),
+            AmpsPerSquareMeter::new(98_765_432.1).unwrap(),
+        ];
+        let reports = vec![zero, selected];
+        let labels = ["Outbound · Cu AWG14", "Return · Al AWG14"];
+
+        let initial = result_sample_copy(0, &reports, labels).unwrap();
+        assert!(initial
+            .conductor_current_density_magnitudes
+            .contains("Outbound · Cu AWG14: 0 A/m²"));
+        assert!(initial
+            .conductor_current_density_magnitudes
+            .contains("Return · Al AWG14: 0 A/m²"));
+
+        let copy = result_sample_copy(1, &reports, labels).unwrap();
+        assert_eq!(copy.position, "Sample 2 of 2 · t = 1 s");
+        assert!(copy
+            .conductor_current_density_magnitudes
+            .contains("Outbound · Cu AWG14: 12345.679 A/m²"));
+        assert!(copy
+            .conductor_current_density_magnitudes
+            .contains("Return · Al AWG14: 98765432 A/m²"));
+        assert!(copy
+            .accessible_summary
+            .contains("Outbound · Cu AWG14: 12345.6789 A/m²"));
+        assert!(copy
+            .accessible_summary
+            .contains("Return · Al AWG14: 98765432.1 A/m²"));
+        assert!(copy.accessible_summary.contains("local cylinder Jz"));
+        assert!(!copy
+            .accessible_summary
+            .contains("Outbound · Cu AWG14: 0 A/m²"));
     }
 
     #[test]
@@ -36242,6 +36341,13 @@ mod results_disclosure_focus_layout_tests {
 
         let result = completed_result();
         let expected_paragraph = expected_paragraph_text(&result, disclosure);
+        let expected_current_density = {
+            let model = demonstration_model().expect("built-in model is valid");
+            let labels = [wire_series_label(&model, 0), wire_series_label(&model, 1)];
+            result_sample_copy(0, &result.reports, [&labels[0], &labels[1]])
+                .expect("fixture retains a sample")
+                .conductor_current_density_magnitudes
+        };
         visual.update(|_, cx| {
             view.update(cx, |workbench, cx| {
                 workbench.run = DeliveredRun {
@@ -36259,6 +36365,19 @@ mod results_disclosure_focus_layout_tests {
             !visual.update(|_, cx| disclosure.open(view.read(cx))),
             "each viewport-size case starts from a fresh, collapsed Results state"
         );
+        let current_density = visual
+            .debug_bounds("results-sample-current-density")
+            .expect("selected sample exposes its current-density magnitude row");
+        assert!(
+            current_density.size.height.0 > 0.0,
+            "selected-sample current-density row is visible at {width}×{height}: {current_density:?}"
+        );
+        if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+            assert!(
+                tree.contains(&expected_current_density),
+                "visible current-density row appears in the AccessKit tree"
+            );
+        }
         reveal_control(visual, &view, disclosure);
 
         visual.update(|window, cx| {
@@ -44817,6 +44936,10 @@ mod result_view_tests {
             conductor_voltage_drops: [
                 electrocad_units::Volts::new(0.1).unwrap(),
                 electrocad_units::Volts::new(0.1).unwrap(),
+            ],
+            conductor_endpoint_cross_section_average_current_density_magnitudes: [
+                electrocad_units::AmpsPerSquareMeter::new(1.0e6).unwrap(),
+                electrocad_units::AmpsPerSquareMeter::new(1.1e6).unwrap(),
             ],
             conductor_temperatures: [
                 electrocad_units::Celsius::new(25.0).unwrap(),

@@ -1,0 +1,6 @@
+HEAD 76fb86be87ab79e776b75a6b64cd07f992f7cb0f
+Source state: worktree has the uncommitted Workbench current-density inspector change reviewed in this pass.
+ba801b134729a885c3227810c9696db16a2ef1061a4be3f04e4a5cbc2f63c50e  prototypes/workbench-ui/src/main.rs
+9967984da8e48b9c699ae3198ab8959d5bcae1e32f526d6eb0cefcbf3686ff44  prototypes/workbench-ui/Cargo.toml
+57167a44f8d081fc9f2b4033ca80787d1a0d81a72b3ffd86c403aac7bd0684fa  Cargo.lock
+3e6b3ebd9f8f418b1e39cb818e4eadf1eb429f0976ea89b0714f5851fbdd89af  target/workbench-ui/debug/electrocad-workbench-prototype

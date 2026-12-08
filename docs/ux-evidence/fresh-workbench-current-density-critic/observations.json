@@ -1,0 +1,35 @@
+{
+  "awg12_nominal_area_m2": 3.3087728761114766e-06,
+  "samples": {
+    "t1": {
+      "sample": "Sample 1 of 3600 · t = 1 s",
+      "exact": "Sample 1 of 3600 · t = 1 s. Circuit current: 1.9915977471032151 A · Battery terminal voltage: 47.84067218023174 V · Load voltage: 47.79834593047716 V. Polarization voltage: disabled (no branch). End-of-step conductor temperatures: Outbound · Cu AWG12: 25.001855127160862 °C (end-of-step) · Return · Cu AWG12: 25.001855127160862 °C (end-of-step). Endpoint lumped cross-section-average current-density magnitudes: Outbound · Cu AWG12: 601914.3113394271 A/m² · Return · Cu AWG12: 601914.3113394271 A/m². These are not local current-density fields; local cylinder Jz is shown in the separate analytical preview. Interval energy totals are reported separately.",
+      "density_row": "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601914.31 A/m² · Return · Cu AWG12: 601914.31 A/m²",
+      "relative_error_vs_abs_I_over_awg12_area": 0.0
+    },
+    "t2": {
+      "sample": "Sample 2 of 3600 · t = 2 s",
+      "exact": "Sample 2 of 3600 · t = 2 s. Circuit current: 1.9915977345819051 A · Battery terminal voltage: 47.84067218123345 V · Load voltage: 47.79834562996572 V. Polarization voltage: disabled (no branch). End-of-step conductor temperatures: Outbound · Cu AWG12: 25.003699737380114 °C (end-of-step) · Return · Cu AWG12: 25.003699737380114 °C (end-of-step). Endpoint lumped cross-section-average current-density magnitudes: Outbound · Cu AWG12: 601914.307555151 A/m² · Return · Cu AWG12: 601914.307555151 A/m². These are not local current-density fields; local cylinder Jz is shown in the separate analytical preview. Interval energy totals are reported separately.",
+      "density_row": "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601914.31 A/m² · Return · Cu AWG12: 601914.31 A/m²",
+      "relative_error_vs_abs_I_over_awg12_area": 0.0
+    },
+    "t995": {
+      "sample": "Sample 995 of 3600 · t = 995 s",
+      "exact": "Sample 995 of 3600 · t = 995 s. Circuit current: 1.991595546179759 A · Battery terminal voltage: 47.84067235630562 V · Load voltage: 47.79829310831421 V. Polarization voltage: disabled (no branch). End-of-step conductor temperatures: Outbound · Cu AWG12: 25.326090390797592 °C (end-of-step) · Return · Cu AWG12: 25.326090390797592 °C (end-of-step). Endpoint lumped cross-section-average current-density magnitudes: Outbound · Cu AWG12: 601913.6461612664 A/m² · Return · Cu AWG12: 601913.6461612664 A/m². These are not local current-density fields; local cylinder Jz is shown in the separate analytical preview. Interval energy totals are reported separately.",
+      "density_row": "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601913.65 A/m² · Return · Cu AWG12: 601913.65 A/m²",
+      "relative_error_vs_abs_I_over_awg12_area": 0.0
+    },
+    "t3599": {
+      "sample": "Sample 3599 of 3600 · t = 3599 s",
+      "exact": "Sample 3599 of 3600 · t = 3599 s. Circuit current: 1.9915955384195454 A · Battery terminal voltage: 47.84067235692643 V · Load voltage: 47.79829292206909 V. Polarization voltage: disabled (no branch). End-of-step conductor temperatures: Outbound · Cu AWG12: 25.327233609873584 °C (end-of-step) · Return · Cu AWG12: 25.327233609873584 °C (end-of-step). Endpoint lumped cross-section-average current-density magnitudes: Outbound · Cu AWG12: 601913.6438159215 A/m² · Return · Cu AWG12: 601913.6438159215 A/m². These are not local current-density fields; local cylinder Jz is shown in the separate analytical preview. Interval energy totals are reported separately.",
+      "density_row": "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601913.64 A/m² · Return · Cu AWG12: 601913.64 A/m²",
+      "relative_error_vs_abs_I_over_awg12_area": 0.0
+    }
+  },
+  "unchanged_ledger_entries_after_navigation": [
+    "Battery chemical decrease: 344147.72773962107 J",
+    "Load energy: 342701.5581839193 J",
+    "Numerical residual: -0.00000002976059931825148 J"
+  ],
+  "run_ledger_scope": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules."
+}

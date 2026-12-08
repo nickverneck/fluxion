@@ -1,0 +1,1 @@
+AT-SPI registry was not activated for a Workbench client at baseline. GNOME toolkit-accessibility was false; no Workbench client was present.

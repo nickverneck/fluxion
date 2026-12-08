@@ -1,0 +1,4 @@
+Workbench closed; no electrocad-workbench-prototype process remained.
+Active workspace stayed at 4, with zero windows. Original Ghostty and Chrome clients remained; Chrome's live page title changed during the review.
+Monitor JSON, workspace JSON, cursor position (3839,1080), and Hyprland configuration hash match baseline.
+GNOME toolkit-accessibility and AT-SPI IsEnabled restored to false. No project was saved.
