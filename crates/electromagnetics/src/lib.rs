@@ -10,6 +10,7 @@ mod export;
 mod induction;
 mod materials;
 mod solid_round_conductor;
+mod trajectory;
 
 pub use discharge::{
     infer_discharge_route_current_directions, sample_discharge_magnetic_field_frames,
@@ -26,6 +27,10 @@ pub use solid_round_conductor::{
     ResistivityTemperaturePoint, RoundConductorAxis, RoundConductorError,
     RoundConductorFieldSample, RoundConductorProperties, RoundConductorVectorFieldSample,
     SolidRoundConductor, TemperatureResistivityTable, WorldVector3,
+};
+pub use trajectory::{
+    sample_ideal_long_air_core_solenoid_trajectory, SolenoidCurrentPoint, SolenoidTrajectoryError,
+    SolenoidTrajectoryFrame,
 };
 
 use core::f64::consts::TAU;

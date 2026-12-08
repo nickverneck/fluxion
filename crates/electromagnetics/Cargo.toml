@@ -11,6 +11,9 @@ electrocad-geometry = { path = "../geometry" }
 electrocad-simulation = { path = "../simulation" }
 electrocad-units = { path = "../units" }
 
+[dev-dependencies]
+electrocad-circuit = { path = "../circuit" }
+
 [lib]
 path = "src/lib.rs"
 

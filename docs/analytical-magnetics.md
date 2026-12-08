@@ -487,6 +487,32 @@ cases exercise scaled binary arithmetic and explicit errors. These checks
 validate the formulas and implementation arithmetic, not finite-solenoid
 accuracy.
 
+### Sampling an ideal solenoid over a current trajectory
+
+`sample_ideal_long_air_core_solenoid_trajectory` accepts at least two
+`SolenoidCurrentPoint` values, each with a typed SI time and signed current.
+Times must be nonnegative and strictly increasing. A trajectory with `n`
+points produces `n−1` ordered frames, one for each adjacent pair. Each pair
+is treated as its own linear-current interval; induction and energy errors
+remain local to their interval and independent from each other.
+
+This is an adapter over caller-supplied states, not a circuit solver. For a
+backward-Euler transient, include the declared initial current explicitly at
+`t=0` if the solver report contains only advanced samples. The resulting
+`ΔI/Δt` is a secant slope between accepted states under piecewise-linear
+interpolation, not the continuous circuit derivative. A slope is never
+inferred across a knot. The helper does not feed its winding EMF back into the
+circuit and does not update a circuit or system energy ledger; the inductor
+that generated the samples remains the owner of its stored magnetic energy.
+
+The RL integration test takes a genuine fixed-step backward-Euler `L1`
+trajectory, uses the same inductance for the ideal solenoid, and checks the
+surface Faraday integral plus per-interval stored-energy change against the
+circuit's reported inductor energy change. This validates data mapping and
+sign conventions for the shared ideal inductance; it does not validate
+continuous-time error, finite-solenoid effects, or electromagnetic
+back-reaction.
+
 ## Constants, numerical behavior, and validation
 
 `VACUUM_PERMEABILITY_HENRY_PER_METER` uses the 2022 CODATA recommended value
