@@ -644,8 +644,51 @@ Reference tests and tolerances for the current DC slice:
 | Anti-parallel fixed-temperature Shockley diodes | Synthetic `5 V` source, `1 kΩ`, D1 junction-to-ground `(Is,n)=(1e-12 A,1)`, and reverse-oriented D2 `(2e-11 A,1.5)` at `300 K`; independent signed KCL bisection over `[0 V,1 V]` gives `Vj≈0.5741914978492981 V`, `ID1≈4.425808482150736 mA`, and reverse-biased `ID2≈-1.9999992580609133e-11 A` under its ground-to-junction reference. Default/explicit-50 and reversed insertion pass; D2 leakage is the ideal model's no-breakdown result, not a physical clamp validation. | `2e-12 V`; forward/load/source branches `2e-12 A`; reverse branch `2e-19 A`; componentwise residual `<=1e-12` |
 | Two-source parallel-diode line-search merit | Synthetic `0.7 V/1 kΩ` and `0.35 V/2 kΩ` ideal-source branches feed the unequal `(Is,n)` diode pair. Independent finite-bracket `[0 V,0.9 V]` bisection gives `Vj≈0.4852263145240733 V`; `V1` sources current and `V2` absorbs current. Default, explicit 50-update, and reversed element-order solves match the reference. A one-update limit reports `DcNewtonDidNotConverge` with max eta above tolerance, even though RMS line-search merit permits a row-wise tradeoff. The scalar reference has original-row eta `<=5e-15`. | Reference voltage/branch values `2e-15 V/A`; branch-sum KCL `2e-18 A`; reference eta `<=5e-15`; max eta `<=1e-12` on solved results |
 | Stiff two-source parallel Shockley diodes | Synthetic fixed-temperature ideal law, `6 V/1 kΩ` and `2 V/1.5 kΩ` source branches, `(Is,n)=(1e-15 A,0.7)` and `(3e-15 A,0.8)`, `T=300 K`. Direct scalar KCL has finite opposite-sign residuals on `[0 V,1 V]`; bisection gives `Vj≈0.532420853551306 V`. Both source branch currents are negative under positive-to-negative source references. Default, explicit 50-update, and reversed insertion solves agree and pass the original componentwise residual gate. Excludes breakdown, charge, series resistance, temperature dependence, and self-heating. | Scalar golden root/branch currents `2e-15 V/A`; solver root `2e-13 V`, diode branches `2e-12 A`, resistor/source branches `2e-13 A`; scalar KCL sum `1e-16 A`; reference eta `<=5e-15`; solved max eta `<=1e-12` |
-
+| Two-divider Shockley bridge | Two grounded `1 kΩ / 1 kΩ` dividers feed `(VsA,VsB)=(1.4 V,0.2 V)` and `(0.2 V,1.4 V)` source pairs and one `A→B` diode at fixed `300 K`, `Is=1e−12 A`, `n=1`. Independent Thevenin reduction gives `Δ=±0.6 V`, total `1 kΩ`, and monotone scalar bisection on the polarity-specific interval. Forward `(v,ID,VA,VB)≈(0.4807604616303607 V,1.19239538369639e−4 A,0.6403802308151805 V,0.1596197691848195 V)`; reverse `≈(−0.599999999 V,−9.99999999917e−13 A,0.1000000005 V,0.6999999995 V)`. Checks every branch sign/current, both-node/source KCL, default and explicit 50-update solves, reversed insertion, and componentwise eta. | Golden node/root `2e−15 V`, golden diode current `2e−18 A` forward / `1e−24 A` reverse; solved node/root `2e−12 V`, diode current `2e−15 A`, other branch values `2e−12 A`, KCL `2e−15 A`; componentwise residual `<=1e−12` |
 | Ungrounded source with forward-biased Shockley diode | Synthetic `0.7 V` source between ungrounded `Vp`/`Vn`, separate `1 kΩ` resistors from both nodes to ground, and a ground-to-`Vn` diode with `(Is,n)=(1e-12 A,1)` at fixed `300 K`. Independent supernode KCL bisection over `[-0.7 V,0 V]` gives `Vn≈−0.3496263766218247 V`, `Vp≈0.35037362337817524 V`, diode current `≈0.7472467563503805 µA`, and source current `≈−350.3736233781752 µA`. Default, explicit 50-update, and reversed-insertion solves match node/branch references and pass original-equation componentwise eta `<=1e-12`. This covers one ungrounded source constraint; it does not establish general nonlinear convergence. | Scalar golden nodes `2e-15 V`; diode `2e-19 A`, resistor/source branches `2e-18 A`; solver nodes `2e-12 V`, branches `2e-15 A`; componentwise residual `<=1e-12` |
+
+### Two-divider Shockley bridge DC reference
+
+The two-divider bridge test adds one further bounded DC reference. Each
+grounded `1 kΩ / 1 kΩ` divider has Thevenin voltage `Vs/2` and resistance
+`500 Ω`; looking between midpoint nodes gives differential Thevenin voltage
+`Δ = (VsA−VsB)/2 = ±0.6 V` and total series resistance `1 kΩ`. For the diode
+voltage `v = VA−VB`, the independent scalar reference bisects the monotone
+equation
+
+```text
+Is * expm1(v / VT) − (Δ − v) / 1 kΩ = 0
+VT = 8.617333262145179e−5 V/K * 300 K
+```
+
+on `[0 V, 0.6 V]` for `Δ=+0.6 V`, and `[-0.6 V, 0 V]` for `Δ=−0.6 V`. It
+then recovers `ID` from the Shockley law and the two node potentials from
+`VA=VsA/2−500 Ω*ID` and `VB=VsB/2+500 Ω*ID`. The forward reference is
+`v≈0.4807604616303607 V`, `ID≈+1.19239538369639e−4 A`,
+`VA≈0.6403802308151805 V`, and `VB≈0.1596197691848195 V`; the reverse
+reference is `v≈−0.599999999 V`, `ID≈−9.99999999917e−13 A`,
+`VA≈0.1000000005 V`, and `VB≈0.6999999995 V`. The reverse current is the
+ideal model's no-breakdown leakage result.
+
+The test-only circuit independently checks each divider resistor current,
+both ideal-source branch signs, diode polarity, both midpoint KCL equations,
+source-node KCL, and componentwise backward error. It runs each source pair
+with default options, explicit `max_iterations=50`, and reversed component
+insertion order; the two option paths must return equal results. Golden scalar
+values use `2e−15 V` node/root and `2e−18 A` forward-current bounds (`1e−24 A`
+for the reverse current), reflecting the 200-step binary64 bisection. Solved
+node/root values use `2e−12 V`, twice the default absolute voltage-update
+tolerance. Solved diode current uses `2e−15 A`; other branch values and the
+independently restated KCL equations use `2e−12 A` and `2e−15 A`, respectively.
+These are fixture-level comparison bounds for binary64 arithmetic and the
+solver's declared convergence tolerances; they are not physical device
+uncertainties. Solved original-equation componentwise backward error must be
+`<=1e−12`. This verifies only the stated grounded two-divider topology and
+fixed-temperature ideal Shockley equation. It does not test reverse
+breakdown, charge storage, series resistance, temperature dependence,
+self-heating, general bridge behavior, or general nonlinear convergence, and
+it makes no solver-policy change.
+
 
 The table above contains small DC analytical checks of stamping, polarity, and
 structural diagnostics. Fixed-step RC, RL, and series-RLC references are

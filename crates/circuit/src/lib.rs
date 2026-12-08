@@ -4841,6 +4841,192 @@ mod tests {
     }
 
     #[test]
+    fn solves_two_divider_shockley_bridge_across_source_polarities() {
+        // Test-only DC reference for two grounded 1 kΩ / 1 kΩ dividers joined
+        // by one ideal fixed-300 K Shockley diode oriented A -> B. Each
+        // divider reduces to a 500 Ω Thevenin resistance and a source voltage
+        // equal to half its ideal-source voltage. The scalar bisection below
+        // does not use Circuit, MNA assembly, or Newton iteration.
+        let resistance = 1_000.0;
+        let divider_thevenin_resistance = 500.0;
+        let saturation_current = 1.0e-12;
+        let temperature_k = 300.0;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+
+        for (source_a, source_b, bracket) in [(1.4, 0.2, [0.0, 0.6]), (0.2, 1.4, [-0.6, 0.0])] {
+            let thevenin_a = source_a * 0.5;
+            let thevenin_b = source_b * 0.5;
+            let delta = thevenin_a - thevenin_b;
+            let residual = |diode_voltage: f64| {
+                saturation_current * (diode_voltage / thermal_voltage).exp_m1()
+                    - (delta - diode_voltage) / (2.0 * divider_thevenin_resistance)
+            };
+            let [mut lower, mut upper] = bracket;
+            assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+            for _ in 0..200 {
+                let midpoint = lower + 0.5 * (upper - lower);
+                if residual(midpoint) > 0.0 {
+                    upper = midpoint;
+                } else {
+                    lower = midpoint;
+                }
+            }
+            let expected_diode_voltage = lower + 0.5 * (upper - lower);
+            let expected_diode_current =
+                saturation_current * (expected_diode_voltage / thermal_voltage).exp_m1();
+            let expected_a = thevenin_a - expected_diode_current * divider_thevenin_resistance;
+            let expected_b = thevenin_b + expected_diode_current * divider_thevenin_resistance;
+            let expected_top_a = (source_a - expected_a) / resistance;
+            let expected_bottom_a = expected_a / resistance;
+            let expected_top_b = (source_b - expected_b) / resistance;
+            let expected_bottom_b = expected_b / resistance;
+
+            // Pin the independent reference values as well as the topology
+            // relations, so a shared sign or reduction error cannot self-pass.
+            if delta > 0.0 {
+                close(expected_diode_voltage, 0.480_760_461_630_360_7, 2.0e-15);
+                close(expected_diode_current, 1.192_395_383_696_39e-4, 2.0e-18);
+                close(expected_a, 0.640_380_230_815_180_5, 2.0e-15);
+                close(expected_b, 0.159_619_769_184_819_5, 2.0e-15);
+            } else {
+                close(expected_diode_voltage, -0.599_999_999, 2.0e-15);
+                close(expected_diode_current, -9.999_999_999_17e-13, 1.0e-24);
+                close(expected_a, 0.100_000_000_5, 2.0e-15);
+                close(expected_b, 0.699_999_999_5, 2.0e-15);
+            }
+
+            for reverse_elements in [false, true] {
+                let mut circuit = Circuit::new();
+                let source_node_a = circuit.add_node("source_a").unwrap();
+                let node_a = circuit.add_node("a").unwrap();
+                let source_node_b = circuit.add_node("source_b").unwrap();
+                let node_b = circuit.add_node("b").unwrap();
+
+                let add_sources = |circuit: &mut Circuit| {
+                    circuit
+                        .add_voltage_source(
+                            "VA",
+                            source_node_a.clone(),
+                            NodeId::ground(),
+                            volts(source_a),
+                        )
+                        .unwrap();
+                    circuit
+                        .add_voltage_source(
+                            "VB",
+                            source_node_b.clone(),
+                            NodeId::ground(),
+                            volts(source_b),
+                        )
+                        .unwrap();
+                };
+                let add_resistors = |circuit: &mut Circuit| {
+                    circuit
+                        .add_resistor(
+                            "RAtop",
+                            source_node_a.clone(),
+                            node_a.clone(),
+                            ohms(resistance),
+                        )
+                        .unwrap();
+                    circuit
+                        .add_resistor(
+                            "RAbottom",
+                            node_a.clone(),
+                            NodeId::ground(),
+                            ohms(resistance),
+                        )
+                        .unwrap();
+                    circuit
+                        .add_resistor(
+                            "RBtop",
+                            source_node_b.clone(),
+                            node_b.clone(),
+                            ohms(resistance),
+                        )
+                        .unwrap();
+                    circuit
+                        .add_resistor(
+                            "RBbottom",
+                            node_b.clone(),
+                            NodeId::ground(),
+                            ohms(resistance),
+                        )
+                        .unwrap();
+                };
+                let add_diode = |circuit: &mut Circuit| {
+                    circuit
+                        .add_shockley_diode(
+                            "DAB",
+                            node_a.clone(),
+                            node_b.clone(),
+                            amps(saturation_current),
+                            1.0,
+                            kelvins(temperature_k),
+                        )
+                        .unwrap();
+                };
+                if reverse_elements {
+                    add_diode(&mut circuit);
+                    add_resistors(&mut circuit);
+                    add_sources(&mut circuit);
+                } else {
+                    add_sources(&mut circuit);
+                    add_resistors(&mut circuit);
+                    add_diode(&mut circuit);
+                }
+
+                let default_result = circuit.solve_dc().unwrap();
+                let explicit_50 = circuit
+                    .solve_dc_with_options(DcNewtonOptions {
+                        max_iterations: 50,
+                        ..DcNewtonOptions::default()
+                    })
+                    .unwrap();
+                for result in [&default_result, &explicit_50] {
+                    let actual_a = result.node_voltage(&node_a).unwrap().get();
+                    let actual_b = result.node_voltage(&node_b).unwrap().get();
+                    let actual_diode_current = result.branch_current("DAB").unwrap().get();
+                    let r_top_a = result.branch_current("RAtop").unwrap().get();
+                    let r_bottom_a = result.branch_current("RAbottom").unwrap().get();
+                    let r_top_b = result.branch_current("RBtop").unwrap().get();
+                    let r_bottom_b = result.branch_current("RBbottom").unwrap().get();
+                    let source_current_a = result.branch_current("VA").unwrap().get();
+                    let source_current_b = result.branch_current("VB").unwrap().get();
+
+                    close(actual_a, expected_a, 2.0e-12);
+                    close(actual_b, expected_b, 2.0e-12);
+                    close(actual_a - actual_b, expected_diode_voltage, 2.0e-12);
+                    close(actual_diode_current, expected_diode_current, 2.0e-15);
+                    close(r_top_a, expected_top_a, 2.0e-12);
+                    close(r_bottom_a, expected_bottom_a, 2.0e-12);
+                    close(r_top_b, expected_top_b, 2.0e-12);
+                    close(r_bottom_b, expected_bottom_b, 2.0e-12);
+                    close(source_current_a, -expected_top_a, 2.0e-12);
+                    close(source_current_b, -expected_top_b, 2.0e-12);
+
+                    assert!(r_top_a > 0.0 && r_bottom_a > 0.0);
+                    assert!(r_top_b > 0.0 && r_bottom_b > 0.0);
+                    assert!(source_current_a < 0.0 && source_current_b < 0.0);
+                    assert_eq!(actual_diode_current.is_sign_positive(), delta > 0.0);
+
+                    // Independently restate the two midpoint KCL equations
+                    // from signed reported branch currents, and both source
+                    // terminal KCL equations.
+                    close(r_top_a - r_bottom_a - actual_diode_current, 0.0, 2.0e-15);
+                    close(r_top_b + actual_diode_current - r_bottom_b, 0.0, 2.0e-15);
+                    close(source_current_a + r_top_a, 0.0, 2.0e-15);
+                    close(source_current_b + r_top_b, 0.0, 2.0e-15);
+
+                    assert!(result.componentwise_backward_error() <= 1.0e-12);
+                    assert_eq!(result.matrix_order(), 6);
+                }
+                assert_eq!(default_result, explicit_50);
+            }
+        }
+    }
+
+    #[test]
     fn shockley_diode_supports_zero_and_reverse_bias_without_breakdown() {
         let mut zero = Circuit::new();
         let node = zero.add_node("zero").unwrap();
