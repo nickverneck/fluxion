@@ -245,6 +245,24 @@ Changing an axis orientation does not model a finite routed wire: ends, bends,
 other conductors, return-path fields, external E/energy flow, and thermal
 feedback remain outside this model.
 
+`sample_along_axis_with_vectors` and its temperature-aware counterpart return
+both the same local cylindrical scalar sample and typed world-XYZ vectors.
+For unit axis direction `u`, outward radial unit vector `eᵣ`, and the
+right-handed azimuthal vector `eθ = u × eᵣ`, the conversion is
+`J = Jz u`, `E = Ez u`, `ve = ve,z u`, `B = Bθ eθ`, and `S = Sr eᵣ`.
+The radial basis comes from the same compensated offset cross product used for
+the distance, avoiding a second projection that could erase a small radial
+offset beside a large axial displacement. On the axis, the basis is
+undefined, so the API returns zero B and S vectors without assigning a radial
+direction; axial J, E, and drift retain their direction. Outside the
+conductor, J, E, drift, and S remain `None` where the external model is
+unspecified, while B remains defined. A vector component that underflows or
+cannot be represented returns a range error rather than a silent zero.
+The vector path also rejects an extreme radial basis when normalization would
+erase a nonzero basis component; this can reject a distance-resolvable sample
+even when zero current would make B and S zero. The scalar sampling API remains
+available when only the distance is representable.
+
 For radius `a`, observation radius `0 ≤ r`, resistivity `ρ(T)` used at sample
 temperature `T`, reference electron density `nₑ,ref`, and signed current `I`,
 the returned cylindrical components follow
@@ -292,6 +310,11 @@ offset/radial overflow, and subnormal cross products that remain ambiguous
 after the SI retry return errors; representable lost transverse components are
 recovered by that retry. The arithmetic bound does not describe material or
 geometry uncertainty.
+World-vector tests check +Z and translated +X signs, centerline zero B/S without
+a radial direction, surface and exterior option behavior, current reversal,
+the compensated near-axis frame, and range errors when a nonzero vector
+component would underflow. The temperature-aware vector entry point is also
+compared with the bounded resistivity table result.
 
 This is a steady local analytical preview. It does not solve a closed drive or
 return path, external E or energy flow, finite-length end effects, nonuniform

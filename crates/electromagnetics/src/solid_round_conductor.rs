@@ -16,7 +16,7 @@ use core::fmt;
 use electrocad_geometry::Point3;
 use electrocad_units::{
     Amps, AmpsPerSquareMeter, Kelvins, Meters, MetersPerSecond, OhmMeters, PerCubicMeter,
-    SquareMeters, Teslas, VoltsPerMeter, WattsPerMeter, WattsPerSquareMeter,
+    QuantityError, SquareMeters, Teslas, VoltsPerMeter, WattsPerMeter, WattsPerSquareMeter,
 };
 
 use crate::VACUUM_PERMEABILITY_HENRY_PER_METER;
@@ -417,6 +417,75 @@ impl RoundConductorAxis {
     }
 }
 
+/// A world-space XYZ vector whose components all have the same SI quantity.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WorldVector3<Q> {
+    x: Q,
+    y: Q,
+    z: Q,
+}
+
+impl<Q: Copy> WorldVector3<Q> {
+    /// X component in SI units.
+    pub const fn x(self) -> Q {
+        self.x
+    }
+
+    /// Y component in SI units.
+    pub const fn y(self) -> Q {
+        self.y
+    }
+
+    /// Z component in SI units.
+    pub const fn z(self) -> Q {
+        self.z
+    }
+}
+
+/// One coherent arbitrary-axis sample with local cylindrical scalars and
+/// world-space vector components.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RoundConductorVectorFieldSample {
+    cylindrical: RoundConductorFieldSample,
+    current_density: Option<WorldVector3<AmpsPerSquareMeter>>,
+    electric_field: Option<WorldVector3<VoltsPerMeter>>,
+    electron_drift_velocity: Option<WorldVector3<MetersPerSecond>>,
+    magnetic_flux_density: WorldVector3<Teslas>,
+    poynting_flux: Option<WorldVector3<WattsPerSquareMeter>>,
+}
+
+impl RoundConductorVectorFieldSample {
+    /// The existing local cylindrical scalar sample used to form these vectors.
+    pub const fn cylindrical(self) -> RoundConductorFieldSample {
+        self.cylindrical
+    }
+
+    /// World-space conventional current density, absent outside the conductor.
+    pub const fn current_density(self) -> Option<WorldVector3<AmpsPerSquareMeter>> {
+        self.current_density
+    }
+
+    /// World-space electric field, absent where the external field is unspecified.
+    pub const fn electric_field(self) -> Option<WorldVector3<VoltsPerMeter>> {
+        self.electric_field
+    }
+
+    /// World-space electron drift velocity, absent outside the conductor.
+    pub const fn electron_drift_velocity(self) -> Option<WorldVector3<MetersPerSecond>> {
+        self.electron_drift_velocity
+    }
+
+    /// World-space magnetic flux density in teslas.
+    pub const fn magnetic_flux_density(self) -> WorldVector3<Teslas> {
+        self.magnetic_flux_density
+    }
+
+    /// World-space Poynting flux, absent where external energy flow is unspecified.
+    pub const fn poynting_flux(self) -> Option<WorldVector3<WattsPerSquareMeter>> {
+        self.poynting_flux
+    }
+}
+
 /// Ideal infinite solid round conductor with its +Z axis through the origin.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SolidRoundConductor {
@@ -523,8 +592,8 @@ impl SolidRoundConductor {
         axis: RoundConductorAxis,
         observation: Point3,
     ) -> Result<RoundConductorFieldSample, RoundConductorError> {
-        let radial_distance = radial_distance_to_axis(axis, observation)?;
-        self.sample(current, radial_distance)
+        let radial_position = radial_position_to_axis(axis, observation)?;
+        self.sample(current, radial_position.distance)
     }
 
     /// Evaluates one world-space observation with caller-supplied material
@@ -541,8 +610,41 @@ impl SolidRoundConductor {
         observation: Point3,
         temperature: Kelvins,
     ) -> Result<RoundConductorFieldSample, RoundConductorError> {
-        let radial_distance = radial_distance_to_axis(axis, observation)?;
-        self.sample_at_temperature(current, radial_distance, temperature)
+        let radial_position = radial_position_to_axis(axis, observation)?;
+        self.sample_at_temperature(current, radial_position.distance, temperature)
+    }
+
+    /// Evaluates an arbitrary-axis sample and converts its local fields to
+    /// world-space XYZ vectors using the same observation and radial solution.
+    ///
+    /// The returned value includes the local cylindrical scalars as well as
+    /// vectors for current density, electric field, electron drift, magnetic
+    /// flux density, and Poynting flux. At the axis, magnetic and Poynting
+    /// vectors are zero; no radial direction is invented. External E and
+    /// Poynting flow remain `None` outside the conductor.
+    pub fn sample_along_axis_with_vectors(
+        &self,
+        current: Amps,
+        axis: RoundConductorAxis,
+        observation: Point3,
+    ) -> Result<RoundConductorVectorFieldSample, RoundConductorError> {
+        let radial_position = radial_position_to_axis(axis, observation)?;
+        let cylindrical = self.sample(current, radial_position.distance)?;
+        world_vector_field_sample(cylindrical, axis, radial_position)
+    }
+
+    /// Temperature-aware form of [`Self::sample_along_axis_with_vectors`].
+    pub fn sample_along_axis_at_temperature_with_vectors(
+        &self,
+        current: Amps,
+        axis: RoundConductorAxis,
+        observation: Point3,
+        temperature: Kelvins,
+    ) -> Result<RoundConductorVectorFieldSample, RoundConductorError> {
+        let radial_position = radial_position_to_axis(axis, observation)?;
+        let cylindrical =
+            self.sample_at_temperature(current, radial_position.distance, temperature)?;
+        world_vector_field_sample(cylindrical, axis, radial_position)
     }
 
     fn sample_with_resistivity(
@@ -705,10 +807,19 @@ fn binary_power_of_two(exponent: i32) -> f64 {
     f64::from_bits(((exponent + 1023) as u64) << 52)
 }
 
-fn radial_distance_to_axis(
+#[derive(Clone, Copy)]
+struct AxisRadialPosition {
+    distance: Meters,
+    // Proportional to `offset × axis.direction`; its scale depends on the
+    // stable path selected by the distance calculation, but its orientation
+    // is the same and is used only to build the local radial frame.
+    offset_cross_axis: [f64; 3],
+}
+
+fn radial_position_to_axis(
     axis: RoundConductorAxis,
     observation: Point3,
-) -> Result<Meters, RoundConductorError> {
+) -> Result<AxisRadialPosition, RoundConductorError> {
     let origin = axis.origin;
     let offset = [
         observation.x().get() - origin.x().get(),
@@ -721,7 +832,10 @@ fn radial_distance_to_axis(
         ));
     }
     if offset.iter().all(|component| *component == 0.0) {
-        return Ok(Meters::new(0.0).expect("zero meters is finite"));
+        return Ok(AxisRadialPosition {
+            distance: Meters::new(0.0).expect("zero meters is finite"),
+            offset_cross_axis: [0.0; 3],
+        });
     }
 
     let scale = offset.iter().copied().map(f64::abs).fold(0.0, f64::max);
@@ -750,7 +864,7 @@ fn radial_distance_to_axis(
     // or erase a near-axis separation.
     let scaled_result_is_ambiguous =
         offset_scaling_lost_information || scaled_cross.iter().any(|(_, ambiguous)| *ambiguous);
-    let radial_distance = if scaled_result_is_ambiguous {
+    let (radial_distance, offset_cross_axis) = if scaled_result_is_ambiguous {
         let raw_cross = cross_with_quality(offset, axis.scaled_direction);
         if raw_cross.iter().any(|(_, ambiguous)| *ambiguous) {
             return Err(RoundConductorError::DerivedValueOutOfRange(
@@ -764,9 +878,9 @@ fn radial_distance_to_axis(
                 "point-to-axis radial distance",
             ));
         }
-        raw_distance
+        (raw_distance, raw_cross.map(|(component, _)| component))
     } else if scaled_cross_norm == 0.0 {
-        0.0
+        (0.0, scaled_cross.map(|(component, _)| component))
     } else {
         let radial = scale_by_power_of_two(
             scaled_cross_norm / axis.scaled_direction_norm,
@@ -777,11 +891,169 @@ fn radial_distance_to_axis(
                 "point-to-axis radial distance",
             ));
         }
-        radial
+        (radial, scaled_cross.map(|(component, _)| component))
     };
 
-    Meters::new(radial_distance)
-        .map_err(|_| RoundConductorError::DerivedValueOutOfRange("point-to-axis radial distance"))
+    Ok(AxisRadialPosition {
+        distance: Meters::new(radial_distance).map_err(|_| {
+            RoundConductorError::DerivedValueOutOfRange("point-to-axis radial distance")
+        })?,
+        offset_cross_axis,
+    })
+}
+
+fn world_vector_field_sample(
+    cylindrical: RoundConductorFieldSample,
+    axis: RoundConductorAxis,
+    radial_position: AxisRadialPosition,
+) -> Result<RoundConductorVectorFieldSample, RoundConductorError> {
+    let (radial_direction, azimuthal_direction) =
+        match local_radial_basis(axis.unit_direction, radial_position.offset_cross_axis)? {
+            Some(basis) => (basis.radial, basis.azimuthal),
+            None => ([0.0; 3], [0.0; 3]),
+        };
+    let axis_direction = axis.unit_direction;
+
+    Ok(RoundConductorVectorFieldSample {
+        cylindrical,
+        current_density: optional_world_vector(
+            cylindrical
+                .axial_current_density()
+                .map(AmpsPerSquareMeter::get),
+            axis_direction,
+            "world current density component",
+            AmpsPerSquareMeter::new,
+        )?,
+        electric_field: optional_world_vector(
+            cylindrical.axial_electric_field().map(VoltsPerMeter::get),
+            axis_direction,
+            "world electric field component",
+            VoltsPerMeter::new,
+        )?,
+        electron_drift_velocity: optional_world_vector(
+            cylindrical
+                .electron_drift_velocity()
+                .map(MetersPerSecond::get),
+            axis_direction,
+            "world electron drift component",
+            MetersPerSecond::new,
+        )?,
+        magnetic_flux_density: world_vector3(
+            cylindrical.azimuthal_magnetic_flux_density().get(),
+            azimuthal_direction,
+            "world magnetic flux density component",
+            Teslas::new,
+        )?,
+        poynting_flux: optional_world_vector(
+            cylindrical
+                .radial_poynting_flux()
+                .map(WattsPerSquareMeter::get),
+            radial_direction,
+            "world Poynting flux component",
+            WattsPerSquareMeter::new,
+        )?,
+    })
+}
+
+struct LocalRadialBasis {
+    radial: [f64; 3],
+    azimuthal: [f64; 3],
+}
+
+fn local_radial_basis(
+    axis_direction: [f64; 3],
+    offset_cross_axis: [f64; 3],
+) -> Result<Option<LocalRadialBasis>, RoundConductorError> {
+    // `offset × axis` points opposite the right-handed azimuthal basis.
+    // Normalize after scaling by the largest component so even a subnormal
+    // but resolved cross product can supply its direction.
+    let Some(cross_direction) =
+        normalize_nonzero_vector(offset_cross_axis, "world cylindrical azimuthal basis")?
+    else {
+        return Ok(None);
+    };
+    let azimuthal_direction = cross_direction.map(|component| -component);
+
+    // u × (-eθ) points radially outward. The axis and cross-derived frame are
+    // unit scale, so these products cannot overflow; normalizing removes their
+    // small floating-point orthogonality error.
+    let radial_unscaled = [
+        axis_direction[1] * cross_direction[2] - axis_direction[2] * cross_direction[1],
+        axis_direction[2] * cross_direction[0] - axis_direction[0] * cross_direction[2],
+        axis_direction[0] * cross_direction[1] - axis_direction[1] * cross_direction[0],
+    ];
+    let radial_direction =
+        normalize_nonzero_vector(radial_unscaled, "world cylindrical radial basis")?.ok_or(
+            RoundConductorError::DerivedValueOutOfRange("world cylindrical radial basis"),
+        )?;
+    Ok(Some(LocalRadialBasis {
+        radial: radial_direction,
+        azimuthal: azimuthal_direction,
+    }))
+}
+
+fn normalize_nonzero_vector(
+    vector: [f64; 3],
+    quantity: &'static str,
+) -> Result<Option<[f64; 3]>, RoundConductorError> {
+    if vector.iter().any(|component| !component.is_finite()) {
+        return Err(RoundConductorError::DerivedValueOutOfRange(quantity));
+    }
+    let scale = vector.iter().copied().map(f64::abs).fold(0.0, f64::max);
+    if scale == 0.0 {
+        return Ok(None);
+    }
+    let scaled = vector.map(|component| component / scale);
+    let norm = scaled[0].hypot(scaled[1]).hypot(scaled[2]);
+    if !norm.is_finite() || norm == 0.0 {
+        return Err(RoundConductorError::DerivedValueOutOfRange(quantity));
+    }
+    let unit = scaled.map(|component| component / norm);
+    if unit.iter().any(|component| !component.is_finite())
+        || vector
+            .iter()
+            .zip(unit)
+            .any(|(original, normalized)| *original != 0.0 && normalized == 0.0)
+    {
+        return Err(RoundConductorError::DerivedValueOutOfRange(quantity));
+    }
+    Ok(Some(unit))
+}
+
+fn optional_world_vector<Q>(
+    value: Option<f64>,
+    direction: [f64; 3],
+    quantity: &'static str,
+    constructor: fn(f64) -> Result<Q, QuantityError>,
+) -> Result<Option<WorldVector3<Q>>, RoundConductorError> {
+    value
+        .map(|value| world_vector3(value, direction, quantity, constructor))
+        .transpose()
+}
+
+fn world_vector3<Q>(
+    magnitude: f64,
+    direction: [f64; 3],
+    quantity: &'static str,
+    constructor: fn(f64) -> Result<Q, QuantityError>,
+) -> Result<WorldVector3<Q>, RoundConductorError> {
+    let mut components = [0.0; 3];
+    for (component, direction_component) in components.iter_mut().zip(direction) {
+        *component = magnitude * direction_component;
+        if !component.is_finite()
+            || (magnitude != 0.0 && direction_component != 0.0 && *component == 0.0)
+        {
+            return Err(RoundConductorError::DerivedValueOutOfRange(quantity));
+        }
+    }
+    Ok(WorldVector3 {
+        x: constructor(components[0])
+            .map_err(|_| RoundConductorError::DerivedValueOutOfRange(quantity))?,
+        y: constructor(components[1])
+            .map_err(|_| RoundConductorError::DerivedValueOutOfRange(quantity))?,
+        z: constructor(components[2])
+            .map_err(|_| RoundConductorError::DerivedValueOutOfRange(quantity))?,
+    })
 }
 
 fn cross_with_quality(lhs: [f64; 3], rhs: [f64; 3]) -> [(f64, bool); 3] {
@@ -1274,6 +1546,25 @@ mod tests {
         );
     }
 
+    fn vector_components<Q: Copy>(vector: WorldVector3<Q>, value: fn(Q) -> f64) -> [f64; 3] {
+        [value(vector.x()), value(vector.y()), value(vector.z())]
+    }
+
+    fn close_vector(actual: [f64; 3], expected: [f64; 3]) {
+        let scale = expected
+            .iter()
+            .copied()
+            .map(f64::abs)
+            .fold(f64::MIN_POSITIVE, f64::max);
+        for (actual, expected) in actual.into_iter().zip(expected) {
+            assert!(
+                (actual - expected).abs() <= TOLERANCE * scale,
+                "actual={actual:.17e}, expected={expected:.17e}, absolute tolerance={:e}",
+                TOLERANCE * scale,
+            );
+        }
+    }
+
     fn close_samples(actual: RoundConductorFieldSample, expected: RoundConductorFieldSample) {
         assert_eq!(actual.inside_conductor(), expected.inside_conductor());
         close(
@@ -1583,6 +1874,26 @@ mod tests {
             .sample_at_temperature(amps(current), meters(radius), kelvins(300.0))
             .unwrap();
         assert_eq!(reference_sample, explicit_reference_sample);
+
+        let axis = RoundConductorAxis::new(point(0.0, 0.0, 0.0), [0.0, 0.0, 1.0]).unwrap();
+        let vector_sample = model
+            .sample_along_axis_at_temperature_with_vectors(
+                amps(current),
+                axis,
+                point(radius, 0.0, 0.0),
+                kelvins(350.0),
+            )
+            .unwrap();
+        close(vector_sample.cylindrical().resistivity().get(), 3.0e-8);
+        assert_eq!(vector_sample.cylindrical().temperature(), kelvins(350.0));
+        close(
+            vector_sample.electric_field().unwrap().z().get(),
+            vector_sample
+                .cylindrical()
+                .axial_electric_field()
+                .unwrap()
+                .get(),
+        );
     }
 
     #[test]
@@ -1922,6 +2233,215 @@ mod tests {
         assert_eq!(zero.azimuthal_magnetic_flux_density().get(), 0.0);
         assert_eq!(zero.radial_poynting_flux().unwrap().get(), 0.0);
         assert_eq!(zero.joule_heating_per_length().get(), 0.0);
+    }
+
+    #[test]
+    fn world_vectors_match_plus_z_signs_and_rotated_translated_covariance() {
+        let model = conductor(0.05);
+        let current = amps(10.0);
+        let radial_distance = 0.03;
+        let z_axis = RoundConductorAxis::new(point(0.0, 0.0, 0.0), [0.0, 0.0, 2.0]).unwrap();
+        let along_z = model
+            .sample_along_axis_with_vectors(current, z_axis, point(radial_distance, 0.0, 4.0))
+            .unwrap();
+        let expected = model.sample(current, meters(radial_distance)).unwrap();
+        close_samples(along_z.cylindrical(), expected);
+        close_vector(
+            vector_components(along_z.current_density().unwrap(), AmpsPerSquareMeter::get),
+            [0.0, 0.0, expected.axial_current_density().unwrap().get()],
+        );
+        close_vector(
+            vector_components(along_z.electric_field().unwrap(), VoltsPerMeter::get),
+            [0.0, 0.0, expected.axial_electric_field().unwrap().get()],
+        );
+        close_vector(
+            vector_components(
+                along_z.electron_drift_velocity().unwrap(),
+                MetersPerSecond::get,
+            ),
+            [0.0, 0.0, expected.electron_drift_velocity().unwrap().get()],
+        );
+        close_vector(
+            vector_components(along_z.magnetic_flux_density(), Teslas::get),
+            [0.0, expected.azimuthal_magnetic_flux_density().get(), 0.0],
+        );
+        close_vector(
+            vector_components(along_z.poynting_flux().unwrap(), WattsPerSquareMeter::get),
+            [expected.radial_poynting_flux().unwrap().get(), 0.0, 0.0],
+        );
+
+        // Rotate +Z onto +X, translate the axis, and place the observer at
+        // +Z radius. Right-handed cylindrical orientation gives eθ = −Y.
+        let origin = point(4.0, -3.0, 7.0);
+        let x_axis = RoundConductorAxis::new(origin, [5.0, 0.0, 0.0]).unwrap();
+        let along_x = model
+            .sample_along_axis_with_vectors(
+                current,
+                x_axis,
+                point(
+                    origin.x().get() + 1.5,
+                    origin.y().get(),
+                    origin.z().get() + radial_distance,
+                ),
+            )
+            .unwrap();
+        close_samples(along_x.cylindrical(), expected);
+        close_vector(
+            vector_components(along_x.current_density().unwrap(), AmpsPerSquareMeter::get),
+            [expected.axial_current_density().unwrap().get(), 0.0, 0.0],
+        );
+        close_vector(
+            vector_components(along_x.magnetic_flux_density(), Teslas::get),
+            [0.0, -expected.azimuthal_magnetic_flux_density().get(), 0.0],
+        );
+        close_vector(
+            vector_components(along_x.poynting_flux().unwrap(), WattsPerSquareMeter::get),
+            [0.0, 0.0, expected.radial_poynting_flux().unwrap().get()],
+        );
+
+        // General proper rotation: u=(1,2,2)/3, er=(2,-1,0)/sqrt(5), and
+        // eθ=u×er=(2,4,-5)/(3sqrt(5)).
+        let root_five = 5.0_f64.sqrt();
+        let general_axis = RoundConductorAxis::new(origin, [1.0, 2.0, 2.0]).unwrap();
+        let general_u = general_axis.unit_direction();
+        let general_er = [2.0 / root_five, -1.0 / root_five, 0.0];
+        let axial_distance = 1.25;
+        let general_observation = point(
+            origin.x().get() + axial_distance * general_u[0] + radial_distance * general_er[0],
+            origin.y().get() + axial_distance * general_u[1] + radial_distance * general_er[1],
+            origin.z().get() + axial_distance * general_u[2] + radial_distance * general_er[2],
+        );
+        let general = model
+            .sample_along_axis_with_vectors(current, general_axis, general_observation)
+            .unwrap();
+        close_samples(general.cylindrical(), expected);
+        close_vector(
+            vector_components(general.current_density().unwrap(), AmpsPerSquareMeter::get),
+            general_u.map(|component| component * expected.axial_current_density().unwrap().get()),
+        );
+        let general_etheta = [
+            2.0 / (3.0 * root_five),
+            4.0 / (3.0 * root_five),
+            -5.0 / (3.0 * root_five),
+        ];
+        close_vector(
+            vector_components(general.magnetic_flux_density(), Teslas::get),
+            general_etheta
+                .map(|component| component * expected.azimuthal_magnetic_flux_density().get()),
+        );
+        close_vector(
+            vector_components(general.poynting_flux().unwrap(), WattsPerSquareMeter::get),
+            general_er.map(|component| component * expected.radial_poynting_flux().unwrap().get()),
+        );
+    }
+
+    #[test]
+    fn world_vectors_preserve_center_surface_exterior_and_current_reversal_semantics() {
+        let model = conductor(0.05);
+        let origin = point(1.0, -2.0, 3.0);
+        let axis = RoundConductorAxis::new(origin, [1.0, 2.0, 2.0]).unwrap();
+        let center = model
+            .sample_along_axis_with_vectors(amps(10.0), axis, origin)
+            .unwrap();
+        assert_eq!(center.cylindrical().radial_distance().get(), 0.0);
+        close_vector(
+            vector_components(center.current_density().unwrap(), AmpsPerSquareMeter::get),
+            axis.unit_direction().map(|component| {
+                center.cylindrical().axial_current_density().unwrap().get() * component
+            }),
+        );
+        assert_eq!(
+            vector_components(center.magnetic_flux_density(), Teslas::get),
+            [0.0; 3]
+        );
+        assert_eq!(
+            vector_components(center.poynting_flux().unwrap(), WattsPerSquareMeter::get),
+            [0.0; 3]
+        );
+
+        let z_axis = RoundConductorAxis::new(point(0.0, 0.0, 0.0), [0.0, 0.0, 1.0]).unwrap();
+        let surface_point = point(0.05, 0.0, 0.0);
+        let positive = model
+            .sample_along_axis_with_vectors(amps(10.0), z_axis, surface_point)
+            .unwrap();
+        let negative = model
+            .sample_along_axis_with_vectors(amps(-10.0), z_axis, surface_point)
+            .unwrap();
+        assert!(positive.cylindrical().inside_conductor());
+        close_vector(
+            vector_components(positive.magnetic_flux_density(), Teslas::get),
+            [
+                0.0,
+                positive
+                    .cylindrical()
+                    .azimuthal_magnetic_flux_density()
+                    .get(),
+                0.0,
+            ],
+        );
+        close(
+            positive.poynting_flux().unwrap().x().get(),
+            -positive.electric_field().unwrap().z().get()
+                * positive.magnetic_flux_density().y().get()
+                / VACUUM_PERMEABILITY_HENRY_PER_METER,
+        );
+        let positive_j =
+            vector_components(positive.current_density().unwrap(), AmpsPerSquareMeter::get);
+        let negative_j =
+            vector_components(negative.current_density().unwrap(), AmpsPerSquareMeter::get);
+        close_vector(negative_j, positive_j.map(|value| -value));
+        let positive_b = vector_components(positive.magnetic_flux_density(), Teslas::get);
+        let negative_b = vector_components(negative.magnetic_flux_density(), Teslas::get);
+        close_vector(negative_b, positive_b.map(|value| -value));
+        close_vector(
+            vector_components(negative.poynting_flux().unwrap(), WattsPerSquareMeter::get),
+            vector_components(positive.poynting_flux().unwrap(), WattsPerSquareMeter::get),
+        );
+
+        let outside = model
+            .sample_along_axis_with_vectors(amps(10.0), z_axis, point(0.1, 0.0, 0.0))
+            .unwrap();
+        assert!(!outside.cylindrical().inside_conductor());
+        assert_eq!(outside.current_density(), None);
+        assert_eq!(outside.electric_field(), None);
+        assert_eq!(outside.electron_drift_velocity(), None);
+        assert_eq!(outside.poynting_flux(), None);
+        assert_ne!(
+            vector_components(outside.magnetic_flux_density(), Teslas::get),
+            [0.0; 3]
+        );
+    }
+
+    #[test]
+    #[allow(clippy::excessive_precision)] // Retain the reviewed near-axis cancellation fixture.
+    fn world_vectors_reuse_compensated_near_axis_frame_and_reject_erased_components() {
+        let model = conductor(1.0);
+        let origin = point(0.0, 0.0, 0.0);
+        let direction_y = 6.304_201_497_213_395_29e-1;
+        let observation_y = 6.304_201_497_213_394_18e-1;
+        let axis = RoundConductorAxis::new(origin, [1.0, direction_y, 0.0]).unwrap();
+        let world = model
+            .sample_along_axis_with_vectors(amps(10.0), axis, point(1.0, observation_y, 0.0))
+            .unwrap();
+        let expected_distance = (direction_y - observation_y).abs() / 1.0_f64.hypot(direction_y);
+        close(
+            world.cylindrical().radial_distance().get(),
+            expected_distance,
+        );
+        assert!(world.cylindrical().radial_distance().get() > 0.0);
+        assert!(world.magnetic_flux_density().z().get() < 0.0);
+        assert!(world.poynting_flux().unwrap().x().get() < 0.0);
+
+        let min_subnormal = f64::from_bits(1);
+        let axis = RoundConductorAxis::new(origin, [1.0, min_subnormal, 0.0]).unwrap();
+        let model = conductor(1.0);
+        let current = model.cross_sectional_area().get() * 0.25;
+        assert_eq!(
+            model.sample_along_axis_with_vectors(amps(current), axis, point(0.0, 0.1, 0.0),),
+            Err(RoundConductorError::DerivedValueOutOfRange(
+                "world current density component"
+            ))
+        );
     }
 
     #[test]
