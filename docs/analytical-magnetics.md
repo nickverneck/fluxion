@@ -198,8 +198,10 @@ current-sample dimensions are rejected before sampling.
 
 ### Solid round-conductor steady-current preview
 
-`SolidRoundConductor` models an infinite homogeneous circular conductor along
-the +Z axis with uniform axial current density. Its radius and observation
+`SolidRoundConductor` models an infinite homogeneous circular conductor with
+uniform axial current density. The radial-distance API uses +Z through the
+origin; the world-space API accepts a `RoundConductorAxis` with an SI `Point3`
+origin and normalized dimensionless direction. Its radius and observation
 distance use `Meters`; current is signed conventional `Amps`. The caller must
 provide `RoundConductorProperties` with positive free-electron number density
 in m⁻³, a reference temperature and source-valid temperature range, plus
@@ -220,6 +222,29 @@ assumes a uniform conductor temperature. Free-electron number density remains
 fixed at the reference condition in both paths; this API does not evolve
 temperature or derive carrier density from it.
 
+`sample_along_axis` and `sample_along_axis_at_temperature` compute the
+perpendicular distance from a world-space observation `p` to an infinite axis
+with origin `o` and normalized direction `u`:
+
+```text
+r = ||(p − o) × u||.
+```
+
+Positive current follows `u`; returned `Jz`, `Ez`, electron drift, `Bθ`, and
+radial Poynting flux remain local cylindrical scalar components rather than
+world-space vectors. `Bθ` uses the right-handed local basis. The axis constructor
+normalizes finite nonzero directions and rejects a direction if scaling cannot
+preserve its supplied component ratio. The distance calculation uses
+power-of-two scaling of the represented direction and offset, and compensated
+differences of products. If scaling loses an offset component or leaves a
+product ambiguous, it retries in SI coordinates; if the perpendicular distance still
+cannot be resolved or represented, it returns an error instead of substituting
+an on-axis zero. This preserves exact on-axis points while resolving
+representable near-axis distances.
+Changing an axis orientation does not model a finite routed wire: ends, bends,
+other conductors, return-path fields, external E/energy flow, and thermal
+feedback remain outside this model.
+
 For radius `a`, observation radius `0 ≤ r`, resistivity `ρ(T)` used at sample
 temperature `T`, reference electron density `nₑ,ref`, and signed current `I`,
 the returned cylindrical components follow
@@ -231,8 +256,10 @@ outside (r > a): Bθ = μ₀ I/(2πr)
 at r = 0:        Bθ = 0, Sr = 0
 ```
 
-Positive current flows along +Z, electron drift is along −Z, and positive
-`Bθ` follows the right-hand rule. `radial_poynting_flux` is a signed outward
+For `sample()`, positive current flows along +Z; for the world-space methods it
+follows the supplied axis direction `u`. Electron drift points opposite the
+chosen current direction, and positive `Bθ` follows the right-hand local
+cylindrical basis. `radial_poynting_flux` is a signed outward
 component, so its conductor-side value is negative (inward) for either current
 polarity. At `r=a`, the API returns the conductor-side values. Outside,
 current density and electron drift are not reported, and external `Ez` and
@@ -257,6 +284,14 @@ these exact fixtures; it does not represent material or finite-geometry
 uncertainty. A separate synthetic linear-resistivity table checks knots,
 interpolation, range rejection, and the surface power identity at more than one
 temperature; it is a numerical fixture, not experimental material data.
+World-space-axis tests compare +Z, translated, and properly rotated samples
+against the same local radial references at the same `2e-14` arithmetic
+tolerance. A one-ULP near-axis fixture and an exactly collinear arbitrary-axis
+fixture validate distance resolution and exact zero. Invalid directions,
+offset/radial overflow, and subnormal cross products that remain ambiguous
+after the SI retry return errors; representable lost transverse components are
+recovered by that retry. The arithmetic bound does not describe material or
+geometry uncertainty.
 
 This is a steady local analytical preview. It does not solve a closed drive or
 return path, external E or energy flow, finite-length end effects, nonuniform
@@ -366,7 +401,9 @@ or nonlinear constitutive behavior is included.
 The model equations and idealization limits follow the Biot–Savart and Ampère
 law treatments in [MIT OpenCourseWare 8.02, Chapter 9](https://ocw.mit.edu/courses/8-02t-electricity-and-magnetism-spring-2005/4c84733e3977ba42a930a4c0414f70d0_ch9sourc_b_field.pdf).
 
-Every input is a finite typed `Meters` or `Amps` value. Radius, solenoid
+Scalar geometric and current inputs use finite typed `Meters` or `Amps` values.
+The world-space round-conductor API takes a `Point3` for its axis origin and
+observation, plus a finite dimensionless direction `[f64; 3]`. Radius, solenoid
 length, and turn count must be positive; the wire's transverse radius must be
 nonzero. If a required geometric norm cannot be represented, or a nonzero
 field magnitude would overflow or underflow even the smallest subnormal `f64`,

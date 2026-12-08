@@ -18,8 +18,9 @@ pub use discharge::{
 pub use export::write_magnetic_field_frames_csv;
 pub use materials::ElectromagneticMaterialProfile;
 pub use solid_round_conductor::{
-    ResistivityTemperaturePoint, RoundConductorError, RoundConductorFieldSample,
-    RoundConductorProperties, SolidRoundConductor, TemperatureResistivityTable,
+    ResistivityTemperaturePoint, RoundConductorAxis, RoundConductorError,
+    RoundConductorFieldSample, RoundConductorProperties, SolidRoundConductor,
+    TemperatureResistivityTable,
 };
 
 use core::f64::consts::TAU;

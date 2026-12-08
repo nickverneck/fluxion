@@ -1,8 +1,10 @@
 //! Steady fields and energy flow for an ideal solid round conductor.
 //!
-//! The model is an infinite cylinder along +Z with uniform axial current
-//! density, caller-supplied electrical properties, and vacuum
-//! permeability. It is an analytical local preview, not a finite-conductor,
+//! The model is an infinite cylinder along a caller-selected axis with
+//! uniform axial current density, caller-supplied electrical properties, and
+//! vacuum permeability. The radial-distance sampler uses +Z through the
+//! origin; the world-space sampler accepts an explicit axis and observation
+//! point. Both are analytical local previews, not finite-conductor,
 //! return-path, thermal, or transient Maxwell solution. Interior axial
 //! electric field and radial Poynting flux are reported only on the conductor
 //! side of the surface; the external electric field and energy flow depend on
@@ -11,6 +13,7 @@
 use core::f64::consts::TAU;
 use core::fmt;
 
+use electrocad_geometry::Point3;
 use electrocad_units::{
     Amps, AmpsPerSquareMeter, Kelvins, Meters, MetersPerSecond, OhmMeters, PerCubicMeter,
     SquareMeters, Teslas, VoltsPerMeter, WattsPerMeter, WattsPerSquareMeter,
@@ -330,6 +333,90 @@ impl RoundConductorProperties {
     }
 }
 
+/// World-space axis of an ideal infinite round conductor.
+///
+/// `unit_direction` is dimensionless and normalized by [`Self::new`]. Positive
+/// conventional current follows this direction. Local azimuthal quantities use
+/// the right-handed cylindrical basis around the axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RoundConductorAxis {
+    origin: Point3,
+    // The supplied direction scaled by an exact power of two. Retaining it
+    // avoids changing the represented axis through component rounding during
+    // unit normalization.
+    scaled_direction: [f64; 3],
+    scaled_direction_norm: f64,
+    unit_direction: [f64; 3],
+}
+
+impl RoundConductorAxis {
+    /// Creates an axis from a finite SI origin and a finite nonzero direction.
+    ///
+    /// The direction components are dimensionless. They need not be normalized;
+    /// finite inputs are scaled before normalization to avoid overflow and
+    /// underflow. If normalization would erase a nonzero component, the axis
+    /// is rejected rather than silently changed. Scaling is checked for loss
+    /// of represented component precision before the axis is accepted.
+    pub fn new(origin: Point3, direction: [f64; 3]) -> Result<Self, RoundConductorError> {
+        if direction.iter().any(|component| !component.is_finite()) {
+            return Err(RoundConductorError::InvalidAxisDirection(direction));
+        }
+        let scale = direction.iter().copied().map(f64::abs).fold(0.0, f64::max);
+        if !scale.is_finite() || scale == 0.0 {
+            return Err(RoundConductorError::InvalidAxisDirection(direction));
+        }
+
+        let exponent = binary_exponent(scale);
+        // Put the largest component in [1, 2), preserving every surviving
+        // significand bit. A component lost to scaling would also be erased
+        // by normalization and is rejected below.
+        let scaled = direction.map(|component| scale_by_power_of_two(component, -exponent));
+        let direction_scaling_lost_information =
+            direction.iter().zip(scaled).any(|(original, value)| {
+                value == 0.0 && *original != 0.0
+                    || scale_by_power_of_two(value, exponent).to_bits() != original.to_bits()
+            });
+        if direction_scaling_lost_information {
+            return Err(RoundConductorError::AxisDirectionNormalizationOutOfRange);
+        }
+        let norm = scaled[0].hypot(scaled[1]).hypot(scaled[2]);
+        if !norm.is_finite() || norm == 0.0 {
+            return Err(RoundConductorError::InvalidAxisDirection(direction));
+        }
+        let unit_direction = scaled.map(|component| component / norm);
+        if direction
+            .iter()
+            .zip(unit_direction)
+            .any(|(original, normalized)| *original != 0.0 && normalized == 0.0)
+        {
+            return Err(RoundConductorError::AxisDirectionNormalizationOutOfRange);
+        }
+        if unit_direction
+            .iter()
+            .any(|component| !component.is_finite())
+        {
+            return Err(RoundConductorError::AxisDirectionNormalizationOutOfRange);
+        }
+
+        Ok(Self {
+            origin,
+            scaled_direction: scaled,
+            scaled_direction_norm: norm,
+            unit_direction,
+        })
+    }
+
+    /// Point on the infinite axis in SI world coordinates.
+    pub const fn origin(self) -> Point3 {
+        self.origin
+    }
+
+    /// Normalized, dimensionless direction components in world XYZ order.
+    pub const fn unit_direction(self) -> [f64; 3] {
+        self.unit_direction
+    }
+}
+
 /// Ideal infinite solid round conductor with its +Z axis through the origin.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SolidRoundConductor {
@@ -418,6 +505,44 @@ impl SolidRoundConductor {
     ) -> Result<RoundConductorFieldSample, RoundConductorError> {
         let resistivity = self.properties.resistivity_at_temperature(temperature)?;
         self.sample_with_resistivity(current, radial_distance, temperature, resistivity)
+    }
+
+    /// Evaluates one world-space observation using this conductor's local
+    /// cylindrical steady-current model about `axis`.
+    ///
+    /// Positive conventional current follows `axis.unit_direction()`; the
+    /// returned `Jz`, `Ez`, drift, `Bθ`, and radial Poynting values are scalar
+    /// components in that local basis, not world-space vectors. The conductor
+    /// remains infinite along the supplied axis. This method does not model
+    /// finite ends, bends, a return path, external E/energy flow, or thermal
+    /// coupling. The external fields have the same `None` limits as
+    /// [`Self::sample`].
+    pub fn sample_along_axis(
+        &self,
+        current: Amps,
+        axis: RoundConductorAxis,
+        observation: Point3,
+    ) -> Result<RoundConductorFieldSample, RoundConductorError> {
+        let radial_distance = radial_distance_to_axis(axis, observation)?;
+        self.sample(current, radial_distance)
+    }
+
+    /// Evaluates one world-space observation with caller-supplied material
+    /// temperature about `axis`.
+    ///
+    /// The local cylindrical quantities, direction convention, infinite-axis
+    /// assumptions, and external-field limits match [`Self::sample_along_axis`].
+    /// Resistivity follows the existing fixed-reference or bounded tabulated
+    /// material model; electron density remains fixed at its reference value.
+    pub fn sample_along_axis_at_temperature(
+        &self,
+        current: Amps,
+        axis: RoundConductorAxis,
+        observation: Point3,
+        temperature: Kelvins,
+    ) -> Result<RoundConductorFieldSample, RoundConductorError> {
+        let radial_distance = radial_distance_to_axis(axis, observation)?;
+        self.sample_at_temperature(current, radial_distance, temperature)
     }
 
     fn sample_with_resistivity(
@@ -552,6 +677,258 @@ impl SolidRoundConductor {
     }
 }
 
+fn binary_exponent(value: f64) -> i32 {
+    let bits = value.abs().to_bits();
+    let exponent_bits = ((bits >> 52) & 0x7ff) as i32;
+    if exponent_bits != 0 {
+        exponent_bits - 1023
+    } else {
+        let fraction = bits & ((1_u64 << 52) - 1);
+        (63 - fraction.leading_zeros() as i32) - 1074
+    }
+}
+
+fn scale_by_power_of_two(mut value: f64, mut shift: i32) -> f64 {
+    while shift > 1023 {
+        value *= binary_power_of_two(1023);
+        shift -= 1023;
+    }
+    while shift < -1022 {
+        value *= binary_power_of_two(-1022);
+        shift += 1022;
+    }
+    value * binary_power_of_two(shift)
+}
+
+fn binary_power_of_two(exponent: i32) -> f64 {
+    debug_assert!((-1022..=1023).contains(&exponent));
+    f64::from_bits(((exponent + 1023) as u64) << 52)
+}
+
+fn radial_distance_to_axis(
+    axis: RoundConductorAxis,
+    observation: Point3,
+) -> Result<Meters, RoundConductorError> {
+    let origin = axis.origin;
+    let offset = [
+        observation.x().get() - origin.x().get(),
+        observation.y().get() - origin.y().get(),
+        observation.z().get() - origin.z().get(),
+    ];
+    if offset.iter().any(|component| !component.is_finite()) {
+        return Err(RoundConductorError::DerivedValueOutOfRange(
+            "point-to-axis offset",
+        ));
+    }
+    if offset.iter().all(|component| *component == 0.0) {
+        return Ok(Meters::new(0.0).expect("zero meters is finite"));
+    }
+
+    let scale = offset.iter().copied().map(f64::abs).fold(0.0, f64::max);
+    let offset_exponent = binary_exponent(scale);
+    let scaled_offset = offset.map(|component| scale_by_power_of_two(component, -offset_exponent));
+    let offset_scaling_lost_information =
+        offset.iter().zip(scaled_offset).any(|(original, scaled)| {
+            scaled == 0.0 && *original != 0.0
+                || scale_by_power_of_two(scaled, offset_exponent).to_bits() != original.to_bits()
+        });
+    let scaled_cross = cross_with_quality(scaled_offset, axis.scaled_direction);
+    let scaled_cross_norm = scaled_cross[0]
+        .0
+        .hypot(scaled_cross[1].0)
+        .hypot(scaled_cross[2].0);
+    if !scaled_cross_norm.is_finite() {
+        return Err(RoundConductorError::DerivedValueOutOfRange(
+            "scaled point-to-axis radial distance",
+        ));
+    }
+
+    // Retry in SI coordinates if scaling discarded an offset component or a
+    // compensated product was ambiguous. The distance uses the power-of-two-scaled
+    // original direction, then divides by its norm; using the separately
+    // rounded unit vector here can move the represented axis enough to create
+    // or erase a near-axis separation.
+    let scaled_result_is_ambiguous =
+        offset_scaling_lost_information || scaled_cross.iter().any(|(_, ambiguous)| *ambiguous);
+    let radial_distance = if scaled_result_is_ambiguous {
+        let raw_cross = cross_with_quality(offset, axis.scaled_direction);
+        if raw_cross.iter().any(|(_, ambiguous)| *ambiguous) {
+            return Err(RoundConductorError::DerivedValueOutOfRange(
+                "point-to-axis radial distance",
+            ));
+        }
+        let raw_norm = raw_cross[0].0.hypot(raw_cross[1].0).hypot(raw_cross[2].0);
+        let raw_distance = raw_norm / axis.scaled_direction_norm;
+        if !raw_distance.is_finite() || (raw_norm != 0.0 && raw_distance == 0.0) {
+            return Err(RoundConductorError::DerivedValueOutOfRange(
+                "point-to-axis radial distance",
+            ));
+        }
+        raw_distance
+    } else if scaled_cross_norm == 0.0 {
+        0.0
+    } else {
+        let radial = scale_by_power_of_two(
+            scaled_cross_norm / axis.scaled_direction_norm,
+            offset_exponent,
+        );
+        if !radial.is_finite() || radial == 0.0 {
+            return Err(RoundConductorError::DerivedValueOutOfRange(
+                "point-to-axis radial distance",
+            ));
+        }
+        radial
+    };
+
+    Meters::new(radial_distance)
+        .map_err(|_| RoundConductorError::DerivedValueOutOfRange("point-to-axis radial distance"))
+}
+
+fn cross_with_quality(lhs: [f64; 3], rhs: [f64; 3]) -> [(f64, bool); 3] {
+    [
+        difference_of_products(lhs[1], rhs[2], lhs[2], rhs[1]),
+        difference_of_products(lhs[2], rhs[0], lhs[0], rhs[2]),
+        difference_of_products(lhs[0], rhs[1], lhs[1], rhs[0]),
+    ]
+}
+
+/// Computes `a*b - c*d` with product and subtraction residuals retained.
+/// The boolean marks cases where an intermediate underflow/overflow means the
+/// represented result cannot be established reliably.
+fn difference_of_products(a: f64, b: f64, c: f64, d: f64) -> (f64, bool) {
+    let first_product = a * b;
+    let second_product = c * d;
+    if !first_product.is_finite() || !second_product.is_finite() {
+        return (0.0, true);
+    }
+
+    let first_error = a.mul_add(b, -first_product);
+    let second_error = c.mul_add(d, -second_product);
+    let (difference, difference_error) = two_difference(first_product, second_product);
+    if !difference.is_finite() || !first_error.is_finite() || !second_error.is_finite() {
+        return (0.0, true);
+    }
+
+    let product_underflow = (first_product == 0.0 && a != 0.0 && b != 0.0)
+        || (second_product == 0.0 && c != 0.0 && d != 0.0);
+    let low_product_uncertain = low_magnitude_product_is_inexact(a, b, first_product)
+        || low_magnitude_product_is_inexact(c, d, second_product);
+
+    // Grow an exact floating-point expansion with all residuals. A single FMA
+    // corrects only the first product and cannot recover rounding in the
+    // second product or in their subtraction.
+    let mut expansion = SmallExpansion::empty();
+    for term in [difference_error, first_error, -second_error, difference] {
+        expansion = grow_expansion(expansion, term);
+    }
+    let value = expansion.estimate();
+    let expansion_lost_to_zero = value == 0.0 && expansion.has_nonzero_component();
+    (
+        value,
+        product_underflow || low_product_uncertain || expansion_lost_to_zero,
+    )
+}
+
+fn two_difference(a: f64, b: f64) -> (f64, f64) {
+    let difference = a - b;
+    let b_virtual = a - difference;
+    let a_virtual = difference + b_virtual;
+    let b_roundoff = b_virtual - b;
+    let a_roundoff = a - a_virtual;
+    (difference, a_roundoff + b_roundoff)
+}
+
+fn two_sum(a: f64, b: f64) -> (f64, f64) {
+    let sum = a + b;
+    let b_virtual = sum - a;
+    let a_virtual = sum - b_virtual;
+    let b_roundoff = b - b_virtual;
+    let a_roundoff = a - a_virtual;
+    (sum, a_roundoff + b_roundoff)
+}
+
+#[derive(Clone, Copy)]
+struct SmallExpansion {
+    components: [f64; 4],
+    length: usize,
+}
+
+impl SmallExpansion {
+    const fn empty() -> Self {
+        Self {
+            components: [0.0; 4],
+            length: 0,
+        }
+    }
+
+    fn estimate(self) -> f64 {
+        self.components[..self.length].iter().copied().sum()
+    }
+
+    fn has_nonzero_component(self) -> bool {
+        self.components[..self.length]
+            .iter()
+            .any(|component| *component != 0.0)
+    }
+}
+
+fn grow_expansion(expansion: SmallExpansion, value: f64) -> SmallExpansion {
+    let mut result = SmallExpansion::empty();
+    let mut accumulator = value;
+    for &component in &expansion.components[..expansion.length] {
+        let (sum, error) = two_sum(accumulator, component);
+        if error != 0.0 {
+            result.components[result.length] = error;
+            result.length += 1;
+        }
+        accumulator = sum;
+    }
+    if accumulator != 0.0 || result.length == 0 {
+        result.components[result.length] = accumulator;
+        result.length += 1;
+    }
+    result
+}
+
+fn low_magnitude_product_is_inexact(a: f64, b: f64, product: f64) -> bool {
+    let exponent = (product.abs().to_bits() >> 52) & 0x7ff;
+    exponent <= 1 && !exact_product_matches(a, b, product)
+}
+
+fn exact_product_matches(a: f64, b: f64, product: f64) -> bool {
+    if a == 0.0 || b == 0.0 {
+        return product == 0.0;
+    }
+
+    let (a_significand, a_exponent) = significand_and_exponent(a);
+    let (b_significand, b_exponent) = significand_and_exponent(b);
+    let (product_significand, product_exponent) = significand_and_exponent(product);
+    let exact_significand = a_significand * b_significand;
+    let exact_exponent = a_exponent + b_exponent;
+    canonical_significand_exponent(exact_significand, exact_exponent)
+        == canonical_significand_exponent(product_significand, product_exponent)
+}
+
+fn significand_and_exponent(value: f64) -> (u128, i32) {
+    let bits = value.abs().to_bits();
+    let fraction = bits & ((1_u64 << 52) - 1);
+    let exponent = (bits >> 52) & 0x7ff;
+    if exponent != 0 {
+        ((fraction | (1_u64 << 52)) as u128, exponent as i32 - 1075)
+    } else {
+        (fraction as u128, -1074)
+    }
+}
+
+fn canonical_significand_exponent(mut significand: u128, mut exponent: i32) -> (u128, i32) {
+    if significand != 0 {
+        let trailing_zeros = significand.trailing_zeros();
+        significand >>= trailing_zeros;
+        exponent += trailing_zeros as i32;
+    }
+    (significand, exponent)
+}
+
 /// Calculated cylindrical fields and energy flow at a radial sample.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RoundConductorFieldSample {
@@ -622,6 +999,11 @@ impl RoundConductorFieldSample {
 /// Invalid model inputs or a derived value outside the representable range.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum RoundConductorError {
+    /// Axis direction components must all be finite and at least one must be
+    /// nonzero.
+    InvalidAxisDirection([f64; 3]),
+    /// Direction scaling cannot preserve the supplied component ratio.
+    AxisDirectionNormalizationOutOfRange,
     /// A material property or temperature must be finite and strictly positive.
     InvalidPositiveProperty { name: &'static str, value: f64 },
     /// Source validity bounds are reversed.
@@ -672,6 +1054,13 @@ pub enum RoundConductorError {
 impl fmt::Display for RoundConductorError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::InvalidAxisDirection(direction) => write!(
+                f,
+                "conductor axis direction must be finite and nonzero, got {direction:?}"
+            ),
+            Self::AxisDirectionNormalizationOutOfRange => f.write_str(
+                "conductor axis direction is too ill-scaled to preserve its component ratio",
+            ),
             Self::InvalidPositiveProperty { name, value } => {
                 write!(f, "{name} must be finite and positive, got {value}")
             }
@@ -816,6 +1205,10 @@ mod tests {
         Meters::new(value).unwrap()
     }
 
+    fn point(x: f64, y: f64, z: f64) -> Point3 {
+        Point3::from_meters(x, y, z).unwrap()
+    }
+
     fn amps(value: f64) -> Amps {
         Amps::new(value).unwrap()
     }
@@ -878,6 +1271,50 @@ mod tests {
         assert!(
             (actual - expected).abs() <= TOLERANCE * scale,
             "actual={actual:.17e}, expected={expected:.17e}, relative tolerance={TOLERANCE:e}"
+        );
+    }
+
+    fn close_samples(actual: RoundConductorFieldSample, expected: RoundConductorFieldSample) {
+        assert_eq!(actual.inside_conductor(), expected.inside_conductor());
+        close(
+            actual.radial_distance().get(),
+            expected.radial_distance().get(),
+        );
+        assert_eq!(actual.temperature(), expected.temperature());
+        assert_eq!(actual.resistivity(), expected.resistivity());
+        let compare_optional = |actual: Option<f64>, expected: Option<f64>| match (actual, expected)
+        {
+            (Some(actual), Some(expected)) => close(actual, expected),
+            (None, None) => {}
+            _ => panic!("oriented and radial samples disagree on field availability"),
+        };
+        compare_optional(
+            actual.axial_current_density().map(AmpsPerSquareMeter::get),
+            expected
+                .axial_current_density()
+                .map(AmpsPerSquareMeter::get),
+        );
+        compare_optional(
+            actual.axial_electric_field().map(VoltsPerMeter::get),
+            expected.axial_electric_field().map(VoltsPerMeter::get),
+        );
+        compare_optional(
+            actual.electron_drift_velocity().map(MetersPerSecond::get),
+            expected.electron_drift_velocity().map(MetersPerSecond::get),
+        );
+        compare_optional(
+            actual.radial_poynting_flux().map(WattsPerSquareMeter::get),
+            expected
+                .radial_poynting_flux()
+                .map(WattsPerSquareMeter::get),
+        );
+        close(
+            actual.azimuthal_magnetic_flux_density().get(),
+            expected.azimuthal_magnetic_flux_density().get(),
+        );
+        close(
+            actual.joule_heating_per_length().get(),
+            expected.joule_heating_per_length().get(),
         );
     }
 
@@ -1376,6 +1813,310 @@ mod tests {
             VACUUM_PERMEABILITY_HENRY_PER_METER * current / (TAU * 1.0e100),
         );
         assert!(outside.joule_heating_per_length().get().is_finite());
+    }
+
+    #[test]
+    fn oriented_samples_match_the_plus_z_sampler_after_rotation_and_translation() {
+        let model = conductor(0.05);
+        let current = amps(10.0);
+        let radial_distance = 0.03;
+        let expected = model.sample(current, meters(radial_distance)).unwrap();
+
+        let z_axis = RoundConductorAxis::new(point(0.0, 0.0, 0.0), [0.0, 0.0, 7.0]).unwrap();
+        let along_z = model
+            .sample_along_axis(current, z_axis, point(radial_distance, 0.0, 4.0))
+            .unwrap();
+        close_samples(along_z, expected);
+        assert_eq!(z_axis.unit_direction(), [0.0, 0.0, 1.0]);
+
+        let origin = point(13.0, -5.0, 7.0);
+        let x_axis = RoundConductorAxis::new(origin, [9.0, 0.0, 0.0]).unwrap();
+        let along_x = model
+            .sample_along_axis(current, x_axis, point(16.25, -5.0 + radial_distance, 7.0))
+            .unwrap();
+        close_samples(along_x, expected);
+
+        // A proper rotation of +Z to (1,2,2)/3 with a perpendicular unit
+        // vector (2,-1,0)/sqrt(5) preserves the local cylindrical sample.
+        let root_five = 5.0_f64.sqrt();
+        let direction = [1.0, 2.0, 2.0];
+        let axis = RoundConductorAxis::new(origin, direction).unwrap();
+        let unit = axis.unit_direction();
+        let transverse = [2.0 / root_five, -1.0 / root_five, 0.0];
+        let axial_distance = 1.25;
+        let observation = point(
+            origin.x().get() + axial_distance * unit[0] + radial_distance * transverse[0],
+            origin.y().get() + axial_distance * unit[1] + radial_distance * transverse[1],
+            origin.z().get() + axial_distance * unit[2] + radial_distance * transverse[2],
+        );
+        let rotated = model.sample_along_axis(current, axis, observation).unwrap();
+        close_samples(rotated, expected);
+    }
+
+    #[test]
+    fn oriented_samples_cover_center_surface_exterior_reversal_and_zero_current() {
+        let model = conductor(0.05);
+        let origin = point(1.0, -2.0, 3.0);
+        let current = amps(10.0);
+
+        let x_axis = RoundConductorAxis::new(origin, [1.0, 0.0, 0.0]).unwrap();
+        let center = model
+            .sample_along_axis(current, x_axis, point(4.0, -2.0, 3.0))
+            .unwrap();
+        close(center.radial_distance().get(), 0.0);
+        assert!(center.inside_conductor());
+        assert_eq!(center.azimuthal_magnetic_flux_density().get(), 0.0);
+        assert_eq!(center.radial_poynting_flux().unwrap().get(), 0.0);
+
+        let y_axis = RoundConductorAxis::new(point(0.0, -2.0, 3.0), [0.0, -1.0, 0.0]).unwrap();
+        let surface_point = point(0.05, -4.0, 3.0);
+        let surface = model
+            .sample_along_axis(current, y_axis, surface_point)
+            .unwrap();
+        assert_eq!(surface.radial_distance(), meters(0.05));
+        assert!(surface.inside_conductor());
+        assert!(surface.radial_poynting_flux().unwrap().get() < 0.0);
+
+        let z_axis = RoundConductorAxis::new(origin, [0.0, 0.0, 2.0]).unwrap();
+        let outside = model
+            .sample_along_axis(current, z_axis, point(1.06, -2.0, 9.0))
+            .unwrap();
+        close(outside.radial_distance().get(), 0.06);
+        assert!(!outside.inside_conductor());
+        assert_eq!(outside.axial_current_density(), None);
+        assert_eq!(outside.axial_electric_field(), None);
+        assert_eq!(outside.electron_drift_velocity(), None);
+        assert_eq!(outside.radial_poynting_flux(), None);
+        assert!(outside.azimuthal_magnetic_flux_density().get() > 0.0);
+
+        let negative = model
+            .sample_along_axis(amps(-10.0), y_axis, surface_point)
+            .unwrap();
+        close(
+            negative.axial_current_density().unwrap().get(),
+            -surface.axial_current_density().unwrap().get(),
+        );
+        close(
+            negative.axial_electric_field().unwrap().get(),
+            -surface.axial_electric_field().unwrap().get(),
+        );
+        close(
+            negative.electron_drift_velocity().unwrap().get(),
+            -surface.electron_drift_velocity().unwrap().get(),
+        );
+        close(
+            negative.azimuthal_magnetic_flux_density().get(),
+            -surface.azimuthal_magnetic_flux_density().get(),
+        );
+        close(
+            negative.radial_poynting_flux().unwrap().get(),
+            surface.radial_poynting_flux().unwrap().get(),
+        );
+
+        let zero = model
+            .sample_along_axis(amps(0.0), y_axis, surface_point)
+            .unwrap();
+        assert_eq!(zero.axial_current_density().unwrap().get(), 0.0);
+        assert_eq!(zero.axial_electric_field().unwrap().get(), 0.0);
+        assert_eq!(zero.electron_drift_velocity().unwrap().get(), 0.0);
+        assert_eq!(zero.azimuthal_magnetic_flux_density().get(), 0.0);
+        assert_eq!(zero.radial_poynting_flux().unwrap().get(), 0.0);
+        assert_eq!(zero.joule_heating_per_length().get(), 0.0);
+    }
+
+    #[test]
+    #[allow(clippy::excessive_precision)] // Keep the source review's exact decimal fixture.
+    fn oriented_distance_resolves_near_axis_separation_without_moving_exact_axis_points() {
+        let model = conductor(1.0);
+        let current = amps(0.0);
+        let origin = point(0.0, 0.0, 0.0);
+        let direction_y = 6.304_201_497_213_395_29e-1;
+        let observation_y = 6.304_201_497_213_394_18e-1;
+        let axis = RoundConductorAxis::new(origin, [1.0, direction_y, 0.0]).unwrap();
+        let near_axis = model
+            .sample_along_axis(current, axis, point(1.0, observation_y, 0.0))
+            .unwrap();
+        let expected_distance = (direction_y - observation_y).abs() / 1.0_f64.hypot(direction_y);
+        close(near_axis.radial_distance().get(), expected_distance);
+        assert!(near_axis.radial_distance().get() > 0.0);
+
+        // The old cross-product path used these rounded unit components; its
+        // two products round equal without compensation even though their
+        // determinant is nonzero.
+        let unit = axis.unit_direction();
+        let (compensated_unit_determinant, ambiguous) =
+            difference_of_products(1.0, unit[1], observation_y, unit[0]);
+        assert!(!ambiguous);
+        close(compensated_unit_determinant, 4.784_838_466_053_690_53e-17);
+
+        // These represented coordinates are exactly collinear with an
+        // arbitrary non-axis-aligned direction, so compensated determinants
+        // must retain an exact zero rather than manufacturing a tiny radius.
+        let translated_origin = point(3.0, -4.0, 5.0);
+        let arbitrary_axis = RoundConductorAxis::new(translated_origin, [1.0, 2.0, 2.0]).unwrap();
+        let exact_axis_point = point(3.5, -3.0, 6.0);
+        let on_axis = model
+            .sample_along_axis(current, arbitrary_axis, exact_axis_point)
+            .unwrap();
+        assert_eq!(on_axis.radial_distance().get(), 0.0);
+
+        // Both direction and offset have non-power-of-two magnitudes; exact
+        // binary scaling keeps their shared 3:1 ratio instead of introducing
+        // component rounding through division by each vector's maximum.
+        let non_power_scaled_axis = RoundConductorAxis::new(origin, [3.0, 4.0, 0.0]).unwrap();
+        let exact_scaled_axis_point = model
+            .sample_along_axis(current, non_power_scaled_axis, point(9.0, 12.0, 0.0))
+            .unwrap();
+        assert_eq!(exact_scaled_axis_point.radial_distance().get(), 0.0);
+    }
+
+    #[test]
+    fn oriented_surface_fields_satisfy_electron_and_energy_identities() {
+        let radius = 0.05;
+        let current = 10.0;
+        let model = conductor(radius);
+        let axis = RoundConductorAxis::new(point(4.0, -3.0, 7.0), [1.0, 0.0, 0.0]).unwrap();
+        let sample = model
+            .sample_along_axis(amps(current), axis, point(4.0, -3.0, 7.0 + radius))
+            .unwrap();
+        let current_density = sample.axial_current_density().unwrap().get();
+        let electron_drift = sample.electron_drift_velocity().unwrap().get();
+        let radial_flux = sample.radial_poynting_flux().unwrap().get();
+        let joule_per_length = sample.joule_heating_per_length().get();
+        let resistivity = sample.resistivity().get();
+        let area = core::f64::consts::PI * radius * radius;
+
+        close(current_density, current / area);
+        close(
+            electron_drift,
+            -current_density / (8.5e28 * ELEMENTARY_CHARGE_COULOMBS),
+        );
+        close(
+            -TAU * radius * radial_flux,
+            resistivity * current * current / area,
+        );
+        close(joule_per_length, resistivity * current * current / area);
+
+        let temperature_model =
+            SolidRoundConductor::new(meters(radius), temperature_dependent_properties()).unwrap();
+        let temperature_sample = temperature_model
+            .sample_along_axis_at_temperature(
+                amps(current),
+                axis,
+                point(4.0, -3.0, 7.0 + radius),
+                kelvins(350.0),
+            )
+            .unwrap();
+        let radial_reference = temperature_model
+            .sample_at_temperature(amps(current), meters(radius), kelvins(350.0))
+            .unwrap();
+        close_samples(temperature_sample, radial_reference);
+    }
+
+    #[test]
+    fn axis_normalization_and_point_to_axis_range_errors_are_explicit() {
+        let origin = point(0.0, 0.0, 0.0);
+        let unit = RoundConductorAxis::new(origin, [f64::MAX, -f64::MAX, f64::MAX]).unwrap();
+        close(unit.unit_direction()[0], 1.0 / 3.0_f64.sqrt());
+        close(unit.unit_direction()[1], -1.0 / 3.0_f64.sqrt());
+        close(unit.unit_direction()[2], 1.0 / 3.0_f64.sqrt());
+        assert_eq!(unit.origin(), origin);
+
+        for direction in [
+            [0.0, 0.0, 0.0],
+            [f64::NAN, 1.0, 0.0],
+            [f64::INFINITY, 0.0, 1.0],
+        ] {
+            assert!(matches!(
+                RoundConductorAxis::new(origin, direction),
+                Err(RoundConductorError::InvalidAxisDirection(_))
+            ));
+        }
+        assert_eq!(
+            RoundConductorAxis::new(origin, [f64::MAX, f64::from_bits(1), 0.0]),
+            Err(RoundConductorError::AxisDirectionNormalizationOutOfRange)
+        );
+
+        let model = conductor(1.0);
+        let overflow_axis =
+            RoundConductorAxis::new(point(-f64::MAX, 0.0, 0.0), [0.0, 0.0, 1.0]).unwrap();
+        assert_eq!(
+            model.sample_along_axis(amps(0.0), overflow_axis, point(f64::MAX, 0.0, 0.0)),
+            Err(RoundConductorError::DerivedValueOutOfRange(
+                "point-to-axis offset"
+            ))
+        );
+
+        let radial_overflow_axis = RoundConductorAxis::new(origin, [0.0, 0.0, 1.0]).unwrap();
+        assert_eq!(
+            model.sample_along_axis(
+                amps(0.0),
+                radial_overflow_axis,
+                point(f64::MAX, f64::MAX, 0.0),
+            ),
+            Err(RoundConductorError::DerivedValueOutOfRange(
+                "point-to-axis radial distance"
+            ))
+        );
+
+        let x_axis = RoundConductorAxis::new(origin, [1.0, 0.0, 0.0]).unwrap();
+        let minimum_subnormal = f64::from_bits(1);
+        let lost_coordinate = model
+            .sample_along_axis(amps(0.0), x_axis, point(f64::MAX, minimum_subnormal, 0.0))
+            .unwrap();
+        assert_eq!(lost_coordinate.radial_distance().get().to_bits(), 1);
+
+        let subnormal_tilt_axis =
+            RoundConductorAxis::new(origin, [1.0, minimum_subnormal, 0.0]).unwrap();
+        let exact_subnormal_axis_point = model
+            .sample_along_axis(
+                amps(0.0),
+                subnormal_tilt_axis,
+                point(1.0, minimum_subnormal, 0.0),
+            )
+            .unwrap();
+        assert_eq!(exact_subnormal_axis_point.radial_distance().get(), 0.0);
+        assert_eq!(
+            model.sample_along_axis(
+                amps(0.0),
+                subnormal_tilt_axis,
+                point(1.5, 2.0 * minimum_subnormal, 0.0),
+            ),
+            Err(RoundConductorError::DerivedValueOutOfRange(
+                "point-to-axis radial distance"
+            ))
+        );
+        assert_eq!(
+            model.sample_along_axis(
+                amps(0.0),
+                subnormal_tilt_axis,
+                point(0.75, minimum_subnormal, 0.0),
+            ),
+            Err(RoundConductorError::DerivedValueOutOfRange(
+                "point-to-axis radial distance"
+            ))
+        );
+
+        let lost_component_with_resolved_radius = model
+            .sample_along_axis(amps(0.0), x_axis, point(f64::MAX, 1.0e-16, 1.0e-15))
+            .unwrap();
+        close(
+            lost_component_with_resolved_radius.radial_distance().get(),
+            1.0e-16_f64.hypot(1.0e-15),
+        );
+
+        let tiny_transverse_axis =
+            RoundConductorAxis::new(origin, [1.0, 1.0e-200, 1.0e-200]).unwrap();
+        assert_eq!(
+            model.sample_along_axis(
+                amps(0.0),
+                tiny_transverse_axis,
+                point(1.0, 1.0e-200, 1.0e-200),
+            ),
+            Err(RoundConductorError::DerivedValueOutOfRange(
+                "point-to-axis radial distance"
+            ))
+        );
     }
 
     #[test]
