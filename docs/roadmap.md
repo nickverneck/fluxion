@@ -31,7 +31,7 @@ The GPUI/wgpu workbench presents the model hierarchy, a typed partially editable
 
 ## Phase 3 — geometry and field preview
 
-Introduce physical wire routing, stable entity references, camera/picking, and analytical Biot–Savart previews. The headless model now also includes a steady infinite-cylinder round-conductor preview for current density, electron drift, internal electric field, Ampère-law magnetic field, and inward surface Poynting flux; external E/S remains unspecified without a return path. Show units, legends, sampling values, and approximation labels. Validate straight-wire, loop, and conductor/Joule-energy references before broad field visualization.
+Introduce physical wire routing, stable entity references, camera/picking, and analytical Biot–Savart previews. The headless model now also includes a steady infinite-cylinder round-conductor preview for current density, electron drift, internal electric field, Ampère-law magnetic field, and inward surface Poynting flux; caller-supplied resistivity tables may vary linearly with temperature inside their source-valid bounds, while carrier density remains fixed. External E/S remains unspecified without a return path. Show units, legends, sampling values, and approximation labels. Validate straight-wire, loop, and conductor/Joule-energy references before broad field visualization.
 
 ## Phase 4 — numerical multiphysics
 

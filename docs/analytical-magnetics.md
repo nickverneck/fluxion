@@ -201,17 +201,31 @@ current-sample dimensions are rejected before sampling.
 `SolidRoundConductor` models an infinite homogeneous circular conductor along
 the +Z axis with uniform axial current density. Its radius and observation
 distance use `Meters`; current is signed conventional `Amps`. The caller must
-provide `RoundConductorProperties`: positive `OhmMeters` resistivity, positive
-free-electron number density in m⁻³, a reference temperature and source-valid
-temperature range, plus nonempty provenance. The values are frozen at that
-reference condition; no material defaults, temperature interpolation, or
-extrapolation are supplied.
+provide `RoundConductorProperties` with positive free-electron number density
+in m⁻³, a reference temperature and source-valid temperature range, plus
+nonempty provenance. The fixed-property constructor takes positive `OhmMeters`
+resistivity at that reference condition; `sample()` evaluates there. The
+table-backed constructor derives reference resistivity from caller-supplied
+`TemperatureResistivityTable` data, and `sample_at_temperature()` uses the
+requested temperature.
 
-For radius `a`, observation radius `0 ≤ r`, resistivity `ρ`, electron density
-`nₑ`, and signed current `I`, the returned cylindrical components follow
+A resistivity table needs at least two positive `(temperature, resistivity)`
+points with strictly increasing temperatures. Its endpoints must lie inside
+the declared source-valid range and cover the reference temperature. Between
+knots, resistivity is linearly interpolated in kelvins; exact knots return the
+supplied value. Samples outside either the table bounds or source-valid range
+fail rather than extrapolate. A fixed-property instance rejects
+temperature-aware samples away from its reference temperature. Each sample
+assumes a uniform conductor temperature. Free-electron number density remains
+fixed at the reference condition in both paths; this API does not evolve
+temperature or derive carrier density from it.
+
+For radius `a`, observation radius `0 ≤ r`, resistivity `ρ(T)` used at sample
+temperature `T`, reference electron density `nₑ,ref`, and signed current `I`,
+the returned cylindrical components follow
 
 ```text
-inside (r ≤ a):  Jz = I/(πa²),  Ez = ρJz,  ve,z = −Jz/(nₑe)
+inside (r ≤ a):  Jz = I/(πa²),  Ez = ρ(T)Jz,  ve,z = −Jz/(nₑ,ref e)
                  Bθ = μ₀ I r/(2πa²),  Sr = −Ez Bθ/μ₀
 outside (r > a): Bθ = μ₀ I/(2πr)
 at r = 0:        Bθ = 0, Sr = 0
@@ -240,7 +254,9 @@ current reversal, zero current, surface Poynting/Joule identity, invalid
 metadata, out-of-range derived states, and a scaled-arithmetic drift case with
 widely separated factors. The `2e-14` relative tolerance bounds arithmetic for
 these exact fixtures; it does not represent material or finite-geometry
-uncertainty.
+uncertainty. A separate synthetic linear-resistivity table checks knots,
+interpolation, range rejection, and the surface power identity at more than one
+temperature; it is a numerical fixture, not experimental material data.
 
 This is a steady local analytical preview. It does not solve a closed drive or
 return path, external E or energy flow, finite-length end effects, nonuniform

@@ -1,7 +1,7 @@
 //! Steady fields and energy flow for an ideal solid round conductor.
 //!
 //! The model is an infinite cylinder along +Z with uniform axial current
-//! density, fixed caller-supplied electrical properties, and vacuum
+//! density, caller-supplied electrical properties, and vacuum
 //! permeability. It is an analytical local preview, not a finite-conductor,
 //! return-path, thermal, or transient Maxwell solution. Interior axial
 //! electric field and radial Poynting flux are reported only on the conductor
@@ -23,12 +23,138 @@ const ELEMENTARY_CHARGE_COULOMBS: f64 = 1.602_176_634e-19;
 /// Exact SI speed of light in vacuum in metres per second.
 const SPEED_OF_LIGHT_METERS_PER_SECOND: f64 = 299_792_458.0;
 
-/// Caller-supplied, fixed electrical properties for a homogeneous conductor.
+/// One caller-supplied temperature/resistivity datum.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ResistivityTemperaturePoint {
+    temperature: Kelvins,
+    resistivity: OhmMeters,
+}
+
+impl ResistivityTemperaturePoint {
+    /// Creates a finite, positive material datum in SI units.
+    pub fn new(temperature: Kelvins, resistivity: OhmMeters) -> Result<Self, RoundConductorError> {
+        for (name, value) in [
+            ("resistivity", resistivity.get()),
+            ("temperature", temperature.get()),
+        ] {
+            if !value.is_finite() || value <= 0.0 {
+                return Err(RoundConductorError::InvalidPositiveProperty { name, value });
+            }
+        }
+        Ok(Self {
+            temperature,
+            resistivity,
+        })
+    }
+
+    /// Temperature in kelvins.
+    pub const fn temperature(self) -> Kelvins {
+        self.temperature
+    }
+
+    /// Resistivity in Ω·m.
+    pub const fn resistivity(self) -> OhmMeters {
+        self.resistivity
+    }
+}
+
+/// Piecewise-linear resistivity data with no extrapolation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TemperatureResistivityTable {
+    points: Vec<ResistivityTemperaturePoint>,
+}
+
+impl TemperatureResistivityTable {
+    /// Creates a table with at least two strictly temperature-ordered points.
+    pub fn new(points: Vec<ResistivityTemperaturePoint>) -> Result<Self, RoundConductorError> {
+        if points.len() < 2 {
+            return Err(RoundConductorError::InsufficientResistivityPoints {
+                point_count: points.len(),
+            });
+        }
+        for pair in points.windows(2) {
+            let previous = pair[0].temperature.get();
+            let next = pair[1].temperature.get();
+            if next <= previous {
+                return Err(RoundConductorError::TemperaturesNotStrictlyIncreasing {
+                    previous,
+                    next,
+                });
+            }
+        }
+        Ok(Self { points })
+    }
+
+    /// Data points in strictly increasing temperature order.
+    pub fn points(&self) -> &[ResistivityTemperaturePoint] {
+        &self.points
+    }
+
+    /// Lowest tabulated temperature in kelvins.
+    pub fn minimum_temperature(&self) -> Kelvins {
+        self.points[0].temperature
+    }
+
+    /// Highest tabulated temperature in kelvins.
+    pub fn maximum_temperature(&self) -> Kelvins {
+        self.points[self.points.len() - 1].temperature
+    }
+
+    /// Linearly interpolates resistivity in temperature, without extrapolation.
+    pub fn resistivity_at(&self, temperature: Kelvins) -> Result<OhmMeters, RoundConductorError> {
+        let requested = temperature.get();
+        let minimum = self.minimum_temperature().get();
+        let maximum = self.maximum_temperature().get();
+        if requested < minimum || requested > maximum {
+            return Err(RoundConductorError::TemperatureOutsideResistivityTable {
+                temperature: requested,
+                minimum,
+                maximum,
+            });
+        }
+
+        for point in &self.points {
+            if requested == point.temperature.get() {
+                return Ok(point.resistivity);
+            }
+        }
+        for pair in self.points.windows(2) {
+            let lower_temperature = pair[0].temperature.get();
+            let upper_temperature = pair[1].temperature.get();
+            if requested > lower_temperature && requested < upper_temperature {
+                let fraction =
+                    (requested - lower_temperature) / (upper_temperature - lower_temperature);
+                // Scale the convex blend so tiny positive resistivities do not
+                // underflow when multiplied by a fractional weight.
+                let lower = pair[0].resistivity.get();
+                let upper = pair[1].resistivity.get();
+                let scale = lower.max(upper);
+                let normalized = (lower / scale) * (1.0 - fraction) + (upper / scale) * fraction;
+                let value = scale * normalized.min(1.0);
+                return OhmMeters::new(value)
+                    .ok()
+                    .filter(|value| value.get() > 0.0)
+                    .ok_or(RoundConductorError::DerivedValueOutOfRange(
+                        "interpolated resistivity",
+                    ));
+            }
+        }
+
+        Err(RoundConductorError::TemperatureOutsideResistivityTable {
+            temperature: requested,
+            minimum,
+            maximum,
+        })
+    }
+}
+
+/// Caller-supplied electrical properties for a homogeneous conductor.
 ///
 /// Resistivity and free-electron number density are values at
 /// `reference_temperature`. Their provenance and source validity range are
-/// retained for result inspection. This model uses the values as constants;
-/// it does not interpolate them or predict temperature effects.
+/// retained for result inspection. The original constructor uses them as
+/// constants. The table constructor linearly interpolates only resistivity;
+/// free-electron number density remains fixed at the reference condition.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoundConductorProperties {
     resistivity: OhmMeters,
@@ -37,6 +163,7 @@ pub struct RoundConductorProperties {
     valid_temperature_minimum: Kelvins,
     valid_temperature_maximum: Kelvins,
     provenance: String,
+    resistivity_table: Option<TemperatureResistivityTable>,
 }
 
 impl RoundConductorProperties {
@@ -92,7 +219,48 @@ impl RoundConductorProperties {
             valid_temperature_minimum,
             valid_temperature_maximum,
             provenance,
+            resistivity_table: None,
         })
+    }
+
+    /// Creates properties from caller-supplied temperature-dependent
+    /// resistivity data.
+    ///
+    /// The table must lie within the declared source-valid range and cover the
+    /// reference temperature. Resistivity at the reference temperature is
+    /// derived from the table, avoiding a second independent value. The table
+    /// is linearly interpolated between points and never extrapolated.
+    pub fn new_with_resistivity_table(
+        table: TemperatureResistivityTable,
+        free_electron_number_density: PerCubicMeter,
+        reference_temperature: Kelvins,
+        valid_temperature_minimum: Kelvins,
+        valid_temperature_maximum: Kelvins,
+        provenance: impl Into<String>,
+    ) -> Result<Self, RoundConductorError> {
+        let resistivity = table.resistivity_at(reference_temperature)?;
+        let mut properties = Self::new(
+            resistivity,
+            free_electron_number_density,
+            reference_temperature,
+            valid_temperature_minimum,
+            valid_temperature_maximum,
+            provenance,
+        )?;
+        let table_minimum = table.minimum_temperature().get();
+        let table_maximum = table.maximum_temperature().get();
+        let valid_minimum = valid_temperature_minimum.get();
+        let valid_maximum = valid_temperature_maximum.get();
+        if table_minimum < valid_minimum || table_maximum > valid_maximum {
+            return Err(RoundConductorError::ResistivityTableOutsideMaterialRange {
+                table_minimum,
+                table_maximum,
+                valid_minimum,
+                valid_maximum,
+            });
+        }
+        properties.resistivity_table = Some(table);
+        Ok(properties)
     }
 
     /// Supplied resistivity in Ω·m at [`Self::reference_temperature`].
@@ -120,9 +288,45 @@ impl RoundConductorProperties {
         self.valid_temperature_maximum
     }
 
-    /// Provenance supplied by the caller for these fixed material values.
+    /// Provenance supplied by the caller for these material properties.
     pub fn provenance(&self) -> &str {
         &self.provenance
+    }
+
+    /// Caller-supplied resistivity table, when this material supports
+    /// temperature-aware sampling.
+    pub const fn resistivity_table(&self) -> Option<&TemperatureResistivityTable> {
+        self.resistivity_table.as_ref()
+    }
+
+    /// Returns resistivity at the requested temperature without extrapolation.
+    ///
+    /// For fixed-property instances, only the exact reference temperature is
+    /// modeled. A temperature-dependent table is required for other values.
+    pub fn resistivity_at_temperature(
+        &self,
+        temperature: Kelvins,
+    ) -> Result<OhmMeters, RoundConductorError> {
+        let value = temperature.get();
+        let valid_minimum = self.valid_temperature_minimum.get();
+        let valid_maximum = self.valid_temperature_maximum.get();
+        if value < valid_minimum || value > valid_maximum {
+            return Err(RoundConductorError::TemperatureOutsideMaterialRange {
+                temperature: value,
+                minimum: valid_minimum,
+                maximum: valid_maximum,
+            });
+        }
+        match &self.resistivity_table {
+            Some(table) => table.resistivity_at(temperature),
+            None if value == self.reference_temperature.get() => Ok(self.resistivity),
+            None => Err(
+                RoundConductorError::TemperatureDependentResistivityUnavailable {
+                    temperature: value,
+                    reference: self.reference_temperature.get(),
+                },
+            ),
+        }
     }
 }
 
@@ -190,6 +394,39 @@ impl SolidRoundConductor {
         current: Amps,
         radial_distance: Meters,
     ) -> Result<RoundConductorFieldSample, RoundConductorError> {
+        self.sample_with_resistivity(
+            current,
+            radial_distance,
+            self.properties.reference_temperature,
+            self.properties.resistivity,
+        )
+    }
+
+    /// Evaluates one sample at a supplied material temperature.
+    ///
+    /// Resistivity is linearly interpolated from the caller-supplied table.
+    /// Requests outside either the source-valid range or table range are
+    /// rejected. The supplied temperature is assumed uniform throughout the
+    /// conductor. For fixed-property instances, only the exact reference
+    /// temperature is modeled. Electron number density remains fixed at its
+    /// reference value; no thermal state is evolved.
+    pub fn sample_at_temperature(
+        &self,
+        current: Amps,
+        radial_distance: Meters,
+        temperature: Kelvins,
+    ) -> Result<RoundConductorFieldSample, RoundConductorError> {
+        let resistivity = self.properties.resistivity_at_temperature(temperature)?;
+        self.sample_with_resistivity(current, radial_distance, temperature, resistivity)
+    }
+
+    fn sample_with_resistivity(
+        &self,
+        current: Amps,
+        radial_distance: Meters,
+        temperature: Kelvins,
+        resistivity: OhmMeters,
+    ) -> Result<RoundConductorFieldSample, RoundConductorError> {
         let current_amperes = current.get();
         let radial_meters = radial_distance.get();
         if radial_meters < 0.0 {
@@ -209,7 +446,7 @@ impl SolidRoundConductor {
                 )?;
                 let electric_field = checked_monomial(
                     current_density.signum(),
-                    &[self.properties.resistivity.get(), current_density.abs()],
+                    &[resistivity.get(), current_density.abs()],
                     &[],
                     "axial electric field",
                 )?;
@@ -237,7 +474,7 @@ impl SolidRoundConductor {
                     -checked_monomial(
                         1.0,
                         &[
-                            self.properties.resistivity.get(),
+                            resistivity.get(),
                             current_density.abs(),
                             current_density.abs(),
                             radial_meters,
@@ -288,7 +525,7 @@ impl SolidRoundConductor {
         let joule_heating_per_length = checked_monomial(
             1.0,
             &[
-                self.properties.resistivity.get(),
+                resistivity.get(),
                 current_amperes.abs(),
                 current_amperes.abs(),
             ],
@@ -297,6 +534,8 @@ impl SolidRoundConductor {
         )?;
 
         Ok(RoundConductorFieldSample {
+            temperature,
+            resistivity,
             radial_distance,
             inside_conductor: inside,
             axial_current_density,
@@ -316,6 +555,8 @@ impl SolidRoundConductor {
 /// Calculated cylindrical fields and energy flow at a radial sample.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RoundConductorFieldSample {
+    temperature: Kelvins,
+    resistivity: OhmMeters,
     radial_distance: Meters,
     inside_conductor: bool,
     axial_current_density: Option<AmpsPerSquareMeter>,
@@ -327,6 +568,16 @@ pub struct RoundConductorFieldSample {
 }
 
 impl RoundConductorFieldSample {
+    /// Material temperature used for this field sample.
+    pub const fn temperature(self) -> Kelvins {
+        self.temperature
+    }
+
+    /// Resistivity used for this field sample.
+    pub const fn resistivity(self) -> OhmMeters {
+        self.resistivity
+    }
+
     /// Requested radial distance from the cylinder axis.
     pub const fn radial_distance(self) -> Meters {
         self.radial_distance
@@ -375,6 +626,31 @@ pub enum RoundConductorError {
     InvalidPositiveProperty { name: &'static str, value: f64 },
     /// Source validity bounds are reversed.
     InvalidTemperatureRange { minimum: f64, maximum: f64 },
+    /// A temperature request is outside the declared material source range.
+    TemperatureOutsideMaterialRange {
+        temperature: f64,
+        minimum: f64,
+        maximum: f64,
+    },
+    /// A temperature request is outside the supplied resistivity table.
+    TemperatureOutsideResistivityTable {
+        temperature: f64,
+        minimum: f64,
+        maximum: f64,
+    },
+    /// A fixed-property material cannot predict resistivity away from its reference.
+    TemperatureDependentResistivityUnavailable { temperature: f64, reference: f64 },
+    /// Temperature-dependent data requires at least two points.
+    InsufficientResistivityPoints { point_count: usize },
+    /// Table temperatures must be strictly increasing.
+    TemperaturesNotStrictlyIncreasing { previous: f64, next: f64 },
+    /// Resistivity table endpoints must lie inside the declared source range.
+    ResistivityTableOutsideMaterialRange {
+        table_minimum: f64,
+        table_maximum: f64,
+        valid_minimum: f64,
+        valid_maximum: f64,
+    },
     /// Reference temperature is outside source validity bounds.
     ReferenceTemperatureOutsideRange {
         reference: f64,
@@ -402,6 +678,46 @@ impl fmt::Display for RoundConductorError {
             Self::InvalidTemperatureRange { minimum, maximum } => write!(
                 f,
                 "material validity range must be ordered, got {minimum} K..{maximum} K"
+            ),
+            Self::TemperatureOutsideMaterialRange {
+                temperature,
+                minimum,
+                maximum,
+            } => write!(
+                f,
+                "temperature {temperature} K is outside material source range {minimum} K..{maximum} K"
+            ),
+            Self::TemperatureOutsideResistivityTable {
+                temperature,
+                minimum,
+                maximum,
+            } => write!(
+                f,
+                "temperature {temperature} K is outside resistivity table range {minimum} K..{maximum} K"
+            ),
+            Self::TemperatureDependentResistivityUnavailable {
+                temperature,
+                reference,
+            } => write!(
+                f,
+                "temperature-dependent resistivity is unavailable at {temperature} K; fixed property is defined at {reference} K"
+            ),
+            Self::InsufficientResistivityPoints { point_count } => write!(
+                f,
+                "resistivity table requires at least two points, got {point_count}"
+            ),
+            Self::TemperaturesNotStrictlyIncreasing { previous, next } => write!(
+                f,
+                "resistivity table temperatures must strictly increase, got {previous} K then {next} K"
+            ),
+            Self::ResistivityTableOutsideMaterialRange {
+                table_minimum,
+                table_maximum,
+                valid_minimum,
+                valid_maximum,
+            } => write!(
+                f,
+                "resistivity table range {table_minimum} K..{table_maximum} K is outside material source range {valid_minimum} K..{valid_maximum} K"
             ),
             Self::ReferenceTemperatureOutsideRange {
                 reference,
@@ -491,8 +807,9 @@ mod tests {
     use super::*;
 
     // About 90 f64 epsilons covers rounding across the independently
-    // evaluated cylindrical formulas, energy identity, and scaled-arithmetic
-    // regression. It is not a physical/material uncertainty tolerance.
+    // evaluated cylindrical formulas, energy identity, interpolation
+    // midpoint, and scaled-arithmetic regressions. It is not a
+    // physical/material uncertainty tolerance.
     const TOLERANCE: f64 = 2.0e-14;
 
     fn meters(value: f64) -> Meters {
@@ -505,6 +822,10 @@ mod tests {
 
     fn ohm_meters(value: f64) -> OhmMeters {
         OhmMeters::new(value).unwrap()
+    }
+
+    fn resistivity_point(temperature: f64, resistivity: f64) -> ResistivityTemperaturePoint {
+        ResistivityTemperaturePoint::new(kelvins(temperature), ohm_meters(resistivity)).unwrap()
     }
 
     fn number_density(value: f64) -> PerCubicMeter {
@@ -523,6 +844,27 @@ mod tests {
             kelvins(250.0),
             kelvins(400.0),
             "caller-supplied synthetic test values at 293.15 K",
+        )
+        .unwrap()
+    }
+
+    fn resistivity_table() -> TemperatureResistivityTable {
+        TemperatureResistivityTable::new(vec![
+            ResistivityTemperaturePoint::new(kelvins(250.0), ohm_meters(1.0e-8)).unwrap(),
+            ResistivityTemperaturePoint::new(kelvins(300.0), ohm_meters(2.0e-8)).unwrap(),
+            ResistivityTemperaturePoint::new(kelvins(400.0), ohm_meters(4.0e-8)).unwrap(),
+        ])
+        .unwrap()
+    }
+
+    fn temperature_dependent_properties() -> RoundConductorProperties {
+        RoundConductorProperties::new_with_resistivity_table(
+            resistivity_table(),
+            number_density(8.5e28),
+            kelvins(300.0),
+            kelvins(230.0),
+            kelvins(450.0),
+            "caller-supplied synthetic linear resistivity curve",
         )
         .unwrap()
     }
@@ -700,6 +1042,207 @@ mod tests {
         assert_eq!(properties.valid_temperature_minimum().get(), 250.0);
         assert_eq!(properties.valid_temperature_maximum().get(), 400.0);
         assert!(properties.provenance().contains("synthetic test values"));
+    }
+
+    #[test]
+    fn resistivity_table_returns_knots_and_independent_linear_midpoint() {
+        let table = resistivity_table();
+        assert_eq!(table.points().len(), 3);
+        assert_eq!(
+            table.resistivity_at(kelvins(250.0)).unwrap(),
+            ohm_meters(1.0e-8)
+        );
+        assert_eq!(
+            table.resistivity_at(kelvins(300.0)).unwrap(),
+            ohm_meters(2.0e-8)
+        );
+        assert_eq!(
+            table.resistivity_at(kelvins(400.0)).unwrap(),
+            ohm_meters(4.0e-8)
+        );
+
+        // Between the independent 300 K and 400 K synthetic endpoints,
+        // linear-in-temperature resistivity at 350 K is their arithmetic mean.
+        let expected_midpoint = (2.0e-8 + 4.0e-8) / 2.0;
+        close(
+            table.resistivity_at(kelvins(350.0)).unwrap().get(),
+            expected_midpoint,
+        );
+
+        let minimum_subnormal = f64::from_bits(1);
+        let subnormal_table = TemperatureResistivityTable::new(vec![
+            resistivity_point(300.0, minimum_subnormal),
+            resistivity_point(400.0, minimum_subnormal),
+        ])
+        .unwrap();
+        assert_eq!(
+            subnormal_table
+                .resistivity_at(kelvins(350.0))
+                .unwrap()
+                .get(),
+            minimum_subnormal
+        );
+    }
+
+    #[test]
+    fn temperature_sample_preserves_signed_fields_and_energy_identity_at_multiple_temperatures() {
+        let radius = 0.05;
+        let area = core::f64::consts::PI * radius * radius;
+        let current = 10.0;
+        let current_density = current / area;
+        let model =
+            SolidRoundConductor::new(meters(radius), temperature_dependent_properties()).unwrap();
+
+        // Synthetic reference curve is exactly linear on [300 K, 400 K], so
+        // the independent reference is rho(T)=2e-8 + (T-300 K)*2e-10 Ω·m/K.
+        for temperature in [300.0, 325.0, 350.0, 400.0] {
+            let expected_resistivity = 2.0e-8 + (temperature - 300.0) * 2.0e-10;
+            for signed_current in [current, -current] {
+                let sample = model
+                    .sample_at_temperature(
+                        amps(signed_current),
+                        meters(radius),
+                        kelvins(temperature),
+                    )
+                    .unwrap();
+                close(sample.resistivity().get(), expected_resistivity);
+                assert_eq!(sample.temperature(), kelvins(temperature));
+                close(
+                    sample.axial_current_density().unwrap().get(),
+                    signed_current / area,
+                );
+                let expected_electric_field = expected_resistivity * signed_current / area;
+                close(
+                    sample.axial_electric_field().unwrap().get(),
+                    expected_electric_field,
+                );
+                let expected_magnetic_field =
+                    VACUUM_PERMEABILITY_HENRY_PER_METER * signed_current / (TAU * radius);
+                close(
+                    sample.azimuthal_magnetic_flux_density().get(),
+                    expected_magnetic_field,
+                );
+
+                let expected_surface_flux =
+                    -expected_resistivity * current_density * current_density * radius / 2.0;
+                close(
+                    sample.radial_poynting_flux().unwrap().get(),
+                    expected_surface_flux,
+                );
+                let inward_flux_power_per_length =
+                    -TAU * radius * sample.radial_poynting_flux().unwrap().get();
+                let independent_joule_power =
+                    expected_resistivity * signed_current * signed_current / area;
+                close(inward_flux_power_per_length, independent_joule_power);
+                close(
+                    sample.joule_heating_per_length().get(),
+                    independent_joule_power,
+                );
+            }
+        }
+
+        let reference_sample = model.sample(amps(current), meters(radius)).unwrap();
+        let explicit_reference_sample = model
+            .sample_at_temperature(amps(current), meters(radius), kelvins(300.0))
+            .unwrap();
+        assert_eq!(reference_sample, explicit_reference_sample);
+    }
+
+    #[test]
+    fn temperature_sampling_rejects_out_of_table_and_source_ranges() {
+        let model =
+            SolidRoundConductor::new(meters(0.05), temperature_dependent_properties()).unwrap();
+        assert!(matches!(
+            model.sample_at_temperature(amps(1.0), meters(0.0), kelvins(240.0)),
+            Err(RoundConductorError::TemperatureOutsideResistivityTable {
+                temperature: 240.0,
+                minimum: 250.0,
+                maximum: 400.0,
+            })
+        ));
+        assert!(matches!(
+            model.sample_at_temperature(amps(1.0), meters(0.0), kelvins(460.0)),
+            Err(RoundConductorError::TemperatureOutsideMaterialRange {
+                temperature: 460.0,
+                minimum: 230.0,
+                maximum: 450.0,
+            })
+        ));
+
+        let fixed_model = SolidRoundConductor::new(meters(0.05), properties()).unwrap();
+        assert!(fixed_model
+            .sample_at_temperature(amps(1.0), meters(0.0), kelvins(293.15))
+            .is_ok());
+        assert!(matches!(
+            fixed_model.sample_at_temperature(amps(1.0), meters(0.0), kelvins(300.0)),
+            Err(
+                RoundConductorError::TemperatureDependentResistivityUnavailable {
+                    temperature: 300.0,
+                    reference: 293.15,
+                }
+            )
+        ));
+        assert!(matches!(
+            fixed_model.sample_at_temperature(amps(1.0), meters(0.0), kelvins(450.0)),
+            Err(RoundConductorError::TemperatureOutsideMaterialRange {
+                temperature: 450.0,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn resistivity_table_rejects_invalid_points_order_and_metadata() {
+        let point = |temperature, resistivity| {
+            ResistivityTemperaturePoint::new(kelvins(temperature), ohm_meters(resistivity))
+        };
+        assert!(matches!(
+            TemperatureResistivityTable::new(vec![point(300.0, 2.0e-8).unwrap()]),
+            Err(RoundConductorError::InsufficientResistivityPoints { point_count: 1 })
+        ));
+        assert!(matches!(
+            point(300.0, 0.0),
+            Err(RoundConductorError::InvalidPositiveProperty {
+                name: "resistivity",
+                ..
+            })
+        ));
+        assert!(matches!(
+            TemperatureResistivityTable::new(vec![
+                point(300.0, 2.0e-8).unwrap(),
+                point(300.0, 3.0e-8).unwrap(),
+            ]),
+            Err(RoundConductorError::TemperaturesNotStrictlyIncreasing { .. })
+        ));
+        assert!(matches!(
+            TemperatureResistivityTable::new(vec![
+                point(350.0, 3.0e-8).unwrap(),
+                point(300.0, 2.0e-8).unwrap(),
+            ]),
+            Err(RoundConductorError::TemperaturesNotStrictlyIncreasing { .. })
+        ));
+        assert!(matches!(
+            RoundConductorProperties::new_with_resistivity_table(
+                resistivity_table(),
+                number_density(8.5e28),
+                kelvins(225.0),
+                kelvins(230.0),
+                kelvins(450.0),
+                "synthetic range mismatch",
+            ),
+            Err(RoundConductorError::TemperatureOutsideResistivityTable { .. })
+        ));
+        assert!(matches!(
+            RoundConductorProperties::new_with_resistivity_table(
+                resistivity_table(),
+                number_density(8.5e28),
+                kelvins(300.0),
+                kelvins(260.0),
+                kelvins(390.0),
+                "synthetic table outside declared source range",
+            ),
+            Err(RoundConductorError::ResistivityTableOutsideMaterialRange { .. })
+        ));
     }
 
     #[test]

@@ -60,16 +60,20 @@ and [adaptive Shockley transients](numerical-methods.md#adaptive-fixed-temperatu
 ## Solid round-conductor steady-current preview
 
 `electrocad-electromagnetics::SolidRoundConductor` computes uniform current
-density, fixed-property Ohmic electric field, electron drift, Ampère-law
-magnetic field, and interior radial Poynting flux for an infinite round
-conductor. It requires explicit caller-supplied resistivity and free-electron
-density with reference temperature, valid range, and provenance. Positive
+density, Ohmic electric field, electron drift, Ampère-law magnetic field, and
+interior radial Poynting flux for an infinite round conductor. It requires
+caller-supplied material values with a reference temperature, valid range, and
+provenance. A fixed-property instance is sampled at its reference temperature.
+A table-backed instance assumes a uniform conductor temperature, linearly
+interpolates resistivity within the supplied temperature data, and rejects
+requests outside both table and source-valid ranges; electron density remains
+fixed at its reference value. Positive
 conventional current is +Z; electron drift is −Z. External E and Poynting
 fields are unspecified without the drive and return path. At the conductor
 surface, inward Poynting power per unit length equals Joule heating and
-`I²R′`. The values are frozen at the stated reference condition; this is not a
-finite-conductor, temperature-feedback, or transient Maxwell solve, and the
-result is not added to the discharge energy ledger. See
+`I²R′`. No thermal state is evolved and the result is not added to the
+discharge energy ledger; this remains a steady analytical preview rather than
+a finite-conductor or transient Maxwell solve. See
 [analytical magnetics](analytical-magnetics.md#solid-round-conductor-steady-current-preview).
 
 ## Wire temperature
