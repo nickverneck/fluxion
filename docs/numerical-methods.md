@@ -304,6 +304,23 @@ circuit API rejects as `NonFiniteSolution`. Exploratory all-ones 2×2 and
 normal path. The pivot outcome does not provide a general structural or
 numerical-rank diagnosis, and structural rank remains open.
 
+A separate test-only dense SVD reference studies how a declared cutoff changes
+an **effective-rank** decision on a two-node resistor conductance matrix. The
+edge conductance is `G`; both nodes have shunt conductance `εG` to ground, so
+the nodal KCL matrix is `G*[[1+ε,-1],[-1,1+ε]]`. The test divides by `G` and
+analyzes the resulting dimensionless matrix; before normalization, the matrix
+coefficients are in siemens, KCL rows are in amperes, and node-voltage unknowns
+are in volts. For the stored diagonal `a=1+ε`, the analytic singular values
+are `a+1` and `a−1`. With nominal `ε=1e−8`, binary64 stores
+`a−1=9.9999999392252903e−9`, giving a small-to-large singular-value ratio of
+`4.9999999446126456e−9`: the test reports effective rank 2 at a relative cutoff
+of `1e−10` and rank 1 at `1e−8`. At nominal `ε=1e−16`, `1+ε` rounds to 1.0,
+so the stored matrix is exactly singular and the test reports rank 1 at
+`1e−12`. The exact zero-shunt matrix also reports rank 1. These results
+illustrate cutoff and stored-coefficient dependence; they are not a formal
+rank proof, a general solver diagnostic, or a reason to densify production
+MNA matrices.
+
 The solver independently evaluates the preserved pre-LU coordinate entries
 and accepts only when the maximum componentwise backward error is at most
 `1e-12`:

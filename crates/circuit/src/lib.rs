@@ -7205,6 +7205,76 @@ mod tests {
     }
 
     #[test]
+    fn dense_svd_effective_rank_depends_on_declared_relative_cutoff() {
+        // A two-node resistor network has edge conductance G and equal shunts
+        // epsilon*G to ground. Its nodal KCL conductance matrix has units S
+        // (A/V); divide by G to make the test matrix dimensionless before
+        // comparing singular values. This small dense study is a reference
+        // only, not a production sparse-MNA rank diagnostic.
+        let normalized_matrix = |nominal_shunt_fraction: f64| {
+            let stored_diagonal = 1.0 + nominal_shunt_fraction;
+            faer::Mat::from_fn(
+                2,
+                2,
+                |row, column| {
+                    if row == column {
+                        stored_diagonal
+                    } else {
+                        -1.0
+                    }
+                },
+            )
+        };
+        let effective_rank = |singular_values: &[f64], relative_cutoff: f64| {
+            assert!(relative_cutoff.is_finite() && relative_cutoff >= 0.0);
+            let largest = singular_values[0];
+            singular_values
+                .iter()
+                .filter(|&&value| value > relative_cutoff * largest)
+                .count()
+        };
+
+        // For A=[[a,-1],[-1,a]], a>=1, analytic singular values are a+1 and
+        // a-1. An exact stored zero shunt therefore has effective rank 1.
+        let exact_matrix = normalized_matrix(0.0);
+        let exact_values = exact_matrix.singular_values().unwrap();
+        close(exact_values[0], 2.0, 2.0e-15);
+        assert!(exact_values[1] <= 2.0e-15);
+        assert_eq!(effective_rank(&exact_values, 1.0e-12), 1);
+
+        // The stored 1e-8 shunt is nonzero. Its smallest singular value is
+        // above a 1e-10 relative cutoff and below a 1e-8 cutoff, so effective
+        // rank is 2 or 1 solely according to the selected diagnostic cutoff.
+        let nominal_shunt_fraction = 1.0e-8;
+        let stored_diagonal = 1.0 + nominal_shunt_fraction;
+        let stored_gap = stored_diagonal - 1.0;
+        assert!(stored_gap > 0.0);
+        let near_matrix = normalized_matrix(nominal_shunt_fraction);
+        let near_values = near_matrix.singular_values().unwrap();
+        close(near_values[0], stored_diagonal + 1.0, 2.0e-15);
+        close(near_values[1], stored_gap, 2.0e-15);
+        let relative_small_value = near_values[1] / near_values[0];
+        assert!(relative_small_value > 1.0e-10);
+        assert!(relative_small_value < 1.0e-8);
+        assert_eq!(effective_rank(&near_values, 1.0e-10), 2);
+        assert_eq!(effective_rank(&near_values, 1.0e-8), 1);
+
+        // A nominal input smaller than half an ulp at one rounds out while
+        // constructing the diagonal. Rank decisions must use the stored
+        // matrix rather than the requested epsilon.
+        let rounded_nominal_shunt_fraction = 1.0e-16;
+        let rounded_diagonal = 1.0 + rounded_nominal_shunt_fraction;
+        assert_eq!(rounded_diagonal, 1.0);
+        let rounded_gap = rounded_diagonal - 1.0;
+        assert_eq!(rounded_gap, 0.0);
+        let rounded_matrix = normalized_matrix(rounded_nominal_shunt_fraction);
+        let rounded_values = rounded_matrix.singular_values().unwrap();
+        close(rounded_values[0], 2.0, 2.0e-15);
+        assert!(rounded_values[1] <= 2.0e-15);
+        assert_eq!(effective_rank(&rounded_values, 1.0e-12), 1);
+    }
+
+    #[test]
     fn componentwise_error_rejects_small_mna_block_error_hidden_by_large_block() {
         // First block is a 1 Ω load driven by a 1e12 V ideal source:
         // [1 1] [v] = [0]
