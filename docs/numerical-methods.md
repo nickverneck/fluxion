@@ -689,10 +689,32 @@ For `Rs=0`, the split/log form is used only at junction exponents `x<-1`.
 At exactly `x=0`, the helper assigns the exponential current and tangent
 correction directly from `Is`; for `−1<=x<0`, it retains the direct `expm1`
 current and existing tangent path because `ln(Is)+x` can round back to
-`ln(Is)` near zero. Forward bias and series-resistance terminal inversion
-keep their existing paths. These branches change arithmetic only; they add
-no breakdown model or convergence tolerance and do not establish general
-nonlinear convergence.
+`ln(Is)` near zero. For `Rs>0`, the same reverse split uses junction exponent
+`xj` returned by terminal inversion. The original KCL current is split as
+`−Is + Is*exp(xj)`, and the tangent intercept is split as
+`−Is + [Is*exp(xj) − Gterminal*Vterminal]`; `Gterminal` is the derivative
+after including `Rs`. In the reverse region `Vterminal<0`, so the two terms
+inside the correction add. The terminal inversion law itself is unchanged.
+Forward bias and the `−1<=xj<0` path remain unsplit. These branches change
+arithmetic only; they add no breakdown model or convergence tolerance and do
+not establish general nonlinear convergence.
+
+The `Rs>0` regression uses `Is=1e−12 A`, stored
+`Isink=Is*(1−1e−12)`, then recomputes the actual binary64 gap
+`ΔI=Is−Isink≈1.0000484358795393e−24 A`. With `Rs=1e9 Ω` and fixed `T=300 K`, its independent
+reference is `Vj=VT*ln(ΔI/Is)`, `ID=−Isink`, and
+`Vterminal=Vj−Rs*Isink`. Before the residual/tangent split, the default solve
+reported the exact sink current and zero KCL at `−0.71531542112154256 V`,
+`4.78764e−7 V` from the inverse-law terminal root
+`−0.71531589985395594 V`; the rounded branch-current plateau made the
+componentwise residual gate insufficient to distinguish the voltage error.
+After the split, both element orders and default/explicit 50-update solves
+match the terminal root within `2e−12 V`; diode/sink current and KCL error are
+bounded by `1e−3*ΔI`, and original-equation componentwise error remains
+`<=1e−12`. The exact `xj=0` and `−1<=xj<0` handling is unchanged. This is one
+synthetic fixed-temperature no-breakdown DC reference, not validation of
+series-resistance diode accuracy, reverse breakdown, or broad nonlinear
+convergence.
 
 A zero-bias no-source/no-load diode remains exactly at `V=0`, `I=0`, and
 zero componentwise residual. A second one-node reference uses a node-to-ground
@@ -750,7 +772,8 @@ Reference tests and tolerances for the current DC slice:
 | Series voltage sources | The source constraints set intermediate/output nodes to `5 V`/`12 V`; a `1 kΩ` grounded load draws `12 mA`, and both source branch references report `−12 mA` | `1e-12 V`; `1e-15 A` |
 | Current source and resistor | A `2 A` source directed node-to-ground in parallel with `4 Ω` gives `V=−IR=−8 V`; the resistor reference current is `−2 A` | `1e-12 V`; `1e-15 A` |
 | Current-source-driven Shockley saturation-current sweep | One node is driven from ground by a `1 mA` current source and connected to ground through a fixed-`300 K` ideal diode with `n=1`. For `Is=[1e-3,1e-6,1e-12,1e-18] A`, independent inverse Shockley law `V=VT*ln1p(I/Is)` gives roots `[0.0179192407638041,0.17860512707939255,0.5357378640168374,0.8928964399849757] V`. The tangent-conductance ratio from zero-bias initialization to the root is exactly `1+I/Is`, spanning `[2,1001,1e9+1,1e15+1]`. Checks positive `1 mA` source/diode currents under ground-to-node / node-to-ground conventions, one-node KCL, default and explicit 50-update solves, reversed insertion, and original-equation componentwise residual for each `Is`. This synthetic algorithm/reference sweep is not a calibrated material or device operating envelope. | Golden roots `2e-15 V`; solver nodes `2e-12 V`; branch currents and KCL `2e-15 A`; componentwise residual `<=1e-12` |
-| Reverse-saturation current-source Shockley reference | One node has a fixed-`300 K` ideal diode (`Is=1e-12 A`, `n=1`) and a current sink, both node-to-ground. For `f=[0.9,0.99,0.999]`, `Isink=f*Is`; independent inverse law `V=VT*ln1p(-f)` gives roots `[−0.0595264293323317,−0.119052858664663,−0.178579287996995] V`; tangent ratios are `1-f=[0.1,0.01,0.001]`. Checks `ID=−f*Is`, positive sink/negative diode signs, KCL, default and explicit 50-update solves, reversed insertion, and original-equation componentwise residual. The finite-root range is `0<f<1`; at `f=1`, `Is*exp(V/VT)=0` has no finite root. The focused endpoint regression returns `DcNewtonLineSearchFailed` at iteration 37; the reported residual alone is not a root proof, and this generic solver does not prove nonexistence. These cases sample only ideal fixed-temperature no-breakdown behavior near the asymptote. | Golden roots `2e-15 V`; solver node `2e-12 V`; branch currents/KCL `3e-24 A` (3e-12 relative to `Is`); componentwise residual `<=1e-12` |
+| Reverse-saturation current-source Shockley reference | One node has a fixed-`300 K` ideal diode (`Is=1e-12 A`, `n=1`) and a current sink, both node-to-ground. For `f=[0.9,0.99,0.999]`, `Isink=f*Is`; independent inverse law `V=VT*ln1p(-f)` gives roots `[−0.0595264293323317,−0.119052858664663,−0.178579287996995] V`; tangent ratios are `1-f=[0.1,0.01,0.001]`. Checks `ID=−f*Is`, positive sink/negative diode signs, KCL, default and explicit 50-update solves, reversed insertion, and original-equation componentwise residual. The finite-root range is `0<f<1`; at `f=1`, `Is*exp(V/VT)=0` has no finite root. The focused endpoint regression returns `DcNewtonDidNotConverge` at the 50-update limit (`backward_error=9.643749239813843e−23`); this generic diagnostic does not prove nonexistence, which follows from the equation. These cases sample only ideal fixed-temperature no-breakdown behavior near the asymptote. | Golden roots `2e-15 V`; solver node `2e-12 V`; branch currents/KCL `3e-24 A` (3e-12 relative to `Is`); componentwise residual `<=1e-12` |
+| Reverse Shockley roots with series resistance near and at the asymptote | One node has a fixed-`300 K` diode (`Is=1e−12 A`, `n=1`, `Rs=1e9 Ω`) and a node-to-ground sink. For `Isink=Is*(1−1e−12)`, the reference recomputes `ΔI=Is−Isink≈1.0000484358795393e−24 A`; it uses `Vj=VT*ln(ΔI/Is)`, `ID=−Isink`, and `Vterminal=Vj−Rs*Isink`. Checks both element orders, default/explicit 50-update solves, branch signs, gap-scaled KCL/current error, and original-equation residual. The baseline hit a rounded-current plateau `4.78764e−7 V` from the independent terminal root while reporting zero KCL; the split residual/tangent path now matches within `2e−12 V`. Edge coverage adds the exact no-source equilibrium `Vterminal=ID=0` for positive `Rs`, and the tiny sink `Isink=Is*1e−17` with independent root `VT*ln1p(−Isink/Is)−Rs*Isink`; both insertion orders and default/explicit-50 solves pass with terminal-voltage error `<=1e−33 V` and current/KCL error `<=1e−3*Isink`. At exact `Isink=Is`, the equation requires `exp(Vj/VT)=0` and has no finite root; the solver returns a Newton nonconvergence diagnostic for both element orders and option paths. These tests validate synthetic fixed-temperature ideal no-breakdown points only. | Near-asymptote terminal voltage `2e−12 V`, diode/sink/KCL error `<=1e−3*ΔI`; tiny-sink terminal voltage `1e−33 V`, current/KCL error `<=1e−3*Isink`; componentwise residual `<=1e−12` for solved results |
 | Missing ground/floating nodes | A resistor-only network with no ground terminal reports missing reference; a grounded resistor plus a disconnected resistor pair reports the pair as floating | Exact diagnostic variants and node IDs |
 | Ideal voltage-source loops | Parallel identical constraints are reported as redundant; parallel `5 V` and `6 V` constraints report a `−1 V` loop residual and are rejected as inconsistent | Exact diagnostic variant; `64 ε` scaled voltage comparison |
 | Structural sparse-pattern deficiency | `[[1,0],[0,0]] x = [1,0]` has no structural pivot for column 1; faer 0.24.4 reports `SymbolicSingular { index: 1 }` during symbolic LU analysis | Exact `StructurallySingular { pivot: 1 }` variant; zero-based backend pivot index |

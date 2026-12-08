@@ -1377,8 +1377,9 @@ impl Circuit {
                     let anode_index = node_index(anode, node_indices);
                     let cathode_index = node_index(cathode, node_indices);
                     let voltage = terminal_voltage_from_state(anode_index, cathode_index, state);
-                    let (current, conductance) =
-                        shockley_current_and_conductance(element, voltage)?;
+                    let evaluation = shockley_terminal_evaluation(element, voltage)?;
+                    let current = evaluation.current;
+                    let conductance = evaluation.conductance;
                     stamp_conductance(
                         &mut coefficients,
                         anode_index,
@@ -1386,10 +1387,13 @@ impl Circuit {
                         conductance,
                         id,
                     )?;
-                    if let Some(reverse_terms) = shockley_reverse_terms(element, voltage)? {
-                        // For x=V/Vt<=0 and Rs=0,
-                        // I-gV = -Is + Is*exp(x)*(1-x). Keep both parts
-                        // separate until the complete MNA row is accumulated.
+                    if let Some(reverse_terms) =
+                        shockley_reverse_terms(element, voltage, evaluation)?
+                    {
+                        // For reverse x, split the saturation current from
+                        // the small exponential/tangent correction until the
+                        // complete MNA row is accumulated. With Rs>0 the
+                        // correction is Is*exp(x)-g_terminal*V_terminal.
                         if let Some(anode) = anode_index {
                             if !rhs_sums[anode].add(reverse_terms.saturation_current)
                                 || !rhs_sums[anode].add(-reverse_terms.tangent_correction)
@@ -1529,8 +1533,11 @@ impl Circuit {
                     let anode_index = node_index(anode, node_indices);
                     let cathode_index = node_index(cathode, node_indices);
                     let voltage = terminal_voltage_from_state(anode_index, cathode_index, state);
-                    let (current, _) = shockley_current_and_conductance(element, voltage)?;
-                    if let Some(reverse_terms) = shockley_reverse_terms(element, voltage)? {
+                    let evaluation = shockley_terminal_evaluation(element, voltage)?;
+                    let current = evaluation.current;
+                    if let Some(reverse_terms) =
+                        shockley_reverse_terms(element, voltage, evaluation)?
+                    {
                         let scale = current.abs();
                         if let Some(anode) = anode_index {
                             add_term(anode, -reverse_terms.saturation_current, scale)?;
@@ -2216,15 +2223,15 @@ struct ShockleyReverseTerms {
     tangent_correction: f64,
 }
 
-/// Splits the ideal-junction current and tangent intercept for sufficiently
-/// reverse-biased states, where rounding `-Is + small correction` would erase
-/// the correction. Zero bias has an exact `Is` special case; near-zero
-/// negative bias stays on direct `expm1` evaluation. Series-resistance
-/// terminal inversion uses its existing evaluator until its transformed
-/// intercept is handled with the same care.
+/// Splits the reverse Shockley current and tangent intercept, where rounding
+/// `-Is + small correction` can erase the correction. With series resistance,
+/// the current correction is evaluated at junction voltage while the tangent
+/// correction uses terminal conductance and terminal voltage. Zero bias has
+/// an exact `Is` special case; near-zero negative bias stays on direct `expm1`.
 fn shockley_reverse_terms(
     element: &Element,
     terminal_voltage: f64,
+    evaluation: ShockleyTerminalEvaluation,
 ) -> Result<Option<ShockleyReverseTerms>, CircuitError> {
     let Element::ShockleyDiode {
         series_resistance, ..
@@ -2234,11 +2241,8 @@ fn shockley_reverse_terms(
             element.id().to_owned(),
         ));
     };
-    if series_resistance.get() != 0.0 {
-        return Ok(None);
-    }
     let (_, saturation_current, _, exponent) =
-        shockley_junction_parameters(element, terminal_voltage)?;
+        shockley_junction_parameters(element, evaluation.junction_voltage)?;
     if exponent == 0.0 {
         // exp(0) and exp(0)*(1-0) are exactly one; preserve the exact Is
         // representation instead of introducing a log/exp round-trip.
@@ -2255,13 +2259,25 @@ fn shockley_reverse_terms(
         return Ok(None);
     }
     let log_saturation = saturation_current.ln();
-    let (exponential_current, tangent_correction) = if exponent == f64::NEG_INFINITY {
-        (0.0, 0.0)
+    let exponential_current = if exponent == f64::NEG_INFINITY {
+        0.0
     } else {
-        (
-            (log_saturation + exponent).exp(),
-            (log_saturation + exponent + (-exponent).ln_1p()).exp(),
-        )
+        (log_saturation + exponent).exp()
+    };
+    let tangent_correction = if series_resistance.get() == 0.0 {
+        // Preserve the ideal-junction expression (and its numerical path)
+        // exactly for the established Rs=0 reverse handling.
+        if exponent == f64::NEG_INFINITY {
+            0.0
+        } else {
+            (log_saturation + exponent + (-exponent).ln_1p()).exp()
+        }
+    } else {
+        // I - gV = -Is + [Is*exp(x) - g_terminal*V_terminal]. For x < -1,
+        // V_terminal is negative, so these two correction terms add rather
+        // than cancel. Use the terminal differential conductance, which is
+        // the derivative of the terminal law after Rs is included.
+        exponential_current - evaluation.conductance * terminal_voltage
     };
     if !exponential_current.is_finite() || !tangent_correction.is_finite() {
         return Err(CircuitError::NonFiniteDiodeEvaluation(
@@ -5061,6 +5077,251 @@ mod tests {
     }
 
     #[test]
+    fn solves_series_resistance_reverse_root_near_saturation_asymptote() {
+        let saturation_current: f64 = 1.0e-12;
+        let sink_current = saturation_current * (1.0 - 1.0e-12);
+        let current_gap = saturation_current - sink_current;
+        let temperature_k = 300.0;
+        let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * temperature_k;
+        let series_resistance = 1.0e9;
+        // Derive the reference from the values actually stored in the model.
+        // In particular, do not recover this tiny gap as 1 - Isink / Is.
+        let expected_junction_voltage = thermal_voltage * (current_gap / saturation_current).ln();
+        let expected_terminal_voltage =
+            expected_junction_voltage - series_resistance * sink_current;
+        let current_tolerance = 1.0e-3 * current_gap;
+
+        for reverse_elements in [false, true] {
+            let mut circuit = Circuit::new();
+            let node = circuit.add_node("junction").unwrap();
+            let add_diode = |circuit: &mut Circuit| {
+                circuit
+                    .add_shockley_diode_with_series_resistance(
+                        "D1",
+                        node.clone(),
+                        NodeId::ground(),
+                        amps(saturation_current),
+                        1.0,
+                        kelvins(temperature_k),
+                        ohms(series_resistance),
+                    )
+                    .unwrap();
+            };
+            let add_sink = |circuit: &mut Circuit| {
+                circuit
+                    .add_current_source("I1", node.clone(), NodeId::ground(), amps(sink_current))
+                    .unwrap();
+            };
+            if reverse_elements {
+                add_sink(&mut circuit);
+                add_diode(&mut circuit);
+            } else {
+                add_diode(&mut circuit);
+                add_sink(&mut circuit);
+            }
+
+            let default_result = circuit.solve_dc().unwrap();
+            let explicit_50 = circuit
+                .solve_dc_with_options(DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                })
+                .unwrap();
+            for result in [&default_result, &explicit_50] {
+                let voltage = result.node_voltage(&node).unwrap().get();
+                let diode_current = result.branch_current("D1").unwrap().get();
+                let reported_sink_current = result.branch_current("I1").unwrap().get();
+                close(voltage, expected_terminal_voltage, 2.0e-12);
+                close(diode_current, -sink_current, current_tolerance);
+                close(reported_sink_current, sink_current, current_tolerance);
+                close(
+                    diode_current + reported_sink_current,
+                    0.0,
+                    current_tolerance,
+                );
+                assert!(voltage < 0.0);
+                assert!(diode_current < 0.0);
+                assert!(reported_sink_current > 0.0);
+                assert!(result.componentwise_backward_error() <= 1.0e-12);
+                assert_eq!(result.matrix_order(), 1);
+            }
+            assert_eq!(default_result, explicit_50);
+        }
+    }
+
+    #[test]
+    fn shockley_series_resistance_preserves_zero_and_tiny_reverse_bias_roots() {
+        let saturation_current: f64 = 1.0e-12;
+        let temperature_k = 300.0;
+        let series_resistance = 1.0e9;
+        let thermal_voltage = BOLTZMANN_OVER_ELEMENTARY_CHARGE_V_PER_K * temperature_k;
+
+        // With no source and a grounded diode terminal, zero is the exact
+        // equilibrium for every positive series resistance.
+        let make_zero_bias_circuit = || {
+            let mut circuit = Circuit::new();
+            let node = circuit.add_node("junction").unwrap();
+            circuit
+                .add_shockley_diode_with_series_resistance(
+                    "D1",
+                    node.clone(),
+                    NodeId::ground(),
+                    amps(saturation_current),
+                    1.0,
+                    kelvins(temperature_k),
+                    ohms(series_resistance),
+                )
+                .unwrap();
+            (circuit, node)
+        };
+        let (zero_circuit, zero_node) = make_zero_bias_circuit();
+        let zero_default = zero_circuit.solve_dc().unwrap();
+        let zero_explicit_50 = zero_circuit
+            .solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        for result in [&zero_default, &zero_explicit_50] {
+            assert_eq!(result.node_voltage(&zero_node).unwrap().get(), 0.0);
+            assert_eq!(result.branch_current("D1").unwrap().get(), 0.0);
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 1);
+        }
+        assert_eq!(zero_default, zero_explicit_50);
+
+        // This fraction is too small for `1 - fraction` to retain the
+        // difference. ln1p keeps the independent inverse-law reference
+        // meaningful while the nonzero Rs contributes a separate terminal
+        // voltage drop.
+        let sink_current = saturation_current * 1.0e-17;
+        let sink_fraction = sink_current / saturation_current;
+        let expected_terminal_voltage =
+            thermal_voltage * (-sink_fraction).ln_1p() - series_resistance * sink_current;
+        let current_tolerance = 1.0e-3 * sink_current;
+        let voltage_tolerance = 1.0e-33;
+
+        for reverse_elements in [false, true] {
+            let mut circuit = Circuit::new();
+            let node = circuit.add_node("junction").unwrap();
+            let add_diode = |circuit: &mut Circuit| {
+                circuit
+                    .add_shockley_diode_with_series_resistance(
+                        "D1",
+                        node.clone(),
+                        NodeId::ground(),
+                        amps(saturation_current),
+                        1.0,
+                        kelvins(temperature_k),
+                        ohms(series_resistance),
+                    )
+                    .unwrap();
+            };
+            let add_sink = |circuit: &mut Circuit| {
+                circuit
+                    .add_current_source("I1", node.clone(), NodeId::ground(), amps(sink_current))
+                    .unwrap();
+            };
+            if reverse_elements {
+                add_sink(&mut circuit);
+                add_diode(&mut circuit);
+            } else {
+                add_diode(&mut circuit);
+                add_sink(&mut circuit);
+            }
+
+            let default_result = circuit.solve_dc().unwrap();
+            let explicit_50 = circuit
+                .solve_dc_with_options(DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                })
+                .unwrap();
+            for result in [&default_result, &explicit_50] {
+                let voltage = result.node_voltage(&node).unwrap().get();
+                let diode_current = result.branch_current("D1").unwrap().get();
+                let reported_sink_current = result.branch_current("I1").unwrap().get();
+
+                close(voltage, expected_terminal_voltage, voltage_tolerance);
+                close(diode_current, -sink_current, current_tolerance);
+                close(reported_sink_current, sink_current, current_tolerance);
+                close(
+                    diode_current + reported_sink_current,
+                    0.0,
+                    current_tolerance,
+                );
+                assert!(voltage < 0.0);
+                assert!(diode_current < 0.0);
+                assert!(reported_sink_current > 0.0);
+                assert!(result.componentwise_backward_error() <= 1.0e-12);
+                assert_eq!(result.matrix_order(), 1);
+            }
+            assert_eq!(default_result, explicit_50);
+        }
+    }
+
+    #[test]
+    fn shockley_series_resistance_exact_reverse_endpoint_has_no_finite_root() {
+        // For exact Isink=Is, KCL requires exp(Vj/VT)=0. The junction
+        // voltage has no finite solution, regardless of finite positive Rs.
+        let saturation_current = 1.0e-12;
+        let temperature_k = 300.0;
+        let series_resistance = 1.0e9;
+
+        for reverse_elements in [false, true] {
+            let mut circuit = Circuit::new();
+            let node = circuit.add_node("junction").unwrap();
+            let add_diode = |circuit: &mut Circuit| {
+                circuit
+                    .add_shockley_diode_with_series_resistance(
+                        "D1",
+                        node.clone(),
+                        NodeId::ground(),
+                        amps(saturation_current),
+                        1.0,
+                        kelvins(temperature_k),
+                        ohms(series_resistance),
+                    )
+                    .unwrap();
+            };
+            let add_sink = |circuit: &mut Circuit| {
+                circuit
+                    .add_current_source(
+                        "I1",
+                        node.clone(),
+                        NodeId::ground(),
+                        amps(saturation_current),
+                    )
+                    .unwrap();
+            };
+            if reverse_elements {
+                add_sink(&mut circuit);
+                add_diode(&mut circuit);
+            } else {
+                add_diode(&mut circuit);
+                add_sink(&mut circuit);
+            }
+
+            let default_result = circuit.solve_dc();
+            let explicit_50 = circuit.solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            });
+            for result in [&default_result, &explicit_50] {
+                assert!(
+                    matches!(
+                        result,
+                        Err(CircuitError::DcNewtonDidNotConverge { .. }
+                            | CircuitError::DcNewtonLineSearchFailed { .. })
+                    ),
+                    "exact Rs>0 reverse endpoint has no finite root; solver returned {result:?}"
+                );
+            }
+            assert_eq!(default_result, explicit_50);
+        }
+    }
+
+    #[test]
     fn solves_finite_roots_near_reverse_saturation_limit() {
         // The current sink values are chosen below Is, then the reference gap
         // is recomputed from the exact stored f64 values. Near Is, forming
@@ -5226,7 +5487,8 @@ mod tests {
             )
             .unwrap();
 
-        let terms = shockley_reverse_terms(&circuit.elements[0], 0.0)
+        let zero_evaluation = shockley_terminal_evaluation(&circuit.elements[0], 0.0).unwrap();
+        let terms = shockley_reverse_terms(&circuit.elements[0], 0.0, zero_evaluation)
             .unwrap()
             .unwrap();
         assert_eq!(terms.exponential_current, saturation_current);
@@ -5263,9 +5525,12 @@ mod tests {
             .unwrap();
         let actual_exponent = probe_voltage / thermal_voltage;
         assert!(actual_exponent < 0.0 && actual_exponent > -1.0);
-        assert!(shockley_reverse_terms(&circuit.elements[0], probe_voltage)
-            .unwrap()
-            .is_none());
+        let evaluation = shockley_terminal_evaluation(&circuit.elements[0], probe_voltage).unwrap();
+        assert!(
+            shockley_reverse_terms(&circuit.elements[0], probe_voltage, evaluation)
+                .unwrap()
+                .is_none()
+        );
 
         // Near zero, log(Is)+x can round back to log(Is), producing a
         // positive correction larger than the true negative Shockley current.
