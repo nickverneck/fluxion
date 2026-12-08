@@ -84,6 +84,34 @@ The P2 backlog separates this completed feasibility decision from the still
 open user-facing filter feature. This section records source inspection only;
 it does not claim native filter presentation was tested.
 
+## Pinned adapter source confirmation (2026-12-08)
+
+The workbench still uses the exact locked `bite-gpui` 1.25.203 package. In its
+matching `bite-gp-platform` 1.25.203 source,
+`src/prompt.rs::PathPromptOptions` contains only `files`, `directories`,
+`multiple`, and `prompt`; there is no extension, content-type, or file-type
+filter field. `gpui::App::prompt_for_paths` forwards those options to the
+platform trait without an app-level filtering layer. The workbench's current
+call in `prototypes/workbench-ui/src/main.rs::request_open_project_picker`
+therefore cannot express a `.json` filter.
+
+The pinned 1.25.203 platform implementations confirm the same limitation at
+the native boundary:
+
+| Adapter source | Open implementation | Filter capability used by GPUI |
+| --- | --- | --- |
+| `bite-gp-linux/src/linux/platform.rs::Platform::prompt_for_paths` | Creates an XDG FileChooser `OpenFileRequest`, passing GPUI's private parent-window identifier, modal state, title, selection mode, and label. | No portal `filters` are added. The caller cannot provide a filter through `PathPromptOptions`. |
+| `bite-gp-macos/src/platform.rs::Platform::prompt_for_paths` | Configures `NSOpenPanel` file/directory and multiple-selection options, then begins the panel. | No allowed content types are set. |
+| `bite-gp-windows/src/platform.rs::Platform::prompt_for_paths` and `file_open_dialog` | Creates `IFileOpenDialog`, sets selection options and the parent HWND, then shows it. | No `SetFileTypes` call exists in Open. The adapter uses `SetFileTypes` only in `file_save_dialog`, with an “All files” filter. |
+
+Thus, there is no existing parent-aware cross-platform filter contract that
+this application can call without changing the pinned GPUI package. Direct
+Linux `ashpd` use would still bypass GPUI's private parent identifier; it
+would not solve macOS or Windows. No dependency, fork, or custom picker was
+introduced. Open retains typed-path fallback, and the strict project loader
+remains the authority for accepted formats. The `.json` filter backlog item
+remains open pending an upstream API or a separately justified picker change.
+
 On Linux, the pinned GPUI implementation sends Open and Save requests through
 the XDG Desktop Portal FileChooser interface using `ashpd`, which is already a
 transitive dependency. A running `xdg-desktop-portal` service and a desktop
