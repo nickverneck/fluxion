@@ -46,20 +46,60 @@ with no blockers; see the [source review](source-review.md). The explicit
 50-update call matches the current default cap and therefore exercises the
 explicit-options API path, not a distinct iteration budget.
 
+## Exact reverse endpoint regression
+
+The endpoint regression uses the same diode and sink orientations and
+parameters, with `Isink=Is=1e-12 A`. Its equation is
+`Is*expm1(V/VT)+Is=0`, equivalently `Is*exp(V/VT)=0`; it has no finite real
+root. The focused test was added and run before any solver-source change, and
+it showed that the solver does not return a finite successful operating
+point. The exact captured output was:
+
+```text
+exact reverse endpoint solve: Err(DcNewtonLineSearchFailed { iteration: 37, backward_error: 1.0097419586828954e-16 })
+test tests::reverse_saturation_current_endpoint_does_not_have_a_finite_root ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out
+```
+
+At the negative-bias plateau, binary64 `expm1(V/VT)` can round to exactly
+`-1`. The current solver still reports the explicit line-search
+nonconvergence because the small-state-update condition is not met; the
+reported componentwise residual alone (`1.0097419586828954e-16`) is below its
+configured tolerance and is not proof of a root. This generic Newton solve
+does not prove nonexistence; the test asserts only a clear nonconvergence
+variant. No residual formula, tolerance, Shockley law, or solver policy was
+changed. The finite `f=0.9,0.99,0.999` references remain separate regressions.
+A fresh independent numerical/source review approved the endpoint equation,
+signs, test assertion, and diagnostic limits with no blockers.
+
+## Endpoint follow-up validation
+
+After adding the endpoint regression and documentation, validation in
+`/home/nick/dev/fluxion` completed with no solver-source changes:
+
+- `cargo test -p electrocad-circuit reverse_saturation_current -- --nocapture` — 2 passed, 0 failed, 87 filtered out; includes the `f=1` diagnostic and the `f=0.9,0.99,0.999` finite references.
+- `cargo test -p electrocad-circuit --all-targets` — 89 circuit library tests and 37 example tests passed; 126 passed, 0 failed. The profile example has no tests.
+- `cargo clippy -p electrocad-circuit --all-targets -- -D warnings` — passed with no warnings.
+- `cargo check --workspace --all-targets` — passed.
+- `cargo fmt --all -- --check` — passed.
+- `git diff --check` — passed.
+
 ## Validation
 
 Commands were run in `/home/nick/dev/fluxion`:
 
 - `cargo fmt --all` — completed successfully.
 - `cargo test -p electrocad-circuit solves_reverse_saturation_current_source_shockley_against_inverse_law -- --nocapture` — 1 passed, 0 failed; 87 filtered out.
-- `cargo test -p electrocad-circuit --all-targets` — 88 circuit library tests passed; 37 example tests passed (8 sparse RC ladder, 6 sparse RC transient, 5 sparse two-pole RC, 5 sparse series RLC, and 13 sparse solver bake-off). Total: 125 passed, 0 failed; the profile example has no tests.
+- `cargo test -p electrocad-circuit --all-targets` — 89 circuit library tests passed; 37 example tests passed (8 sparse RC ladder, 6 sparse RC transient, 5 sparse two-pole RC, 5 sparse series RLC, and 13 sparse solver bake-off). Total: 126 passed, 0 failed; the profile example has no tests.
 - `cargo clippy -p electrocad-circuit --all-targets -- -D warnings` — passed with no warnings.
 - `cargo check --workspace --all-targets` — passed for all workspace targets.
 - `cargo fmt --all -- --check` — passed.
 - `git diff --check` — passed.
 
-The first focused-test invocation stopped during Rust compilation with
+The original finite-reference focused-test invocation stopped during Rust compilation with
 `E0689` because the tuple values used with `ln_1p`, `exp_m1`, and `exp` had an
 ambiguous float type. Explicitly typing the test reference cases as
 `[(f64, f64); 3]` resolved it. The focused test then passed, and no solver
-convergence failure occurred.
+convergence failure occurred for the finite `f<1` cases; the exact endpoint
+diagnostic is recorded separately above.

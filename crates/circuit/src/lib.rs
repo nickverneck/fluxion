@@ -4860,6 +4860,46 @@ mod tests {
     }
 
     #[test]
+    fn reverse_saturation_current_endpoint_does_not_have_a_finite_root() {
+        // At an exact Is sink, KCL reduces to Is*exp(V/VT)=0, which has no
+        // finite real root. The current binary64 solve must report clear
+        // nonconvergence rather than treating expm1(V/VT) == -1 as a root.
+        let saturation_current = 1.0e-12;
+        let temperature_k = 300.0;
+        let mut circuit = Circuit::new();
+        let node = circuit.add_node("junction").unwrap();
+        circuit
+            .add_shockley_diode(
+                "D1",
+                node.clone(),
+                NodeId::ground(),
+                amps(saturation_current),
+                1.0,
+                kelvins(temperature_k),
+            )
+            .unwrap();
+        circuit
+            .add_current_source(
+                "I1",
+                node.clone(),
+                NodeId::ground(),
+                amps(saturation_current),
+            )
+            .unwrap();
+
+        let result = circuit.solve_dc();
+        println!("exact reverse endpoint solve: {result:?}");
+        assert!(
+            matches!(
+                result,
+                Err(CircuitError::DcNewtonDidNotConverge { .. }
+                    | CircuitError::DcNewtonLineSearchFailed { .. })
+            ),
+            "the exact reverse endpoint has no finite root; solver returned {result:?}"
+        );
+    }
+
+    #[test]
     fn solves_antiparallel_shockley_diodes_and_reverse_leakage_against_bisection() {
         // Synthetic 5 V, 1 kΩ source with ideal fixed-300 K Shockley diodes
         // in opposite orientations. D1 is forward biased; D2 is reverse
