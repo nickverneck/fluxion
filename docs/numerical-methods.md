@@ -549,6 +549,30 @@ no-breakdown leakage; it is not a validated Zener, clamp, or calibrated-device
 prediction. The fixture excludes reverse breakdown, junction charge, series
 resistance, temperature dependence, and self-heating.
 
+A separate anti-parallel reference enables lumped series resistance on both
+fixed-temperature ideal diodes and checks both source polarities. A `1 kΩ`
+resistor connects a `±5 V` ideal supply to the shared diode node; D1 points
+node-to-ground with `(Is,n,Rs)=(1e-12 A,1,18 Ω)`, and D2 points
+ground-to-node with `(2e-11 A,1.5,27 Ω)`, both at `300 K`. For each trial
+terminal voltage, an independent inner bisection solves
+`Vterminal=Vj+Rs*Is*expm1(Vj/(n*VT))` for junction voltage over `[-2 V,1 V]`
+and derives current. An outer scalar KCL bisection uses `[0 V,1 V]` for `+5 V`
+and `[-1 V,0 V]` for `−5 V`; neither reference uses MNA or Newton assembly.
+For `+5 V`, it gives `Vnode≈0.6519970315237225 V`,
+`ID1≈4.348002948476262e-3 A`, `ID2≈−1.999999900233524e-11 A`, and
+`IR≈4.348002968476278e-3 A`. For `−5 V`, it gives
+`Vnode≈−0.8545096629845919 V`, `ID1≈−9.999999999999955e-13 A`,
+`ID2≈4.145490336015425e-3 A`, and `IR≈−4.145490337015409e-3 A`.
+Both element insertion orders and default/explicit 50-update solves check
+the exact supply-node voltage constraint, branch signs and values, junction
+and supply KCL, and componentwise backward error. The supply node equals the
+commanded `±5 V` exactly; diode-node voltage tolerance is `2e-12 V`, conducting diode branch current
+tolerance is `3e-12 A`, reverse leakage branch tolerance is `2e-19 A`,
+resistor/source current tolerance is `3e-15 A`, and solved residual must be
+`<=1e-12`. This is one synthetic fixed-temperature reference and does not
+validate reverse breakdown, junction charge, temperature dependence, or
+self-heating.
+
 A two-source reference covers a lower-voltage nonlinear topology. Two independently
 grounded ideal sources (`0.7 V` through `1 kΩ`, `0.35 V` through `2 kΩ`) feed a
 shared junction with the same unequal fixed-300 K parallel diodes. Independent
@@ -805,6 +829,7 @@ Reference tests and tolerances for the current DC slice:
 | Two unequal series fixed-temperature Shockley diodes | Synthetic `0.7 V` source, `1 kΩ`, and series pA-level `(Is,n)=(1e-12 A,1)` then `(1.01e-12 A,1)` at `300 K`; independent current bisection inverts both diode laws over `[0 A,0.7 mA]`, yielding `I≈0.750920340868340 µA`, drops `0.349753157632976 V`/`0.349495922026156 V`, and node voltages `0.699249079659132 V`/`0.349495922026156 V`. Default/explicit 50-update and reversed-insertion solves agree. The unit-aware secondary RMS residual merit also passes the more mismatched `(1e-12 A,1)`/`(2e-12 A,1.1)` series pair at `1.5 V/1 kΩ`, `0.7 V/100 kΩ`, and `48 V` with `1 MΩ`/`10 MΩ`; independent finite-bracket inverse-Shockley roots pin each current. Original componentwise eta remains the final gate, and a one-update limit cannot report convergence. This does not establish general nonlinear convergence. | `2e-12 V` for diode nodes/drops; `2e-16 A` for source/resistor/diode branches; componentwise residual `<=1e-12` |
 | Two parallel fixed-temperature Shockley diodes | Synthetic `5 V` and `48 V` supplies through `1 kΩ`, with `(Is,n)=(1e-12 A,1)` and `(2e-11 A,1.5)` at `300 K`; compare junction and both branch currents with independent bisection of the summed diode KCL equation. The 48 V reference uses a finite `[0 V, 1 V]` bracket. Default and explicit 50-update solves converge after source-aware initialization. | `2e-12 V`; each branch/source/resistor current `2e-12 A`; componentwise residual `<=1e-12` |
 | Anti-parallel fixed-temperature Shockley diodes | Synthetic `5 V` source, `1 kΩ`, D1 junction-to-ground `(Is,n)=(1e-12 A,1)`, and reverse-oriented D2 `(2e-11 A,1.5)` at `300 K`; independent signed KCL bisection over `[0 V,1 V]` gives `Vj≈0.5741914978492981 V`, `ID1≈4.425808482150736 mA`, and reverse-biased `ID2≈-1.9999992580609133e-11 A` under its ground-to-junction reference. Default/explicit-50 and reversed insertion pass; D2 leakage is the ideal model's no-breakdown result, not a physical clamp validation. | `2e-12 V`; forward/load/source branches `2e-12 A`; reverse branch `2e-19 A`; componentwise residual `<=1e-12` |
+| Anti-parallel Shockley diodes with series resistance | A `1 kΩ` resistor from a `±5 V` ideal source feeds opposing fixed-300 K diodes: D1 `(Is,n,Rs)=(1e-12 A,1,18 Ω)`, D2 `(2e-11 A,1.5,27 Ω)`. Nested independent scalar bisection inverts each terminal law from junction voltage, then solves the shared-node KCL for positive and negative source polarities. References: `Vnode≈0.6519970315237225 V` / `−0.8545096629845919 V`; D1/D2 currents `≈4.348002948476262e-3 A` / `−1.999999900233524e-11 A` for `+5 V`, and `≈−9.999999999999955e-13 A` / `4.145490336015425e-3 A` for `−5 V`. Checks both source polarities, both insertion orders, default/explicit 50-update paths, branch signs, each node KCL, and original-equation residual. | `2e-12 V`; conducting diode `3e-12 A`; reverse leakage `2e-19 A`; resistor/source `3e-15 A`; componentwise residual `<=1e-12` |
 | Two-source parallel-diode line-search merit | Synthetic `0.7 V/1 kΩ` and `0.35 V/2 kΩ` ideal-source branches feed the unequal `(Is,n)` diode pair. Independent finite-bracket `[0 V,0.9 V]` bisection gives `Vj≈0.4852263145240733 V`; `V1` sources current and `V2` absorbs current. Default, explicit 50-update, and reversed element-order solves match the reference. A one-update limit reports `DcNewtonDidNotConverge` with max eta above tolerance, even though RMS line-search merit permits a row-wise tradeoff. The scalar reference has original-row eta `<=5e-15`. | Reference voltage/branch values `2e-15 V/A`; branch-sum KCL `2e-18 A`; reference eta `<=5e-15`; max eta `<=1e-12` on solved results |
 | Stiff two-source parallel Shockley diodes | Synthetic fixed-temperature ideal law, `6 V/1 kΩ` and `2 V/1.5 kΩ` source branches, `(Is,n)=(1e-15 A,0.7)` and `(3e-15 A,0.8)`, `T=300 K`. Direct scalar KCL has finite opposite-sign residuals on `[0 V,1 V]`; bisection gives `Vj≈0.532420853551306 V`. Both source branch currents are negative under positive-to-negative source references. Default, explicit 50-update, and reversed insertion solves agree and pass the original componentwise residual gate. Excludes breakdown, charge, series resistance, temperature dependence, and self-heating. | Scalar golden root/branch currents `2e-15 V/A`; solver root `2e-13 V`, diode branches `2e-12 A`, resistor/source branches `2e-13 A`; scalar KCL sum `1e-16 A`; reference eta `<=5e-15`; solved max eta `<=1e-12` |
 | Two-divider Shockley bridge | Two grounded `1 kΩ / 1 kΩ` dividers feed `(VsA,VsB)=(1.4 V,0.2 V)` and `(0.2 V,1.4 V)` source pairs and one `A→B` diode at fixed `300 K`, `Is=1e−12 A`, `n=1`. Independent Thevenin reduction gives `Δ=±0.6 V`, total `1 kΩ`, and monotone scalar bisection on the polarity-specific interval. Forward `(v,ID,VA,VB)≈(0.4807604616303607 V,1.19239538369639e−4 A,0.6403802308151805 V,0.1596197691848195 V)`; reverse `≈(−0.599999999 V,−9.99999999917e−13 A,0.1000000005 V,0.6999999995 V)`. Checks every branch sign/current, both-node/source KCL, default and explicit 50-update solves, reversed insertion, and componentwise eta. | Golden node/root `2e−15 V`, golden diode current `2e−18 A` forward / `1e−24 A` reverse; solved node/root `2e−12 V`, diode current `2e−15 A`, other branch values `2e−12 A`, KCL `2e−15 A`; componentwise residual `<=1e−12` |
