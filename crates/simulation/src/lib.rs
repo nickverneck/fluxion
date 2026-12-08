@@ -13,8 +13,8 @@ use std::fmt;
 use std::io::{self, Write};
 
 use electrocad_units::{
-    AmpHours, Celsius, Farads, Joules, Meters, Ohms, Seconds, SquareMeters, Volts, Watts,
-    WattsPerSquareMeterKelvin,
+    AmpHours, AmpsPerSquareMeter, Celsius, Farads, Joules, Meters, Ohms, Seconds, SquareMeters,
+    Volts, Watts, WattsPerSquareMeterKelvin,
 };
 
 const NEWTON_MAX_ITERATIONS: usize = 64;
@@ -546,6 +546,12 @@ pub struct StepReport {
     pub conductor_average_temperatures: [Celsius; 2],
     pub conductor_resistances: [Ohms; 2],
     pub conductor_voltage_drops: [Volts; 2],
+    /// Cross-section-average conventional-current-density magnitudes at the
+    /// endpoint, computed as `abs(current) / nominal bare-conductor area`.
+    /// These are lumped observables: they provide neither a spatial
+    /// distribution nor a direction, and exclude insulation from the area.
+    pub conductor_endpoint_cross_section_average_current_density_magnitudes:
+        [AmpsPerSquareMeter; 2],
     /// Conductor temperatures at `time`, after the thermal step.
     pub conductor_temperatures: [Celsius; 2],
     pub conductor_powers: [Watts; 2],
@@ -685,7 +691,13 @@ pub fn step(
         };
         let mut next_state = state.clone();
         next_state.stopped = Some(event);
-        let report = report_from_solve(&next_state, instant, Seconds::ZERO, Some(event))?;
+        let report = report_from_solve(
+            &next_state,
+            config.conductors,
+            instant,
+            Seconds::ZERO,
+            Some(event),
+        )?;
         *state = next_state;
         return Ok(report);
     }
@@ -772,7 +784,7 @@ pub fn step(
         None => None,
     };
     next_state.stopped = event;
-    let report = report_from_solve(&next_state, final_solve, elapsed, event)?;
+    let report = report_from_solve(&next_state, config.conductors, final_solve, elapsed, event)?;
     *state = next_state;
     Ok(report)
 }
@@ -796,7 +808,13 @@ fn step_with_polarization(
         };
         let mut next_state = state.clone();
         next_state.stopped = Some(event);
-        let report = report_from_solve(&next_state, instant, Seconds::ZERO, Some(event))?;
+        let report = report_from_solve(
+            &next_state,
+            config.conductors,
+            instant,
+            Seconds::ZERO,
+            Some(event),
+        )?;
         *state = next_state;
         return Ok(report);
     }
@@ -892,7 +910,7 @@ fn step_with_polarization(
         None => None,
     };
     next_state.stopped = event;
-    let report = report_from_solve(&next_state, final_solve, elapsed, event)?;
+    let report = report_from_solve(&next_state, config.conductors, final_solve, elapsed, event)?;
     *state = next_state;
     Ok(report)
 }
@@ -1009,7 +1027,7 @@ pub fn run_until(
 
 /// Writes each step as a CSV row, including cumulative energy and conservation residual.
 pub fn write_csv<W: Write>(reports: &[StepReport], mut writer: W) -> Result<(), SimError> {
-    writeln!(writer, "time_s,elapsed_s,soc,current_a,battery_ocv_v,battery_terminal_v,battery_polarization_voltage_v,battery_polarization_resistance_ohm,battery_polarization_capacitance_f,load_voltage_v,load_power_w,wire1_average_temperature_c,wire2_average_temperature_c,wire1_resistance_ohm,wire2_resistance_ohm,wire1_drop_v,wire2_drop_v,wire1_temperature_c,wire2_temperature_c,wire1_power_w,wire2_power_w,chemical_decrease_j,battery_internal_heat_j,battery_polarization_heat_j,battery_polarization_stored_energy_change_j,load_energy_j,wire_stored_heat_j,wire_heat_to_ambient_j,energy_residual_j,stop_event,energy_accounting_scope,observable_time_convention,energy_time_convention")?;
+    writeln!(writer, "time_s,elapsed_s,soc,current_a,battery_ocv_v,battery_terminal_v,battery_polarization_voltage_v,battery_polarization_resistance_ohm,battery_polarization_capacitance_f,load_voltage_v,load_power_w,wire1_average_temperature_c,wire2_average_temperature_c,wire1_resistance_ohm,wire2_resistance_ohm,wire1_drop_v,wire2_drop_v,wire1_temperature_c,wire2_temperature_c,wire1_power_w,wire2_power_w,chemical_decrease_j,battery_internal_heat_j,battery_polarization_heat_j,battery_polarization_stored_energy_change_j,load_energy_j,wire_stored_heat_j,wire_heat_to_ambient_j,energy_residual_j,stop_event,energy_accounting_scope,wire1_endpoint_cross_section_average_current_density_magnitude_a_per_m2,wire2_endpoint_cross_section_average_current_density_magnitude_a_per_m2,observable_time_convention,energy_time_convention")?;
     for report in reports {
         let stop = match report.stop_event {
             Some(StopEvent::VoltageCutoff { .. }) => "voltage_cutoff",
@@ -1018,7 +1036,7 @@ pub fn write_csv<W: Write>(reports: &[StepReport], mut writer: W) -> Result<(), 
         };
         writeln!(
             writer,
-            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},endpoint_instantaneous,interval_integrals",
+            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},endpoint_instantaneous,interval_integrals",
             report.time.get(),
             report.elapsed.get(),
             report.state_of_charge,
@@ -1059,6 +1077,8 @@ pub fn write_csv<W: Write>(reports: &[StepReport], mut writer: W) -> Result<(), 
             report.energy_residual.get(),
             stop,
             report.energy_accounting_scope.as_str(),
+            report.conductor_endpoint_cross_section_average_current_density_magnitudes[0].get(),
+            report.conductor_endpoint_cross_section_average_current_density_magnitudes[1].get(),
         )?;
     }
     Ok(())
@@ -2055,12 +2075,30 @@ fn thermal_solution(context: ThermalStepContext, power_w: f64) -> (f64, f64, f64
     }
 }
 
+/// Computes the lumped cross-section-average current-density magnitude from
+/// endpoint current and the nominal bare-conductor area. It does not recover a
+/// local distribution or direction from this circuit model.
+fn cross_section_average_current_density_magnitude(
+    current: electrocad_units::Amps,
+    conductor: WireConfig,
+) -> Result<AmpsPerSquareMeter, SimError> {
+    let area_m2 = conductor.cross_section_area()?.get();
+    let current_density_a_per_m2 = current.get().abs() / area_m2;
+    AmpsPerSquareMeter::new(current_density_a_per_m2).map_err(SimError::from)
+}
+
 fn report_from_solve(
     state: &SimulationState,
+    conductors: [WireConfig; 2],
     solved: CoupledSolve,
     elapsed: Seconds,
     stop_event: Option<StopEvent>,
 ) -> Result<StepReport, SimError> {
+    let [outbound_current_density, return_current_density] = conductors.map(|conductor| {
+        cross_section_average_current_density_magnitude(solved.current, conductor)
+    });
+    let conductor_endpoint_cross_section_average_current_density_magnitudes =
+        [outbound_current_density?, return_current_density?];
     Ok(StepReport {
         time: state.time,
         elapsed,
@@ -2076,6 +2114,7 @@ fn report_from_solve(
         conductor_average_temperatures: solved.wire_average_temperatures,
         conductor_resistances: solved.wire_resistances,
         conductor_voltage_drops: solved.wire_drops,
+        conductor_endpoint_cross_section_average_current_density_magnitudes,
         conductor_temperatures: solved.wire_end_temperatures,
         conductor_powers: solved.wire_powers,
         energy: state.energy,
@@ -3936,6 +3975,14 @@ mod tests {
                 "wire1_average_temperature_c",
                 report.conductor_average_temperatures[0].get(),
             ),
+            (
+                "wire1_endpoint_cross_section_average_current_density_magnitude_a_per_m2",
+                report.conductor_endpoint_cross_section_average_current_density_magnitudes[0].get(),
+            ),
+            (
+                "wire2_endpoint_cross_section_average_current_density_magnitude_a_per_m2",
+                report.conductor_endpoint_cross_section_average_current_density_magnitudes[1].get(),
+            ),
             ("energy_residual_j", report.energy_residual.get()),
         ] {
             let index = headers.iter().position(|name| *name == column).unwrap();
@@ -3963,6 +4010,69 @@ mod tests {
             .position(|name| *name == "battery_polarization_resistance_ohm")
             .unwrap()]
         .is_empty());
+    }
+
+    #[test]
+    fn report_current_density_matches_independent_awg_area_references() {
+        let mut cfg = config(Material::Copper);
+        cfg.conductors = [
+            WireConfig::from_awg(Material::Copper, 12, Meters::new(2.0).unwrap()),
+            WireConfig::from_awg(Material::Aluminum, 14, Meters::new(3.0).unwrap()),
+        ];
+        let model = SimulationModel::new(cfg).unwrap();
+        let report = step(
+            &model,
+            &mut model.initial_state(),
+            Seconds::new(1.0).unwrap(),
+        )
+        .unwrap();
+
+        // Independent reference areas from nominal AWG diameter geometry:
+        // AWG 12 = 2.052525388493948 mm diameter; AWG 14 =
+        // 1.627726633791505 mm diameter. Current-density tolerance is 3e-15
+        // relative, allowing only binary64 roundoff in the geometric factors.
+        let reference_areas_m2 = [3.308_772_876_111_476_6e-6, 2.080_907_717_098_377e-6];
+        for (index, (reference_area_m2, actual_density)) in reference_areas_m2
+            .into_iter()
+            .zip(report.conductor_endpoint_cross_section_average_current_density_magnitudes)
+            .enumerate()
+        {
+            let expected = report.current.get().abs() / reference_area_m2;
+            let actual = actual_density.get();
+            let relative_error = (actual - expected).abs() / expected;
+            assert!(
+                relative_error <= 3.0e-15,
+                "wire {index}: actual {actual}, expected {expected}, relative error {relative_error}"
+            );
+        }
+        assert!(
+            report.conductor_endpoint_cross_section_average_current_density_magnitudes[0].get()
+                > 0.0
+        );
+        assert!(
+            report.conductor_endpoint_cross_section_average_current_density_magnitudes[1].get()
+                > 0.0
+        );
+    }
+
+    #[test]
+    fn current_density_magnitude_handles_zero_and_signed_branch_current() {
+        let conductor = WireConfig::from_awg(Material::Copper, 12, Meters::new(1.0).unwrap());
+        assert_eq!(
+            cross_section_average_current_density_magnitude(
+                electrocad_units::Amps::ZERO,
+                conductor
+            )
+            .unwrap(),
+            AmpsPerSquareMeter::ZERO
+        );
+
+        let reverse_current = electrocad_units::Amps::new(-2.0).unwrap();
+        let density =
+            cross_section_average_current_density_magnitude(reverse_current, conductor).unwrap();
+        assert!(density.get() > 0.0);
+        let expected = 2.0 / 3.308_772_876_111_476_6e-6;
+        assert!((density.get() - expected).abs() / expected <= 3.0e-15);
     }
 
     #[test]
