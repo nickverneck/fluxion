@@ -33259,8 +33259,8 @@ mod route_inspector_visibility_layout_tests {
     };
     use electrocad_units::Seconds;
     use gpui::{
-        point, px, size, AppContext, Bounds, FocusHandle, Modifiers, Pixels, TestAppContext,
-        VisualTestContext,
+        point, px, size, AppContext, Bounds, FocusHandle, Modifiers, Pixels, ScrollDelta,
+        ScrollWheelEvent, TestAppContext, VisualTestContext,
     };
     use std::sync::{atomic::AtomicU8, Arc};
 
@@ -33698,6 +33698,88 @@ mod route_inspector_visibility_layout_tests {
         });
     }
 
+    #[derive(Clone)]
+    struct RouteInspectorStateSnapshot {
+        project_revision: u64,
+        project_geometry: Option<ProjectGeometry>,
+        selected: DischargeRoleId,
+        source_point: usize,
+        visible_run_id: Option<u64>,
+        run_counter: u64,
+        run_status: String,
+        result: ResultSnapshot,
+        measurement_notice: Option<RouteMeasurementNotice>,
+    }
+
+    fn route_inspector_state_snapshot(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+    ) -> RouteInspectorStateSnapshot {
+        visual.read_entity(view, |workbench, _| {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("the route inspector fixture retains its completed result")
+                .clone();
+            RouteInspectorStateSnapshot {
+                project_revision: workbench.project_revision,
+                project_geometry: workbench.project_geometry.clone(),
+                selected: workbench.selected.get(),
+                source_point: workbench.route_point_draft.point_index,
+                visible_run_id: workbench.visible_run_id,
+                run_counter: workbench.run_counter,
+                run_status: workbench.run.status.clone(),
+                result,
+                measurement_notice: workbench.route_measurement_notice.clone(),
+            }
+        })
+    }
+
+    fn assert_route_inspector_state_unchanged(
+        before: &RouteInspectorStateSnapshot,
+        after: &RouteInspectorStateSnapshot,
+        action: &str,
+    ) {
+        assert_eq!(after.project_revision, before.project_revision, "{action}");
+        assert_eq!(after.project_geometry, before.project_geometry, "{action}");
+        assert_eq!(after.selected, before.selected, "{action}");
+        assert_eq!(after.source_point, before.source_point, "{action}");
+        assert_eq!(after.visible_run_id, before.visible_run_id, "{action}");
+        assert_eq!(after.run_counter, before.run_counter, "{action}");
+        assert_eq!(after.run_status, before.run_status, "{action}");
+        assert_eq!(
+            after.measurement_notice, before.measurement_notice,
+            "{action}"
+        );
+
+        assert_eq!(after.result.finish, before.result.finish, "{action}");
+        assert_eq!(after.result.canceled, before.result.canceled, "{action}");
+        assert_eq!(after.result.time_s, before.result.time_s, "{action}");
+        assert_eq!(after.result.soc, before.result.soc, "{action}");
+        assert_eq!(after.result.current_a, before.result.current_a, "{action}");
+        assert_eq!(
+            after.result.terminal_v, before.result.terminal_v,
+            "{action}"
+        );
+        assert_eq!(
+            after.result.wire_temperatures_c, before.result.wire_temperatures_c,
+            "{action}"
+        );
+        assert_eq!(after.result.ledger, before.result.ledger, "{action}");
+        assert_eq!(
+            after.result.residual_j, before.result.residual_j,
+            "{action}"
+        );
+        assert_eq!(after.result.scope, before.result.scope, "{action}");
+        assert_eq!(after.result.reports, before.result.reports, "{action}");
+        assert_eq!(after.result.stop, before.result.stop, "{action}");
+        assert!(
+            Arc::ptr_eq(&after.result.plot_data, &before.result.plot_data),
+            "{action} preserves immutable result plot data"
+        );
+    }
+
     fn selected_wire_cross_section_presentation(
         visual: &mut VisualTestContext,
         view: &gpui::Entity<Workbench>,
@@ -33912,6 +33994,40 @@ mod route_inspector_visibility_layout_tests {
             Modifiers::none(),
         );
         draw_settled(visual);
+    }
+
+    fn move_properties_scroll_one_step(
+        visual: &mut VisualTestContext,
+        view: &gpui::Entity<Workbench>,
+    ) -> gpui::Pixels {
+        let bounds = visual
+            .debug_bounds("inspector-scroll")
+            .expect("the Properties scroll viewport has painted bounds");
+        assert!(
+            bounds.size.height.0 > 0.0,
+            "Properties has a scroll viewport"
+        );
+        let position = point(
+            px(bounds.origin.x.0 + bounds.size.width.0 / 2.0),
+            px(bounds.origin.y.0 + bounds.size.height.0 / 2.0),
+        );
+        let before = visual.read_entity(view, |workbench, _| workbench.inspector_scroll.offset().y);
+        for delta_y in [-64.0, 64.0] {
+            visual.simulate_mouse_move(position, None::<gpui::MouseButton>, Modifiers::none());
+            visual.simulate_event(ScrollWheelEvent {
+                position,
+                delta: ScrollDelta::Pixels(point(px(0.0), px(delta_y))),
+                modifiers: Modifiers::none(),
+                ..Default::default()
+            });
+            draw_settled(visual);
+            let after =
+                visual.read_entity(view, |workbench, _| workbench.inspector_scroll.offset().y);
+            if after != before {
+                return after;
+            }
+        }
+        panic!("wheel input over Properties changes its scroll position");
     }
 
     fn click_measurement_mode(visual: &mut VisualTestContext, width: f32, height: f32) {
@@ -35511,6 +35627,234 @@ mod route_inspector_visibility_layout_tests {
                 let card = assert_measurement_card_visible_and_clear(visual, width, height);
                 assert!(card.size.height.0 > 0.0);
                 assert_centerline_result_copy(visual);
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn centerline_mode_scrolls_saved_context_and_same_route_repins_it_at_both_sizes_and_views() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            for show_results in [false, true] {
+                let mut app = TestAppContext::single();
+                let (view, visual) = app.add_window_view(Workbench::new);
+                visual.simulate_resize(size(px(width), px(height)));
+                draw_settled(visual);
+                configure_route_inspector(visual, &view, "70");
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        workbench.route_measurement_target_mode =
+                            RouteMeasurementTargetMode::CenterlineCoordinates;
+                        workbench.route_measurement_coordinates_m =
+                            ["5".to_owned(), "2.5".to_owned(), "12".to_owned()];
+                        workbench.route_measurement_notice = None;
+                        workbench.show_results = show_results;
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
+
+                let query_before_scroll =
+                    assert_visible_in_window(visual, "route-measurement-controls", width, height);
+                let saved_point = visual
+                    .debug_bounds("inspector-saved-route-point")
+                    .expect("the saved point summary is in the XYZ scroll body");
+                let properties_at_top =
+                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                assert_visible_in_properties(
+                    visual,
+                    "inspector-saved-route-point",
+                    properties_at_top,
+                );
+                assert!(saved_point.size.height.0 > 0.0);
+                let before_scroll = route_inspector_state_snapshot(visual, &view);
+
+                let scroll_offset = move_properties_scroll_one_step(visual, &view);
+                assert!(scroll_offset.0 < 0.0);
+                let properties_after_scroll =
+                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                assert_visible_in_properties(
+                    visual,
+                    "route-point-inspect-local",
+                    properties_after_scroll,
+                );
+                assert_visible_in_properties(
+                    visual,
+                    "route-point-return-to-editor",
+                    properties_after_scroll,
+                );
+                let query_after_scroll = visual
+                    .debug_bounds("route-measurement-controls")
+                    .expect("XYZ query controls remain pinned above Properties");
+                assert_pinned_bounds_stable(
+                    query_before_scroll,
+                    query_after_scroll,
+                    "XYZ query controls",
+                );
+
+                let inspect = visual
+                    .debug_bounds("route-point-inspect-local")
+                    .expect("Inspect is reachable after scrolling Properties");
+                visual.simulate_click(
+                    point(
+                        px(inspect.origin.x.0 + inspect.size.width.0 / 2.0),
+                        px(inspect.origin.y.0 + inspect.size.height.0 / 2.0),
+                    ),
+                    Modifiers::none(),
+                );
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_inspect_local_focus
+                        .is_focused(window)
+                }));
+                assert_route_inspector_state_unchanged(
+                    &before_scroll,
+                    &route_inspector_state_snapshot(visual, &view),
+                    "Inspect local route action",
+                );
+
+                let point_controls = visual
+                    .debug_bounds("route-point-return-to-editor")
+                    .expect("Point controls remains reachable in the scrolled Properties body");
+                visual.simulate_click(
+                    point(
+                        px(point_controls.origin.x.0 + point_controls.size.width.0 / 2.0),
+                        px(point_controls.origin.y.0 + point_controls.size.height.0 / 2.0),
+                    ),
+                    Modifiers::none(),
+                );
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx).route_point_number_focus.is_focused(window)
+                }));
+                assert_route_inspector_state_unchanged(
+                    &before_scroll,
+                    &route_inspector_state_snapshot(visual, &view),
+                    "Point controls action",
+                );
+
+                click_measure_action(visual);
+                let card_before_scroll =
+                    assert_measurement_card_visible_and_clear(visual, width, height);
+                assert_centerline_result_copy(visual);
+                let measured_state = route_inspector_state_snapshot(visual, &view);
+                assert_route_inspector_state_unchanged(
+                    &RouteInspectorStateSnapshot {
+                        measurement_notice: measured_state.measurement_notice.clone(),
+                        ..before_scroll
+                    },
+                    &measured_state,
+                    "measuring the view-only XYZ query",
+                );
+                assert!(matches!(
+                    measured_state
+                        .measurement_notice
+                        .as_ref()
+                        .map(|notice| &notice.outcome),
+                    Some(RouteMeasurementOutcome::CenterlineMeasured { .. })
+                ));
+
+                let before_measured_scroll =
+                    visual.read_entity(&view, |workbench, _| workbench.inspector_scroll.offset().y);
+                let measured_scroll_bounds = visual
+                    .debug_bounds("inspector-scroll")
+                    .expect("Properties scroll viewport is rendered with the result");
+                if measured_scroll_bounds.size.height.0 > 0.0 {
+                    let _ = move_properties_scroll_one_step(visual, &view);
+                    assert_ne!(
+                        visual.read_entity(&view, |workbench, _| {
+                            workbench.inspector_scroll.offset().y
+                        }),
+                        before_measured_scroll,
+                        "the measured layout scrolls where TestPlatform has body space"
+                    );
+                } else {
+                    assert_eq!(
+                        width, 1_000.0,
+                        "only the compact TestPlatform measured layout has no scroll viewport"
+                    );
+                    draw_settled(visual);
+                }
+                let after_measured_scroll = route_inspector_state_snapshot(visual, &view);
+                assert_route_inspector_state_unchanged(
+                    &measured_state,
+                    &after_measured_scroll,
+                    "scrolling Properties with the centerline result present",
+                );
+                assert_pinned_bounds_stable(
+                    card_before_scroll,
+                    assert_measurement_card_visible_and_clear(visual, width, height),
+                    "XYZ-to-route result card",
+                );
+
+                let state_before_same_route = route_inspector_state_snapshot(visual, &view);
+                click_measurement_mode(visual, width, height);
+                let state_after_same_route = route_inspector_state_snapshot(visual, &view);
+                assert_route_inspector_state_unchanged(
+                    &RouteInspectorStateSnapshot {
+                        measurement_notice: state_after_same_route.measurement_notice.clone(),
+                        ..state_before_same_route
+                    },
+                    &state_after_same_route,
+                    "returning to Same route mode",
+                );
+                assert!(state_after_same_route.measurement_notice.is_none());
+                assert!(visual.update(|_, cx| {
+                    view.read(cx).route_measurement_target_mode
+                        == RouteMeasurementTargetMode::SameRoute
+                }));
+
+                let pinned_summary =
+                    assert_visible_in_window(visual, "inspector-saved-route-point", width, height);
+                let pinned_inspect =
+                    assert_visible_in_window(visual, "route-point-inspect-local", width, height);
+                let pinned_point_controls =
+                    assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+                let panel_bounds = visual
+                    .debug_bounds("inspector-properties-panel")
+                    .expect("the Properties panel is rendered");
+                let scroll_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                for (name, bounds) in [
+                    ("saved point summary", pinned_summary),
+                    ("Inspect", pinned_inspect),
+                    ("Point controls", pinned_point_controls),
+                ] {
+                    assert!(
+                        bounds.left().0 >= panel_bounds.left().0 - 1.0
+                            && bounds.right().0 <= panel_bounds.right().0 + 1.0
+                            && bounds.top().0 >= panel_bounds.top().0 - 1.0
+                            && bounds.bottom().0 <= scroll_bounds.top().0 + 1.0,
+                        "{name} returns to the fixed context above the scrollable Properties body: {bounds:?}, panel {panel_bounds:?}, scroll {scroll_bounds:?}"
+                    );
+                }
+                let before_same_route_scroll = route_inspector_state_snapshot(visual, &view);
+                let _ = move_properties_scroll_one_step(visual, &view);
+                let final_summary =
+                    assert_visible_in_window(visual, "inspector-saved-route-point", width, height);
+                let final_inspect =
+                    assert_visible_in_window(visual, "route-point-inspect-local", width, height);
+                let final_point_controls =
+                    assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+                assert_pinned_bounds_stable(
+                    pinned_summary,
+                    final_summary,
+                    "Same-route saved point summary",
+                );
+                assert_pinned_bounds_stable(
+                    pinned_inspect,
+                    final_inspect,
+                    "Same-route Inspect action",
+                );
+                assert_pinned_bounds_stable(
+                    pinned_point_controls,
+                    final_point_controls,
+                    "Same-route Point controls action",
+                );
+                assert_route_inspector_state_unchanged(
+                    &before_same_route_scroll,
+                    &route_inspector_state_snapshot(visual, &view),
+                    "scrolling ordinary Same route Properties",
+                );
             }
         }
     }
