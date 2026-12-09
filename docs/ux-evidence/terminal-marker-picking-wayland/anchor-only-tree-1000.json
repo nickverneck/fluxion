@@ -1,0 +1,890 @@
+[
+  {
+    "name": "electrocad-workbench-prototype",
+    "role": "application",
+    "focused": false,
+    "enabled": false,
+    "showing": false,
+    "selected": false,
+    "visible": false
+  },
+  {
+    "name": "ElectroCAD - Temporary four-terminal marker picker review, anchor only",
+    "role": "frame",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      -1,
+      -1,
+      -1,
+      -1
+    ]
+  },
+  {
+    "name": "Open command palette",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      901,
+      13,
+      83,
+      29
+    ],
+    "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Project name",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      59,
+      89,
+      102,
+      30
+    ],
+    "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "ElectroCAD project file path",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      59,
+      124,
+      102,
+      30
+    ],
+    "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Save project",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      159,
+      71,
+      29
+    ],
+    "description": "Save the current design inputs as an ElectroCAD JSON project.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Save project as",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      90,
+      159,
+      71,
+      29
+    ],
+    "description": "Choose a location and save the current ElectroCAD design as a project.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Open project",
+    "role": "button",
+    "focused": true,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      193,
+      146,
+      29
+    ],
+    "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Hide project path",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      124,
+      227,
+      37,
+      29
+    ],
+    "description": "Hide the project path field.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Opened /tmp/electrocad-terminal-marker-wayland/four-terminal-v5-anchor-only.json",
+    "role": "status bar",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      261,
+      146,
+      19
+    ]
+  },
+  {
+    "name": "Workbench sidebar views",
+    "role": "page tab list",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      293,
+      146,
+      29
+    ]
+  },
+  {
+    "name": "Design",
+    "role": "page tab",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": true,
+    "visible": true,
+    "extents": [
+      15,
+      293,
+      71,
+      29
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Library",
+    "role": "page tab",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      90,
+      293,
+      71,
+      29
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "More component roles below; scroll downward.",
+    "role": "comment",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      383,
+      43,
+      19
+    ]
+  },
+  {
+    "name": "Scroll hierarchy upward, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      58,
+      381,
+      24,
+      24
+    ],
+    "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Scroll hierarchy downward",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      84,
+      381,
+      24,
+      24
+    ],
+    "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Select Battery",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      110,
+      382,
+      51,
+      21
+    ],
+    "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Design panel",
+    "role": "scroll pane",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      434,
+      146,
+      38
+    ]
+  },
+  {
+    "name": "Physical component hierarchy",
+    "role": "tree",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      434,
+      146,
+      240
+    ]
+  },
+  {
+    "name": "Battery: 48 V · 20 Ah",
+    "role": "tree item",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      434,
+      146,
+      60
+    ],
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      494,
+      146,
+      60
+    ],
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      15,
+      554,
+      146,
+      60
+    ],
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Load: 24.00 Ω resistive",
+    "role": "tree item",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": true,
+    "visible": true,
+    "extents": [
+      15,
+      614,
+      146,
+      60
+    ],
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Project-space terminal location symbols",
+    "role": "list",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      177,
+      99,
+      600,
+      381
+    ],
+    "description": "Project-space terminal locations only. V1 illustrative meshes are hidden. No routes or component bodies are shown; location symbols have no physical size and imply no contact or connectivity."
+  },
+  {
+    "name": "Battery terminal positive, instance electrocad:fixed:battery:v1 location symbol",
+    "role": "list item",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "description": "Battery terminal positive, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = -1.25 m; y = 0.9 m; z = 0.15 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+  },
+  {
+    "name": "Battery terminal negative, instance electrocad:fixed:battery:v1 location symbol",
+    "role": "list item",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "description": "Battery terminal negative, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = -1.25 m; y = -0.45 m; z = -0.1 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+  },
+  {
+    "name": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1 location symbol",
+    "role": "list item",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "description": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 1.4 m; y = 0.75 m; z = 0.35 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+  },
+  {
+    "name": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1 location symbol",
+    "role": "list item",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "description": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 1.4 m; y = -0.8 m; z = -0.25 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction."
+  },
+  {
+    "name": "PROJECT SPACE · TERMINALS",
+    "role": "panel",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      189,
+      111,
+      378,
+      29
+    ],
+    "description": "Project-space terminal location symbols only. The V1 illustrative meshes and their picking are hidden; no routes or component bodies are shown. Symbols have no modeled size and do not imply terminal contact or electrical connectivity."
+  },
+  {
+    "name": "Fit scene to viewport",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      607,
+      111,
+      70,
+      29
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Reset camera to default view",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      685,
+      111,
+      80,
+      29
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Show camera view controls",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      653,
+      438,
+      112,
+      30
+    ],
+    "description": "Shows the camera axes and six axis snap buttons.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Properties for Load",
+    "role": "panel",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      797,
+      69,
+      132,
+      23
+    ]
+  },
+  {
+    "name": "More properties above and below; scroll in either direction.",
+    "role": "comment",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      886,
+      71,
+      43,
+      19
+    ]
+  },
+  {
+    "name": "Scroll Properties upward",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      929,
+      69,
+      24,
+      24
+    ],
+    "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Scroll Properties downward",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      957,
+      69,
+      24,
+      24
+    ],
+    "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Resistive load terminal A, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 1.4 m; y = 0.75 m; z = 0.35 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction.",
+    "role": "panel",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      797,
+      88,
+      184,
+      113
+    ]
+  },
+  {
+    "name": "Edit Resistive load terminal A project-space location",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      797,
+      172,
+      184,
+      29
+    ],
+    "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Resistive load terminal B, instance electrocad:fixed:resistive-load:v1. Explicit project-space terminal location symbol at x = 1.4 m; y = -0.8 m; z = -0.25 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction.",
+    "role": "panel",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      797,
+      213,
+      184,
+      113
+    ]
+  },
+  {
+    "name": "Edit Resistive load terminal B project-space location",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      797,
+      297,
+      184,
+      29
+    ],
+    "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Load resistance in ohms",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      797,
+      361,
+      106,
+      37
+    ],
+    "description": "Enter a finite positive resistance in ohms, then apply it to the design model.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Apply load resistance",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      930,
+      361,
+      51,
+      37
+    ],
+    "description": "Validate and apply the load resistance in ohms.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Project opened · next run starts at t = 0 s",
+    "role": "panel",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      94,
+      540,
+      443,
+      19
+    ]
+  },
+  {
+    "name": "Simulation started.",
+    "role": "status bar",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      11,
+      519,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "Run 1 hour",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      12,
+      583,
+      78,
+      37
+    ],
+    "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Absolute simulation target time in seconds",
+    "role": "entry",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      118,
+      583,
+      84,
+      37
+    ],
+    "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+    "actions": [
+      "click"
+    ],
+    "value": 3600.0
+  },
+  {
+    "name": "Run Until",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      221,
+      583,
+      70,
+      37
+    ],
+    "description": "Run toward the finite absolute simulation time entered in seconds.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Pause, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      299,
+      583,
+      53,
+      37
+    ],
+    "description": "Pause after the current fixed simulation step completes."
+  },
+  {
+    "name": "Resume, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      360,
+      583,
+      64,
+      37
+    ],
+    "description": "Continue the paused simulation from its retained physical state and toward its stored target."
+  },
+  {
+    "name": "Single Step",
+    "role": "button",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      432,
+      583,
+      83,
+      37
+    ],
+    "description": "Advance exactly one fixed simulation step, then pause.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Cancel, unavailable",
+    "role": "button",
+    "focused": false,
+    "enabled": false,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      523,
+      583,
+      58,
+      37
+    ],
+    "description": "No active or paused simulation to cancel"
+  },
+  {
+    "name": "Simulation result metrics",
+    "role": "panel",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      12,
+      623,
+      976,
+      57
+    ],
+    "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+  },
+  {
+    "name": "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C",
+    "role": "panel",
+    "focused": false,
+    "enabled": true,
+    "showing": true,
+    "selected": false,
+    "visible": true,
+    "extents": [
+      602,
+      623,
+      189,
+      57
+    ]
+  }
+]

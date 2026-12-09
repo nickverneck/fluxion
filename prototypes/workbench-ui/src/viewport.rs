@@ -43,6 +43,7 @@ const VERTEX_CAPACITY: usize = ROUTE_VERTEX_CAPACITY
     + MAGNETIC_PROBE_GLYPH_VERTEX_COUNT
     + 4 * TERMINAL_LOCATION_MARKER_VERTEX_COUNT;
 const ROUTE_PICK_TOLERANCE_PX: f32 = 8.0;
+const TERMINAL_LOCATION_PICK_TOLERANCE_PX: f32 = 8.0;
 const CAMERA_FOV_RADIANS: f32 = 45_f32.to_radians();
 const CAMERA_MIN_ZOOM: f32 = 0.25;
 const CAMERA_MAX_ZOOM: f32 = 3.0;
@@ -2700,6 +2701,7 @@ pub fn pick_route_role_at_window_point(
     )
 }
 
+#[cfg(test)]
 pub(crate) fn pick_route_role_at_window_point_in_layout(
     camera: CameraState,
     bounds: CanvasBounds,
@@ -2712,6 +2714,62 @@ pub(crate) fn pick_route_role_at_window_point_in_layout(
     let (local_x, local_y) = bounds.local_point(window_x, window_y)?;
     let display = project_display_geometry(Some(geometry), terminal_locations).ok()??;
     let view_projection = camera.view_projection(bounds.width / bounds.height);
+    pick_route_role_at_local_point(
+        view_projection,
+        bounds,
+        (local_x, local_y),
+        &display,
+        selected,
+    )
+}
+
+/// A pick result from the project-space viewport. Terminal IDs remain the
+/// authored project IDs; a marker pick never writes a position or estimates a
+/// contact size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ViewportPick {
+    Role(DischargeRoleId),
+    Terminal(ComponentTerminalId),
+}
+
+/// Picks a rendered terminal point symbol before the route centerlines beneath
+/// it. Both hit tests use the same logical canvas coordinates as pointer input.
+pub(crate) fn pick_viewport_target_at_window_point_in_layout(
+    camera: CameraState,
+    bounds: CanvasBounds,
+    window_x: f32,
+    window_y: f32,
+    geometry: Option<&ProjectGeometry>,
+    terminal_locations: &[TerminalLocation],
+    selected: DischargeRoleId,
+) -> Option<ViewportPick> {
+    let (local_x, local_y) = bounds.local_point(window_x, window_y)?;
+    let display = project_display_geometry(geometry, terminal_locations).ok()??;
+    let view_projection = camera.view_projection(bounds.width / bounds.height);
+    if let Some(terminal_id) =
+        pick_terminal_location_at_local_point(view_projection, bounds, (local_x, local_y), &display)
+    {
+        return Some(ViewportPick::Terminal(terminal_id));
+    }
+    geometry.and_then(|_| {
+        pick_route_role_at_local_point(
+            view_projection,
+            bounds,
+            (local_x, local_y),
+            &display,
+            selected,
+        )
+        .map(ViewportPick::Role)
+    })
+}
+
+fn pick_route_role_at_local_point(
+    view_projection: Mat4,
+    bounds: CanvasBounds,
+    point: (f32, f32),
+    display: &ProjectDisplayGeometry,
+    selected: DischargeRoleId,
+) -> Option<DischargeRoleId> {
     let mut best: Option<(bool, f32, f32, bool, DischargeRoleId)> = None;
     for route in [
         display.outbound.as_ref()?,
@@ -2727,7 +2785,7 @@ pub(crate) fn pick_route_role_at_window_point_in_layout(
             ) else {
                 continue;
             };
-            let (distance, depth) = point_segment_distance_and_depth((local_x, local_y), a, b);
+            let (distance, depth) = point_segment_distance_and_depth(point, a, b);
             if distance > ROUTE_PICK_TOLERANCE_PX {
                 continue;
             }
@@ -2766,6 +2824,47 @@ pub(crate) fn pick_route_role_at_window_point_in_layout(
         }
     }
     best.map(|(_, _, _, _, role)| role)
+}
+
+fn pick_terminal_location_at_local_point(
+    view_projection: Mat4,
+    bounds: CanvasBounds,
+    point: (f32, f32),
+    display: &ProjectDisplayGeometry,
+) -> Option<ComponentTerminalId> {
+    let mut best: Option<(f32, usize, ComponentTerminalId)> = None;
+    for (index, location) in display.terminal_locations.iter().enumerate() {
+        let Some(center) =
+            project_point_to_canvas(view_projection, location.point, bounds.width, bounds.height)
+        else {
+            continue;
+        };
+        let distance = (point.0 - center.0).hypot(point.1 - center.1);
+        let coordinates = point_coordinates(location.source_point);
+        let stack_index = display.terminal_locations[..index]
+            .iter()
+            .filter(|previous| point_coordinates(previous.source_point) == coordinates)
+            .count();
+        // The rendered diamond has a 1.35× outer outline and same-position
+        // symbols expand in list order. The additional allowance is a
+        // logical-pixel interaction tolerance, not a physical terminal size.
+        let hit_radius = TERMINAL_LOCATION_MARKER_RADIUS_LOGICAL_PX * 1.35
+            + stack_index as f32 * 2.5
+            + TERMINAL_LOCATION_PICK_TOLERANCE_PX;
+        if distance > hit_radius {
+            continue;
+        }
+        let candidate = (distance, index, location.terminal_id);
+        // Nearest projected center wins. Exact distance ties follow the last
+        // rendered marker, matching the overlay's depth-independent pass.
+        let replace = best.is_none_or(|current| {
+            candidate.0 < current.0 || (candidate.0 == current.0 && candidate.1 > current.1)
+        });
+        if replace {
+            best = Some(candidate);
+        }
+    }
+    best.map(|(_, _, terminal_id)| terminal_id)
 }
 
 type ProjectedPoint = (f32, f32, f32);
@@ -2838,6 +2937,16 @@ fn project_clip_to_canvas(clip: Vec4, width: f32, height: f32) -> Option<Project
         (1.0 - ndc.y) * 0.5 * height,
         ndc.z,
     ))
+}
+
+fn project_point_to_canvas(
+    view_projection: Mat4,
+    point: Vec3,
+    width: f32,
+    height: f32,
+) -> Option<ProjectedPoint> {
+    let clip = view_projection * point.extend(1.0);
+    project_clip_to_canvas(clip, width, height)
 }
 
 fn point_segment_distance_and_depth(
@@ -2985,13 +3094,14 @@ mod tests {
     use super::{
         display_radius, glyph_arrow_points, magnetic_probe_glyph, magnetic_probe_glyph_in_layout,
         nice_scale_length, pick_role_at_window_point, pick_route_role_at_window_point,
-        pick_route_role_at_window_point_in_layout, polyline_envelope_vertices,
-        prepare_route_envelope, prepare_route_envelope_with_locations, project_display_geometry,
-        project_layout_vertices, project_segment_to_canvas, route_display_geometry, route_vertices,
-        route_vertices_with_selected_point, selected_vertex_marker_vertices,
-        terminal_location_marker_vertices, validate_route_segment_capacity, AxisDepthCue, AxisSide,
-        CameraState, CanvasBounds, IllustrativeScene, MagneticProbeGlyphError, PickableMesh, Ray,
-        RouteEnvelopeStatus,
+        pick_route_role_at_window_point_in_layout, pick_viewport_target_at_window_point_in_layout,
+        polyline_envelope_vertices, prepare_route_envelope, prepare_route_envelope_with_locations,
+        project_display_geometry, project_layout_vertices, project_segment_to_canvas,
+        route_display_geometry, route_vertices, route_vertices_with_selected_point,
+        selected_vertex_marker_vertices, terminal_location_marker_vertices,
+        validate_route_segment_capacity, AxisDepthCue, AxisSide, CameraState, CanvasBounds,
+        IllustrativeScene, MagneticProbeGlyphError, PickableMesh, Ray, RouteEnvelopeStatus,
+        ViewportPick,
     };
     use crate::length_display::format_metric_reference_length;
     use crate::{DischargeRoleId, ACCENT};
@@ -4805,6 +4915,241 @@ mod tests {
             ),
             Some(DischargeRoleId::OutboundConductor)
         );
+    }
+
+    #[test]
+    fn viewport_marker_picker_selects_each_authored_terminal_id() {
+        let geometry = project_geometry(0.0);
+        let bounds = CanvasBounds::new(31.0, 17.0, 640.0, 480.0);
+        for (terminal_id, position) in [
+            (ComponentTerminalId::BatteryPositive, [1.0, 0.25, 0.0]),
+            (ComponentTerminalId::BatteryNegative, [1.5, 0.25, 0.0]),
+            (ComponentTerminalId::LoadA, [2.0, 0.25, 0.0]),
+            (ComponentTerminalId::LoadB, [2.5, 0.25, 0.0]),
+        ] {
+            let location = terminal_location(terminal_id, position);
+            let locations = [location.clone()];
+            let camera = CameraState::for_project_layout(Some(&geometry), &locations).unwrap();
+            let display = project_display_geometry(Some(&geometry), &locations)
+                .unwrap()
+                .unwrap();
+            let center = display.terminal_locations[0].point;
+            let (x, y) = project_point(camera, center, bounds.width, bounds.height).unwrap();
+
+            assert_eq!(
+                pick_viewport_target_at_window_point_in_layout(
+                    camera,
+                    bounds,
+                    bounds.origin_x + x,
+                    bounds.origin_y + y,
+                    Some(&geometry),
+                    &locations,
+                    DischargeRoleId::OutboundConductor,
+                ),
+                Some(ViewportPick::Terminal(terminal_id)),
+                "the exact authored ID {terminal_id:?} is returned"
+            );
+            assert_eq!(locations[0], location, "picking does not edit the SI point");
+        }
+    }
+
+    #[test]
+    fn viewport_marker_picker_misses_blank_canvas_and_prefers_nearest_marker() {
+        let bounds = CanvasBounds::new(24.0, 13.0, 640.0, 480.0);
+        let coincident_frame_locations = [terminal_location(
+            ComponentTerminalId::BatteryPositive,
+            [0.0, 0.0, 0.0],
+        )];
+        let camera = CameraState::for_project_layout(None, &coincident_frame_locations).unwrap();
+        let (center_x, center_y) =
+            project_point(camera, Vec3::ZERO, bounds.width, bounds.height).unwrap();
+        assert_eq!(
+            pick_viewport_target_at_window_point_in_layout(
+                camera,
+                bounds,
+                bounds.origin_x + center_x,
+                bounds.origin_y + center_y,
+                None,
+                &coincident_frame_locations,
+                DischargeRoleId::Battery,
+            ),
+            Some(ViewportPick::Terminal(ComponentTerminalId::BatteryPositive))
+        );
+        assert_eq!(
+            pick_viewport_target_at_window_point_in_layout(
+                camera,
+                bounds,
+                bounds.origin_x + 2.0,
+                bounds.origin_y + 2.0,
+                None,
+                &coincident_frame_locations,
+                DischargeRoleId::Battery,
+            ),
+            None,
+            "a blank miss does not choose an arbitrary component"
+        );
+
+        let geometry = project_geometry(0.0);
+        let locations = [
+            terminal_location(ComponentTerminalId::BatteryPositive, [1.0, 0.0, 0.0]),
+            terminal_location(ComponentTerminalId::LoadB, [1.05, 0.0, 0.0]),
+        ];
+        let camera = CameraState::for_project_layout(Some(&geometry), &locations).unwrap();
+        let display = project_display_geometry(Some(&geometry), &locations)
+            .unwrap()
+            .unwrap();
+        let first = project_point(
+            camera,
+            display.terminal_locations[0].point,
+            bounds.width,
+            bounds.height,
+        )
+        .unwrap();
+        let second = project_point(
+            camera,
+            display.terminal_locations[1].point,
+            bounds.width,
+            bounds.height,
+        )
+        .unwrap();
+        assert_eq!(
+            pick_viewport_target_at_window_point_in_layout(
+                camera,
+                bounds,
+                bounds.origin_x + first.0,
+                bounds.origin_y + first.1,
+                Some(&geometry),
+                &locations,
+                DischargeRoleId::Battery,
+            ),
+            Some(ViewportPick::Terminal(ComponentTerminalId::BatteryPositive)),
+            "the closer projected marker wins inside overlapping hit tolerances"
+        );
+        assert_eq!(
+            pick_viewport_target_at_window_point_in_layout(
+                camera,
+                bounds,
+                bounds.origin_x + second.0,
+                bounds.origin_y + second.1,
+                Some(&geometry),
+                &locations,
+                DischargeRoleId::Battery,
+            ),
+            Some(ViewportPick::Terminal(ComponentTerminalId::LoadB))
+        );
+    }
+
+    #[test]
+    fn viewport_marker_picker_precedes_route_hit_and_breaks_coincident_ties_by_draw_order() {
+        let geometry = project_geometry(0.0);
+        let outbound_midpoint = Point3::from_meters(1.5, -1.0, 2.0).unwrap();
+        let marker = TerminalLocation::new(
+            TerminalRef::new(
+                ProjectComponentIds::fixed_model_defaults()
+                    .battery()
+                    .clone(),
+                ComponentTerminalId::BatteryNegative,
+            ),
+            outbound_midpoint,
+        );
+        let locations = [marker];
+        let camera = CameraState::for_project_layout(Some(&geometry), &locations).unwrap();
+        let bounds = CanvasBounds::new(50.0, 20.0, 640.0, 480.0);
+        let display = project_display_geometry(Some(&geometry), &locations)
+            .unwrap()
+            .unwrap();
+        let (x, y) = project_point(
+            camera,
+            display.terminal_locations[0].point,
+            bounds.width,
+            bounds.height,
+        )
+        .unwrap();
+        assert_eq!(
+            pick_route_role_at_window_point_in_layout(
+                camera,
+                bounds,
+                bounds.origin_x + x,
+                bounds.origin_y + y,
+                &geometry,
+                &locations,
+                DischargeRoleId::Battery,
+            ),
+            Some(DischargeRoleId::OutboundConductor),
+            "the existing route-only picker keeps its centerline result"
+        );
+        assert_eq!(
+            pick_viewport_target_at_window_point_in_layout(
+                camera,
+                bounds,
+                bounds.origin_x + x,
+                bounds.origin_y + y,
+                Some(&geometry),
+                &locations,
+                DischargeRoleId::Battery,
+            ),
+            Some(ViewportPick::Terminal(ComponentTerminalId::BatteryNegative)),
+            "the later-rendered marker is directly pickable over a route"
+        );
+
+        let coincident = [
+            terminal_location(ComponentTerminalId::BatteryPositive, [0.0, 0.0, 0.0]),
+            terminal_location(ComponentTerminalId::BatteryNegative, [0.0, 0.0, 0.0]),
+            terminal_location(ComponentTerminalId::LoadA, [0.0, 0.0, 0.0]),
+            terminal_location(ComponentTerminalId::LoadB, [0.0, 0.0, 0.0]),
+        ];
+        let camera = CameraState::for_project_layout(None, &coincident).unwrap();
+        let (x, y) = project_point(camera, Vec3::ZERO, bounds.width, bounds.height).unwrap();
+        assert_eq!(
+            pick_viewport_target_at_window_point_in_layout(
+                camera,
+                bounds,
+                bounds.origin_x + x,
+                bounds.origin_y + y,
+                None,
+                &coincident,
+                DischargeRoleId::Battery,
+            ),
+            Some(ViewportPick::Terminal(ComponentTerminalId::LoadB)),
+            "exactly coincident ties select the last rendered symbol deterministically"
+        );
+    }
+
+    #[test]
+    fn viewport_marker_pick_tolerance_is_logical_pixel_invariant_across_views() {
+        let position = [0.25, -0.125, 0.375];
+        let locations = [terminal_location(ComponentTerminalId::LoadA, position)];
+        let original = locations.clone();
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            for (yaw, pitch, zoom) in [(0.0, 0.0, 1.0), (31.0, -17.0, 0.45), (-52.0, 23.0, 2.6)] {
+                let mut camera = CameraState::for_project_layout(None, &locations).unwrap();
+                camera.orbit(yaw, pitch);
+                camera.zoom(zoom);
+                camera.pan(19.0, -11.0);
+                let bounds = CanvasBounds::new(33.0, 21.0, width, height);
+                let display = project_display_geometry(None, &locations).unwrap().unwrap();
+                let center =
+                    project_point(camera, display.terminal_locations[0].point, width, height)
+                        .unwrap();
+                assert_eq!(
+                    pick_viewport_target_at_window_point_in_layout(
+                        camera,
+                        bounds,
+                        bounds.origin_x + center.0 + 16.0,
+                        bounds.origin_y + center.1,
+                        None,
+                        &locations,
+                        DischargeRoleId::Battery,
+                    ),
+                    Some(ViewportPick::Terminal(ComponentTerminalId::LoadA)),
+                    "a 16 logical-pixel offset stays within the drawn marker plus interaction allowance at {width}×{height}"
+                );
+                assert_eq!(
+                    locations, original,
+                    "the pick leaves exact f64 SI input unchanged"
+                );
+            }
+        }
     }
 
     #[test]

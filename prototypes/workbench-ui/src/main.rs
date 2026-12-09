@@ -6390,10 +6390,7 @@ fn flush_viewport_ui_update(
     true
 }
 
-fn pick_role_if_viewport_ready(
-    error_present: bool,
-    pick: impl FnOnce() -> Option<DischargeRoleId>,
-) -> Option<DischargeRoleId> {
+fn pick_if_viewport_ready<T>(error_present: bool, pick: impl FnOnce() -> Option<T>) -> Option<T> {
     (!error_present).then(pick).flatten()
 }
 
@@ -6452,6 +6449,40 @@ fn apply_viewport_pick(
     true
 }
 
+fn role_for_terminal_location_pick(terminal_id: ComponentTerminalId) -> DischargeRoleId {
+    match terminal_id {
+        ComponentTerminalId::BatteryPositive | ComponentTerminalId::BatteryNegative => {
+            DischargeRoleId::Battery
+        }
+        ComponentTerminalId::LoadA | ComponentTerminalId::LoadB => DischargeRoleId::ResistiveLoad,
+    }
+}
+
+fn apply_viewport_target(
+    selected: &Cell<DischargeRoleId>,
+    picked: Option<viewport::ViewportPick>,
+    pending_ui_update: &Cell<bool>,
+    pending_role: &Cell<Option<DischargeRoleId>>,
+    pending_terminal: &Cell<Option<ComponentTerminalId>>,
+) -> bool {
+    // Every newer pointer result supersedes both parts of a queued terminal
+    // pick, including a blank miss or a route-centerline pick.
+    pending_terminal.set(None);
+    match picked {
+        Some(viewport::ViewportPick::Role(role)) => {
+            apply_viewport_pick(selected, Some(role), pending_ui_update, pending_role)
+        }
+        Some(viewport::ViewportPick::Terminal(terminal_id)) => {
+            let role = role_for_terminal_location_pick(terminal_id);
+            pending_role.set(Some(role));
+            pending_terminal.set(Some(terminal_id));
+            pending_ui_update.set(true);
+            true
+        }
+        None => apply_viewport_pick(selected, None, pending_ui_update, pending_role),
+    }
+}
+
 struct PublishedTerminalAnnouncement {
     run_generation: u64,
     status: String,
@@ -6496,6 +6527,7 @@ struct Workbench {
     material_details_open: Option<Material>,
     selected: Rc<Cell<DischargeRoleId>>,
     viewport_pending_role: Rc<Cell<Option<DischargeRoleId>>>,
+    viewport_pending_terminal: Rc<Cell<Option<ComponentTerminalId>>>,
     camera: Rc<Cell<viewport::CameraState>>,
     viewport_pointer_state: Rc<RefCell<ViewportPointerState>>,
     viewport_pending_ui_update: Rc<Cell<bool>>,
@@ -6695,7 +6727,7 @@ mod viewport_interaction_tests {
     use super::{
         apply_pointer_motion, apply_viewport_pick, apply_viewport_release_motion,
         apply_viewport_zoom, flush_viewport_ui_update, logical_surface_point,
-        pan_motion_from_window_move, pick_role_if_viewport_ready, simulation_action_tab_index,
+        pan_motion_from_window_move, pick_if_viewport_ready, simulation_action_tab_index,
         tolerance_field_tab_index, view_tab_index, LeftPointerGesture, SimulationAction,
         ToleranceField, ViewportPointerMotion, ViewportPointerState,
         ASSESS_ENERGY_TOLERANCE_TAB_INDEX, FIRST_RUN_ACTION_TAB_INDEX, TARGET_TIME_TAB_INDEX,
@@ -7160,7 +7192,7 @@ mod viewport_interaction_tests {
     fn cpu_pick_is_skipped_until_the_viewport_error_clears() {
         let picker_called = Cell::new(false);
         assert_eq!(
-            pick_role_if_viewport_ready(true, || {
+            pick_if_viewport_ready(true, || {
                 picker_called.set(true);
                 Some(DischargeRoleId::ResistiveLoad)
             }),
@@ -7169,7 +7201,7 @@ mod viewport_interaction_tests {
         assert!(!picker_called.get());
 
         assert_eq!(
-            pick_role_if_viewport_ready(false, || {
+            pick_if_viewport_ready(false, || {
                 picker_called.set(true);
                 Some(DischargeRoleId::ResistiveLoad)
             }),
@@ -7663,6 +7695,7 @@ impl Workbench {
                 model_error: None,
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 viewport_pending_role: Rc::new(Cell::new(None)),
+                viewport_pending_terminal: Rc::new(Cell::new(None)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
                 viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
                 viewport_pending_ui_update: Rc::new(Cell::new(false)),
@@ -8152,6 +8185,7 @@ impl Workbench {
                 model_error: Some(error.to_string()),
                 selected: Rc::new(Cell::new(DischargeRoleId::Battery)),
                 viewport_pending_role: Rc::new(Cell::new(None)),
+                viewport_pending_terminal: Rc::new(Cell::new(None)),
                 camera: Rc::new(Cell::new(viewport::CameraState::default())),
                 viewport_pointer_state: Rc::new(RefCell::new(ViewportPointerState::default())),
                 viewport_pending_ui_update: Rc::new(Cell::new(false)),
@@ -9854,6 +9888,7 @@ impl Workbench {
             self.route_draft_navigation.pending = None;
             self.terminal_location_draft.reset();
             self.viewport_pending_role.set(None);
+            self.viewport_pending_terminal.set(None);
             self.camera.set(
                 viewport::CameraState::for_project_layout(
                     geometry.as_ref(),
@@ -10484,8 +10519,7 @@ impl Workbench {
         };
         if self.terminal_location_draft.terminal.as_ref() == Some(&terminal) {
             window.focus(&self.terminal_location_coordinate_focus[0], cx);
-            cx.notify();
-            reveal_inspector_target_after_frame(
+            request_inspector_target_reveal(
                 self.terminal_location_scroll_target.clone(),
                 window,
                 cx,
@@ -10522,12 +10556,7 @@ impl Workbench {
             navigation_notice: None,
         };
         window.focus(&self.terminal_location_coordinate_focus[0], cx);
-        cx.notify();
-        reveal_inspector_target_after_frame(
-            self.terminal_location_scroll_target.clone(),
-            window,
-            cx,
-        );
+        request_inspector_target_reveal(self.terminal_location_scroll_target.clone(), window, cx);
     }
 
     fn update_terminal_location_coordinate(
@@ -10734,6 +10763,7 @@ impl Workbench {
         // Explicit point/role navigation is newer than an unconsumed viewport
         // pick. Do not let a delayed render overwrite the user's latest intent.
         self.viewport_pending_role.set(None);
+        self.viewport_pending_terminal.set(None);
         request_route_draft_navigation(
             &self.route_point_draft,
             self.project_geometry.as_ref(),
@@ -10744,6 +10774,7 @@ impl Workbench {
 
     fn request_role_selection(&mut self, role: DischargeRoleId) -> bool {
         self.viewport_pending_role.set(None);
+        self.viewport_pending_terminal.set(None);
         if self.selected.get() != role {
             if self.terminal_location_draft_is_dirty() {
                 self.terminal_location_draft.navigation_notice = Some(
@@ -10828,7 +10859,35 @@ impl Workbench {
         cx: &mut Context<Self>,
     ) {
         let resolution = resolve_route_draft_navigation(&mut self.route_draft_navigation, discard);
+        let terminal_target = match resolution {
+            RouteDraftNavigationResolution::DiscardAndContinue(
+                RouteDraftNavigationTarget::Role(role),
+            ) => self
+                .viewport_pending_terminal
+                .get()
+                .filter(|terminal_id| role_for_terminal_location_pick(*terminal_id) == role),
+            _ => None,
+        };
+        if terminal_target.is_some() && self.terminal_location_draft_is_dirty() {
+            if let RouteDraftNavigationResolution::DiscardAndContinue(target) = resolution {
+                // A terminal pick can wait behind this route-draft decision.
+                // Keep the route decision and terminal intent queued until the
+                // independent terminal draft has been applied or canceled.
+                self.route_draft_navigation.pending = Some(target);
+            }
+            self.terminal_location_draft.navigation_notice = Some(
+                "Apply or cancel this terminal-location draft before changing the selected component. Both drafts are unchanged.".to_owned(),
+            );
+            window.focus(&self.terminal_location_coordinate_focus[0], cx);
+            request_inspector_target_reveal(
+                self.terminal_location_scroll_target.clone(),
+                window,
+                cx,
+            );
+            return;
+        }
         let Some(reveal_target) = route_draft_navigation_reveal_target(resolution) else {
+            self.viewport_pending_terminal.set(None);
             return;
         };
         if let RouteDraftNavigationResolution::DiscardAndContinue(target) = resolution {
@@ -10844,6 +10903,15 @@ impl Workbench {
                 self.clear_route_attachment_context_for_role_change();
             }
         }
+
+        if let Some(terminal_id) = terminal_target {
+            self.viewport_pending_terminal.set(None);
+            self.begin_terminal_location_edit(terminal_id, window, cx);
+            return;
+        }
+        // Keeping the route draft means the requested terminal navigation did
+        // not happen. Do not let a later unrelated route decision reuse it.
+        self.viewport_pending_terminal.set(None);
 
         match reveal_target {
             RouteDraftNavigationRevealTarget::HierarchyRole(role) => {
@@ -10895,6 +10963,7 @@ impl Workbench {
         // An explicit Go request supersedes any role queued by an earlier
         // viewport event, even if the entered point number later proves invalid.
         self.viewport_pending_role.set(None);
+        self.viewport_pending_terminal.set(None);
         let Some(role) = self.route_point_draft.role else {
             self.route_point_draft.jump_error =
                 Some("Open a V2 routed project and select an outbound or return wire".to_owned());
@@ -12154,7 +12223,15 @@ impl Render for Workbench {
         }
         self.update_run_until_focus_recovery(window, cx);
         if let Some(role) = self.viewport_pending_role.take() {
-            self.request_role_selection_from_control(role, window, cx);
+            let terminal_intent = self.viewport_pending_terminal.take();
+            let confirmation_pending = self.request_role_selection_from_control(role, window, cx);
+            if confirmation_pending {
+                self.viewport_pending_terminal.set(terminal_intent);
+            } else if let Some(terminal_id) = terminal_intent {
+                if self.selected.get() == role {
+                    self.begin_terminal_location_edit(terminal_id, window, cx);
+                }
+            }
         }
         self.route_point_draft
             .synchronize(self.project_geometry.as_ref(), self.selected.get());
@@ -12611,6 +12688,7 @@ impl Render for Workbench {
                 viewport_fault.clone(),
                 self.selected.clone(),
                 self.viewport_pending_role.clone(),
+                self.viewport_pending_terminal.clone(),
                 selected_point_for_viewport,
                 camera.clone(),
                 main_metric_reference_scale.clone(),
@@ -24235,6 +24313,7 @@ fn viewport_panel(
     viewport_fault: Arc<ViewportFaultInjector>,
     selected: Rc<Cell<DischargeRoleId>>,
     pending_role: Rc<Cell<Option<DischargeRoleId>>>,
+    pending_terminal: Rc<Cell<Option<ComponentTerminalId>>>,
     selected_point_index: Option<usize>,
     camera: Rc<Cell<viewport::CameraState>>,
     metric_reference_scale: Option<viewport::MetricReferenceScale>,
@@ -24448,6 +24527,7 @@ fn viewport_panel(
     let camera_for_input = camera.clone();
     let selected_for_pick = selected.clone();
     let pending_role_for_pick = pending_role.clone();
+    let pending_terminal_for_pick = pending_terminal.clone();
     let geometry_for_pick = project_geometry.clone();
     let terminal_locations_for_pick = terminal_locations.clone();
     let canvas_bounds_for_pick = viewport_canvas_bounds.clone();
@@ -24597,17 +24677,19 @@ fn viewport_panel(
                 if release_over_viewport {
                     if let Some((local_x, local_y)) = release.click_position {
                         let viewport_error_present = error_for_pick.lock().unwrap().is_some();
-                        let picked = pick_role_if_viewport_ready(viewport_error_present, || {
+                        let picked = pick_if_viewport_ready(viewport_error_present, || {
                             let bounds = canvas_bounds_for_pick.get()?;
                             let (window_x, window_y) =
                                 bounds.window_point_from_local(local_x, local_y)?;
-                            if let Some(geometry) = geometry_for_pick.as_ref() {
-                                viewport::pick_route_role_at_window_point_in_layout(
+                            if geometry_for_pick.is_some()
+                                || !terminal_locations_for_pick.is_empty()
+                            {
+                                viewport::pick_viewport_target_at_window_point_in_layout(
                                     camera_for_input.get(),
                                     bounds,
                                     window_x,
                                     window_y,
-                                    geometry,
+                                    geometry_for_pick.as_ref(),
                                     &terminal_locations_for_pick,
                                     selected_for_pick.get(),
                                 )
@@ -24619,15 +24701,17 @@ fn viewport_panel(
                                     window_y,
                                     selected_for_pick.get(),
                                 )
+                                .map(viewport::ViewportPick::Role)
                             } else {
                                 None
                             }
                         });
-                        apply_viewport_pick(
+                        apply_viewport_target(
                             &selected_for_pick,
                             picked,
                             &pending_ui_update_for_input,
                             &pending_role_for_pick,
+                            &pending_terminal_for_pick,
                         );
                     }
                 }
@@ -41873,6 +41957,248 @@ mod project_picker_tests {
     }
 
     #[gpui::test]
+    async fn viewport_terminal_marker_click_selects_and_reveals_matching_editor_without_design_or_run_changes(
+    ) {
+        #[derive(Debug, PartialEq)]
+        struct Invariant {
+            config: electrocad_simulation::SimulationConfig,
+            geometry: Option<ProjectGeometry>,
+            attachments: Vec<RouteAttachment>,
+            locations: Vec<TerminalLocation>,
+            project_revision: u64,
+            geometry_revision: u64,
+            project_dirty: bool,
+            camera: viewport::CameraState,
+            run_status: String,
+            result: (
+                f64,
+                f64,
+                f64,
+                f64,
+                super::EnergyLedger,
+                Vec<super::StepReport>,
+            ),
+            visible_run_id: Option<u64>,
+            show_results: bool,
+        }
+
+        fn invariant(workbench: &Workbench) -> Invariant {
+            let result = workbench
+                .run
+                .result
+                .as_ref()
+                .expect("the test retains a completed result");
+            Invariant {
+                config: workbench.model.as_ref().unwrap().config().clone(),
+                geometry: workbench.project_geometry.clone(),
+                attachments: workbench.route_attachments.clone(),
+                locations: workbench.terminal_locations.clone(),
+                project_revision: workbench.project_revision,
+                geometry_revision: workbench.geometry_revision,
+                project_dirty: workbench.project_is_dirty(),
+                camera: workbench.camera.get(),
+                run_status: workbench.run.status.clone(),
+                result: (
+                    result.time_s,
+                    result.current_a,
+                    result.terminal_v,
+                    result.residual_j,
+                    result.ledger,
+                    result.reports.clone(),
+                ),
+                visible_run_id: workbench.visible_run_id,
+                show_results: workbench.show_results,
+            }
+        }
+
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            draw_settled(visual);
+
+            for terminal_id in [
+                ComponentTerminalId::BatteryPositive,
+                ComponentTerminalId::BatteryNegative,
+                ComponentTerminalId::LoadA,
+                ComponentTerminalId::LoadB,
+            ] {
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        let component_id = match terminal_id {
+                            ComponentTerminalId::BatteryPositive
+                            | ComponentTerminalId::BatteryNegative => {
+                                workbench.component_ids.battery().clone()
+                            }
+                            ComponentTerminalId::LoadA | ComponentTerminalId::LoadB => {
+                                workbench.component_ids.resistive_load().clone()
+                            }
+                        };
+                        let location = TerminalLocation::new(
+                            TerminalRef::new(component_id, terminal_id),
+                            Point3::from_meters(12.5, -0.25, 0.03125).unwrap(),
+                        );
+                        workbench.project_geometry = None;
+                        workbench.project_baseline_geometry = None;
+                        workbench.route_attachments.clear();
+                        workbench.project_baseline_route_attachments = Some(Vec::new());
+                        workbench.terminal_locations = vec![location];
+                        workbench.project_baseline_terminal_locations =
+                            Some(workbench.terminal_locations.clone());
+                        workbench.terminal_location_draft.reset();
+                        workbench.viewport_pending_role.set(None);
+                        workbench.viewport_pending_terminal.set(None);
+                        workbench.selected.set(match terminal_id {
+                            ComponentTerminalId::BatteryPositive
+                            | ComponentTerminalId::BatteryNegative => {
+                                DischargeRoleId::ResistiveLoad
+                            }
+                            ComponentTerminalId::LoadA | ComponentTerminalId::LoadB => {
+                                DischargeRoleId::Battery
+                            }
+                        });
+                        workbench.camera.set(
+                            viewport::CameraState::for_project_layout(
+                                None,
+                                &workbench.terminal_locations,
+                            )
+                            .unwrap(),
+                        );
+                        let result = result_for_model(workbench.model.as_ref().unwrap().clone());
+                        workbench.run = super::DeliveredRun {
+                            result: Some(result),
+                            status: "Retained completed result".to_owned(),
+                            ..Default::default()
+                        };
+                        workbench.visible_run_id = Some(91);
+                        workbench.show_results = false;
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
+
+                let before = visual.read_entity(&view, |workbench, _| invariant(workbench));
+                let canvas = visual
+                    .debug_bounds("viewport-canvas-input")
+                    .expect("terminal marker canvas is painted");
+                // TestPlatform has no WGPU device in this environment, so the
+                // app correctly disables physical surface picks while its
+                // viewport error is visible. Exercise the same pure picker and
+                // queue its typed result through Workbench's deferred render
+                // path; the pure tests separately cover actual pick geometry.
+                let pick_bounds = viewport::CanvasBounds::new(
+                    canvas.origin.x.0,
+                    canvas.origin.y.0,
+                    canvas.size.width.0,
+                    canvas.size.height.0,
+                );
+                let picked = visual.read_entity(&view, |workbench, _| {
+                    viewport::pick_viewport_target_at_window_point_in_layout(
+                        workbench.camera.get(),
+                        pick_bounds,
+                        canvas.origin.x.0 + canvas.size.width.0 * 0.5,
+                        canvas.origin.y.0 + canvas.size.height.0 * 0.5,
+                        workbench.project_geometry.as_ref(),
+                        &workbench.terminal_locations,
+                        workbench.selected.get(),
+                    )
+                });
+                assert_eq!(
+                    picked,
+                    Some(viewport::ViewportPick::Terminal(terminal_id)),
+                    "the live canvas center resolves to the authored marker"
+                );
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        assert!(super::apply_viewport_target(
+                            &workbench.selected,
+                            picked,
+                            &workbench.viewport_pending_ui_update,
+                            &workbench.viewport_pending_role,
+                            &workbench.viewport_pending_terminal,
+                        ));
+                        // The capture-phase input listener normally consumes
+                        // this flag when scheduling cx.notify for the frame.
+                        workbench.viewport_pending_ui_update.set(false);
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
+                for _ in 0..3 {
+                    draw_settled(visual);
+                }
+
+                let (selected, active_terminal, after) =
+                    visual.read_entity(&view, |workbench, _| {
+                        (
+                            workbench.selected.get(),
+                            workbench.terminal_location_draft.terminal.clone(),
+                            invariant(workbench),
+                        )
+                    });
+                let expected_role = match terminal_id {
+                    ComponentTerminalId::BatteryPositive | ComponentTerminalId::BatteryNegative => {
+                        DischargeRoleId::Battery
+                    }
+                    ComponentTerminalId::LoadA | ComponentTerminalId::LoadB => {
+                        DischargeRoleId::ResistiveLoad
+                    }
+                };
+                assert_eq!(
+                    selected, expected_role,
+                    "hierarchy role at {width}×{height}"
+                );
+                assert_eq!(
+                    active_terminal.as_ref().map(TerminalRef::terminal_id),
+                    Some(terminal_id),
+                    "the authored terminal ID opens its matching editor at {width}×{height}"
+                );
+                assert_eq!(
+                    after, before,
+                    "viewport picks preserve saved design, run, result ledger, and camera at {width}×{height}"
+                );
+
+                let focus = visual.read_entity(&view, |workbench, _| {
+                    workbench.terminal_location_coordinate_focus[0].clone()
+                });
+                assert!(
+                    visual.update(|window, _| focus.is_focused(window)),
+                    "the matching terminal editor receives coordinate focus at {width}×{height}"
+                );
+                let properties = visual
+                    .debug_bounds("inspector-scroll")
+                    .expect("Properties scroll region is visible");
+                let editor = visual
+                    .debug_bounds("terminal-location-editor")
+                    .expect("the selected terminal editor is revealed without assistance");
+                assert_target_fully_visible(
+                    editor,
+                    properties,
+                    &format!("{terminal_id:?} editor at {width}×{height}"),
+                );
+                let edit_selector = match terminal_id {
+                    ComponentTerminalId::BatteryPositive => {
+                        "terminal-location-edit-BatteryPositive"
+                    }
+                    ComponentTerminalId::BatteryNegative => {
+                        "terminal-location-edit-BatteryNegative"
+                    }
+                    ComponentTerminalId::LoadA => "terminal-location-edit-LoadA",
+                    ComponentTerminalId::LoadB => "terminal-location-edit-LoadB",
+                };
+                let edit_button = visual
+                    .debug_bounds(edit_selector)
+                    .expect("the corresponding existing terminal row remains mounted");
+                assert_target_fully_visible(
+                    edit_button,
+                    properties,
+                    &format!("{terminal_id:?} row at {width}×{height}"),
+                );
+            }
+        }
+    }
+
+    #[gpui::test]
     async fn terminal_location_blank_apply_keeps_focused_actions_visible_at_supported_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             let mut app = TestAppContext::single();
@@ -43685,10 +44011,11 @@ mod library_catalog_tests {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod hierarchy_accessibility_action_tests {
     use super::{
-        demonstration_model, exact_energy_accessible_value, results_scroll_can_step,
-        results_scroll_position, step, DeliveredRun, DischargeRoleId, EnergyDisplayUnit, Point3,
-        Polyline3, ProjectGeometry, ResultSampleDirection, ResultSnapshot, ResultsScrollDirection,
-        ResultsScrollEdge, RolePresentation, RouteDraftNavigationTarget, RunSession, Workbench,
+        apply_viewport_target, demonstration_model, exact_energy_accessible_value,
+        results_scroll_can_step, results_scroll_position, step, ComponentTerminalId, DeliveredRun,
+        DischargeRoleId, EnergyDisplayUnit, Point3, Polyline3, ProjectGeometry,
+        ResultSampleDirection, ResultSnapshot, ResultsScrollDirection, ResultsScrollEdge,
+        RolePresentation, RouteDraftNavigationTarget, RunSession, TerminalRef, Workbench,
         WorkerFinish, RESULTS_FIELD_PREVIEW_ACCESSIBLE_NAME, ROUND_CONDUCTOR_PREVIEW_CAVEAT,
     };
     use electrocad_units::Seconds;
@@ -44912,6 +45239,188 @@ mod hierarchy_accessibility_action_tests {
         );
         assert_eq!(run_id, Some(7));
         assert!(Arc::ptr_eq(&expected_plot_data, &result_data));
+    }
+
+    #[gpui::test]
+    fn dirty_terminal_draft_blocks_deferred_marker_navigation_until_canceled() {
+        let mut app = TestAppContext::single();
+        let (view, visual) = app.add_window_view(Workbench::new);
+        visual.simulate_resize(size(px(1_256.0), px(756.0)));
+        draw(visual);
+        install_completed_result(&view, visual);
+        let geometry = geometry_fixture();
+        let expected_plot_data = visual.read_entity(&view, |workbench, _| {
+            Arc::clone(
+                &workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("completed result is installed")
+                    .plot_data,
+            )
+        });
+
+        visual.update(|window, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.project_geometry = Some(geometry.clone());
+                workbench.project_baseline_geometry = Some(geometry.clone());
+                workbench.selected.set(DischargeRoleId::Battery);
+                workbench.route_point_draft.load_point(
+                    geometry.outbound(),
+                    DischargeRoleId::OutboundConductor,
+                    0,
+                );
+                workbench.route_point_draft.coordinates_m[0] = "0.5".to_owned();
+
+                assert!(apply_viewport_target(
+                    &workbench.selected,
+                    Some(super::viewport::ViewportPick::Terminal(
+                        ComponentTerminalId::LoadA,
+                    )),
+                    &workbench.viewport_pending_ui_update,
+                    &workbench.viewport_pending_role,
+                    &workbench.viewport_pending_terminal,
+                ));
+                let terminal_intent = workbench.viewport_pending_terminal.take();
+                assert_eq!(
+                    terminal_intent,
+                    Some(ComponentTerminalId::LoadA),
+                    "the marker ID accompanies the deferred role request"
+                );
+                assert!(workbench.request_role_selection_from_control(
+                    DischargeRoleId::ResistiveLoad,
+                    window,
+                    cx,
+                ));
+                workbench.viewport_pending_terminal.set(terminal_intent);
+                assert_eq!(
+                    workbench.route_draft_navigation.pending,
+                    Some(RouteDraftNavigationTarget::Role(
+                        DischargeRoleId::ResistiveLoad
+                    )),
+                    "dirty route draft opens the normal discard confirmation"
+                );
+
+                // The route confirmation is non-modal. The still-selected
+                // Battery editor can receive an independent terminal draft.
+                workbench.begin_terminal_location_edit(
+                    ComponentTerminalId::BatteryNegative,
+                    window,
+                    cx,
+                );
+                workbench.terminal_location_draft.coordinates_m =
+                    ["5", "6", "7"].map(str::to_owned);
+                let terminal_coordinates = workbench.terminal_location_draft.coordinates_m.clone();
+                let terminal_locations = workbench.terminal_locations.clone();
+                let camera = workbench.camera.get();
+                let project_revision = workbench.project_revision;
+                let geometry_revision = workbench.geometry_revision;
+                let config = workbench.model.as_ref().unwrap().config().clone();
+                let reports = workbench.run.result.as_ref().unwrap().reports.clone();
+                let ledger = workbench.run.result.as_ref().unwrap().ledger;
+                let run_status = workbench.run.status.clone();
+                let run_id = workbench.visible_run_id;
+
+                workbench.resolve_route_draft_navigation(true, window, cx);
+
+                assert_eq!(workbench.selected.get(), DischargeRoleId::Battery);
+                assert_eq!(
+                    workbench.route_draft_navigation.pending,
+                    Some(RouteDraftNavigationTarget::Role(
+                        DischargeRoleId::ResistiveLoad
+                    )),
+                    "the route confirmation remains pending until the terminal draft is resolved"
+                );
+                assert_eq!(
+                    workbench.viewport_pending_terminal.get(),
+                    Some(ComponentTerminalId::LoadA),
+                    "the requested marker remains queued with its confirmation"
+                );
+                assert_eq!(
+                    workbench
+                        .terminal_location_draft
+                        .terminal
+                        .as_ref()
+                        .map(TerminalRef::terminal_id),
+                    Some(ComponentTerminalId::BatteryNegative)
+                );
+                assert_eq!(
+                    workbench.terminal_location_draft.coordinates_m,
+                    terminal_coordinates
+                );
+                assert!(workbench.terminal_location_draft_is_dirty());
+                assert!(workbench
+                    .terminal_location_draft
+                    .navigation_notice
+                    .as_deref()
+                    .is_some_and(|notice| notice.contains("Apply or cancel")));
+                assert_eq!(workbench.project_geometry.as_ref(), Some(&geometry));
+                assert_eq!(workbench.terminal_locations, terminal_locations);
+                assert_eq!(workbench.project_revision, project_revision);
+                assert_eq!(workbench.geometry_revision, geometry_revision);
+                assert_eq!(workbench.model.as_ref().unwrap().config(), &config);
+                assert_eq!(workbench.camera.get(), camera);
+                assert_eq!(workbench.run.status, run_status);
+                assert_eq!(workbench.visible_run_id, run_id);
+                assert_eq!(workbench.run.result.as_ref().unwrap().reports, reports);
+                assert_eq!(workbench.run.result.as_ref().unwrap().ledger, ledger);
+                assert!(Arc::ptr_eq(
+                    &workbench.run.result.as_ref().unwrap().plot_data,
+                    &expected_plot_data
+                ));
+                assert!(workbench.terminal_location_coordinate_focus[0].is_focused(window));
+
+                workbench.cancel_terminal_location_edit(window, cx);
+                assert!(!workbench.terminal_location_draft_is_dirty());
+                workbench.resolve_route_draft_navigation(false, window, cx);
+                assert_eq!(workbench.selected.get(), DischargeRoleId::Battery);
+                assert_eq!(workbench.route_draft_navigation.pending, None);
+                assert_eq!(workbench.viewport_pending_terminal.get(), None);
+                assert!(workbench
+                    .route_point_draft
+                    .differs_from_saved_point(Some(&geometry)));
+                assert!(apply_viewport_target(
+                    &workbench.selected,
+                    Some(super::viewport::ViewportPick::Terminal(
+                        ComponentTerminalId::LoadA,
+                    )),
+                    &workbench.viewport_pending_ui_update,
+                    &workbench.viewport_pending_role,
+                    &workbench.viewport_pending_terminal,
+                ));
+                let terminal_intent = workbench.viewport_pending_terminal.take();
+                assert!(workbench.request_role_selection_from_control(
+                    DischargeRoleId::ResistiveLoad,
+                    window,
+                    cx,
+                ));
+                workbench.viewport_pending_terminal.set(terminal_intent);
+                assert_eq!(
+                    workbench.route_draft_navigation.pending,
+                    Some(RouteDraftNavigationTarget::Role(
+                        DischargeRoleId::ResistiveLoad
+                    ))
+                );
+                workbench.resolve_route_draft_navigation(true, window, cx);
+                assert_eq!(
+                    workbench.selected.get(),
+                    DischargeRoleId::ResistiveLoad,
+                    "discard proceeds after the independent terminal draft is canceled"
+                );
+                assert_eq!(
+                    workbench
+                        .terminal_location_draft
+                        .terminal
+                        .as_ref()
+                        .map(TerminalRef::terminal_id),
+                    Some(ComponentTerminalId::LoadA),
+                    "the original terminal ID now opens its matching editor"
+                );
+                assert_eq!(workbench.route_draft_navigation.pending, None);
+                assert_eq!(workbench.viewport_pending_terminal.get(), None);
+                cx.notify();
+            })
+        });
     }
 
     #[gpui::test]

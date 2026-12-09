@@ -1,0 +1,6 @@
+SHA-256 values captured before deleting disposable /tmp fixtures:
+9936c2ad5b99d2667c73a4d7a98c0d35657a79ea5beaf4af4c6f21a6b5249ba7  /tmp/electrocad-terminal-marker-wayland/four-terminal-v5-anchor-only.json
+a42e12d8dad157451d14af161535bdcab3e0651c310b23ef22c1ccb1a79a3d9a  /tmp/electrocad-terminal-marker-wayland/four-terminal-v5-complete.json
+
+Workbench binary SHA-256:
+8367348ed36b86defb6662a531fd8161c00a57c60e6524c453c28cbfc83c76c2  target/workbench-ui/debug/electrocad-workbench-prototype
