@@ -1,0 +1,26 @@
+{
+  "app_binary_sha256": "832aedf787392ff0e3112266e6a87981582b7f45721f4eb88c360d396a9879d1",
+  "source_sha256": "794743f6dee3b829bda969d50a97e14c217a03c9f55f73605db987d04a76b234",
+  "test_size": [
+    1000,
+    700
+  ],
+  "input": "AT-SPI activation for Open and Save As; synthetic virtual-pointer click on the visible portal Cancel button; no physical input.",
+  "open_cancel": {
+    "result": "Open canceled · current design preserved",
+    "project_title_unchanged": true,
+    "hierarchy_unchanged": true
+  },
+  "save_as_cancel": {
+    "picker_closed": true,
+    "observed_accessible_status": "Open canceled · current design preserved",
+    "expected_status": "Save As canceled · current project unchanged",
+    "interpretation": "Sequential cancel status is stale. Source project_panel_feedback checks open_canceled before project_notice, so the previous Open cancellation masks the newer Save As cancellation notice."
+  },
+  "simulation_cancel": "not exercised; the focused cancellation script stopped after capturing the stale Save As status.",
+  "source_locations": {
+    "save_as_cancel_notice": "prototypes/workbench-ui/src/main.rs:9697",
+    "project_feedback_priority": "prototypes/workbench-ui/src/main.rs:14528"
+  },
+  "suggested_bounded_fix": "Clear project_open_canceled when Save As begins, or prioritize the current project_notice, and add a sequential Open-cancel then Save-As-cancel UI-state regression case."
+}

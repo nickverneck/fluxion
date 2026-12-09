@@ -1,0 +1,9 @@
+{
+  "title": "ElectroCAD - 48 V discharge bench",
+  "hierarchy": [
+    "Battery: 48 V \u00b7 20 Ah",
+    "Outbound wire: Cu \u00b7 AWG 12 \u00b7 2.00 m",
+    "Return wire: Cu \u00b7 AWG 12 \u00b7 2.00 m",
+    "Load: 24.00 \u03a9 resistive"
+  ]
+}

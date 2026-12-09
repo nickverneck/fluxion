@@ -1,0 +1,279 @@
+{
+  "1000x700": {
+    "checkpoints": {
+      "dirty baseline": {
+        "title": "ElectroCAD - savedbaselinedirty",
+        "size": [
+          1000,
+          700
+        ],
+        "native_wayland": true,
+        "hierarchy": [
+          "Battery: 48 V · 20 Ah",
+          "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "Return wire: Cu · AWG 12 · 2.00 m",
+          "Load: 24.00 Ω resistive"
+        ],
+        "sample": [
+          "Selected report local conductor surface values"
+        ],
+        "chart_groups": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "ledger": [
+          "Battery chemical decrease: 344147.72773962107 J",
+          "Battery internal-resistance heat: 1142.338527279642 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342701.5581839193 J",
+          "Wire stored heat · aggregate: 14.827233644932315 J",
+          "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "Numerical residual: -0.00000002976059931825148 J"
+        ],
+        "complete": [
+          "Complete · reached t = 3600.000 s"
+        ],
+        "simulation_status": [
+          "Simulation complete. Results are available."
+        ],
+        "project_status": [
+          "Save to keep these design changes."
+        ]
+      },
+      "after Open cancel": {
+        "title": "ElectroCAD - savedbaselinedirty",
+        "size": [
+          1000,
+          700
+        ],
+        "native_wayland": true,
+        "hierarchy": [
+          "Battery: 48 V · 20 Ah",
+          "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "Return wire: Cu · AWG 12 · 2.00 m",
+          "Load: 24.00 Ω resistive"
+        ],
+        "sample": [
+          "Selected report local conductor surface values"
+        ],
+        "chart_groups": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "ledger": [
+          "Battery chemical decrease: 344147.72773962107 J",
+          "Battery internal-resistance heat: 1142.338527279642 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342701.5581839193 J",
+          "Wire stored heat · aggregate: 14.827233644932315 J",
+          "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "Numerical residual: -0.00000002976059931825148 J"
+        ],
+        "complete": [
+          "Complete · reached t = 3600.000 s"
+        ],
+        "simulation_status": [
+          "Simulation complete. Results are available."
+        ],
+        "project_status": [
+          "Open canceled · current design preserved"
+        ]
+      },
+      "after Save As cancel": {
+        "title": "ElectroCAD - savedbaselinedirty",
+        "size": [
+          1000,
+          700
+        ],
+        "native_wayland": true,
+        "hierarchy": [
+          "Battery: 48 V · 20 Ah",
+          "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "Return wire: Cu · AWG 12 · 2.00 m",
+          "Load: 24.00 Ω resistive"
+        ],
+        "sample": [
+          "Selected report local conductor surface values"
+        ],
+        "chart_groups": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "ledger": [
+          "Battery chemical decrease: 344147.72773962107 J",
+          "Battery internal-resistance heat: 1142.338527279642 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342701.5581839193 J",
+          "Wire stored heat · aggregate: 14.827233644932315 J",
+          "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "Numerical residual: -0.00000002976059931825148 J"
+        ],
+        "complete": [
+          "Complete · reached t = 3600.000 s"
+        ],
+        "simulation_status": [
+          "Simulation complete. Results are available."
+        ],
+        "project_status": [
+          "Save As canceled · current project unchanged"
+        ]
+      }
+    },
+    "results_unchanged_after_open_cancel": true,
+    "results_unchanged_after_save_as_cancel": true,
+    "open_feedback": [
+      "Open canceled · current design preserved"
+    ],
+    "save_as_feedback": [
+      "Save As canceled · current project unchanged"
+    ]
+  },
+  "1256x756": {
+    "checkpoints": {
+      "dirty baseline": {
+        "title": "ElectroCAD - savedbaselinedirty",
+        "size": [
+          1256,
+          756
+        ],
+        "native_wayland": true,
+        "hierarchy": [
+          "Battery: 48 V · 20 Ah",
+          "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "Return wire: Cu · AWG 12 · 2.00 m",
+          "Load: 24.00 Ω resistive"
+        ],
+        "sample": [
+          "Selected report local conductor surface values"
+        ],
+        "chart_groups": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "ledger": [
+          "Battery chemical decrease: 344147.72773962107 J",
+          "Battery internal-resistance heat: 1142.338527279642 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342701.5581839193 J",
+          "Wire stored heat · aggregate: 14.827233644932315 J",
+          "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "Numerical residual: -0.00000002976059931825148 J"
+        ],
+        "complete": [
+          "Complete · reached t = 3600.000 s"
+        ],
+        "simulation_status": [
+          "Simulation complete. Results are available."
+        ],
+        "project_status": [
+          "Save As canceled · current project unchanged"
+        ]
+      },
+      "after Open cancel": {
+        "title": "ElectroCAD - savedbaselinedirty",
+        "size": [
+          1256,
+          756
+        ],
+        "native_wayland": true,
+        "hierarchy": [
+          "Battery: 48 V · 20 Ah",
+          "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "Return wire: Cu · AWG 12 · 2.00 m",
+          "Load: 24.00 Ω resistive"
+        ],
+        "sample": [
+          "Selected report local conductor surface values"
+        ],
+        "chart_groups": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "ledger": [
+          "Battery chemical decrease: 344147.72773962107 J",
+          "Battery internal-resistance heat: 1142.338527279642 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342701.5581839193 J",
+          "Wire stored heat · aggregate: 14.827233644932315 J",
+          "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "Numerical residual: -0.00000002976059931825148 J"
+        ],
+        "complete": [
+          "Complete · reached t = 3600.000 s"
+        ],
+        "simulation_status": [
+          "Simulation complete. Results are available."
+        ],
+        "project_status": [
+          "Open canceled · current design preserved"
+        ]
+      },
+      "after Save As cancel": {
+        "title": "ElectroCAD - savedbaselinedirty",
+        "size": [
+          1256,
+          756
+        ],
+        "native_wayland": true,
+        "hierarchy": [
+          "Battery: 48 V · 20 Ah",
+          "Outbound wire: Cu · AWG 12 · 2.00 m",
+          "Return wire: Cu · AWG 12 · 2.00 m",
+          "Load: 24.00 Ω resistive"
+        ],
+        "sample": [
+          "Selected report local conductor surface values"
+        ],
+        "chart_groups": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "ledger": [
+          "Battery chemical decrease: 344147.72773962107 J",
+          "Battery internal-resistance heat: 1142.338527279642 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342701.5581839193 J",
+          "Wire stored heat · aggregate: 14.827233644932315 J",
+          "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+          "Numerical residual: -0.00000002976059931825148 J"
+        ],
+        "complete": [
+          "Complete · reached t = 3600.000 s"
+        ],
+        "simulation_status": [
+          "Simulation complete. Results are available."
+        ],
+        "project_status": [
+          "Save As canceled · current project unchanged"
+        ]
+      }
+    },
+    "results_unchanged_after_open_cancel": true,
+    "results_unchanged_after_save_as_cancel": true,
+    "open_feedback": [
+      "Open canceled · current design preserved"
+    ],
+    "save_as_feedback": [
+      "Save As canceled · current project unchanged"
+    ]
+  },
+  "temporary_baseline_sha256": "032c6ab8090de4c80e73624a97b7596074688539782b71c77697e2c45f583a38"
+}

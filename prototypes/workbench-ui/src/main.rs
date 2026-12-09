@@ -9671,6 +9671,10 @@ impl Workbench {
             return;
         }
 
+        // A later project-file action supersedes feedback from a canceled Open.
+        // In particular, the Save As cancellation notice must remain visible
+        // after its picker closes instead of being hidden by that older flag.
+        self.project_open_canceled = false;
         let (directory, suggested_name) = save_picker_location(&self.project_path_input);
         let receiver = cx.prompt_for_new_path(&directory, Some(&suggested_name));
         self.project_picker_pending = true;
@@ -9693,8 +9697,7 @@ impl Workbench {
                         }
                     },
                     Ok(Ok(None)) => {
-                        workbench.project_notice =
-                            Some("Save As canceled · current project unchanged".to_owned());
+                        workbench.project_notice = Some(SAVE_AS_CANCELED_NOTICE.to_owned());
                     }
                     Ok(Err(error)) => {
                         workbench.project_error =
@@ -14500,6 +14503,8 @@ struct ProjectPanelFeedback {
     single_line: bool,
 }
 
+const SAVE_AS_CANCELED_NOTICE: &str = "Save As canceled · current project unchanged";
+
 #[allow(clippy::too_many_arguments)]
 fn project_panel_feedback(
     compact: bool,
@@ -14530,6 +14535,11 @@ fn project_panel_feedback(
             "Open canceled · current design preserved",
             MUTED,
         ))
+    } else if let Some(notice) = notice.filter(|notice| *notice == SAVE_AS_CANCELED_NOTICE) {
+        // Preserve the result of the most recent file action even when the
+        // design is dirty. The separate project-state label still says
+        // Unsaved, and the user can see both facts at once.
+        Some(project_panel_notice_feedback(compact, notice))
     } else if dirty {
         Some(ProjectPanelFeedback {
             // Keep the compact notice to one line so a dirty project does not
@@ -14550,19 +14560,21 @@ fn project_panel_feedback(
             MUTED,
         ))
     } else {
-        notice.map(|notice| {
-            let visible = if compact {
-                compact_project_notice(notice).unwrap_or_else(|| notice.to_owned())
-            } else {
-                notice.to_owned()
-            };
-            ProjectPanelFeedback {
-                visible,
-                accessible: notice.to_owned(),
-                color: MUTED,
-                single_line: compact,
-            }
-        })
+        notice.map(|notice| project_panel_notice_feedback(compact, notice))
+    }
+}
+
+fn project_panel_notice_feedback(compact: bool, notice: &str) -> ProjectPanelFeedback {
+    let visible = if compact {
+        compact_project_notice(notice).unwrap_or_else(|| notice.to_owned())
+    } else {
+        notice.to_owned()
+    };
+    ProjectPanelFeedback {
+        visible,
+        accessible: notice.to_owned(),
+        color: MUTED,
+        single_line: compact,
     }
 }
 
@@ -40030,9 +40042,9 @@ mod viewport_error_overlay_hit_test {
 mod project_picker_tests {
     use super::{
         inspector_reveal_offset, load_project_file, project_from_workbench_design,
-        save_picker_location, save_project_file, union_editor_reveal_bounds, viewport,
-        viewport_header_scale_label, DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry,
-        TerminalLocation, Workbench,
+        project_panel_feedback, save_picker_location, save_project_file,
+        union_editor_reveal_bounds, viewport, viewport_header_scale_label, DischargeRoleId, Point3,
+        Polyline3, Project, ProjectGeometry, TerminalLocation, Workbench,
     };
     use electrocad_project::{ComponentTerminalId, RouteAttachment, RouteEndpoint, TerminalRef};
     use electrocad_simulation::demonstration_model;
@@ -42368,6 +42380,120 @@ mod project_picker_tests {
         assert_eq!(status, "Existing results remain");
         assert!(canceled);
         assert!(dirty);
+    }
+
+    #[gpui::test]
+    async fn canceling_save_as_after_open_shows_latest_feedback_and_preserves_project() {
+        let mut app = TestAppContext::single();
+        let (view, cx) = workbench(&mut app);
+        let run_status = "Existing completed results remain".to_owned();
+        let saved_path = PathBuf::from("previously-saved-project.json");
+        cx.update_entity(&view, |workbench, _| {
+            workbench.project_path_input = saved_path.to_string_lossy().into_owned();
+            workbench.project_saved_path = Some(saved_path.clone());
+            workbench.project_baseline_name = Some(workbench.project_name.clone());
+            workbench.project_name.push_str(" unsaved");
+            workbench.run.status = run_status.clone();
+            workbench.show_results = true;
+        });
+        let baseline = cx.read_entity(&view, |workbench, _| {
+            (
+                workbench.project_path_input.clone(),
+                workbench.project_saved_path.clone(),
+                workbench.project_name.clone(),
+                workbench.model.as_ref().map(|model| model.config().clone()),
+                workbench.project_geometry.clone(),
+            )
+        });
+        assert_eq!(baseline.1.as_deref(), Some(saved_path.as_path()));
+        assert!(cx.read_entity(&view, |workbench, _| workbench.project_is_dirty()));
+
+        cx.update_entity(&view, |workbench, cx| {
+            workbench.request_open_project_picker(cx);
+        });
+        assert!(cx.did_prompt_for_paths());
+        cx.simulate_path_prompt_response(|_| None);
+        cx.run_until_parked();
+
+        let open_feedback = cx.read_entity(&view, |workbench, _| {
+            project_panel_feedback(
+                false,
+                workbench.project_open_confirmation,
+                workbench.project_open_canceled,
+                workbench.project_error.as_deref(),
+                workbench.project_is_dirty(),
+                workbench.project_saved_path.is_some(),
+                workbench.project_saved_path.as_ref().is_some_and(|saved| {
+                    saved == &PathBuf::from(workbench.project_path_input.trim())
+                }),
+                workbench.project_notice.as_deref(),
+            )
+        });
+        assert_eq!(
+            open_feedback
+                .as_ref()
+                .map(|feedback| feedback.visible.as_str()),
+            Some("Open canceled · current design preserved")
+        );
+
+        cx.update_entity(&view, |workbench, cx| {
+            workbench.request_save_project_as(cx);
+        });
+        assert!(cx.did_prompt_for_new_path());
+        cx.simulate_new_path_selection(|_| None);
+        cx.run_until_parked();
+
+        let (after, dirty, header_state, status, show_results, open_canceled, feedback) = cx
+            .read_entity(&view, |workbench, _| {
+                let feedback = project_panel_feedback(
+                    false,
+                    workbench.project_open_confirmation,
+                    workbench.project_open_canceled,
+                    workbench.project_error.as_deref(),
+                    workbench.project_is_dirty(),
+                    workbench.project_saved_path.is_some(),
+                    workbench.project_saved_path.as_ref().is_some_and(|saved| {
+                        saved == &PathBuf::from(workbench.project_path_input.trim())
+                    }),
+                    workbench.project_notice.as_deref(),
+                );
+                (
+                    (
+                        workbench.project_path_input.clone(),
+                        workbench.project_saved_path.clone(),
+                        workbench.project_name.clone(),
+                        workbench.model.as_ref().map(|model| model.config().clone()),
+                        workbench.project_geometry.clone(),
+                    ),
+                    workbench.project_is_dirty(),
+                    super::project_header_state_label(
+                        workbench.model.is_some(),
+                        workbench.project_is_dirty(),
+                        workbench.project_saved_path.is_some(),
+                    ),
+                    workbench.run.status.clone(),
+                    workbench.show_results,
+                    workbench.project_open_canceled,
+                    feedback,
+                )
+            });
+
+        assert_eq!(after, baseline);
+        assert_eq!(after.1.as_deref(), Some(saved_path.as_path()));
+        assert!(dirty);
+        assert_eq!(header_state, "UNSAVED CHANGES");
+        assert_eq!(status, run_status);
+        assert!(show_results);
+        assert!(!open_canceled);
+        assert_eq!(
+            feedback
+                .as_ref()
+                .map(|feedback| (feedback.visible.as_str(), feedback.accessible.as_str())),
+            Some((
+                super::SAVE_AS_CANCELED_NOTICE,
+                super::SAVE_AS_CANCELED_NOTICE,
+            ))
+        );
     }
 
     #[gpui::test]

@@ -1,0 +1,133 @@
+{
+  "test_app_process_closed": true,
+  "original_clients_preserved_by_pid_class_workspace_size": true,
+  "clients_before": [
+    [
+      1038,
+      "com.mitchellh.ghostty",
+      "1",
+      [
+        3796,
+        2116
+      ],
+      false
+    ],
+    [
+      628737,
+      "google-chrome",
+      "2",
+      [
+        3796,
+        2116
+      ],
+      false
+    ]
+  ],
+  "clients_after": [
+    [
+      1038,
+      "com.mitchellh.ghostty",
+      "1",
+      [
+        3796,
+        2116
+      ],
+      false
+    ],
+    [
+      628737,
+      "google-chrome",
+      "2",
+      [
+        3796,
+        2116
+      ],
+      false
+    ]
+  ],
+  "monitor_configuration_unchanged": true,
+  "monitors_before": [
+    {
+      "name": "HDMI-A-1",
+      "width": 3840,
+      "height": 2160,
+      "refreshRate": 30.0,
+      "scale": 1,
+      "transform": 0,
+      "disabled": false,
+      "dpmsStatus": true
+    }
+  ],
+  "monitors_after": [
+    {
+      "name": "HDMI-A-1",
+      "width": 3840,
+      "height": 2160,
+      "refreshRate": 30.0,
+      "scale": 1,
+      "transform": 0,
+      "disabled": false,
+      "dpmsStatus": true
+    }
+  ],
+  "active_workspace_unchanged": true,
+  "workspace_before": {
+    "address": "4",
+    "id": 4,
+    "type": "normal",
+    "name": "4",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 0,
+    "hasfullscreen": false,
+    "lastwindow": "0x0",
+    "lastwindowtitle": "",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+  },
+  "workspace_after": {
+    "address": "4",
+    "id": 4,
+    "type": "normal",
+    "name": "4",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 0,
+    "hasfullscreen": false,
+    "lastwindow": "0x0",
+    "lastwindowtitle": "",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+  },
+  "cursor_unchanged": true,
+  "cursor_before": {
+    "x": 3839,
+    "y": 1080
+  },
+  "cursor_after": {
+    "x": 3839,
+    "y": 1080
+  },
+  "hyprland_config_unchanged": true,
+  "config_sha256_before": "c83df941c573ceb21a32035e1af90b341a95a489945528644d0dc162ae0b7bfa",
+  "config_sha256_after": "c83df941c573ceb21a32035e1af90b341a95a489945528644d0dc162ae0b7bfa",
+  "accessibility_preferences": {
+    "atspi-enabled": {
+      "before": "(<false>,)",
+      "after": "(<false>,)",
+      "unchanged": true
+    },
+    "screen-reader": {
+      "before": "false",
+      "after": "false",
+      "unchanged": true
+    },
+    "toolkit-accessibility": {
+      "before": "false",
+      "after": "false",
+      "unchanged": true
+    }
+  },
+  "project_file_save_performed": false,
+  "note": "Original visible clients, monitor mode, workspace, cursor, accessibility preferences, and Hyprland config were restored. The Chrome title can change because its live quote is dynamic. An xdg-desktop-portal-gtk process may remain resident with no open client; it was not killed."
+}

@@ -1,0 +1,9 @@
+Captured: 2026-12-09T00:17:12-05:00
+Workspace: 4
+Monitors: [{"name": "HDMI-A-1", "width": 3840, "height": 2160, "scale": 1, "active_workspace": "4"}]
+Clients: [{"class": "com.mitchellh.ghostty", "title": "~", "workspace": "1", "xwayland": false}, {"class": "google-chrome", "title": "ES1! 7,218.75 ▼ −0.59% Unnamed copy - Google Chrome", "workspace": "2", "xwayland": false}]
+Cursor: {"x": 3839, "y": 1080}
+Accessibility settings: {"toolkit_accessibility": "false", "screen_reader": "false", "atspi_enabled": "(<false>,)"}
+Workbench absent: True
+Portal dialog absent: True
+Temporary baseline unchanged then removed: True

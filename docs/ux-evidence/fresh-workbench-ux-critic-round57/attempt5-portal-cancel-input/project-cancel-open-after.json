@@ -1,0 +1,26 @@
+{
+  "title": "ElectroCAD - 48 V discharge bench",
+  "hierarchy": [
+    "Battery: 48 V · 20 Ah",
+    "Outbound wire: Cu · AWG 12 · 2.00 m",
+    "Return wire: Cu · AWG 12 · 2.00 m",
+    "Load: 24.00 Ω resistive"
+  ],
+  "status": [
+    {
+      "name": "Open canceled · current design preserved",
+      "role": "status bar",
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true,
+      "focusable": false,
+      "extents": [
+        15,
+        226,
+        146,
+        38
+      ]
+    }
+  ]
+}

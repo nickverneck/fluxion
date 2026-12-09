@@ -1,0 +1,54 @@
+{
+  "captured_at": "2026-12-09T00:17:12-05:00",
+  "active_workspace": {
+    "address": "4",
+    "id": 4,
+    "type": "normal",
+    "name": "4",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 0,
+    "hasfullscreen": false,
+    "lastwindow": "0x0",
+    "lastwindowtitle": "",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+  },
+  "monitors": [
+    {
+      "name": "HDMI-A-1",
+      "width": 3840,
+      "height": 2160,
+      "scale": 1,
+      "active_workspace": "4"
+    }
+  ],
+  "clients": [
+    {
+      "class": "com.mitchellh.ghostty",
+      "title": "~",
+      "workspace": "1",
+      "xwayland": false
+    },
+    {
+      "class": "google-chrome",
+      "title": "ES1! 7,218.75 ▼ −0.59% Unnamed copy - Google Chrome",
+      "workspace": "2",
+      "xwayland": false
+    }
+  ],
+  "cursor": {
+    "x": 3839,
+    "y": 1080
+  },
+  "accessibility_settings": {
+    "toolkit_accessibility": "false",
+    "screen_reader": "false",
+    "atspi_enabled": "(<false>,)"
+  },
+  "test_workbench_absent": true,
+  "portal_dialog_absent": true,
+  "temporary_baseline_hash_before_cleanup": "032c6ab8090de4c80e73624a97b7596074688539782b71c77697e2c45f583a38",
+  "temporary_baseline_unchanged_after_cancellations": true,
+  "temporary_directory_removed": true
+}
