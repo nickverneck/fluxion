@@ -3970,6 +3970,56 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_two_source_parallel_series_resistance_diode_voltage(
+        source_voltages: [f64; 2],
+        resistances: [f64; 2],
+        diode_parameters: [(f64, f64, f64); 2],
+        temperature_k: f64,
+        bracket: [f64; 2],
+    ) -> (f64, [f64; 2]) {
+        // Independent scalar shared-node KCL reference. Each diode's current
+        // comes from bisecting its terminal Shockley-plus-Rs law, not from the
+        // production diode inversion or circuit Newton solve.
+        let residual = |voltage: f64| {
+            let source_current = source_voltages
+                .iter()
+                .zip(resistances)
+                .map(|(source, resistance)| (source - voltage) / resistance)
+                .sum::<f64>();
+            let diode_current = diode_parameters
+                .map(|parameters| {
+                    bisect_series_resistance_diode_current_at_terminal_voltage(
+                        voltage,
+                        parameters,
+                        temperature_k,
+                    )
+                })
+                .iter()
+                .sum::<f64>();
+            source_current - diode_current
+        };
+        let [mut lower, mut upper] = bracket;
+        assert!(lower.is_finite() && upper.is_finite() && lower < upper);
+        assert!(residual(lower) > 0.0 && residual(upper) < 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if residual(midpoint) > 0.0 {
+                lower = midpoint;
+            } else {
+                upper = midpoint;
+            }
+        }
+        let voltage = lower + 0.5 * (upper - lower);
+        let currents = diode_parameters.map(|parameters| {
+            bisect_series_resistance_diode_current_at_terminal_voltage(
+                voltage,
+                parameters,
+                temperature_k,
+            )
+        });
+        (voltage, currents)
+    }
+
     fn synthetic_two_source_parallel_diode_circuit(reverse_elements: bool) -> Circuit {
         let mut circuit = Circuit::new();
         let source_1 = circuit.add_node("source_1").unwrap();
@@ -3996,6 +4046,77 @@ mod tests {
                     amps(1.0e-12),
                     1.0,
                     kelvins(300.0),
+                )
+                .unwrap();
+        };
+        let add_resistor_2 = |circuit: &mut Circuit| {
+            circuit
+                .add_resistor("R2", source_2.clone(), junction.clone(), ohms(2_000.0))
+                .unwrap();
+        };
+        let add_resistor_1 = |circuit: &mut Circuit| {
+            circuit
+                .add_resistor("R1", source_1.clone(), junction.clone(), ohms(1_000.0))
+                .unwrap();
+        };
+        let add_source_2 = |circuit: &mut Circuit| {
+            circuit
+                .add_voltage_source("V2", source_2.clone(), NodeId::ground(), volts(0.35))
+                .unwrap();
+        };
+        let add_source_1 = |circuit: &mut Circuit| {
+            circuit
+                .add_voltage_source("V1", source_1.clone(), NodeId::ground(), volts(0.7))
+                .unwrap();
+        };
+        if reverse_elements {
+            add_diode_2(&mut circuit);
+            add_diode_1(&mut circuit);
+            add_resistor_2(&mut circuit);
+            add_resistor_1(&mut circuit);
+            add_source_2(&mut circuit);
+            add_source_1(&mut circuit);
+        } else {
+            add_source_1(&mut circuit);
+            add_source_2(&mut circuit);
+            add_resistor_1(&mut circuit);
+            add_resistor_2(&mut circuit);
+            add_diode_1(&mut circuit);
+            add_diode_2(&mut circuit);
+        }
+        circuit
+    }
+
+    fn synthetic_two_source_parallel_series_resistance_diode_circuit(
+        reverse_elements: bool,
+    ) -> Circuit {
+        let mut circuit = Circuit::new();
+        let source_1 = circuit.add_node("source_1").unwrap();
+        let source_2 = circuit.add_node("source_2").unwrap();
+        let junction = circuit.add_node("junction").unwrap();
+        let add_diode_2 = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode_with_series_resistance(
+                    "D2",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(2.0e-11),
+                    1.5,
+                    kelvins(300.0),
+                    ohms(47.0),
+                )
+                .unwrap();
+        };
+        let add_diode_1 = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode_with_series_resistance(
+                    "D1",
+                    junction.clone(),
+                    NodeId::ground(),
+                    amps(1.0e-12),
+                    1.0,
+                    kelvins(300.0),
+                    ohms(18.0),
                 )
                 .unwrap();
         };
@@ -4283,6 +4404,183 @@ mod tests {
                 backward_error
             }) if backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR
         ));
+    }
+
+    #[test]
+    fn solves_two_source_parallel_series_resistance_diodes_against_bisection() {
+        // Synthetic fixed-300 K Shockley branches, not calibrated devices.
+        // Unequal voltage-source/resistor branches feed two parallel diodes,
+        // each with nonzero series resistance. Breakdown, charge,
+        // temperature dependence, and self-heating are excluded.
+        let source_voltages = [0.7, 0.35];
+        let resistances = [1_000.0, 2_000.0];
+        let diode_parameters = [(1.0e-12, 1.0, 18.0), (2.0e-11, 1.5, 47.0)];
+        let temperature_k = 300.0;
+        let (expected_voltage, expected_diode_currents) =
+            bisect_two_source_parallel_series_resistance_diode_voltage(
+                source_voltages,
+                resistances,
+                diode_parameters,
+                temperature_k,
+                [0.0, 0.9],
+            );
+        let expected_resistor_currents = source_voltages
+            .iter()
+            .zip(resistances)
+            .map(|(source, resistance)| (source - expected_voltage) / resistance)
+            .collect::<Vec<_>>();
+        let expected_source_currents = expected_resistor_currents
+            .iter()
+            .map(|current| -*current)
+            .collect::<Vec<_>>();
+
+        // Golden values pin the nested terminal-law/current and shared-node
+        // KCL bisections. V1 supplies current; V2 absorbs it from the shared
+        // junction. Branch currents are positive in each element's declared
+        // terminal order.
+        close(expected_voltage, 0.487_146_347_601_765_23, 2.0e-15);
+        close(expected_diode_currents[0], 1.386_071_086_683_63e-4, 2.0e-18);
+        close(
+            expected_diode_currents[1],
+            5.673_369_928_988_405e-6,
+            2.0e-18,
+        );
+        close(
+            expected_resistor_currents[0],
+            2.128_536_523_982_347_7e-4,
+            2.0e-18,
+        );
+        close(
+            expected_resistor_currents[1],
+            -6.857_317_380_088_262e-5,
+            2.0e-18,
+        );
+        close(
+            expected_source_currents[0],
+            -2.128_536_523_982_347_7e-4,
+            2.0e-18,
+        );
+        close(
+            expected_source_currents[1],
+            6.857_317_380_088_262e-5,
+            2.0e-18,
+        );
+        assert!(expected_diode_currents[0] > 0.0 && expected_diode_currents[1] > 0.0);
+        assert!(expected_resistor_currents[0] > 0.0 && expected_resistor_currents[1] < 0.0);
+        assert!(expected_source_currents[0] < 0.0 && expected_source_currents[1] > 0.0);
+        close(
+            expected_diode_currents.iter().sum(),
+            expected_resistor_currents.iter().sum(),
+            2.0e-18,
+        );
+
+        // The reference's original-equation residual is limited to the
+        // shared-node KCL row; source-node KCL and voltage constraints close
+        // algebraically at the declared source voltages.
+        let junction_residual = (expected_diode_currents.iter().sum::<f64>()
+            - expected_resistor_currents.iter().sum::<f64>())
+        .abs();
+        let junction_scale = expected_diode_currents
+            .iter()
+            .chain(&expected_resistor_currents)
+            .map(|current| current.abs())
+            .sum::<f64>();
+        let junction_eta = junction_residual / junction_scale;
+        let source_kcl_eta = expected_resistor_currents
+            .iter()
+            .zip(&expected_source_currents)
+            .map(|(resistor_current, source_current)| {
+                (resistor_current + source_current).abs()
+                    / (resistor_current.abs() + source_current.abs())
+            })
+            .fold(0.0_f64, f64::max);
+        let reference_eta = junction_eta.max(source_kcl_eta);
+        assert!(reference_eta <= 5.0e-15, "reference eta {reference_eta:e}");
+
+        let forward = synthetic_two_source_parallel_series_resistance_diode_circuit(false);
+        let reversed = synthetic_two_source_parallel_series_resistance_diode_circuit(true);
+        let explicit_50 = forward
+            .solve_dc_with_options(DcNewtonOptions {
+                max_iterations: 50,
+                ..DcNewtonOptions::default()
+            })
+            .unwrap();
+        let default_result = forward.solve_dc().unwrap();
+        let reversed_result = reversed.solve_dc().unwrap();
+
+        for result in [&explicit_50, &default_result, &reversed_result] {
+            close(
+                result
+                    .node_voltage(&NodeId::new("source_1").unwrap())
+                    .unwrap()
+                    .get(),
+                source_voltages[0],
+                0.0,
+            );
+            close(
+                result
+                    .node_voltage(&NodeId::new("source_2").unwrap())
+                    .unwrap()
+                    .get(),
+                source_voltages[1],
+                0.0,
+            );
+            close(
+                result
+                    .node_voltage(&NodeId::new("junction").unwrap())
+                    .unwrap()
+                    .get(),
+                expected_voltage,
+                2.0e-12,
+            );
+            for (id, expected) in ["D1", "D2"].into_iter().zip(expected_diode_currents) {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-15);
+            }
+            for (id, expected) in ["R1", "R2"]
+                .into_iter()
+                .zip(expected_resistor_currents.iter().copied())
+            {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-15);
+            }
+            for (id, expected) in ["V1", "V2"]
+                .into_iter()
+                .zip(expected_source_currents.iter().copied())
+            {
+                close(result.branch_current(id).unwrap().get(), expected, 2.0e-15);
+            }
+            assert!(result.branch_current("D1").unwrap().get() > 0.0);
+            assert!(result.branch_current("D2").unwrap().get() > 0.0);
+            assert!(result.branch_current("R1").unwrap().get() > 0.0);
+            assert!(result.branch_current("R2").unwrap().get() < 0.0);
+            assert!(result.branch_current("V1").unwrap().get() < 0.0);
+            assert!(result.branch_current("V2").unwrap().get() > 0.0);
+            close(
+                result.branch_current("R1").unwrap().get()
+                    + result.branch_current("R2").unwrap().get()
+                    - result.branch_current("D1").unwrap().get()
+                    - result.branch_current("D2").unwrap().get(),
+                0.0,
+                2.0e-15,
+            );
+            for (resistor, source) in [("R1", "V1"), ("R2", "V2")] {
+                close(
+                    result.branch_current(resistor).unwrap().get()
+                        + result.branch_current(source).unwrap().get(),
+                    0.0,
+                    2.0e-15,
+                );
+            }
+            assert!(result.componentwise_backward_error() <= 1.0e-12);
+            assert_eq!(result.matrix_order(), 5);
+        }
+        assert_eq!(default_result, explicit_50);
+        for id in ["D1", "D2", "R1", "R2", "V1", "V2"] {
+            close(
+                default_result.branch_current(id).unwrap().get(),
+                reversed_result.branch_current(id).unwrap().get(),
+                2.0e-15,
+            );
+        }
     }
 
     #[test]
