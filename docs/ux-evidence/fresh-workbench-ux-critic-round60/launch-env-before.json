@@ -1,0 +1,8 @@
+{
+  "WAYLAND_DISPLAY": "wayland-1",
+  "XDG_SESSION_TYPE": null,
+  "GDK_BACKEND": null,
+  "GTK_MODULES": null,
+  "NO_AT_BRIDGE": null,
+  "GDK_ACCESSIBILITY": null
+}

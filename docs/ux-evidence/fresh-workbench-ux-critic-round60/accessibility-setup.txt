@@ -1,0 +1,2 @@
+Baseline: org.gnome.desktop.interface/toolkit-accessibility=false; org.gnome.desktop.a11y.applications/screen-reader-enabled=false; org.a11y.Status.IsEnabled=false.
+For AT-SPI snapshots, IsEnabled was temporarily set true through org.a11y.Bus Properties.Set; AT_SPI_BUS_ADDRESS=unix:path=/run/user/1000/at-spi/bus_0 was supplied when launching the app. All three settings were restored to false.

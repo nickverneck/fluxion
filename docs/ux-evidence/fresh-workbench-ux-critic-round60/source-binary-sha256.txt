@@ -1,0 +1,4 @@
+Commit: cf8551735dd5d9ad91f7cdfb801750a9add093bf
+Source SHA-256: db4caca9ed1bd3a8387a13295bb77467fe6bb6ff5b0d9738c1618dd79171f1f8
+Release binary: prototypes/workbench-ui/target/release/electrocad-workbench-prototype
+Release binary SHA-256: 0026adc79a38e7983a198c9df8b014cbb5e00f6459c41d303278282530cacbff

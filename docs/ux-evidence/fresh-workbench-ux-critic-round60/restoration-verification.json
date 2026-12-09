@@ -1,0 +1,44 @@
+{
+  "checks": {
+    "monitor_layout_unchanged": true,
+    "workspace_set_unchanged": true,
+    "preexisting_client_set_unchanged": true,
+    "no_workbench_or_picker_client": true,
+    "cursor_restored": true,
+    "toolkit_accessibility_restored_false": true,
+    "screen_reader_restored_false": true,
+    "atspi_status_restored_false": true,
+    "hyprland_config_checksum_unchanged": true,
+    "fixture_sha256_unchanged": true,
+    "release_binary_sha256_matches_expected": true,
+    "all_checks_pass": true
+  },
+  "active_workspace_after": 4,
+  "cursor_after": "3839, 1080",
+  "clients_after": [
+    [
+      "com.mitchellh.ghostty",
+      1038,
+      1,
+      false
+    ],
+    [
+      "google-chrome",
+      628737,
+      2,
+      false
+    ]
+  ],
+  "monitor_after": [
+    [
+      "HDMI-A-1",
+      3840,
+      2160,
+      1,
+      0,
+      0,
+      false,
+      4
+    ]
+  ]
+}

@@ -1,0 +1,6 @@
+Review date: 2026-12-09 (America/New_York).
+Build: commit cf8551735dd5d9ad91f7cdfb801750a9add093bf; source and release hashes in source-binary-sha256.txt.
+Native session: Hyprland 0.57.2, Wayland display wayland-1, HDMI-A-1 at 3840x2160 scale 1.
+Workbench client: com.electrocad.workbench, PID 1216343, xwayland=false; reviewed at 1000x700 and 1256x756 on workspace 4.
+Fixture: docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json; hash in fixture-sha256.txt.
+Synthetic inputs: AT-SPI action activation; Hyprland-injected keys/pointer for setup; short-lived evdev UInput keyboard for Enter/Home/End verification. No physical input.
