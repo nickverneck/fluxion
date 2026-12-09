@@ -3490,6 +3490,209 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_current_source_parallel_series_diode_strings(
+        source_current: f64,
+        resistance: f64,
+        diode_parameters: [[(f64, f64); 2]; 2],
+        temperature_k: f64,
+    ) -> (f64, [f64; 2], [[f64; 2]; 2]) {
+        // Invert each two-diode string in current, then solve the shunt KCL
+        // in the common voltage. This reference uses scalar monotone
+        // bisections and does not call the MNA/Newton path.
+        assert!(source_current.is_finite() && source_current > 0.0);
+        assert!(resistance.is_finite() && resistance > 0.0);
+        assert!(temperature_k.is_finite() && temperature_k > 0.0);
+        assert!(diode_parameters
+            .iter()
+            .flatten()
+            .all(|(is, n)| { is.is_finite() && *is > 0.0 && n.is_finite() && *n > 0.0 }));
+
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let string_voltage = |current: f64, parameters: &[(f64, f64); 2]| {
+            parameters
+                .iter()
+                .map(|(saturation_current, emission_coefficient)| {
+                    emission_coefficient * thermal_voltage * (current / saturation_current).ln_1p()
+                })
+                .sum::<f64>()
+        };
+        let string_current = |voltage: f64, parameters: &[(f64, f64); 2]| {
+            assert!(voltage.is_finite() && voltage >= 0.0);
+            if voltage == 0.0 {
+                return 0.0;
+            }
+
+            let mut lower = 0.0;
+            let mut upper = source_current;
+            assert!(string_voltage(upper, parameters) >= voltage);
+            for _ in 0..200 {
+                let midpoint = lower + 0.5 * (upper - lower);
+                if midpoint == lower || midpoint == upper {
+                    break;
+                }
+                if string_voltage(midpoint, parameters) > voltage {
+                    upper = midpoint;
+                } else {
+                    lower = midpoint;
+                }
+            }
+            lower + 0.5 * (upper - lower)
+        };
+
+        let mut lower_voltage = 0.0;
+        let mut upper_voltage = diode_parameters
+            .iter()
+            .map(|parameters| string_voltage(source_current, parameters))
+            .fold(f64::INFINITY, f64::min);
+        let common_kcl_residual = |voltage: f64| {
+            voltage / resistance
+                + diode_parameters
+                    .iter()
+                    .map(|parameters| string_current(voltage, parameters))
+                    .sum::<f64>()
+                - source_current
+        };
+        assert!(common_kcl_residual(lower_voltage) < 0.0);
+        assert!(common_kcl_residual(upper_voltage) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower_voltage + 0.5 * (upper_voltage - lower_voltage);
+            if midpoint == lower_voltage || midpoint == upper_voltage {
+                break;
+            }
+            if common_kcl_residual(midpoint) > 0.0 {
+                upper_voltage = midpoint;
+            } else {
+                lower_voltage = midpoint;
+            }
+        }
+        let common_voltage = lower_voltage + 0.5 * (upper_voltage - lower_voltage);
+        let string_currents =
+            diode_parameters.map(|parameters| string_current(common_voltage, &parameters));
+        let diode_drops = std::array::from_fn(|string_index| {
+            diode_parameters[string_index].map(|(saturation_current, emission_coefficient)| {
+                emission_coefficient
+                    * thermal_voltage
+                    * (string_currents[string_index] / saturation_current).ln_1p()
+            })
+        });
+        (common_voltage, string_currents, diode_drops)
+    }
+
+    fn synthetic_current_source_parallel_series_diode_strings_circuit(
+        source_current: f64,
+        resistance: f64,
+        diode_parameters: [[(f64, f64); 2]; 2],
+        temperature_k: f64,
+        reverse_elements: bool,
+    ) -> Circuit {
+        let mut circuit = Circuit::new();
+        let common = circuit.add_node("common").unwrap();
+        let string_a_mid = circuit.add_node("string_a_mid").unwrap();
+        let string_b_mid = circuit.add_node("string_b_mid").unwrap();
+        let add_source = |circuit: &mut Circuit| {
+            circuit
+                .add_current_source("I1", NodeId::ground(), common.clone(), amps(source_current))
+                .unwrap();
+        };
+        let add_resistor = |circuit: &mut Circuit| {
+            circuit
+                .add_resistor("R1", common.clone(), NodeId::ground(), ohms(resistance))
+                .unwrap();
+        };
+        let add_diode =
+            |circuit: &mut Circuit, id: &str, from: NodeId, to: NodeId, parameters: (f64, f64)| {
+                circuit
+                    .add_shockley_diode(
+                        id,
+                        from,
+                        to,
+                        amps(parameters.0),
+                        parameters.1,
+                        kelvins(temperature_k),
+                    )
+                    .unwrap();
+            };
+        let add_string_a = |circuit: &mut Circuit, reverse: bool| {
+            if reverse {
+                add_diode(
+                    circuit,
+                    "D_A2",
+                    string_a_mid.clone(),
+                    NodeId::ground(),
+                    diode_parameters[0][1],
+                );
+                add_diode(
+                    circuit,
+                    "D_A1",
+                    common.clone(),
+                    string_a_mid.clone(),
+                    diode_parameters[0][0],
+                );
+            } else {
+                add_diode(
+                    circuit,
+                    "D_A1",
+                    common.clone(),
+                    string_a_mid.clone(),
+                    diode_parameters[0][0],
+                );
+                add_diode(
+                    circuit,
+                    "D_A2",
+                    string_a_mid.clone(),
+                    NodeId::ground(),
+                    diode_parameters[0][1],
+                );
+            }
+        };
+        let add_string_b = |circuit: &mut Circuit, reverse: bool| {
+            if reverse {
+                add_diode(
+                    circuit,
+                    "D_B2",
+                    string_b_mid.clone(),
+                    NodeId::ground(),
+                    diode_parameters[1][1],
+                );
+                add_diode(
+                    circuit,
+                    "D_B1",
+                    common.clone(),
+                    string_b_mid.clone(),
+                    diode_parameters[1][0],
+                );
+            } else {
+                add_diode(
+                    circuit,
+                    "D_B1",
+                    common.clone(),
+                    string_b_mid.clone(),
+                    diode_parameters[1][0],
+                );
+                add_diode(
+                    circuit,
+                    "D_B2",
+                    string_b_mid.clone(),
+                    NodeId::ground(),
+                    diode_parameters[1][1],
+                );
+            }
+        };
+
+        if reverse_elements {
+            add_string_b(&mut circuit, true);
+            add_string_a(&mut circuit, true);
+            add_resistor(&mut circuit);
+            add_source(&mut circuit);
+        } else {
+            add_source(&mut circuit);
+            add_resistor(&mut circuit);
+            add_string_a(&mut circuit, false);
+            add_string_b(&mut circuit, false);
+        }
+        circuit
+    }
+
     fn bisect_series_resistance_diode_current_at_terminal_voltage(
         terminal_voltage: f64,
         diode_parameters: (f64, f64, f64),
@@ -5667,6 +5870,140 @@ mod tests {
                 close(first_diode_current - second_diode_current, 0.0, 2.0e-16);
                 assert!(result.componentwise_backward_error() <= 1.0e-12);
                 assert_eq!(result.matrix_order(), 2);
+            }
+            assert_eq!(default_result, explicit_50);
+        }
+    }
+
+    #[test]
+    fn solves_current_source_split_between_resistor_and_parallel_series_diode_strings() {
+        // Synthetic fixed-300 K ideal Shockley devices, not calibrated parts.
+        // A current source feeds a shunt resistor and two unequal parallel
+        // branches, each a series string of two diodes. Breakdown/avalanche,
+        // charge, series resistance, temperature dependence, and
+        // self-heating are excluded.
+        let source_current = 10.0e-3;
+        let resistance = 1_000.0;
+        let temperature_k = 300.0;
+        let diode_parameters = [
+            [(1.0e-12, 1.0), (5.0e-13, 1.2)],
+            [(2.0e-11, 1.5), (1.0e-10, 1.3)],
+        ];
+        let (expected_common_voltage, expected_string_currents, expected_diode_drops) =
+            bisect_current_source_parallel_series_diode_strings(
+                source_current,
+                resistance,
+                diode_parameters,
+                temperature_k,
+            );
+        let expected_resistor_current = expected_common_voltage / resistance;
+        let expected_string_midpoints = [expected_diode_drops[0][1], expected_diode_drops[1][1]];
+
+        // Golden scalar values independently pin the nested bisection
+        // reference to this synthetic parameter set.
+        close(expected_common_voltage, 1.301_755_178_629_594_7, 2.0e-14);
+        close(
+            expected_resistor_current,
+            1.301_755_178_629_594_8e-3,
+            2.0e-17,
+        );
+        close(
+            expected_string_currents[0],
+            5.970_905_977_116_681e-3,
+            2.0e-15,
+        );
+        close(
+            expected_string_currents[1],
+            2.727_338_844_253_731_3e-3,
+            2.0e-15,
+        );
+        close(expected_diode_drops[0][0], 0.581_932_768_052_558_1, 2.0e-14);
+        close(expected_diode_drops[0][1], 0.719_822_410_577_036_7, 2.0e-14);
+        close(expected_diode_drops[1][0], 0.726_345_280_062_258, 2.0e-14);
+        close(expected_diode_drops[1][1], 0.575_409_898_567_336_8, 2.0e-14);
+        close(
+            expected_resistor_current + expected_string_currents.iter().sum::<f64>()
+                - source_current,
+            0.0,
+            2.0e-17,
+        );
+
+        for reverse_elements in [false, true] {
+            let circuit = synthetic_current_source_parallel_series_diode_strings_circuit(
+                source_current,
+                resistance,
+                diode_parameters,
+                temperature_k,
+                reverse_elements,
+            );
+            let default_result = circuit.solve_dc().unwrap();
+            let explicit_50 = circuit
+                .solve_dc_with_options(DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                })
+                .unwrap();
+
+            for result in [&default_result, &explicit_50] {
+                let common_voltage = result
+                    .node_voltage(&NodeId::new("common").unwrap())
+                    .unwrap()
+                    .get();
+                let string_midpoints = ["string_a_mid", "string_b_mid"].map(|name| {
+                    result
+                        .node_voltage(&NodeId::new(name).unwrap())
+                        .unwrap()
+                        .get()
+                });
+                let source_branch_current = result.branch_current("I1").unwrap().get();
+                let resistor_current = result.branch_current("R1").unwrap().get();
+                let diode_currents = [
+                    result.branch_current("D_A1").unwrap().get(),
+                    result.branch_current("D_A2").unwrap().get(),
+                    result.branch_current("D_B1").unwrap().get(),
+                    result.branch_current("D_B2").unwrap().get(),
+                ];
+
+                close(common_voltage, expected_common_voltage, 2.0e-12);
+                close(source_branch_current, source_current, 2.0e-15);
+                close(resistor_current, expected_resistor_current, 2.0e-15);
+                assert!(source_branch_current > 0.0 && resistor_current > 0.0);
+                for (index, current) in diode_currents.iter().copied().enumerate() {
+                    close(current, expected_string_currents[index / 2], 2.0e-15);
+                    assert!(current > 0.0);
+                }
+                for string_index in 0..2 {
+                    close(
+                        string_midpoints[string_index],
+                        expected_string_midpoints[string_index],
+                        2.0e-12,
+                    );
+                    close(
+                        common_voltage - string_midpoints[string_index],
+                        expected_diode_drops[string_index][0],
+                        2.0e-12,
+                    );
+                    close(
+                        string_midpoints[string_index],
+                        expected_diode_drops[string_index][1],
+                        2.0e-12,
+                    );
+                    close(
+                        diode_currents[string_index * 2] - diode_currents[string_index * 2 + 1],
+                        0.0,
+                        2.0e-15,
+                    );
+                }
+                close(
+                    source_branch_current
+                        - resistor_current
+                        - diode_currents[0]
+                        - diode_currents[2],
+                    0.0,
+                    2.0e-15,
+                );
+                assert!(result.componentwise_backward_error() <= 1.0e-12);
+                assert_eq!(result.matrix_order(), 3);
             }
             assert_eq!(default_result, explicit_50);
         }
