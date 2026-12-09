@@ -1,0 +1,1 @@
+/home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype

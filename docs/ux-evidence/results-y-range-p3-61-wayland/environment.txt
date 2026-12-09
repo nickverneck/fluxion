@@ -1,0 +1,20 @@
+Date: 2026-12-08T22:25:37.653-05:00
+Hyprland: Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 clean (VERSION: bump to 0.57.2).
+WAYLAND_DISPLAY=wayland-1
+Client PID: 984638
+Client: {"acceptsInput": true, "address": "0x55a675cc26b0", "allowedOverFullscreen": true, "at": [1292, 702], "class": "com.electrocad.workbench", "contentType": "none", "floating": true, "focusHistoryID": 0, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "grouped": [], "hidden": false, "inhibitingIdle": false, "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "mapped": true, "monitor": 1, "pid": 984638, "pinFullscreened": false, "pinned": false, "size": [1256, 756], "stableId": "18000153", "swallowing": "0x0", "tags": [], "tearingHint": false, "title": "ElectroCAD - 48 V discharge bench", "visible": true, "workspace": {"address": "4", "id": 4, "name": "4", "type": "normal"}, "xdgDescription": "", "xdgTag": "", "xwayland": false}
+AT-SPI desktop children: 2
+PID=984638
+Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 clean (VERSION: bump to 0.57.2).
+Date: Mon Nov 9 11:05:46 2026
+Tag: v0.57.2, commits: 8015
+
+Libraries:
+Hyprgraphics: built against 0.8.0, system has 0.8.0
+Hyprutils: built against 0.14.4, system has 0.14.4
+Hyprcursor: built against 0.1.14, system has 0.1.14
+Hyprlang: built against 0.6.8, system has 0.6.8
+Aquamarine: built against 0.16.0, system has 0.16.0
+
+Version ABI string: 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_aq_0.16_hu_0.14_hg_0.8_hc_0.1_hlg_0.6
+no flags were set

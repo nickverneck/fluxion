@@ -1,0 +1,1 @@
+Process 984638 exited after SIGTERM with shell status 143.

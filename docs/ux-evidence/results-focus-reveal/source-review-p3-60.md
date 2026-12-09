@@ -11,3 +11,7 @@ The chart row keeps its existing child count, so Results scroll anchors remain v
 The review identified one test-platform limitation: GPUI TestPlatform has no active AccessKit adapter, so its debug accessibility tree is unavailable. The optional tree assertion is skipped there; the existing chart-description tests and the pending native Wayland review cover accessibility copy.
 
 Reviewed independently by `/root/compact_results_y_range_source_review`.
+
+### Follow-up wording clarification
+
+This review's source SHA predates P3 #61. Its “same padding rule” finding did not catch that the original phrase “max magnitude floored at 1 unit” could be read as a 1-unit minimum on the padding. The implemented near-constant rule is `5% × max(1 unit, |minimum|, |maximum|)`; zero data therefore pads by 0.05 unit. P3 #61 updates the visible and accessible descriptions to state this scale-before-5% calculation explicitly.

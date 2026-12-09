@@ -26392,7 +26392,7 @@ fn results_panel(
                     .id("results-y-range-explanation")
                     .debug_selector(|| "results-y-range-explanation".to_owned())
                     .child(
-                        "Y* is the displayed axis range after plot padding: 5% of data span, or 5% of max magnitude floored at 1 unit for near-constant data.",
+                        "Y* is the displayed axis range after plot padding: varying data uses 5% of its span; near-constant data uses 5% of the largest of 1 unit and the absolute values of the data minimum and maximum.",
                     ),
             )
             .child(charts)
@@ -28531,6 +28531,7 @@ fn plot_panel(
     let range = chart_data.range;
     let accessible_description =
         plot_accessible_description(title, unit, reports, lines, range, series_semantics);
+    let focus_description = plot_group_accessible_description(unit, series_semantics);
     let accessible_name = plot_accessible_name(title, unit, reports, lines, range);
     let details_open = focus.details_open;
     let details_index = focus.details_index;
@@ -28906,7 +28907,7 @@ fn plot_panel(
         .focus_visible(results_chart_focus_style)
         .role(gpui::accesskit::Role::Group)
         .aria_label(accessible_name)
-        .aria_description(series_semantics.to_owned())
+        .aria_description(focus_description)
         .child(
             div()
                 .flex_none()
@@ -29016,6 +29017,17 @@ fn chart_details_toggle_name(title: &str, expanded: bool) -> String {
     }
 }
 
+fn plot_group_accessible_description(unit: &str, series_semantics: &str) -> String {
+    let padding = format!(
+        "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 {unit} and the absolute values of the data minimum and maximum."
+    );
+    if series_semantics.is_empty() {
+        padding
+    } else {
+        format!("{series_semantics} {padding}")
+    }
+}
+
 fn plot_accessible_description(
     title: &str,
     unit: &str,
@@ -29056,7 +29068,7 @@ fn plot_accessible_description(
         || "No finite plotted samples; displayed axis ranges are unavailable.".to_owned(),
         |range| {
             format!(
-                "Displayed time axis: {}–{} s. Displayed Y axis range: {}–{} {unit}. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 {unit}.",
+                "Displayed time axis: {}–{} s. Displayed Y axis range: {}–{} {unit}. The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of the largest of 1 {unit} and the absolute values of the data minimum and maximum.",
                 format_retained_sample_value(range.min_time_s),
                 format_retained_sample_value(range.max_time_s),
                 format_retained_sample_value(range.min_value),
@@ -29088,22 +29100,23 @@ mod results_accessibility_tests {
         chart_details_toggle_name, chart_sample_indices, close_chart_details,
         dashboard_wire_temperature_accessible_label, format_axis_range, format_axis_ticks,
         format_compact_sample_value, format_retained_sample_value, plot_accessible_description,
-        plot_accessible_name, result_sample_copy, result_sample_details_toggle_name,
-        result_sample_exact_details_label, result_sample_focus_target_after_navigation,
-        result_sample_index, result_sample_live_description,
-        result_sample_navigation_accessible_name, result_sample_navigation_tab_stops,
-        result_sample_navigation_transition, results_chart_focus_style,
-        sample_scope_metrics_accessible_description, set_simulation_action_accessibility_disabled,
-        simulation_metric_display_label, simulation_snapshot_sample_scope,
-        toggle_result_sample_details_state, view_tab_index, EnergyDisplayUnit, PlotChartKind,
-        PlotLine, PlotLinePattern, PlotLineSampleCache, PlotRange, ResultPlotData,
-        ResultSampleDirection, ACCENT, ASSESS_ENERGY_TOLERANCE_TAB_INDEX,
-        BATTERY_CAPACITY_APPLY_TAB_INDEX, BATTERY_CAPACITY_TAB_INDEX,
-        BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX, BATTERY_CUTOFF_VOLTAGE_TAB_INDEX,
-        BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX, BATTERY_NOMINAL_VOLTAGE_TAB_INDEX,
-        BATTERY_RESISTANCE_APPLY_TAB_INDEX, BATTERY_RESISTANCE_TAB_INDEX, BLUE,
-        COMMAND_PALETTE_FIELD_TAB_INDEX, CURRENT_DENSITY_CHART_SEMANTICS, DIRECT_SAMPLE_LIMIT,
-        ENERGY_DISPLAY_UNIT_TAB_INDEX, LOAD_RESISTANCE_APPLY_TAB_INDEX, LOAD_RESISTANCE_TAB_INDEX,
+        plot_accessible_name, plot_group_accessible_description, result_sample_copy,
+        result_sample_details_toggle_name, result_sample_exact_details_label,
+        result_sample_focus_target_after_navigation, result_sample_index,
+        result_sample_live_description, result_sample_navigation_accessible_name,
+        result_sample_navigation_tab_stops, result_sample_navigation_transition,
+        results_chart_focus_style, sample_scope_metrics_accessible_description,
+        set_simulation_action_accessibility_disabled, simulation_metric_display_label,
+        simulation_snapshot_sample_scope, toggle_result_sample_details_state, view_tab_index,
+        EnergyDisplayUnit, PlotChartKind, PlotLine, PlotLinePattern, PlotLineSampleCache,
+        PlotRange, ResultPlotData, ResultSampleDirection, ACCENT,
+        ASSESS_ENERGY_TOLERANCE_TAB_INDEX, BATTERY_CAPACITY_APPLY_TAB_INDEX,
+        BATTERY_CAPACITY_TAB_INDEX, BATTERY_CUTOFF_VOLTAGE_APPLY_TAB_INDEX,
+        BATTERY_CUTOFF_VOLTAGE_TAB_INDEX, BATTERY_NOMINAL_VOLTAGE_APPLY_TAB_INDEX,
+        BATTERY_NOMINAL_VOLTAGE_TAB_INDEX, BATTERY_RESISTANCE_APPLY_TAB_INDEX,
+        BATTERY_RESISTANCE_TAB_INDEX, BLUE, COMMAND_PALETTE_FIELD_TAB_INDEX,
+        CURRENT_DENSITY_CHART_SEMANTICS, DIRECT_SAMPLE_LIMIT, ENERGY_DISPLAY_UNIT_TAB_INDEX,
+        LOAD_RESISTANCE_APPLY_TAB_INDEX, LOAD_RESISTANCE_TAB_INDEX,
         MAGNETIC_PROBE_COORDINATE_TAB_INDICES, MAGNETIC_PROBE_INFERENCE_TAB_INDEX,
         MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES, MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES,
         ORANGE, RESULTS_CHART_DETAILS_TAB_INDICES, RESULTS_CHART_TAB_INDICES,
@@ -29185,8 +29198,37 @@ mod results_accessibility_tests {
         assert!(description.contains("Data time range: 1–1 s."));
         assert!(description.contains("Displayed time axis: 0.5–1.5 s."));
         assert!(description.contains("Displayed Y axis range: 1.9–2.1 A."));
-        assert!(description.contains("5% of max magnitude floored at 1 A"));
+        assert!(description.contains(
+            "near-constant values use 5% of the largest of 1 A and the absolute values of the data minimum and maximum."
+        ));
         assert!(description.contains("every retained report sample"));
+    }
+
+    #[test]
+    fn chart_group_focus_description_preserves_series_semantics_and_adds_unit_aware_padding() {
+        let charts = [
+            ("A", "Circuit current series."),
+            ("V", "Battery and load voltage series."),
+            ("°C", "Conductor temperatures are post-step values."),
+            ("A/m²", CURRENT_DENSITY_CHART_SEMANTICS),
+        ];
+
+        for (unit, series_semantics) in charts {
+            let description = plot_group_accessible_description(unit, series_semantics);
+            assert_eq!(
+                description,
+                format!(
+                    "{series_semantics} Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 {unit} and the absolute values of the data minimum and maximum."
+                )
+            );
+            assert!(!description.contains("Displayed Y axis range:"));
+            assert!(!description.contains("rendered curve"));
+        }
+
+        assert_eq!(
+            plot_group_accessible_description("A", ""),
+            "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum."
+        );
     }
 
     #[test]
@@ -29543,7 +29585,7 @@ mod results_accessibility_tests {
     }
 
     #[test]
-    fn chart_range_padding_uses_the_near_constant_one_unit_floor() {
+    fn zero_data_uses_one_unit_magnitude_scale_before_five_percent_padding() {
         let reports = vec![report(0.0, 0.0, 47.0, 46.0), report(1.0, 0.0, 47.0, 46.0)];
         let lines = vec![PlotLine {
             label: "Current".to_owned(),
@@ -37277,7 +37319,9 @@ mod results_disclosure_focus_layout_tests {
 
             if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
                 assert!(tree.contains("Y* is the displayed axis range after plot padding"));
-                assert!(tree.contains("5% of max magnitude floored at 1 unit"));
+                assert!(tree.contains(
+                    "5% of the largest of 1 unit and the absolute values of the data minimum and maximum"
+                ));
             }
         }
     }

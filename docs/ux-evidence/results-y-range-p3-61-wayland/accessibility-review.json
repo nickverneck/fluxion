@@ -1,0 +1,255 @@
+{
+  "sizes": {
+    "1000x700": {
+      "window": [
+        1000,
+        700
+      ],
+      "charts": [
+        {
+          "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "role": "panel",
+          "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          }
+        },
+        {
+          "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+          "role": "panel",
+          "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          }
+        },
+        {
+          "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "role": "panel",
+          "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          }
+        },
+        {
+          "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "role": "panel",
+          "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          }
+        }
+      ],
+      "focused_density_chart": {
+        "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          176,
+          197,
+          602,
+          246
+        ]
+      },
+      "expanded_density_details_toggle": {
+        "name": "Hide exact data details for Wire current density chart",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          181,
+          444,
+          592,
+          31
+        ]
+      },
+      "expanded_density_details_paragraph": {
+        "name": "Wire current density chart. 3600 report samples. Series: Outbound · Cu AWG12 · average, Return · Cu AWG12 · average. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 571817.9282489502–632010.0269063985 A/m². The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate.",
+        "role": "paragraph",
+        "states": {
+          "focused": false,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": false,
+          "visible": true
+        },
+        "extents": [
+          176,
+          492,
+          602,
+          187
+        ]
+      },
+      "visible_caption_exported_as_standalone_named_node": false,
+      "energy_state_invariance": {
+        "project_title_unchanged": true,
+        "run_status_unchanged": true,
+        "sample_unchanged_during_focus": true,
+        "report_count_unchanged": true,
+        "all_eight_ledger_entries_unchanged": true
+      }
+    },
+    "1256x756": {
+      "window": [
+        1256,
+        756
+      ],
+      "charts": [
+        {
+          "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "role": "panel",
+          "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          }
+        },
+        {
+          "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.8–47.84 V",
+          "role": "panel",
+          "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          }
+        },
+        {
+          "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "role": "panel",
+          "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          }
+        },
+        {
+          "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "role": "panel",
+          "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+          "states": {
+            "focused": false,
+            "selected": false,
+            "enabled": true,
+            "showing": true,
+            "focusable": true,
+            "visible": true
+          }
+        }
+      ],
+      "focused_density_chart": {
+        "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          244,
+          197,
+          712,
+          312
+        ]
+      },
+      "expanded_density_details_toggle": {
+        "name": "Hide exact data details for Wire current density chart",
+        "role": "button",
+        "states": {
+          "focused": true,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": true,
+          "visible": true
+        },
+        "extents": [
+          253,
+          496,
+          694,
+          31
+        ]
+      },
+      "expanded_density_details_paragraph": {
+        "name": "Wire current density chart. 3600 report samples. Series: Outbound · Cu AWG12 · average, Return · Cu AWG12 · average. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 571817.9282489502–632010.0269063985 A/m². The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum. The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate.",
+        "role": "paragraph",
+        "states": {
+          "focused": false,
+          "selected": false,
+          "enabled": true,
+          "showing": true,
+          "focusable": false,
+          "visible": true
+        },
+        "extents": [
+          244,
+          548,
+          712,
+          168
+        ]
+      },
+      "visible_caption_exported_as_standalone_named_node": false,
+      "energy_state_invariance": {
+        "project_title_unchanged": true,
+        "run_status_unchanged": true,
+        "sample_unchanged_during_focus": true,
+        "report_count_unchanged": true,
+        "all_eight_ledger_entries_unchanged": true
+      }
+    }
+  },
+  "screen_reader": {
+    "orca_installed": false,
+    "spoken_focus_verified": false,
+    "limitation": "orca executable not present; exported AT-SPI Accessible.Name/Description and focused state were inspected directly."
+  }
+}

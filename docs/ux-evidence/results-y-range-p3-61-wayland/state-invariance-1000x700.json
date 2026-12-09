@@ -1,0 +1,44 @@
+{
+  "size": "1000x700",
+  "before_focus": {
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "run_status": "Complete · reached t = 3600.000 s",
+    "selected_sample": "Sample 3598 of 3600 · t = 3598 s",
+    "report_count": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+    "ledger_entries": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ]
+  },
+  "after_focus": {
+    "project_title": "ElectroCAD - 48 V discharge bench",
+    "run_status": "Complete · reached t = 3600.000 s",
+    "selected_sample": "Sample 3598 of 3600 · t = 3598 s",
+    "report_count": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+    "ledger_entries": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ]
+  },
+  "checks": {
+    "project_title_unchanged": true,
+    "run_status_unchanged": true,
+    "sample_unchanged_during_focus": true,
+    "report_count_unchanged": true,
+    "all_eight_ledger_entries_unchanged": true
+  },
+  "all_pass": true,
+  "note": "The script intentionally selected the previous report before state_before_focus; this comparison covers subsequent Tab/Shift+Tab and disclosure focus actions only."
+}

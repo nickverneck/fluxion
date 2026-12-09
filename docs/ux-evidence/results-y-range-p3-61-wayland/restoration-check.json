@@ -1,0 +1,82 @@
+{
+  "checks": {
+    "monitor_configuration_unchanged": true,
+    "active_workspace_unchanged": true,
+    "workspace_layout_and_window_counts_restored": true,
+    "original_non_test_clients_preserved": true,
+    "test_workbench_client_closed": true,
+    "cursor_restored": true,
+    "toolkit_accessibility_false_before_and_after": true,
+    "screen_reader_preference_false_before_and_after": true,
+    "atspi_status_false_before_and_after": true,
+    "test_process_exited": true
+  },
+  "all_pass": true,
+  "note": "AT-SPI IsEnabled was temporarily set true for native tree inspection, then returned to false. Orca was unavailable. Chrome title may change with its live quote; original PID/class/workspace/size remained identical.",
+  "monitor_before": [
+    [
+      "HDMI-A-1",
+      3840,
+      2160,
+      0,
+      0,
+      1,
+      0,
+      4
+    ]
+  ],
+  "monitor_after": [
+    [
+      "HDMI-A-1",
+      3840,
+      2160,
+      0,
+      0,
+      1,
+      0,
+      4
+    ]
+  ],
+  "client_identities_before": [
+    [
+      1038,
+      "com.mitchellh.ghostty",
+      1,
+      [
+        3796,
+        2116
+      ]
+    ],
+    [
+      628737,
+      "google-chrome",
+      2,
+      [
+        3796,
+        2116
+      ]
+    ]
+  ],
+  "client_identities_after": [
+    [
+      1038,
+      "com.mitchellh.ghostty",
+      1,
+      [
+        3796,
+        2116
+      ]
+    ],
+    [
+      628737,
+      "google-chrome",
+      2,
+      [
+        3796,
+        2116
+      ]
+    ]
+  ],
+  "cursor_before": "3839, 1080",
+  "cursor_after": "3839, 1080"
+}
