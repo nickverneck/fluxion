@@ -1,0 +1,71 @@
+{
+  "source_sha256": "b5adbfe6bdf12571574ccb200b1c73b441fb944b88c9c696a19810118ff3e7db",
+  "comparisons": [
+    {
+      "size": "1000x700",
+      "pre_blank_selection": [
+        "Battery: 48 V · 20 Ah"
+      ],
+      "post_blank_selection": [
+        "Battery: 48 V · 20 Ah"
+      ],
+      "pre_blank_focused_nodes": [
+        "Battery terminal positive X coordinate in project-space metres"
+      ],
+      "post_blank_focused_nodes": [
+        "ElectroCAD - Disposable native magnetic-probe chip overlap fixture"
+      ],
+      "chip_bounds_before": [
+        433,
+        226,
+        197,
+        29
+      ],
+      "chip_bounds_after": [
+        433,
+        226,
+        197,
+        29
+      ],
+      "viewport_pixel_crop_before_after": {
+        "changed_pixels": 0,
+        "bbox": null
+      },
+      "pointer_event_label": "blank-area UInput click inside chip left padding"
+    },
+    {
+      "size": "1256x756",
+      "pre_blank_selection": [
+        "Battery: 48 V · 20 Ah"
+      ],
+      "post_blank_selection": [
+        "Battery: 48 V · 20 Ah"
+      ],
+      "pre_blank_focused_nodes": [
+        "Battery terminal positive X coordinate in project-space metres"
+      ],
+      "post_blank_focused_nodes": [
+        "ElectroCAD - Disposable native magnetic-probe chip overlap fixture"
+      ],
+      "chip_bounds_before": [
+        533,
+        226,
+        197,
+        29
+      ],
+      "chip_bounds_after": [
+        533,
+        226,
+        197,
+        29
+      ],
+      "viewport_pixel_crop_before_after": {
+        "changed_pixels": 0,
+        "bbox": null
+      },
+      "pointer_event_label": "blank-area UInput click inside chip left padding"
+    }
+  ],
+  "camera_invariance_method": "Exact pixel equality of the viewport crop from before and after the blank chip click.",
+  "limits": "The blank-area click did not intersect a component or route; it left selection/camera unchanged and moved focus from the focused terminal X field to the application frame. Prior native P2 #63 evidence separately records a chip-surface click over the Return route selecting that wire."
+}

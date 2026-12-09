@@ -2277,6 +2277,8 @@ mod magnetic_probe_canvas_bounds_tests {
 
     #[test]
     fn magnetic_probe_overlay_moves_around_terminal_points_and_respects_small_bounds() {
+        // Synthetic 620×500 geometry stress layout. Supported-size UI tests
+        // below use the measured TestPlatform canvas bounds instead.
         let bounds = CanvasBounds::new(0.0, 0.0, 620.0, 500.0);
         let markers = [
             (ComponentTerminalId::BatteryPositive, 110.0, 104.0),
@@ -2338,6 +2340,8 @@ mod magnetic_probe_canvas_bounds_tests {
 
     #[test]
     fn edge_clipped_terminal_marker_is_returned_and_rejects_overlapping_chip_slot() {
+        // Keep this fixed synthetic canvas as a focused edge-clipping stress
+        // case; the supported-size UI layouts are exercised separately.
         let bounds = CanvasBounds::new(0.0, 0.0, 620.0, 500.0);
         let geometry = review_geometry();
         let ids = ProjectComponentIds::fixed_model_defaults();
@@ -37818,7 +37822,7 @@ mod magnetic_probe_panel_layout_tests {
         MagneticProbeViewportStatus, Project, ProjectComponentIds, ProjectGeometry,
         RouteAttachment, RouteEndpoint, StoredRouteCurrentDirection, TerminalLocation,
         TerminalRef, Workbench, MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX,
-        MAGNETIC_PROBE_OVERLAY_WIDTH_PX,
+        MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX, MAGNETIC_PROBE_OVERLAY_WIDTH_PX,
         ROUTE_ONLY_VIEWPORT_BADGE,
     };
     use crate::viewport::RouteEnvelopeStatus;
@@ -37838,6 +37842,39 @@ mod magnetic_probe_panel_layout_tests {
         for _ in 0..3 {
             draw(visual);
         }
+    }
+
+    fn viewport_canvas_bounds_from_test(
+        visual: &mut VisualTestContext,
+    ) -> viewport::CanvasBounds {
+        let canvas = visual
+            .debug_bounds("viewport-canvas-input")
+            .expect("viewport canvas has painted bounds");
+        viewport::CanvasBounds::new(
+            canvas.origin.x.0,
+            canvas.origin.y.0,
+            canvas.size.width.0,
+            canvas.size.height.0,
+        )
+    }
+
+    fn install_measured_viewport_canvas_bounds(
+        view: &gpui::Entity<Workbench>,
+        visual: &mut VisualTestContext,
+    ) -> viewport::CanvasBounds {
+        // Results replaces the viewport canvas. Measure only after the test
+        // has selected the visible viewport so a stale hidden-canvas size
+        // cannot leak into the placement fixture.
+        draw_settled(visual);
+        let bounds = viewport_canvas_bounds_from_test(visual);
+        visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                workbench.viewport_canvas_bounds.set(Some(bounds));
+                cx.notify();
+            })
+        });
+        draw_settled(visual);
+        bounds
     }
 
     fn overlay_invariant(view: &gpui::Entity<Workbench>, visual: &mut VisualTestContext) -> String {
@@ -37931,6 +37968,24 @@ mod magnetic_probe_panel_layout_tests {
         )
     }
 
+    fn native_overlap_fixture_geometry() -> ProjectGeometry {
+        let point = |x, y, z| Point3::from_meters(x, y, z).unwrap();
+        ProjectGeometry::new(
+            Polyline3::new(vec![
+                point(0.0, 0.0, 0.0),
+                point(0.0, 0.0, 2.0),
+                point(1.0, 0.0, 2.0),
+            ])
+            .unwrap(),
+            Polyline3::new(vec![
+                point(0.0, 0.05, 0.0),
+                point(0.0, 0.05, 2.0),
+                point(1.0, 0.05, 2.0),
+            ])
+            .unwrap(),
+        )
+    }
+
     fn complete_direction_attachments(ids: &ProjectComponentIds) -> Vec<RouteAttachment> {
         vec![
             RouteAttachment::new(
@@ -38021,13 +38076,10 @@ mod magnetic_probe_panel_layout_tests {
                     workbench
                         .camera
                         .set(viewport::CameraState::for_project_geometry(&geometry).unwrap());
-                    workbench
-                        .viewport_canvas_bounds
-                        .set(Some(viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0)));
                     cx.notify();
                 })
             });
-            draw_settled(visual);
+            let _ = install_measured_viewport_canvas_bounds(&view, visual);
 
             let badge = visual
                 .debug_bounds("viewport-status-badge")
@@ -38159,17 +38211,14 @@ mod magnetic_probe_panel_layout_tests {
                     workbench
                         .camera
                         .set(viewport::CameraState::for_project_geometry(&geometry).unwrap());
-                    // TestPlatform does not initialize wgpu. Supply logical canvas
-                    // bounds to exercise the same pure frustum gate used by draw.
-                    workbench
-                        .viewport_canvas_bounds
-                        .set(Some(viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0)));
+                    // TestPlatform does not initialize wgpu. Supply the measured
+                    // logical canvas bounds to exercise the same pure frustum gate.
                     workbench.selected_result_sample = 1;
                     workbench.show_results = false;
                     cx.notify();
                 })
             });
-            draw_settled(visual);
+            let _ = install_measured_viewport_canvas_bounds(&view, visual);
 
             let before = overlay_invariant(&view, visual);
             let ready_status = visual.update(|_, cx| {
@@ -38329,13 +38378,12 @@ mod magnetic_probe_panel_layout_tests {
                     camera.snap_to_axis(viewport::AxisSide::PositiveZ);
                     workbench.terminal_locations = locations;
                     workbench.camera.set(camera);
-                    workbench
-                        .viewport_canvas_bounds
-                        .set(Some(viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0)));
+                    workbench.viewport_canvas_bounds.set(None);
                     workbench.show_results = false;
                     cx.notify();
                 })
             });
+            let _canvas_bounds = install_measured_viewport_canvas_bounds(&view, visual);
             let before = overlay_invariant(&view, visual);
             draw_settled(visual);
             assert_eq!(
@@ -38435,6 +38483,198 @@ mod magnetic_probe_panel_layout_tests {
     }
 
     #[gpui::test]
+    fn native_overlap_fixture_rejects_top_left_chip_candidate_at_measured_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            install_result_with_directions(&view, visual, [None, None]);
+
+            let ids = visual.read_entity(&view, |workbench, _| workbench.component_ids.clone());
+            let locations = [
+                (
+                    ids.battery().clone(),
+                    ComponentTerminalId::BatteryPositive,
+                    [-10.0, 10.0, 0.0],
+                ),
+                (
+                    ids.battery().clone(),
+                    ComponentTerminalId::BatteryNegative,
+                    [10.0, -10.0, 0.0],
+                ),
+            ]
+            .into_iter()
+            .map(|(component_id, terminal_id, coordinates)| {
+                TerminalLocation::new(
+                    TerminalRef::new(component_id, terminal_id),
+                    Point3::from_meters(coordinates[0], coordinates[1], coordinates[2]).unwrap(),
+                )
+            })
+            .collect::<Vec<_>>();
+            let geometry = native_overlap_fixture_geometry();
+            let mut camera = viewport::CameraState::for_project_layout(
+                Some(&geometry),
+                &locations,
+            )
+            .unwrap();
+            camera.snap_to_axis(viewport::AxisSide::PositiveZ);
+            // A 5 logical-pixel downward middle-pan places the upper-left
+            // anchor outline into the reserved top-left card footprint at
+            // both measured viewport sizes.
+            camera.pan(0.0, 5.0);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.project_geometry = Some(geometry.clone());
+                    workbench.geometry_revision = workbench.geometry_revision.wrapping_add(1);
+                    workbench.terminal_locations = locations.clone();
+                    workbench.camera.set(camera);
+                    workbench.viewport_canvas_bounds.set(None);
+                    workbench.show_results = false;
+                    cx.notify();
+                })
+            });
+            let before = overlay_invariant(&view, visual);
+            let canvas_bounds = install_measured_viewport_canvas_bounds(&view, visual);
+            assert_eq!(
+                overlay_invariant(&view, visual),
+                before,
+                "the overlap fixture leaves project and completed simulation state unchanged"
+            );
+            let markers = viewport::terminal_marker_centers_in_layout(
+                camera,
+                canvas_bounds,
+                Some(&geometry),
+                &locations,
+                MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX,
+            );
+            let (_, marker_x, marker_y) = markers
+                .iter()
+                .copied()
+                .find(|(terminal_id, _, _)| {
+                    *terminal_id == ComponentTerminalId::BatteryPositive
+                })
+                .expect("the fixture's BatteryPositive point is in the camera frustum");
+            let card_width = MAGNETIC_PROBE_OVERLAY_WIDTH_PX
+                .min(canvas_bounds.logical_size().0 - 32.0);
+            let marker_extent = viewport::TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX;
+            let overlaps_original_candidate = marker_x + marker_extent > 16.0
+                && marker_x - marker_extent < 16.0 + card_width
+                && marker_y + marker_extent > 90.0
+                && marker_y - marker_extent
+                    < 90.0 + MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX;
+            assert_eq!(
+                magnetic_probe_overlay_origin(canvas_bounds, &[]),
+                Some((16.0, 90.0)),
+                "the marker-free viewport initially uses the upper-left chip candidate"
+            );
+            assert!(
+                overlaps_original_candidate,
+                "native fixture must project BatteryPositive outline across the top-left candidate at {width}×{height}: canvas={canvas_bounds:?}, marker=({marker_x:.1},{marker_y:.1})"
+            );
+            let relocated = magnetic_probe_overlay_origin(canvas_bounds, &markers)
+                .expect("other marker-free slots remain available for the chip");
+            let expected_relocated = if width < 1_100.0 {
+                (256.0, 90.0)
+            } else {
+                (288.0, 90.0)
+            };
+            assert_eq!(
+                relocated,
+                expected_relocated,
+                "the top-left candidate is rejected and the measured supported canvas uses its next clear slot"
+            );
+            eprintln!(
+                "native-overlap fixture at {width}×{height}: canvas={canvas_bounds:?}, BatteryPositive=({marker_x:.1},{marker_y:.1}), relocated={relocated:?}"
+            );
+            let canvas = visual
+                .debug_bounds("viewport-canvas-input")
+                .expect("the native overlap fixture canvas is visible");
+            let status_key = visual.update(|_, cx| {
+                let workbench = view.read(cx);
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("the overlap fixture installs a completed result");
+                let preview = magnetic_probe_preview_status(
+                    workbench.project_geometry.as_ref(),
+                    &result.reports,
+                    workbench.selected_result_sample,
+                    [
+                        workbench.magnetic_probe_coordinates_m[0].as_str(),
+                        workbench.magnetic_probe_coordinates_m[1].as_str(),
+                        workbench.magnetic_probe_coordinates_m[2].as_str(),
+                    ],
+                    workbench.magnetic_probe_directions,
+                );
+                magnetic_probe_viewport_status(
+                    Some(&preview),
+                    [
+                        workbench.magnetic_probe_coordinates_m[0].as_str(),
+                        workbench.magnetic_probe_coordinates_m[1].as_str(),
+                        workbench.magnetic_probe_coordinates_m[2].as_str(),
+                    ],
+                    workbench.project_geometry.as_ref(),
+                    &workbench.terminal_locations,
+                    workbench.camera.get(),
+                    workbench.viewport_canvas_bounds.get(),
+                )
+                .expect("the installed result provides a probe status")
+                .selector_key()
+                .to_owned()
+            });
+            let ui_layout = visual.read_entity(&view, |workbench, _| {
+                let bounds = workbench.viewport_canvas_bounds.get().unwrap();
+                let markers = viewport::terminal_marker_centers_in_layout(
+                    workbench.camera.get(),
+                    bounds,
+                    workbench.project_geometry.as_ref(),
+                    &workbench.terminal_locations,
+                    MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX,
+                );
+                (bounds, markers.clone(), magnetic_probe_overlay_origin(bounds, &markers))
+            });
+            eprintln!("rendered overlap UI status={status_key}, bounds/markers/origin={ui_layout:?}");
+            let chip = match status_key.as_str() {
+                "ready" => visual.debug_bounds("magnetic-probe-viewport-status-ready"),
+                "no-geometry" => {
+                    visual.debug_bounds("magnetic-probe-viewport-status-no-geometry")
+                }
+                "no-report" => visual.debug_bounds("magnetic-probe-viewport-status-no-report"),
+                "directions-required" => {
+                    visual.debug_bounds("magnetic-probe-viewport-status-directions-required")
+                }
+                "invalid-probe" => {
+                    visual.debug_bounds("magnetic-probe-viewport-status-invalid-probe")
+                }
+                "sample-error" => {
+                    visual.debug_bounds("magnetic-probe-viewport-status-sample-error")
+                }
+                "invalid-field" => {
+                    visual.debug_bounds("magnetic-probe-viewport-status-invalid-field")
+                }
+                "zero-field" => visual.debug_bounds("magnetic-probe-viewport-status-zero-field"),
+                "outside-framing" => {
+                    visual.debug_bounds("magnetic-probe-viewport-status-outside-framing")
+                }
+                "framing-unavailable" => {
+                    visual.debug_bounds("magnetic-probe-viewport-status-framing-unavailable")
+                }
+                unknown => panic!("unexpected magnetic probe status selector {unknown}"),
+            }
+            .unwrap_or_else(|| {
+                panic!("magnetic probe status {status_key} has no visible chip at {width}×{height}")
+            });
+            assert!(
+                (chip.origin.x.0 - canvas.origin.x.0 - relocated.0).abs() <= 1.0
+                    && (chip.origin.y.0 - canvas.origin.y.0 - relocated.1).abs() <= 1.0,
+                "the visible chip uses the measured-canvas relocation: canvas={canvas:?}, chip={chip:?}, expected={relocated:?}"
+            );
+        }
+    }
+
+    #[gpui::test]
     fn no_glyph_probe_chip_moves_clear_of_a_marker_at_supported_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             let mut app = TestAppContext::single();
@@ -38454,13 +38694,22 @@ mod magnetic_probe_panel_layout_tests {
             let geometry = visual.read_entity(&view, |workbench, _| {
                 workbench.project_geometry.clone().unwrap()
             });
-            let bounds = viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0);
             let mut camera = viewport::CameraState::for_project_layout(
                 Some(&geometry),
                 std::slice::from_ref(&location),
             )
             .unwrap();
             camera.snap_to_axis(viewport::AxisSide::PositiveZ);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.terminal_locations = vec![location.clone()];
+                    workbench.camera.set(camera);
+                    workbench.viewport_canvas_bounds.set(None);
+                    workbench.show_results = false;
+                    cx.notify();
+                })
+            });
+            let bounds = install_measured_viewport_canvas_bounds(&view, visual);
             let initial = viewport::terminal_marker_centers_in_layout(
                 camera,
                 bounds,
@@ -38548,14 +38797,14 @@ mod magnetic_probe_panel_layout_tests {
                 Some((16.0, 90.0)),
                 "the overlapped top-left candidate must be rejected"
             );
+            let relocated = magnetic_probe_overlay_origin(bounds, &marker_centers)
+                .expect("a safe chip slot remains available");
 
             visual.update(|_, cx| {
                 view.update(cx, |workbench, cx| {
                     workbench.terminal_locations = vec![location.clone()];
                     workbench.camera.set(camera);
-                    workbench
-                        .viewport_canvas_bounds
-                        .set(Some(viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0)));
+                    workbench.viewport_canvas_bounds.set(Some(bounds));
                     workbench.show_results = false;
                     cx.notify();
                 })
@@ -38567,19 +38816,19 @@ mod magnetic_probe_panel_layout_tests {
                 before,
                 "relocating the chip preserves design and completed simulation state at {width}×{height}"
             );
-            let panel = visual
-                .debug_bounds("viewport-panel")
-                .expect("main viewport is visible");
+            let canvas = visual
+                .debug_bounds("viewport-canvas-input")
+                .expect("main viewport canvas is visible");
             let chip = visual
                 .debug_bounds("magnetic-probe-viewport-status-directions-required")
                 .expect("the collision-free no-glyph chip is visible");
             assert!(
-                (chip.origin.x.0 - panel.origin.x.0 - 16.0).abs() > 1.0
-                    || (chip.origin.y.0 - panel.origin.y.0 - 90.0).abs() > 1.0,
+                (chip.origin.x.0 - canvas.origin.x.0 - relocated.0).abs() <= 1.0
+                    && (chip.origin.y.0 - canvas.origin.y.0 - relocated.1).abs() <= 1.0,
                 "the visible chip moved away from the marker-overlap position at {width}×{height}"
             );
-            let local_chip_left = chip.origin.x.0 - panel.origin.x.0;
-            let local_chip_top = chip.origin.y.0 - panel.origin.y.0;
+            let local_chip_left = chip.origin.x.0 - canvas.origin.x.0;
+            let local_chip_top = chip.origin.y.0 - canvas.origin.y.0;
             let clearance = outer_extent + 24.0;
             for (_, center_x, center_y) in marker_centers {
                 let chip_right = local_chip_left + chip.size.width.0;
@@ -38592,15 +38841,19 @@ mod magnetic_probe_panel_layout_tests {
                     "relocated chip stays clear of the rendered terminal outline plus gap"
                 );
             }
-            let picked = viewport::pick_viewport_target_at_window_point_in_layout(
-                camera,
-                bounds,
-                marker_x,
-                marker_y,
-                Some(&geometry),
-                std::slice::from_ref(&location),
-                DischargeRoleId::Battery,
-            );
+            let picked = bounds
+                .window_point_from_local(marker_x, marker_y)
+                .and_then(|(window_x, window_y)| {
+                    viewport::pick_viewport_target_at_window_point_in_layout(
+                        camera,
+                        bounds,
+                        window_x,
+                        window_y,
+                        Some(&geometry),
+                        std::slice::from_ref(&location),
+                        DischargeRoleId::Battery,
+                    )
+                });
             assert_eq!(
                 picked,
                 Some(viewport::ViewportPick::Terminal(

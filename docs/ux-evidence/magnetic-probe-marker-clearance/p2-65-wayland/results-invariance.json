@@ -1,0 +1,371 @@
+{
+  "source_sha256": "b5adbfe6bdf12571574ccb200b1c73b441fb944b88c9c696a19810118ff3e7db",
+  "fixture_sha256": "a5abcce1dbaae28b610edb0b644cc61cb40a94875decde35bac35ecc09512bfc",
+  "snapshots": [
+    "run-after-1000x700.json",
+    "results-after-marker-click-1000x700.json",
+    "results-after-marker-click-1256x756.json"
+  ],
+  "comparisons": [
+    {
+      "against": "results-after-marker-click-1000x700.json",
+      "equal": true,
+      "count_before": 52,
+      "count_after": 52,
+      "differences": []
+    },
+    {
+      "against": "results-after-marker-click-1256x756.json",
+      "equal": true,
+      "count_before": 52,
+      "count_after": 52,
+      "differences": []
+    }
+  ],
+  "baseline_results_nodes": [
+    {
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "role": "panel",
+      "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Energy display units",
+      "role": "panel",
+      "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "joules (J) selected for energy display",
+      "role": "radio button",
+      "enabled": true,
+      "selected": true
+    },
+    {
+      "name": "Use watt-hours (Wh) for energy display",
+      "role": "radio button",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Use kilowatt-hours (kWh) for energy display",
+      "role": "radio button",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+      "role": "panel",
+      "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Show exact data details for Current chart",
+      "role": "button",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+      "role": "panel",
+      "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Show exact data details for Terminal/load chart",
+      "role": "button",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+      "role": "panel",
+      "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Show exact data details for Wire temp chart",
+      "role": "button",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+      "role": "panel",
+      "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Show exact data details for Wire current density chart",
+      "role": "button",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Selected sample values",
+      "role": "panel",
+      "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Polarization voltage: disabled (no branch)",
+      "role": "paragraph",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+      "role": "paragraph",
+      "description": "Endpoint magnitude of conventional current divided by each wire's nominal bare AWG cross-sectional area. This is a lumped average, not a spatial field or a direction; the local infinite-cylinder Jz preview is separate.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Show exact sample values",
+      "role": "button",
+      "description": "Show exact shortest round-trip f64 electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter from this retained sample. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals remain separate.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Analytical magnetic field probe",
+      "role": "panel",
+      "description": "Samples the selected retained report current as steady at its report endpoint using ideal zero-radius filament routes in vacuum. Complete declared battery and load terminal attachments infer route directions; manual selections override them. Attachments do not establish physical contact. This is not an induction or transient Maxwell solution.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Magnetic-field probe X coordinate",
+      "role": "entry",
+      "description": "Enter a finite X coordinate in SI meters for the analytical magnetic-field probe.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Magnetic-field probe Y coordinate",
+      "role": "entry",
+      "description": "Enter a finite Y coordinate in SI meters for the analytical magnetic-field probe.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Magnetic-field probe Z coordinate",
+      "role": "entry",
+      "description": "Enter a finite Z coordinate in SI meters for the analytical magnetic-field probe.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Outbound current direction, inferred from declared attachments",
+      "role": "panel",
+      "description": "Select the conventional current direction relative to the Outbound route's stored vertex order. This value is inferred from declared attachments; manual selection overrides an inference from complete declared terminal attachments.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Return current direction, inferred from declared attachments",
+      "role": "panel",
+      "description": "Select the conventional current direction relative to the Return route's stored vertex order. This value is inferred from declared attachments; manual selection overrides an inference from complete declared terminal attachments.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Field unavailable at this probe: the nonzero-current finite-segment field is singular on the segment. No zero value is substituted.",
+      "role": "paragraph",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Local round-conductor surface preview",
+      "role": "panel",
+      "description": "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Local round-conductor surface preview",
+      "role": "heading",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Conductor used by local round-conductor preview",
+      "role": "panel",
+      "description": "Choose the outbound or return conductor for this read-only local preview.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Selected report local conductor surface values",
+      "role": "panel",
+      "description": "Report 3600 of 3600. Exact retained report time = 3600 s; exact current magnitude = 1.990716734580768 A. Local +Z follows conventional current. Outbound conductor, AWG 12. Exact nominal bare radius = 0.001026262694246974 m; exact post-step simulation wire temperature = 25.326944522055662 °C. Wire temperature is display only and is not used by this reference-temperature preview. Copper IACS / standard annealed conductor · EM reference 20.0 °C. Carrier density is an ideal free-electron estimate (1 electron/atom), not measured; source-property limits are below.. Exact computed surface values: Jz = 601648.0457009459 A/m²; Electron drift = -0.00004457256958724943 m/s; Ez = 0.010373013955930007 V/m; Bθ · self-field = 0.0003879546134683631 T; Sr · outward + = -3.2024032585094298 W/m²; Joule heating = 0.02064973247010972 W/m.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Jz: 601648.05 A/m²",
+      "role": "panel",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Electron drift: -4.457257e-5 m/s",
+      "role": "panel",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Ez: 0.010373014 V/m",
+      "role": "panel",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Bθ · self-field: 3.8795461e-4 T",
+      "role": "panel",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Sr · outward +: -3.2024033 W/m²",
+      "role": "panel",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Joule heating: 0.020649732 W/m",
+      "role": "panel",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.",
+      "role": "comment",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Material profile provenance and references",
+      "role": "comment",
+      "description": "EM profile ID: copper_iacs_round_conductor_em_v1. Carrier-density assumption: ideal free-electron estimate assuming one conduction electron per copper atom. Carrier-density uncertainty and limits: This is an ideal free-electron count, not a measured carrier density; no uncertainty is assigned to the model assumption. The mass density and atomic weight are rounded reference values.. Base-property profile ID: copper_iacs_standard_annealed_v1. Base-property profile: Copper IACS / standard annealed conductor. Provenance: IACS standard annealed copper electrical reference; density from the same conductor reference; specific heat is a room-temperature elemental-copper proxy. The resistance coefficient is applied to nominal 20 °C geometry without a separate thermal-expansion correction.. Base-property uncertainty and limits: The cited sources do not state formal measurement uncertainties for these profile values. The NBS table values and JANAF heat-capacity point are rounded references, not lot-specific measurements.. Base-property source references: NBS Handbook 100, Copper Wire Tables (1966): https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf; NIST Chemistry WebBook / JANAF copper heat capacity: https://webbook.nist.gov/cgi/inchi?ID=C7440508&Table=on&Type=JANAFS. Carrier-density source references: NIST Atomic Weights and Isotopic Compositions for Copper: https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Cu; NIST elemental data index for copper ground-state configuration: https://physics.nist.gov/cgi-bin/Elements/elInfo.pl?element=29; NIST CODATA 2022, exact Avogadro constant: https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Run energy ledger",
+      "role": "panel",
+      "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Energy ledger entries, values in J; stored in joules",
+      "role": "list",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Battery chemical decrease: 343995.8797371008 J",
+      "role": "list item",
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Battery internal-resistance heat: 1141.3306836044464 J",
+      "role": "list item",
+      "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Battery polarization-resistor heat: 0 J",
+      "role": "list item",
+      "description": "Positive means heat generated in the optional polarization resistor leaves the accounting boundary; battery thermal storage is not modeled.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Polarization-capacitor stored energy change: 0 J",
+      "role": "list item",
+      "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Load energy: 342399.2050813232 J",
+      "role": "list item",
+      "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Wire stored heat · aggregate: 22.221202244263974 J",
+      "role": "list item",
+      "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+      "role": "list item",
+      "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Numerical residual: 0.000000008961194453149801 J",
+      "role": "list item",
+      "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Residual tolerance assessment in joules",
+      "role": "panel",
+      "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Absolute tolerance · J",
+      "role": "entry",
+      "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Relative tolerance · fraction",
+      "role": "entry",
+      "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "NO LIMIT · choose and apply both tolerances",
+      "role": "panel",
+      "description": "Tolerance assessment applies only to this energy-ledger residual; it does not validate model fidelity.",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "enabled": true,
+      "selected": false
+    },
+    {
+      "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+      "role": "panel",
+      "enabled": true,
+      "selected": false
+    }
+  ]
+}

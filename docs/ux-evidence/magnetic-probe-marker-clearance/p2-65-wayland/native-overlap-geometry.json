@@ -1,0 +1,192 @@
+{
+  "source_sha256": "b5adbfe6bdf12571574ccb200b1c73b441fb944b88c9c696a19810118ff3e7db",
+  "release_binary_sha256": "cfed6e6929212de3e8f65d888b247befa1e5d5fdc0999818de5d9936c412cdf8",
+  "fixture_sha256": "a5abcce1dbaae28b610edb0b644cc61cb40a94875decde35bac35ecc09512bfc",
+  "fixture_camera": "+Z snap, 5 px downward middle drag",
+  "items": [
+    {
+      "window": "1000x700",
+      "window_origin": [
+        1420,
+        730
+      ],
+      "canvas_bounds_window_local": [
+        177,
+        136,
+        600,
+        344
+      ],
+      "terminal": "BatteryPositive",
+      "marker_pixel_fill_color_rgb": [
+        255,
+        171,
+        182
+      ],
+      "marker_fill_bounds_window_local_inclusive": [
+        372,
+        217,
+        386,
+        230
+      ],
+      "marker_center_window_local_pixels": [
+        378.83,
+        223.34
+      ],
+      "marker_center_canvas_local_pixels": [
+        201.83,
+        87.34
+      ],
+      "single_marker_outer_diamond_radius_logical_px": 9.45,
+      "hypothetical_initial_chip_bounds_canvas_local": [
+        16,
+        90,
+        260,
+        40
+      ],
+      "hypothetical_initial_chip_bounds_window_local": [
+        193,
+        226,
+        260,
+        40
+      ],
+      "actual_chip_bounds_window_local": [
+        433,
+        226,
+        197,
+        29
+      ],
+      "actual_chip_bounds_canvas_local": [
+        256,
+        90,
+        197,
+        29
+      ],
+      "marker_pick_window_local": [
+        379,
+        223
+      ],
+      "marker_pick_screen_global": [
+        1799,
+        953
+      ],
+      "blank_chip_click_window_local": [
+        437,
+        239
+      ],
+      "blank_chip_click_screen_global": [
+        1857,
+        969
+      ],
+      "blank_click_was_inside_unlabeled_left_padding": true,
+      "viewport_pixel_diff_before_after_blank_click": {
+        "changed_pixels": 0,
+        "bbox": null
+      },
+      "outer_diamond_bounds_window_local": [
+        369.38,
+        213.89,
+        18.9,
+        18.9
+      ],
+      "outer_diamond_aabb_intersection_window_local": [
+        369.38,
+        226,
+        18.9,
+        6.79
+      ],
+      "outline_intersects_initial_chip_candidate": true
+    },
+    {
+      "window": "1256x756",
+      "window_origin": [
+        100,
+        100
+      ],
+      "canvas_bounds_window_local": [
+        245,
+        136,
+        710,
+        396
+      ],
+      "terminal": "BatteryPositive",
+      "marker_pixel_fill_color_rgb": [
+        255,
+        171,
+        182
+      ],
+      "marker_fill_bounds_window_local_inclusive": [
+        480,
+        230,
+        494,
+        243
+      ],
+      "marker_center_window_local_pixels": [
+        487.0,
+        236.74
+      ],
+      "marker_center_canvas_local_pixels": [
+        242.0,
+        100.74
+      ],
+      "single_marker_outer_diamond_radius_logical_px": 9.45,
+      "hypothetical_initial_chip_bounds_canvas_local": [
+        16,
+        90,
+        260,
+        40
+      ],
+      "hypothetical_initial_chip_bounds_window_local": [
+        261,
+        226,
+        260,
+        40
+      ],
+      "actual_chip_bounds_window_local": [
+        533,
+        226,
+        197,
+        29
+      ],
+      "actual_chip_bounds_canvas_local": [
+        288,
+        90,
+        197,
+        29
+      ],
+      "marker_pick_window_local": [
+        487,
+        237
+      ],
+      "marker_pick_screen_global": [
+        587,
+        337
+      ],
+      "blank_chip_click_window_local": [
+        537,
+        239
+      ],
+      "blank_chip_click_screen_global": [
+        637,
+        339
+      ],
+      "blank_click_was_inside_unlabeled_left_padding": true,
+      "viewport_pixel_diff_before_after_blank_click": {
+        "changed_pixels": 0,
+        "bbox": null
+      },
+      "outer_diamond_bounds_window_local": [
+        477.55,
+        227.29,
+        18.9,
+        18.9
+      ],
+      "outer_diamond_aabb_intersection_window_local": [
+        477.55,
+        227.29,
+        18.9,
+        18.9
+      ],
+      "outline_intersects_initial_chip_candidate": true
+    }
+  ]
+}
