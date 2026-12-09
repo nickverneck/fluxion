@@ -36832,7 +36832,7 @@ mod results_disclosure_focus_layout_tests {
                     workbench.run.result.as_ref().map(|result| (
                         result.time_s,
                         result.current_a,
-                        result.ledger.clone(),
+                        result.ledger,
                         result.residual_j,
                         result.reports.clone(),
                     )),
@@ -36846,9 +36846,9 @@ mod results_disclosure_focus_layout_tests {
 
     fn check_chart_group_focus_at_size(width: f32, height: f32) {
         let mut app = TestAppContext::single();
-        let (view, mut visual) = app.add_window_view(Workbench::new);
+        let (view, visual) = app.add_window_view(Workbench::new);
         visual.simulate_resize(size(px(width), px(height)));
-        draw(&mut visual);
+        draw(visual);
 
         let result = completed_result();
         visual.update(|_, cx| {
@@ -36862,7 +36862,7 @@ mod results_disclosure_focus_layout_tests {
                 cx.notify();
             })
         });
-        draw_settled(&mut visual);
+        draw_settled(visual);
         let (chart_focus, next_sample_focus) = visual.read_entity(&view, |workbench, _| {
             (
                 workbench.results_chart_focus.clone(),
@@ -36875,7 +36875,7 @@ mod results_disclosure_focus_layout_tests {
             "results-temperature-chart",
             "results-current-density-chart",
         ];
-        let before = overlay_invariant(&view, &mut visual);
+        let before = overlay_invariant(&view, visual);
 
         // Enter the first chart with a real Tab from the preceding sample
         // navigation stop, exercising the same global key path under review.
@@ -36884,13 +36884,13 @@ mod results_disclosure_focus_layout_tests {
         });
         visual.run_until_parked();
         visual.simulate_keystrokes("tab");
-        draw_settled(&mut visual);
+        draw_settled(visual);
         assert!(visual.update(|window, _| chart_focus[0].is_focused(window)));
-        assert_focused_results_chart_visible(&mut visual, &view, selectors[0], width, height);
+        assert_focused_results_chart_visible(visual, &view, selectors[0], width, height);
 
         for index in 1..chart_focus.len() {
             focus_chart_by_key(
-                &mut visual,
+                visual,
                 &view,
                 &chart_focus[index],
                 selectors[index],
@@ -36901,7 +36901,7 @@ mod results_disclosure_focus_layout_tests {
         }
         for index in (0..chart_focus.len() - 1).rev() {
             focus_chart_by_key(
-                &mut visual,
+                visual,
                 &view,
                 &chart_focus[index],
                 selectors[index],
@@ -36911,7 +36911,7 @@ mod results_disclosure_focus_layout_tests {
             );
         }
         assert_eq!(
-            overlay_invariant(&view, &mut visual),
+            overlay_invariant(&view, visual),
             before,
             "chart focus traversal preserves project, completed result, selected sample, and energy ledger state"
         );
@@ -37280,9 +37280,9 @@ mod results_disclosure_focus_layout_tests {
     fn results_y_range_explanation_is_fully_visible_before_charts_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             let mut app = TestAppContext::single();
-            let (view, mut visual) = app.add_window_view(Workbench::new);
+            let (view, visual) = app.add_window_view(Workbench::new);
             visual.simulate_resize(size(px(width), px(height)));
-            draw(&mut visual);
+            draw(visual);
 
             let result = completed_result();
             visual.update(|_, cx| {
@@ -37296,7 +37296,7 @@ mod results_disclosure_focus_layout_tests {
                     cx.notify();
                 })
             });
-            draw_settled(&mut visual);
+            draw_settled(visual);
 
             let explanation = visual
                 .debug_bounds("results-y-range-explanation")

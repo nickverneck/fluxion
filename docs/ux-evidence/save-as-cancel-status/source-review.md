@@ -18,6 +18,10 @@ A fresh source-review agent inspected the action guards, feedback precedence, an
 
 The coordinator reran the final focused sequential regression with `gpui-test-support`: **1 passed**. Pinned Rust 1.97.1 formatting for both the prototype and root workspace, root formatting, and `git diff --check` passed. Strict Clippy for the production binary passed. Strict all-target Clippy did not pass: it reported 11 test-only `clone_on_copy`/`needless_borrow` lints in unchanged viewport-chart tests around `main.rs:36835–37299`, outside this change. The implementation agent also reported the 2 focused `project_panel` tests passed. The initial focused invocation omitted `gpui-test-support` and ran zero tests; subsequent feature-enabled invocations ran the intended regression.
 
+### Clippy follow-up
+
+A later behavior-neutral cleanup in the test-only viewport/chart module removed those 11 lints. Fresh source review approved it at source SHA `0267e14296c63684474ab6a99daa6040a1eb9ed3572074cbeae9988a65fdd01c`; strict all-target Clippy with `gpui-test-support`, pinned formatting, and `git diff --check` now pass. No production code changed. The lint cleanup did not rerun the simulation regression or build because disk space was constrained.
+
 ## Remaining validation
 
 The fresh native Wayland retest passed at 1000×700 and 1256×756 with a dirty saved project. Both sizes showed Open-canceled feedback followed by the full Save As-canceled status in AT-SPI. The dirty design and saved path, hierarchy, 3,600 reports, selected sample, chart descriptions, completion state, and eight ledger entries stayed unchanged; the temporary baseline SHA stayed fixed and its directory was removed. The visible compact status is ellipsized while AT-SPI contains its full text. The native pass used compositor-injected Escape and AT-SPI, not physical input; Orca speech remains unverified. See the [Wayland retest report and checksums](wayland-critic/report.md).
