@@ -1,0 +1,6 @@
+Date: 2026-12-09T14:39:12.910-05:00
+Hyprland: Hyprland 0.57.2 built from branch v0.57.2 at commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947 clean (VERSION: bump to 0.57.2).
+WAYLAND_DISPLAY=wayland-1
+Client PID: 1234462
+Client: {"acceptsInput": true, "address": "0x55a675d0ffd0", "allowedOverFullscreen": true, "at": [1420, 730], "class": "com.electrocad.workbench", "contentType": "none", "floating": true, "focusHistoryID": 0, "fullscreen": 0, "fullscreenClient": 0, "fullscreenHandler": "default", "grouped": [], "hidden": false, "inhibitingIdle": false, "initialClass": "com.electrocad.workbench", "initialTitle": "ElectroCAD - 48 V discharge bench", "mapped": true, "monitor": 1, "pid": 1234462, "pinFullscreened": false, "pinned": false, "size": [1000, 700], "stableId": "180001a5", "swallowing": "0x0", "tags": [], "tearingHint": false, "title": "ElectroCAD - 48 V discharge bench", "visible": true, "workspace": {"address": "4", "id": 4, "name": "4", "type": "normal"}, "xdgDescription": "", "xdgTag": "", "xwayland": false}
+AT-SPI desktop children: 2

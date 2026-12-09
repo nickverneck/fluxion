@@ -1,0 +1,15 @@
+{"at": "2026-12-09T14:41:43.595-05:00", "key": "enter", "evdev_code": 28, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:42:56.072-05:00", "key": "home", "evdev_code": 102, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:42:59.264-05:00", "key": "end", "evdev_code": 107, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:47:39.307-05:00", "key": "down", "evdev_code": 108, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:48:46.171-05:00", "key": "down", "evdev_code": 108, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:48:49.409-05:00", "key": "down", "evdev_code": 108, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:49:49.512-05:00", "key": "up", "evdev_code": 103, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:49:49.752-05:00", "key": "up", "evdev_code": 103, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:49:49.993-05:00", "key": "up", "evdev_code": 103, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:50:14.319-05:00", "key": "down", "evdev_code": 108, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:50:31.091-05:00", "key": "down", "evdev_code": 108, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:50:34.367-05:00", "key": "down", "evdev_code": 108, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:52:48.202-05:00", "key": "up", "evdev_code": 103, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:52:48.442-05:00", "key": "up", "evdev_code": 103, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}
+{"at": "2026-12-09T14:52:48.683-05:00", "key": "up", "evdev_code": 103, "device_name": "ElectroCAD Round 60 UX Critic Keyboard", "event_path": "/dev/uinput", "vendor": "0x1209", "product": "0xecad"}

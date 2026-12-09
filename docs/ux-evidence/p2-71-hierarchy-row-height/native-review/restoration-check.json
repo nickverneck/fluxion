@@ -1,0 +1,64 @@
+{
+  "checks": {
+    "active_workspace_unchanged": true,
+    "workspace_4_active_and_empty": true,
+    "monitor_layout_unchanged": true,
+    "preexisting_client_set_and_geometry_unchanged": true,
+    "no_workbench_or_file_picker_after_close": true,
+    "cursor_restored": true,
+    "toolkit_accessibility_restored": true,
+    "screen_reader_restored": true,
+    "atspi_bus_status_restored": true,
+    "fixture_unchanged": true,
+    "source_hash_matches_freeze": true,
+    "binary_hash_matches_retested_build": true,
+    "closed_without_save": true,
+    "all_checks_pass": true
+  },
+  "active_workspace_after": 4,
+  "cursor_after": "3839, 1080",
+  "clients_after": [
+    [
+      "com.mitchellh.ghostty",
+      1038,
+      1,
+      [
+        22,
+        22
+      ],
+      [
+        3796,
+        2116
+      ],
+      false
+    ],
+    [
+      "google-chrome",
+      628737,
+      2,
+      [
+        22,
+        22
+      ],
+      [
+        3796,
+        2116
+      ],
+      false
+    ]
+  ],
+  "monitor_after": [
+    [
+      "HDMI-A-1",
+      3840,
+      2160,
+      1,
+      30.0,
+      0,
+      0
+    ]
+  ],
+  "toolkit_accessibility_after": "false",
+  "screen_reader_after": "false",
+  "atspi_status_after": "(<false>,)"
+}

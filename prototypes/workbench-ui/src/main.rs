@@ -707,7 +707,8 @@ const HIERARCHY_BATTERY_SHORTCUT_IS_TAB_STOP: bool = false;
 const HIERARCHY_BATTERY_SHORTCUT_TARGET: DischargeRoleId = DischargeRoleId::Battery;
 const HIERARCHY_SCROLL_CONTROL_TAB_INDEX: isize = -1;
 const HIERARCHY_SCROLL_CONTROL_IS_TAB_STOP: bool = false;
-const HIERARCHY_SCROLL_STEP_PX: f32 = 64.0;
+const HIERARCHY_SCROLL_STEP_PX: f32 = 60.0;
+const HIERARCHY_KEYBOARD_HELP_ACCESSIBLE_LABEL: &str = "Tab moves between controls. Up and Down move through hierarchy items. Enter or Space selects the focused item.";
 const HIERARCHY_SCROLL_CONTROL_SIZE_PX: f32 = 24.0;
 const LIBRARY_SCROLL_HINT_ZERO_TOLERANCE_PX: f32 = 1.0;
 const SCROLL_CONTENT_CUE_ZERO_TOLERANCE_PX: f32 = 1.0;
@@ -12690,6 +12691,13 @@ impl Render for Workbench {
         }
         let compact = window_width < 1_180.0;
         let compact_sidebar = compact || window_height < 800.0;
+        let sidebar_gap = if compact {
+            3.0
+        } else if compact_sidebar {
+            6.0
+        } else {
+            12.0
+        };
         let left_width = if compact { 164.0 } else { 226.0 };
         let right_width = if compact { 210.0 } else { 282.0 };
         let viewport_min_width = if compact { 220.0 } else { 260.0 };
@@ -12808,7 +12816,7 @@ impl Render for Workbench {
             .flex_none()
             .flex()
             .flex_col()
-            .gap(px(4.0))
+            .gap(px(if compact { 2.0 } else { 4.0 }))
             .child(
                 div()
                     .flex()
@@ -12823,9 +12831,17 @@ impl Render for Workbench {
             })
             .child(
                 div()
+                    .id("hierarchy-keyboard-help")
+                    .debug_selector(|| "hierarchy-keyboard-help".to_owned())
                     .text_xs()
                     .text_color(rgb(DIM))
-                    .child("Tab · ↑/↓ · Enter/Space"),
+                    .role(gpui::accesskit::Role::Note)
+                    .aria_label(HIERARCHY_KEYBOARD_HELP_ACCESSIBLE_LABEL)
+                    .child(if compact {
+                        "Tab ↑↓ Enter Space"
+                    } else {
+                        "Tab · ↑/↓ · Enter/Space"
+                    }),
             )
             .into_any_element();
         let design_content = div()
@@ -12932,6 +12948,12 @@ impl Render for Workbench {
         let library_copy_feedback = (self.left_sidebar_tab == LeftSidebarTab::Library)
             .then(|| self.library_copy_feedback.clone())
             .flatten();
+        // Keep the feedback slot where the Library can use it, but don't let
+        // an empty slot in the compact Design tab reduce the hierarchy's
+        // scroll viewport below one complete component row.
+        let reserve_library_feedback_height = !compact
+            || self.left_sidebar_tab == LeftSidebarTab::Library
+            || library_copy_feedback.is_some();
         let library_copy_feedback_status = match library_copy_feedback {
             Some(message) => div()
                 .min_h(px(24.0))
@@ -12951,7 +12973,13 @@ impl Render for Workbench {
                         .child(message),
                 )
                 .into_any_element(),
-            None => div().min_h(px(24.0)).into_any_element(),
+            None => div()
+                .min_h(px(if reserve_library_feedback_height {
+                    24.0
+                } else {
+                    0.0
+                }))
+                .into_any_element(),
         };
         let library_overflow_hint_visible = self.left_sidebar_tab == LeftSidebarTab::Library
             && self.library_overflow_hint_visible.get();
@@ -12975,7 +13003,7 @@ impl Render for Workbench {
             .min_h(px(0.0))
             .flex()
             .flex_col()
-            .gap(px(if compact_sidebar { 6.0 } else { 12.0 }))
+            .gap(px(sidebar_gap))
             .p(px(if compact_sidebar { 8.0 } else { 12.0 }))
             .bg(rgb(PANEL))
             .border_1()
@@ -16376,6 +16404,7 @@ fn project_action_button(
         .whitespace_nowrap()
         .text_color(rgb(if enabled { ACCENT } else { MUTED }))
         .id(id)
+        .debug_selector(move || id.to_owned())
         .role(gpui::accesskit::Role::Button)
         .aria_label(accessible_label)
         .aria_description(description)
@@ -32613,6 +32642,7 @@ fn hierarchy_scroll_button(
         .text_xs()
         .text_color(rgb(if can_scroll { ACCENT } else { DIM }))
         .id(direction.element_id())
+        .debug_selector(move || direction.element_id().to_owned())
         .tab_index(HIERARCHY_SCROLL_CONTROL_TAB_INDEX)
         .tab_stop(HIERARCHY_SCROLL_CONTROL_IS_TAB_STOP)
         .role(gpui::accesskit::Role::Button)
@@ -43839,6 +43869,259 @@ mod project_picker_tests {
         draw_settled(visual);
     }
 
+    #[gpui::test]
+    fn loaded_project_hierarchy_rows_fit_above_the_banner_at_compact_and_wide_sizes() {
+        use super::{
+            DeliveredRun, DischargeRoleId, RolePresentation,
+            HIERARCHY_KEYBOARD_HELP_ACCESSIBLE_LABEL, HIERARCHY_SCROLL_STEP_PX,
+        };
+
+        fn hierarchy_row_selector(role: DischargeRoleId) -> &'static str {
+            match role {
+                DischargeRoleId::Battery => "hierarchy-row-battery",
+                DischargeRoleId::OutboundConductor => "hierarchy-row-outbound_conductor",
+                DischargeRoleId::ReturnConductor => "hierarchy-row-return_conductor",
+                DischargeRoleId::ResistiveLoad => "hierarchy-row-resistive_load",
+            }
+        }
+
+        #[derive(Debug, PartialEq)]
+        struct LoadedHierarchyState {
+            project_revision: u64,
+            project_name: String,
+            project_path_input: String,
+            project_saved_path: Option<PathBuf>,
+            project_geometry: Option<ProjectGeometry>,
+            model_config: electrocad_simulation::SimulationConfig,
+            camera: super::viewport::CameraState,
+            visible_run_id: Option<u64>,
+            run_counter: u64,
+            run_status: String,
+            result: Option<(f64, usize, usize)>,
+        }
+
+        fn layout_state(
+            view: &gpui::Entity<Workbench>,
+            visual: &mut gpui::VisualTestContext,
+        ) -> LoadedHierarchyState {
+            visual.read_entity(view, |workbench, _| {
+                let result = workbench.run.result.as_ref();
+                LoadedHierarchyState {
+                    project_revision: workbench.project_revision,
+                    project_name: workbench.project_name.clone(),
+                    project_path_input: workbench.project_path_input.clone(),
+                    project_saved_path: workbench.project_saved_path.clone(),
+                    project_geometry: workbench.project_geometry.clone(),
+                    model_config: workbench
+                        .model
+                        .as_ref()
+                        .expect("opened project has a simulation model")
+                        .config()
+                        .clone(),
+                    camera: workbench.camera.get(),
+                    visible_run_id: workbench.visible_run_id,
+                    run_counter: workbench.run_counter,
+                    run_status: workbench.run.status.clone(),
+                    result: result.map(|result| {
+                        (
+                            result.time_s,
+                            result.reports.len(),
+                            std::sync::Arc::as_ptr(&result.plot_data) as usize,
+                        )
+                    }),
+                }
+            })
+        }
+
+        let path = temporary_project_path("hierarchy-layout");
+        let model = demonstration_model().expect("built-in model is valid");
+        let project = Project::new("Hierarchy layout fixture", model.config().clone())
+            .expect("the project fixture is valid");
+        save_project_file(&path, &project).expect("the hierarchy fixture is written");
+        let path_value = path.display().to_string();
+
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = workbench(&mut app);
+            visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.project_path_input = path_value.clone();
+                    workbench.project_path_expanded = true;
+                    workbench.open_project_file();
+                    let result = result_for_model(
+                        workbench
+                            .model
+                            .as_ref()
+                            .expect("the project loads before installing retained results")
+                            .clone(),
+                    );
+                    workbench.run = DeliveredRun {
+                        result: Some(result),
+                        status: "Complete · reached t = 3.000 s".to_owned(),
+                        ..Default::default()
+                    };
+                    workbench.visible_run_id = Some(31);
+                    workbench.run_counter = 31;
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            let path_bounds = visual
+                .debug_bounds("project-path-input")
+                .expect("the full project path remains shown after opening");
+            assert!(path_bounds.size.height.0 > 0.0);
+            let keyboard_help = visual
+                .debug_bounds("hierarchy-keyboard-help")
+                .expect("hierarchy keyboard help remains painted");
+            if width == 1_000.0 {
+                assert!(
+                    keyboard_help.size.height.0 <= 20.0,
+                    "the compact Tab, arrow, Enter, and Space cue stays on one line: {keyboard_help:?}"
+                );
+            }
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains(HIERARCHY_KEYBOARD_HELP_ACCESSIBLE_LABEL),
+                    "the hierarchy keyboard Note exposes its full Tab, arrow, Enter, and Space instruction: {tree}"
+                );
+            }
+            let roles = [
+                DischargeRoleId::Battery,
+                DischargeRoleId::OutboundConductor,
+                DischargeRoleId::ReturnConductor,
+                DischargeRoleId::ResistiveLoad,
+            ];
+            let before_navigation = layout_state(&view, visual);
+            assert_eq!(
+                before_navigation.project_revision, 1,
+                "a real project file was opened"
+            );
+            assert_eq!(before_navigation.project_path_input, path_value);
+            assert_eq!(
+                before_navigation.project_saved_path.as_deref(),
+                Some(path.as_path())
+            );
+            assert_eq!(before_navigation.visible_run_id, Some(31));
+            assert!(
+                before_navigation.result.is_some(),
+                "the completed run is retained"
+            );
+
+            let first_row = visual
+                .debug_bounds(hierarchy_row_selector(roles[0]))
+                .expect("the first hierarchy row is painted after project open");
+            let second_row = visual
+                .debug_bounds(hierarchy_row_selector(roles[1]))
+                .expect("the second hierarchy row is painted after project open");
+            let third_row = visual
+                .debug_bounds(hierarchy_row_selector(roles[2]))
+                .expect("the third hierarchy row is painted after project open");
+            let fourth_row = visual
+                .debug_bounds(hierarchy_row_selector(roles[3]))
+                .expect("the fourth hierarchy row is painted after project open");
+            for (upper, lower) in [(&second_row, &third_row), (&third_row, &fourth_row)] {
+                let row_pitch = lower.top().0 - upper.top().0;
+                assert!(
+                    (row_pitch - HIERARCHY_SCROLL_STEP_PX).abs() <= 1.0,
+                    "the hierarchy step matches the measured conductor/load row pitch at {width}×{height}: pitch={row_pitch:.1}px, step={HIERARCHY_SCROLL_STEP_PX:.1}px"
+                );
+            }
+            assert!(
+                first_row.size.height.0 >= second_row.size.height.0,
+                "Battery's two-line details are at least as tall as the other row templates"
+            );
+            let battery_focus = visual.read_entity(&view, |workbench, _| {
+                workbench.hierarchy_focus[DischargeRoleId::Battery.order_index()].clone()
+            });
+            visual.update(|window, cx| window.focus(&battery_focus, cx));
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.keyboard_focused_hierarchy_role = Some(DischargeRoleId::Battery);
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            for (index, role) in roles.into_iter().enumerate() {
+                if index > 0 {
+                    let previous_role = roles[index - 1];
+                    visual.update(|window, cx| {
+                        view.update(cx, |workbench, cx| {
+                            workbench.keyboard_focused_hierarchy_role = Some(previous_role);
+                            window
+                                .focus(&workbench.hierarchy_focus[previous_role.order_index()], cx);
+                            cx.notify();
+                        })
+                    });
+                    draw_settled(visual);
+                    visual.simulate_keystrokes("down");
+                    draw_settled(visual);
+                }
+                assert!(
+                    visual.update(|window, cx| {
+                        let workbench = view.read(cx);
+                        workbench.selected.get() == role
+                            && workbench.hierarchy_focus[role.order_index()].is_focused(window)
+                            && workbench.keyboard_focused_hierarchy_role == Some(role)
+                    }),
+                    "keyboard navigation selects and focuses {role:?} at {width}×{height}"
+                );
+                if index > 0 {
+                    click_selector(visual, "hierarchy-scroll-down");
+                    draw_settled(visual);
+                    assert_eq!(
+                        visual.read_entity(&view, |workbench, _| workbench.selected.get()),
+                        role,
+                        "scrolling to {role:?} does not change component selection"
+                    );
+                }
+
+                let viewport = visual
+                    .debug_bounds("sidebar-panel-design")
+                    .expect("the loaded project's Design hierarchy has layout bounds");
+                let banner = visual
+                    .debug_bounds("workbench-fidelity-banner")
+                    .expect("the fixed fidelity banner has layout bounds");
+                let row = visual
+                    .debug_bounds(hierarchy_row_selector(role))
+                    .unwrap_or_else(|| panic!("the {role:?} row has layout bounds"));
+                assert!(
+                    viewport.size.height.0 + 1.0 >= row.size.height.0,
+                    "the loaded hierarchy viewport fits a complete {role:?} row at {width}×{height}: {viewport:?} vs {row:?}"
+                );
+                assert!(
+                    row.top().0 >= viewport.top().0 - 1.0
+                        && row.bottom().0 <= viewport.bottom().0 + 1.0,
+                    "the hierarchy scroll control reveals the entire {role:?} row at {width}×{height}: {row:?} vs {viewport:?}"
+                );
+                assert!(
+                    row.bottom().0 <= banner.top().0 + 1.0,
+                    "the entire {role:?} row stays above the fixed lower banner at {width}×{height}: {row:?} vs {banner:?}"
+                );
+                assert_eq!(
+                    layout_state(&view, visual),
+                    before_navigation,
+                    "revealing/selecting {role:?} preserves the loaded project, camera, and completed run"
+                );
+            }
+
+            // The compact path control continues to expose and restore the
+            // original full file path after the hierarchy has been browsed.
+            if width < 1_180.0 {
+                click_selector(visual, "project-path-toggle-button");
+                draw_settled(visual);
+                assert!(visual.debug_bounds("project-path-input").is_none());
+                click_selector(visual, "project-path-toggle-button");
+                draw_settled(visual);
+                assert!(visual.debug_bounds("project-path-input").is_some());
+                assert_eq!(layout_state(&view, visual).project_path_input, path_value);
+            }
+        }
+        let _ = std::fs::remove_file(path);
+    }
+
     fn reveal_terminal_editor(
         view: &gpui::Entity<Workbench>,
         visual: &mut gpui::VisualTestContext,
@@ -45798,7 +46081,7 @@ mod library_catalog_tests {
         );
         assert_eq!(
             hierarchy_scroll_offset_after_step(top, maximum, HierarchyScrollDirection::Down),
-            px(-64.0)
+            px(-60.0)
         );
 
         let near_bottom = px(-150.0);
@@ -45812,7 +46095,7 @@ mod library_catalog_tests {
         );
         assert_eq!(
             hierarchy_scroll_offset_after_step(px(-160.0), maximum, HierarchyScrollDirection::Up),
-            px(-96.0)
+            px(-100.0)
         );
         assert!(!hierarchy_scroll_can_step(
             px(-160.0),
@@ -45821,7 +46104,7 @@ mod library_catalog_tests {
         ));
         assert_eq!(
             hierarchy_scroll_offset_after_step(px(-220.0), maximum, HierarchyScrollDirection::Up),
-            px(-96.0),
+            px(-100.0),
             "stale offsets are normalized before stepping"
         );
         assert_eq!(

@@ -1,0 +1,377 @@
+{
+  "title": "P2 #71 native Wayland retest state comparison",
+  "source_sha256": "ae754c81364946ad1424db2ee1900ccb1931190363a8fb77d4beae8832f1516a",
+  "release_binary_sha256": "007c8eca983fa8ffdf12e4e03570502712db0d43e7c39a4c5167debf621e2069",
+  "fixture_sha256": "26ce57284b3b8d2aecd0e018a3f841936a48ec5fa6d16c12ca94e291f91743ba",
+  "runtime": {
+    "hyprland": "0.57.2",
+    "wayland_display": "wayland-1",
+    "native_wayland_client": true,
+    "workbench_pid": 1234462,
+    "tested_sizes_px": [
+      [
+        1000,
+        700
+      ],
+      [
+        1256,
+        756
+      ]
+    ],
+    "fixture": "docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+    "fixture_saved": false
+  },
+  "rows": {
+    "1000x700": {
+      "Battery": {
+        "snapshot": "battery-selected-1000.json",
+        "role": "Battery: 48 V · 20 Ah",
+        "selected": true,
+        "focused": true,
+        "row_extents": [
+          15,
+          391,
+          146,
+          62
+        ],
+        "viewport_extents": [
+          15,
+          391,
+          146,
+          81
+        ],
+        "row_within_viewport": true
+      },
+      "Outbound": {
+        "snapshot": "outbound-selected-1000.json",
+        "role": "Outbound wire: Cu · AWG 12 · 3.00 m",
+        "selected": true,
+        "focused": true,
+        "row_extents": [
+          15,
+          391,
+          146,
+          62
+        ],
+        "viewport_extents": [
+          15,
+          391,
+          146,
+          81
+        ],
+        "row_within_viewport": true
+      },
+      "Return": {
+        "snapshot": "return-selected-1000.json",
+        "role": "Return wire: Cu · AWG 12 · 3.00 m",
+        "selected": true,
+        "focused": true,
+        "row_extents": [
+          15,
+          391,
+          146,
+          62
+        ],
+        "viewport_extents": [
+          15,
+          391,
+          146,
+          81
+        ],
+        "row_within_viewport": true
+      },
+      "Load": {
+        "snapshot": "load-selected-1000.json",
+        "role": "Load: 24.00 Ω resistive",
+        "selected": true,
+        "focused": true,
+        "row_extents": [
+          15,
+          410,
+          146,
+          62
+        ],
+        "viewport_extents": [
+          15,
+          391,
+          146,
+          81
+        ],
+        "row_within_viewport": true
+      }
+    },
+    "1256x756": {
+      "Battery": {
+        "snapshot": "button-battery-1256.json",
+        "role": "Battery: 48 V · 20 Ah",
+        "selected": true,
+        "focused": true,
+        "row_extents": [
+          19,
+          434,
+          208,
+          62
+        ],
+        "viewport_extents": [
+          19,
+          434,
+          208,
+          90
+        ],
+        "row_within_viewport": true
+      },
+      "Outbound": {
+        "snapshot": "button-outbound-1256.json",
+        "role": "Outbound wire: Cu · AWG 12 · 3.00 m",
+        "selected": true,
+        "focused": true,
+        "row_extents": [
+          19,
+          434,
+          208,
+          62
+        ],
+        "viewport_extents": [
+          19,
+          434,
+          208,
+          90
+        ],
+        "row_within_viewport": true
+      },
+      "Return": {
+        "snapshot": "button-return-1256.json",
+        "role": "Return wire: Cu · AWG 12 · 3.00 m",
+        "selected": true,
+        "focused": true,
+        "row_extents": [
+          19,
+          434,
+          208,
+          62
+        ],
+        "viewport_extents": [
+          19,
+          434,
+          208,
+          90
+        ],
+        "row_within_viewport": true
+      },
+      "Load": {
+        "snapshot": "button-load-1256.json",
+        "role": "Load: 24.00 Ω resistive",
+        "selected": true,
+        "focused": true,
+        "row_extents": [
+          19,
+          434,
+          208,
+          62
+        ],
+        "viewport_extents": [
+          19,
+          434,
+          208,
+          90
+        ],
+        "row_within_viewport": true
+      }
+    }
+  },
+  "banner_gaps_px": {
+    "1000x700": {
+      "viewport_bottom": 472,
+      "banner_top": 487,
+      "gap": 15
+    },
+    "1256x756": {
+      "viewport_bottom": 524,
+      "banner_top": 543,
+      "gap": 19
+    }
+  },
+  "keyboard_focus_extent_note": "At both sizes, keyboard-selected Outbound/Return rows include a 2px focus-outline extent above the Design viewport top. Screenshots show the row text and component content fully painted; the outline is not obscured by the lower fidelity banner. The explicit scroll-control + row-selection cases above place the entire selected row extents inside the viewport.",
+  "path_access": {
+    "1000x700_before_toggle": {
+      "window_size": [
+        1000,
+        700
+      ],
+      "client_class": "com.electrocad.workbench",
+      "xwayland": false,
+      "name": "ElectroCAD project file path",
+      "role": "entry",
+      "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+      "text_character_count": 101,
+      "text": "/home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+      "matches_fixture_path": true,
+      "value_interface_present": false
+    },
+    "1000x700_hide_show_interaction": "Hide project path then Show project path were activated; the path field returned visibly in `path-restored-1000.png` and remained shown through the wide run. No path edit occurred during this toggle.",
+    "1256x756_after_toggle": {
+      "window_size": [
+        1256,
+        756
+      ],
+      "client_class": "com.electrocad.workbench",
+      "xwayland": false,
+      "role": "entry",
+      "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+      "text_character_count": 101,
+      "text": "/home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+      "matches_fixture_path": true,
+      "value_interface_present": false
+    },
+    "value_interface": "No AT-SPI Value interface; AT-SPI Text exposes the full 101-character input value.",
+    "home_end_caret_navigation_captured": [
+      "path-home-1000.png",
+      "path-end-1000.png"
+    ]
+  },
+  "run_state": {
+    "snapshots": {
+      "baseline_1000": {
+        "window_size": [
+          1000,
+          700
+        ],
+        "window_title": "ElectroCAD - Disposable route endpoint separation review fixture",
+        "sample": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_status": "Simulation complete. Results are available.",
+        "chart_descriptors": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "final_sample_values_description": "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3600 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples. Energy display values use joules; tolerance assessment inputs and results remain in joules.",
+        "final_wire_temperatures": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+      },
+      "after_hierarchy_1000": {
+        "window_size": [
+          1000,
+          700
+        ],
+        "window_title": "ElectroCAD - Disposable route endpoint separation review fixture",
+        "sample": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_status": "Simulation complete. Results are available.",
+        "chart_descriptors": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "final_sample_values_description": "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3600 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples. Energy display values use joules; tolerance assessment inputs and results remain in joules.",
+        "final_wire_temperatures": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+      },
+      "after_hierarchy_1256": {
+        "window_size": [
+          1256,
+          756
+        ],
+        "window_title": "ElectroCAD - Disposable route endpoint separation review fixture",
+        "sample": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_status": "Simulation complete. Results are available.",
+        "chart_descriptors": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "final_sample_values_description": "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3600 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples. Energy display values use joules; tolerance assessment inputs and results remain in joules.",
+        "final_wire_temperatures": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+      }
+    },
+    "charts_and_sample_and_ledger_unchanged": true,
+    "simulation_was_run_once_to_seed_baseline_then_not_restarted": true
+  },
+  "camera": {
+    "1000x700": {
+      "before": "camera-viewport-before-1000.png",
+      "after": "camera-viewport-after-1000.png",
+      "crop_size": [
+        602,
+        346
+      ],
+      "changed_pixels": 0,
+      "identical": true
+    },
+    "1256x756": {
+      "before": "camera-viewport-before-1256.png",
+      "after": "camera-viewport-after-1256.png",
+      "crop_size": [
+        712,
+        398
+      ],
+      "changed_pixels": 0,
+      "identical": true
+    }
+  },
+  "interaction_invariants": {
+    "project_title_unchanged": true,
+    "fixture_file_hash_unchanged": true,
+    "no_save_or_save_as_action_used": true,
+    "camera_input_sent": false
+  },
+  "scroll_control_sequence": {
+    "1000x700": [
+      "run-hour-1000.json (Battery at top)",
+      "outbound-selected-1000.json (after hierarchy Down)",
+      "return-selected-1000.json (after second hierarchy Down)",
+      "load-selected-1000.json (after third hierarchy Down)"
+    ],
+    "1256x756": [
+      "button-battery-1256.json (Battery at top)",
+      "button-outbound-1256.json (after hierarchy Down)",
+      "button-return-1256.json (after second hierarchy Down)",
+      "button-load-1256.json (after third hierarchy Down)"
+    ]
+  },
+  "restoration": {
+    "active_workspace_unchanged": true,
+    "workspace_4_active_and_empty": true,
+    "monitor_layout_unchanged": true,
+    "preexisting_client_set_and_geometry_unchanged": true,
+    "no_workbench_or_file_picker_after_close": true,
+    "cursor_restored": true,
+    "toolkit_accessibility_restored": true,
+    "screen_reader_restored": true,
+    "atspi_bus_status_restored": true,
+    "fixture_unchanged": true,
+    "source_hash_matches_freeze": true,
+    "binary_hash_matches_retested_build": true,
+    "closed_without_save": true,
+    "all_checks_pass": true
+  }
+}

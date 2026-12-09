@@ -1,0 +1,7 @@
+Frozen source SHA-256: ae754c81364946ad1424db2ee1900ccb1931190363a8fb77d4beae8832f1516a
+Release binary SHA-256: 007c8eca983fa8ffdf12e4e03570502712db0d43e7c39a4c5167debf621e2069
+Fixture SHA-256: 26ce57284b3b8d2aecd0e018a3f841936a48ec5fa6d16c12ca94e291f91743ba
+Workbench process PID: 1234462; native Wayland client (xwayland=false).
+Window sizes tested: 1000x700 and 1256x756.
+The one-hour run was initiated once to create an unchanged reference result set; hierarchy interactions did not rerun or change the results.
+Project fixture remained unchanged and was closed without Save or Save As.
