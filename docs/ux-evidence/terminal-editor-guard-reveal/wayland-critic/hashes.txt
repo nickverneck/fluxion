@@ -1,0 +1,9 @@
+Reviewed source and tested executable
+f75b092b6dc0ae6cff80490e70d7de496c20b51b6c7cc5ac32b1fe695831deb9  prototypes/workbench-ui/src/main.rs
+6ee6572ecd3306837b0df8cf298dd1573769c9cf4b6b58bd08f4a89f72104be2  prototypes/workbench-ui/target/release/electrocad-workbench-prototype
+
+Disposable schema-5 V5 fixtures (created from fixture-all-anchors-v5.json; only project.name changed; all four copies identical and unchanged by the critique)
+10ae9340f51877cdbe9c5a2dbaefaf604675bffcbadacab7578357deb9e9dbe0  /tmp/electrocad-terminal-editor-guard/1000-apply-v5.json
+10ae9340f51877cdbe9c5a2dbaefaf604675bffcbadacab7578357deb9e9dbe0  /tmp/electrocad-terminal-editor-guard/1000-cancel-v5.json
+10ae9340f51877cdbe9c5a2dbaefaf604675bffcbadacab7578357deb9e9dbe0  /tmp/electrocad-terminal-editor-guard/1256-apply-v5.json
+10ae9340f51877cdbe9c5a2dbaefaf604675bffcbadacab7578357deb9e9dbe0  /tmp/electrocad-terminal-editor-guard/1256-cancel-v5.json

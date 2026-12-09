@@ -1,0 +1,56 @@
+{
+  "source_sha256": "cb6168e3c07f545db03a139f8cce31c311fd7ed7bcee3b901ef108b1cb6e6237",
+  "binary_sha256": "bdda8f2d96132ea4cb5646e8eec78906f2c873a749b3fd31be02859a1a47cb0d",
+  "comparison_fields": [
+    "name",
+    "role",
+    "description",
+    "text",
+    "value",
+    "selected",
+    "enabled"
+  ],
+  "note": "Bounds are excluded because the 1000×700 and 1256×756 Results layouts intentionally differ. UI focus is also excluded; simulation/results semantics and ledger values are compared.",
+  "comparisons": [
+    {
+      "case": "1000-apply",
+      "semantic_node_counts": [
+        29,
+        29,
+        29
+      ],
+      "before_equals_pre_resolution": true,
+      "before_equals_after_resolution": true
+    },
+    {
+      "case": "1000-cancel",
+      "semantic_node_counts": [
+        29,
+        29,
+        29
+      ],
+      "before_equals_pre_resolution": true,
+      "before_equals_after_resolution": true
+    },
+    {
+      "case": "1256-apply",
+      "semantic_node_counts": [
+        29,
+        29,
+        29
+      ],
+      "before_equals_pre_resolution": true,
+      "before_equals_after_resolution": true
+    },
+    {
+      "case": "1256-cancel",
+      "semantic_node_counts": [
+        29,
+        29,
+        29
+      ],
+      "before_equals_pre_resolution": true,
+      "before_equals_after_resolution": true
+    }
+  ]
+}

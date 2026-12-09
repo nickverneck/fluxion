@@ -1,0 +1,213 @@
+{
+  "before": {
+    "label": "case-1000-apply2-results-before",
+    "window_size": [
+      1000,
+      700
+    ],
+    "window_xwayland": false,
+    "result_nodes": [
+      {
+        "name": "Sample 3600 of 3600 · t = 3600 s",
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision."
+      },
+      {
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum."
+      },
+      {
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum."
+      },
+      {
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum."
+      },
+      {
+        "name": "Show exact data details for Wire temp chart",
+        "role": "button"
+      },
+      {
+        "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum."
+      },
+      {
+        "name": "Show exact data details for Wire current density chart",
+        "role": "button"
+      },
+      {
+        "name": "Selected report local conductor surface values",
+        "role": "panel",
+        "description": "Report 3600 of 3600. Exact retained report time = 3600 s; exact current magnitude = 1.990716734580768 A. Local +Z follows conventional current. Outbound conductor, AWG 12. Exact nominal bare radius = 0.001026262694246974 m; exact post-step simulation wire temperature = 25.326944522055662 °C. Wire temperature is display only and is not used by this reference-temperature preview. Copper IACS / standard annealed conductor · EM reference 20.0 °C. Carrier density is an ideal free-electron estimate (1 electron/atom), not measured; source-property limits are below.. Exact computed surface values: Jz = 601648.0457009459 A/m²; Electron drift = -0.00004457256958724943 m/s; Ez = 0.010373013955930007 V/m; Bθ · self-field = 0.0003879546134683631 T; Sr · outward + = -3.2024032585094298 W/m²; Joule heating = 0.02064973247010972 W/m."
+      },
+      {
+        "name": "Run energy ledger",
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules."
+      },
+      {
+        "name": "Energy ledger entries, values in J; stored in joules",
+        "role": "list"
+      },
+      {
+        "name": "Battery chemical decrease: 343995.8797371008 J",
+        "role": "list item",
+        "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy."
+      },
+      {
+        "name": "Battery internal-resistance heat: 1141.3306836044464 J",
+        "role": "list item",
+        "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model."
+      },
+      {
+        "name": "Battery polarization-resistor heat: 0 J",
+        "role": "list item",
+        "description": "Positive means heat generated in the optional polarization resistor leaves the accounting boundary; battery thermal storage is not modeled."
+      },
+      {
+        "name": "Polarization-capacitor stored energy change: 0 J",
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased."
+      },
+      {
+        "name": "Load energy: 342399.2050813232 J",
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load."
+      },
+      {
+        "name": "Wire stored heat · aggregate: 22.221202244263974 J",
+        "role": "list item",
+        "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed."
+      },
+      {
+        "name": "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "role": "list item",
+        "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them."
+      },
+      {
+        "name": "Numerical residual: 0.000000008961194453149801 J",
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer."
+      },
+      {
+        "name": "Simulation complete. Results are available.",
+        "role": "status bar"
+      },
+      {
+        "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "role": "panel"
+      }
+    ]
+  },
+  "after": {
+    "label": "case-1000-results-after-cancel",
+    "window_size": [
+      1000,
+      700
+    ],
+    "window_xwayland": false,
+    "result_nodes": [
+      {
+        "name": "Sample 3600 of 3600 · t = 3600 s",
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision."
+      },
+      {
+        "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum."
+      },
+      {
+        "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum."
+      },
+      {
+        "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum."
+      },
+      {
+        "name": "Show exact data details for Wire temp chart",
+        "role": "button"
+      },
+      {
+        "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum."
+      },
+      {
+        "name": "Show exact data details for Wire current density chart",
+        "role": "button"
+      },
+      {
+        "name": "Selected report local conductor surface values",
+        "role": "panel",
+        "description": "Report 3600 of 3600. Exact retained report time = 3600 s; exact current magnitude = 1.990716734580768 A. Local +Z follows conventional current. Outbound conductor, AWG 12. Exact nominal bare radius = 0.001026262694246974 m; exact post-step simulation wire temperature = 25.326944522055662 °C. Wire temperature is display only and is not used by this reference-temperature preview. Copper IACS / standard annealed conductor · EM reference 20.0 °C. Carrier density is an ideal free-electron estimate (1 electron/atom), not measured; source-property limits are below.. Exact computed surface values: Jz = 601648.0457009459 A/m²; Electron drift = -0.00004457256958724943 m/s; Ez = 0.010373013955930007 V/m; Bθ · self-field = 0.0003879546134683631 T; Sr · outward + = -3.2024032585094298 W/m²; Joule heating = 0.02064973247010972 W/m."
+      },
+      {
+        "name": "Run energy ledger",
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules."
+      },
+      {
+        "name": "Energy ledger entries, values in J; stored in joules",
+        "role": "list"
+      },
+      {
+        "name": "Battery chemical decrease: 343995.8797371008 J",
+        "role": "list item",
+        "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy."
+      },
+      {
+        "name": "Battery internal-resistance heat: 1141.3306836044464 J",
+        "role": "list item",
+        "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model."
+      },
+      {
+        "name": "Battery polarization-resistor heat: 0 J",
+        "role": "list item",
+        "description": "Positive means heat generated in the optional polarization resistor leaves the accounting boundary; battery thermal storage is not modeled."
+      },
+      {
+        "name": "Polarization-capacitor stored energy change: 0 J",
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased."
+      },
+      {
+        "name": "Load energy: 342399.2050813232 J",
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load."
+      },
+      {
+        "name": "Wire stored heat · aggregate: 22.221202244263974 J",
+        "role": "list item",
+        "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed."
+      },
+      {
+        "name": "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "role": "list item",
+        "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them."
+      },
+      {
+        "name": "Numerical residual: 0.000000008961194453149801 J",
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer."
+      },
+      {
+        "name": "Simulation complete. Results are available.",
+        "role": "status bar"
+      },
+      {
+        "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "role": "panel"
+      }
+    ]
+  },
+  "equal": true
+}

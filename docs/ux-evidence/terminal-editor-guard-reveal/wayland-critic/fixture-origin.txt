@@ -1,0 +1,1 @@
+Copied from docs/ux-evidence/route-endpoint-separation-wayland-2026-12-07/fixture-all-anchors-v5.json; changed only project.name. Schema 5.

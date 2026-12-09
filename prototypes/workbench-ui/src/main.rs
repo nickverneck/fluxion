@@ -4810,6 +4810,11 @@ struct TerminalLocationDraft {
     coordinates_m: [String; 3],
     error: Option<String>,
     navigation_notice: Option<String>,
+    // Once a viewport terminal pick has been blocked by this draft, keep it
+    // blocked until the user explicitly resolves or closes the draft. Numeric
+    // editing can transiently pass through the saved value while replacing a
+    // field, but that must not consume the queued marker pick.
+    marker_pick_guard_latched: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10735,6 +10740,45 @@ impl Workbench {
             .differs_from_saved(&self.terminal_locations)
     }
 
+    fn viewport_terminal_pick_targets_different_draft_terminal(
+        &self,
+        role: DischargeRoleId,
+        terminal_id: ComponentTerminalId,
+    ) -> bool {
+        let Some(target) = terminal_ref_for_role(role, &self.component_ids, terminal_id) else {
+            return false;
+        };
+        self.terminal_location_draft
+            .terminal
+            .as_ref()
+            .is_some_and(|active| active != &target)
+    }
+
+    fn viewport_terminal_pick_blocked_by_terminal_draft(
+        &self,
+        role: DischargeRoleId,
+        terminal_id: ComponentTerminalId,
+    ) -> bool {
+        if !self.viewport_terminal_pick_targets_different_draft_terminal(role, terminal_id) {
+            return false;
+        }
+        self.terminal_location_draft_is_dirty()
+            || self
+                .terminal_location_draft
+                .marker_pick_guard_latched
+    }
+
+    fn terminal_location_pick_guard_notice(
+        &self,
+        role: DischargeRoleId,
+    ) -> &'static str {
+        if self.selected.get() == role {
+            "Apply or cancel this terminal-location draft before opening another terminal editor."
+        } else {
+            "Apply or cancel this terminal-location draft before changing the selected component."
+        }
+    }
+
     fn block_project_file_action_for_terminal_draft(&mut self, action: &str) -> bool {
         if !self.terminal_location_draft_is_dirty() {
             return false;
@@ -10804,6 +10848,7 @@ impl Workbench {
             ),
             error: None,
             navigation_notice: None,
+            marker_pick_guard_latched: false,
         };
         window.focus(&self.terminal_location_coordinate_focus[0], cx);
         request_inspector_target_reveal(self.terminal_location_scroll_target.clone(), window, cx);
@@ -10822,13 +10867,31 @@ impl Workbench {
         let changed = update_numeric_input(input, keystroke);
         if changed {
             self.terminal_location_draft.error = None;
-            self.terminal_location_draft.navigation_notice = None;
+            if self.viewport_pending_terminal.get().is_none() {
+                self.terminal_location_draft.navigation_notice = None;
+            }
             cx.notify();
-            reveal_inspector_target_after_frame(
-                self.terminal_location_scroll_target.clone(),
-                window,
-                cx,
-            );
+            if self.viewport_pending_terminal.get().is_some() {
+                // The whole editor target includes both the focused coordinate
+                // row and the decision actions. Keep the queued guard's full
+                // bounds authoritative when a coordinate is edited.
+                request_inspector_target_reveal(
+                    self.terminal_location_scroll_target.clone(),
+                    window,
+                    cx,
+                );
+                request_inspector_target_reveal(
+                    self.terminal_location_action_scroll_target.clone(),
+                    window,
+                    cx,
+                );
+            } else {
+                reveal_inspector_target_after_frame(
+                    self.terminal_location_scroll_target.clone(),
+                    window,
+                    cx,
+                );
+            }
             window.focus(&self.terminal_location_coordinate_focus[axis], cx);
         }
         changed
@@ -11128,9 +11191,9 @@ impl Workbench {
             self.terminal_location_draft.navigation_notice = Some(
                 "Apply or cancel this terminal-location draft before changing the selected component. Both drafts are unchanged.".to_owned(),
             );
-            window.focus(&self.terminal_location_coordinate_focus[0], cx);
+            window.focus(&self.terminal_location_cancel_focus, cx);
             request_inspector_target_reveal(
-                self.terminal_location_scroll_target.clone(),
+                self.terminal_location_action_scroll_target.clone(),
                 window,
                 cx,
             );
@@ -12472,7 +12535,33 @@ impl Render for Workbench {
             self.last_native_window_title = Some(title);
         }
         self.update_run_until_focus_recovery(window, cx);
-        if let Some(role) = self.viewport_pending_role.take() {
+        let pending_terminal_target = self
+            .viewport_pending_role
+            .get()
+            .zip(self.viewport_pending_terminal.get());
+        let terminal_pick_blocked = pending_terminal_target.is_some_and(|(role, terminal_id)| {
+            if self.terminal_location_draft_is_dirty()
+                && self.viewport_terminal_pick_targets_different_draft_terminal(role, terminal_id)
+            {
+                self.terminal_location_draft.marker_pick_guard_latched = true;
+            }
+            self.viewport_terminal_pick_blocked_by_terminal_draft(role, terminal_id)
+        });
+        if terminal_pick_blocked {
+            let (role, _) = pending_terminal_target.expect("checked above");
+            let notice = self.terminal_location_pick_guard_notice(role);
+            if self.terminal_location_draft.navigation_notice.as_deref() != Some(notice) {
+                self.terminal_location_draft.navigation_notice = Some(notice.to_owned());
+                // Focus the safe, explicit discard choice and reveal all draft
+                // actions. The marker target stays queued until Apply/Cancel
+                // makes the dirty editor safe to leave.
+                window.focus(&self.terminal_location_cancel_focus, cx);
+            }
+            self.terminal_location_scroll_target
+                .request_reveal_after_prepaint();
+            self.terminal_location_action_scroll_target
+                .request_reveal_after_prepaint();
+        } else if let Some(role) = self.viewport_pending_role.take() {
             let terminal_intent = self.viewport_pending_terminal.take();
             let confirmation_pending = self.request_role_selection_from_control(role, window, cx);
             if confirmation_pending {
@@ -20149,6 +20238,7 @@ fn terminal_location_editor(
     let apply_editor_scroll_target = scroll_target.clone();
     let apply_button = div()
         .flex_1()
+        .min_w(px(0.0))
         .px_2()
         .py_1()
         .rounded_md()
@@ -20205,6 +20295,7 @@ fn terminal_location_editor(
     let cancel_action_scroll_target = action_scroll_target.clone();
     let cancel_button = div()
         .flex_1()
+        .min_w(px(0.0))
         .px_2()
         .py_1()
         .rounded_md()
@@ -20242,6 +20333,7 @@ fn terminal_location_editor(
     let bounds_scroll_target = action_scroll_target.clone();
     let mut actions = div()
         .w_full()
+        .min_w(px(0.0))
         .flex()
         .gap_1()
         .on_children_prepainted(move |children, window, _| {
@@ -20262,6 +20354,7 @@ fn terminal_location_editor(
         let remove_action_scroll_target = action_scroll_target.clone();
         let remove_button = div()
             .flex_1()
+            .min_w(px(0.0))
             .px_2()
             .py_1()
             .rounded_md()
@@ -40733,7 +40826,7 @@ mod viewport_error_overlay_hit_test {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod project_picker_tests {
     use super::{
-        inspector_reveal_offset, load_project_file, project_from_workbench_design,
+        apply_viewport_target, inspector_reveal_offset, load_project_file, project_from_workbench_design,
         project_panel_feedback, save_picker_location, save_project_file,
         union_editor_reveal_bounds, viewport, viewport_header_scale_label, DischargeRoleId, Point3,
         Polyline3, Project, ProjectGeometry, TerminalLocation, Workbench,
@@ -40763,6 +40856,20 @@ mod project_picker_tests {
     ) {
         assert!(
             target.top().0 >= viewport.top().0 - 1.0
+                && target.bottom().0 <= viewport.bottom().0 + 1.0,
+            "{label} should fit in the Properties scroll viewport: {target:?} vs {viewport:?}"
+        );
+    }
+
+    fn assert_target_fully_visible_2d(
+        target: gpui::Bounds<gpui::Pixels>,
+        viewport: gpui::Bounds<gpui::Pixels>,
+        label: &str,
+    ) {
+        assert!(
+            target.left().0 >= viewport.left().0 - 1.0
+                && target.right().0 <= viewport.right().0 + 1.0
+                && target.top().0 >= viewport.top().0 - 1.0
                 && target.bottom().0 <= viewport.bottom().0 + 1.0,
             "{label} should fit in the Properties scroll viewport: {target:?} vs {viewport:?}"
         );
@@ -42480,6 +42587,302 @@ mod project_picker_tests {
         draw_settled(visual);
         assert_eq!(std::fs::read(&path).unwrap(), original_file);
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[gpui::test]
+    fn dirty_terminal_marker_pick_reveals_actions_and_resumes_after_apply_or_cancel() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            for resolve_with_apply in [false, true] {
+                let mut app = TestAppContext::single();
+                let (view, visual) = workbench(&mut app);
+                visual.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+
+                let base_source = attached_v5_project();
+                let source = base_source
+                    .clone()
+                    .with_terminal_locations(
+                        base_source
+                            .terminal_locations()
+                            .iter()
+                            .map(|location| {
+                                if location.terminal().terminal_id()
+                                    == ComponentTerminalId::BatteryPositive
+                                {
+                                    let position = location.position();
+                                    TerminalLocation::new(
+                                        location.terminal().clone(),
+                                        Point3::from_meters(
+                                            0.12,
+                                            position.y().get(),
+                                            position.z().get(),
+                                        )
+                                        .unwrap(),
+                                    )
+                                } else {
+                                    location.clone()
+                                }
+                            })
+                            .collect(),
+                    )
+                    .unwrap();
+                visual.update(|window, cx| {
+                    view.update(cx, |workbench, cx| {
+                        install_project_in_workbench(workbench, &source);
+                        workbench.selected.set(DischargeRoleId::Battery);
+                        let result = result_for_model(workbench.model.as_ref().unwrap().clone());
+                        workbench.run = super::DeliveredRun {
+                            result: Some(result),
+                            status: "Retained completed result".to_owned(),
+                            ..Default::default()
+                        };
+                        workbench.visible_run_id = Some(73);
+                        workbench.selected_result_sample = 2;
+                        workbench.show_results = false;
+                        workbench.begin_terminal_location_edit(
+                            ComponentTerminalId::BatteryPositive,
+                            window,
+                            cx,
+                        );
+                        workbench.terminal_location_draft.coordinates_m[0] = "-0.24".to_owned();
+                        workbench
+                            .inspector_scroll
+                            .set_offset(gpui::point(gpui::px(0.0), gpui::px(0.0)));
+                        assert!(workbench.terminal_location_draft_is_dirty());
+                        assert!(workbench.viewport_terminal_pick_blocked_by_terminal_draft(
+                            DischargeRoleId::ResistiveLoad,
+                            ComponentTerminalId::LoadB,
+                        ));
+                        assert!(workbench.viewport_terminal_pick_blocked_by_terminal_draft(
+                            DischargeRoleId::Battery,
+                            ComponentTerminalId::BatteryNegative,
+                        ));
+                        assert!(!workbench.viewport_terminal_pick_blocked_by_terminal_draft(
+                            DischargeRoleId::Battery,
+                            ComponentTerminalId::BatteryPositive,
+                        ));
+                        assert!(apply_viewport_target(
+                            &workbench.selected,
+                            Some(super::viewport::ViewportPick::Terminal(
+                                ComponentTerminalId::LoadB,
+                            )),
+                            &workbench.viewport_pending_ui_update,
+                            &workbench.viewport_pending_role,
+                            &workbench.viewport_pending_terminal,
+                        ));
+                        // The native viewport capture listener consumes this
+                        // scheduling flag before the next Workbench render.
+                        workbench.viewport_pending_ui_update.set(false);
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
+
+                let properties = visual
+                    .debug_bounds("inspector-scroll")
+                    .expect("Properties scroll viewport is painted");
+                for selector in [
+                    "terminal-location-apply",
+                    "terminal-location-remove",
+                    "terminal-location-cancel",
+                ] {
+                    let bounds = visual
+                        .debug_bounds(selector)
+                        .unwrap_or_else(|| panic!("{selector} is painted while a draft is active"));
+                    assert_target_fully_visible_2d(bounds, properties, selector);
+                }
+
+                let (
+                    selected_before,
+                    draft_coordinates,
+                    locations_before,
+                    dirty_before,
+                    pending_role,
+                    pending_terminal,
+                    result_ledger,
+                    result_reports,
+                    result_run_id,
+                    result_sample,
+                    result_status,
+                    result_plot_data,
+                ) = visual.read_entity(&view, |workbench, _| {
+                    let result = workbench.run.result.as_ref().unwrap();
+                    (
+                        workbench.selected.get(),
+                        workbench.terminal_location_draft.coordinates_m.clone(),
+                        workbench.terminal_locations.clone(),
+                        workbench.project_is_dirty(),
+                        workbench.viewport_pending_role.get(),
+                        workbench.viewport_pending_terminal.get(),
+                        result.ledger,
+                        result.reports.clone(),
+                        workbench.visible_run_id,
+                        workbench.selected_result_sample,
+                        workbench.run.status.clone(),
+                        std::sync::Arc::clone(&result.plot_data),
+                    )
+                });
+                assert_eq!(selected_before, DischargeRoleId::Battery);
+                assert_eq!(draft_coordinates[0], "-0.24");
+                assert_eq!(locations_before, source.terminal_locations());
+                assert!(!dirty_before);
+                assert_eq!(pending_role, Some(DischargeRoleId::ResistiveLoad));
+                assert_eq!(pending_terminal, Some(ComponentTerminalId::LoadB));
+                let cancel_focused = visual.update(|window, cx| {
+                    view.read(cx)
+                        .terminal_location_cancel_focus
+                        .is_focused(window)
+                });
+                assert!(
+                    cancel_focused,
+                    "the Cancel action receives visible focus at {width}×{height}"
+                );
+
+                let x_bounds = visual
+                    .debug_bounds("terminal-location-x-input")
+                    .expect("the focused X coordinate remains painted");
+                assert_target_fully_visible_2d(x_bounds, properties, "terminal-location-x-input");
+                click_selector(visual, "terminal-location-x-input");
+                visual.simulate_keystrokes("ctrl-a");
+                for key in ["0", ".", "1", "2"] {
+                    visual.simulate_keystrokes(key);
+                    draw_settled(visual);
+                }
+
+                let intermediate = visual.read_entity(&view, |workbench, _| {
+                    (
+                        workbench.selected.get(),
+                        workbench.terminal_location_draft.coordinates_m[0].clone(),
+                        workbench.terminal_location_draft_is_dirty(),
+                        workbench.terminal_location_draft.marker_pick_guard_latched,
+                        workbench.viewport_pending_role.get(),
+                        workbench.viewport_pending_terminal.get(),
+                    )
+                });
+                assert_eq!(intermediate.0, DischargeRoleId::Battery);
+                assert_eq!(intermediate.1, "0.12");
+                assert!(!intermediate.2, "the intermediate value equals saved X");
+                assert!(intermediate.3, "the blocked marker guard stays latched");
+                assert_eq!(intermediate.4, Some(DischargeRoleId::ResistiveLoad));
+                assert_eq!(intermediate.5, Some(ComponentTerminalId::LoadB));
+                let properties = visual
+                    .debug_bounds("inspector-scroll")
+                    .expect("Properties viewport remains painted at the saved-value intermediate");
+                let x_bounds = visual
+                    .debug_bounds("terminal-location-x-input")
+                    .expect("X stays painted at the saved-value intermediate");
+                assert_target_fully_visible_2d(
+                    x_bounds,
+                    properties,
+                    "X coordinate at saved-value intermediate",
+                );
+                for selector in [
+                    "terminal-location-apply",
+                    "terminal-location-remove",
+                    "terminal-location-cancel",
+                ] {
+                    let bounds = visual
+                        .debug_bounds(selector)
+                        .unwrap_or_else(|| panic!("{selector} remains painted at the intermediate"));
+                    assert_target_fully_visible_2d(bounds, properties, selector);
+                }
+
+                // The replacement value finishes after passing through the
+                // saved value. A render at 0.12 must not consume Load B.
+                visual.simulate_keystrokes("4");
+                draw_settled(visual);
+
+                let properties = visual
+                    .debug_bounds("inspector-scroll")
+                    .expect("Properties scroll viewport remains painted after coordinate edit");
+                let x_bounds = visual
+                    .debug_bounds("terminal-location-x-input")
+                    .expect("the edited X coordinate remains painted");
+                assert_target_fully_visible_2d(
+                    x_bounds,
+                    properties,
+                    "focused X coordinate after edit",
+                );
+                for selector in [
+                    "terminal-location-apply",
+                    "terminal-location-remove",
+                    "terminal-location-cancel",
+                ] {
+                    let bounds = visual
+                        .debug_bounds(selector)
+                        .unwrap_or_else(|| panic!("{selector} remains painted after coordinate edit"));
+                    assert_target_fully_visible_2d(bounds, properties, selector);
+                }
+                let (edited_x, focused_x) = visual.update(|window, cx| {
+                    let workbench = view.read(cx);
+                    (
+                        workbench.terminal_location_draft.coordinates_m[0].clone(),
+                        workbench.terminal_location_coordinate_focus[0].is_focused(window),
+                    )
+                });
+                assert_eq!(edited_x, "0.124");
+                assert!(
+                    focused_x,
+                    "the edited X field keeps visible focus while the action row stays revealed"
+                );
+
+                click_selector(
+                    visual,
+                    if resolve_with_apply {
+                        "terminal-location-apply"
+                    } else {
+                        "terminal-location-cancel"
+                    },
+                );
+                draw_settled(visual);
+                for _ in 0..2 {
+                    draw_settled(visual);
+                }
+
+                visual.update(|window, cx| {
+                    let workbench = view.read(cx);
+                    assert_eq!(workbench.selected.get(), DischargeRoleId::ResistiveLoad);
+                    assert_eq!(
+                        workbench
+                            .terminal_location_draft
+                            .terminal
+                            .as_ref()
+                            .map(TerminalRef::terminal_id),
+                        Some(ComponentTerminalId::LoadB),
+                        "the queued authored marker opens its matching terminal editor"
+                    );
+                    assert!(!workbench.terminal_location_draft_is_dirty());
+                    assert_eq!(workbench.viewport_pending_role.get(), None);
+                    assert_eq!(workbench.viewport_pending_terminal.get(), None);
+                    if resolve_with_apply {
+                        assert_eq!(workbench.terminal_locations.len(), locations_before.len());
+                        let saved = workbench
+                            .terminal_locations
+                            .iter()
+                            .find(|location| {
+                                location.terminal().terminal_id()
+                                    == ComponentTerminalId::BatteryPositive
+                            })
+                            .unwrap();
+                        assert_eq!(saved.position().x().get(), 0.124);
+                        assert!(workbench.project_is_dirty());
+                    } else {
+                        assert_eq!(workbench.terminal_locations, locations_before);
+                        assert!(!workbench.project_is_dirty());
+                    }
+                    let result = workbench.run.result.as_ref().unwrap();
+                    assert_eq!(result.ledger, result_ledger);
+                    assert_eq!(result.reports, result_reports);
+                    assert_eq!(workbench.visible_run_id, result_run_id);
+                    assert_eq!(workbench.selected_result_sample, result_sample);
+                    assert_eq!(workbench.run.status, result_status);
+                    assert!(std::sync::Arc::ptr_eq(&result.plot_data, &result_plot_data));
+                    assert!(
+                        workbench.terminal_location_coordinate_focus[0].is_focused(window),
+                        "focus advances to the picked terminal editor after the explicit action"
+                    );
+                });
+            }
+        }
     }
 
     #[gpui::test]
@@ -45976,7 +46379,7 @@ mod hierarchy_accessibility_action_tests {
                     &workbench.run.result.as_ref().unwrap().plot_data,
                     &expected_plot_data
                 ));
-                assert!(workbench.terminal_location_coordinate_focus[0].is_focused(window));
+                assert!(workbench.terminal_location_cancel_focus.is_focused(window));
 
                 workbench.cancel_terminal_location_edit(window, cx);
                 assert!(!workbench.terminal_location_draft_is_dirty());
