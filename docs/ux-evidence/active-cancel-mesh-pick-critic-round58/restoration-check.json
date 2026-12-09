@@ -1,0 +1,11 @@
+{
+  "workspace_unchanged": true,
+  "monitor_mode_scale_and_workspace_unchanged": true,
+  "cursor_restored": true,
+  "original_non_workbench_clients_remain": true,
+  "test_workbench_absent": true,
+  "atspi_bus_is_enabled": "(<false>,)",
+  "toolkit_accessibility": "false",
+  "screen_reader_enabled": "false",
+  "note": "AT-SPI bus IsEnabled was toggled temporarily for this pass and explicitly returned to false. The start state was false in the immediately preceding Wayland critic baseline; GTK toolkit-accessibility and screen-reader settings were not changed."
+}

@@ -1,0 +1,2 @@
+4198926537732239f15ad99f2412e3e8410040cf67c8f51b72396cdbcbff7419  prototypes/workbench-ui/src/main.rs
+ab776322a4f78db1ade4615c4ea8d98ba252c9a8ab8d42aeef067369259c76b8  target/workbench-ui/debug/electrocad-workbench-prototype

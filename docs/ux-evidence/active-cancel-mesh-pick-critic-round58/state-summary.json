@@ -1,0 +1,130 @@
+{
+  "source_sha256": "4198926537732239f15ad99f2412e3e8410040cf67c8f51b72396cdbcbff7419",
+  "binary_sha256": "ab776322a4f78db1ade4615c4ea8d98ba252c9a8ab8d42aeef067369259c76b8",
+  "viewport_picking": {
+    "1000x700": {
+      "load_mesh_local_px": [
+        548,
+        252
+      ],
+      "load_mesh": {
+        "selected_hierarchy": [
+          "Load: 24.00 Ω resistive"
+        ],
+        "inspector": [
+          "Properties for Load"
+        ]
+      },
+      "battery_mesh_local_px": [
+        390,
+        340
+      ],
+      "battery_mesh": {
+        "selected_hierarchy": [
+          "Battery: 48 V · 20 Ah"
+        ],
+        "inspector": [
+          "Properties for Battery"
+        ]
+      },
+      "blank_grid_local_px": [
+        250,
+        150
+      ],
+      "blank_click_after_battery": {
+        "selected_hierarchy": [
+          "Battery: 48 V · 20 Ah"
+        ],
+        "inspector": [
+          "Properties for Battery"
+        ]
+      }
+    },
+    "1256x756": {
+      "load_mesh_local_px": [
+        680,
+        270
+      ],
+      "load_mesh": {
+        "selected_hierarchy": [
+          "Load: 24.00 Ω resistive"
+        ],
+        "inspector": [
+          "Properties for Load"
+        ]
+      },
+      "battery_mesh_local_px": [
+        500,
+        380
+      ],
+      "battery_mesh": {
+        "selected_hierarchy": [
+          "Battery: 48 V · 20 Ah"
+        ],
+        "inspector": [
+          "Properties for Battery"
+        ]
+      },
+      "blank_grid_local_px": [
+        255,
+        145
+      ],
+      "blank_click_after_battery": {
+        "selected_hierarchy": [
+          "Battery: 48 V · 20 Ah"
+        ],
+        "inspector": [
+          "Properties for Battery"
+        ]
+      }
+    }
+  },
+  "completed_one_hour_baseline": {
+    "sample": "Sample 3600 of 3600 · t = 3600 s",
+    "completion": "Complete · reached t = 3600.000 s",
+    "current_chart": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+    "energy_ledger": [
+      "Battery chemical decrease: 344147.72773962107 J",
+      "Battery internal-resistance heat: 1142.338527279642 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342701.5581839193 J",
+      "Wire stored heat · aggregate: 14.827233644932315 J",
+      "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+      "Numerical residual: -0.00000002976059931825148 J"
+    ]
+  },
+  "active_cancel": {
+    "target_seconds": 1000000,
+    "1256x756": {
+      "size": [
+        1256,
+        756
+      ],
+      "elapsed_to_active_state_s": 0.4971242799947504,
+      "cancel_button_enabled_while_running": true,
+      "run_until_disabled_while_running": true,
+      "pause_button_visibly_enabled_while_running": true,
+      "pause_evidence_screenshot": "active-run-before-cancel.png",
+      "canceled_panel": "Canceled at t = 20688.000 s · session discarded",
+      "sample_after_cancel_visible_or_accessible": "Sample 20688 of 20688 · t = 20688 s",
+      "cancel_disabled_after": true
+    },
+    "1000x700": {
+      "size": [
+        1000,
+        700
+      ],
+      "elapsed_to_active_state_s": 0.23083181798574515,
+      "cancel_button_enabled_while_running": true,
+      "run_until_disabled_while_running": true,
+      "pause_button_visibly_enabled_while_running": true,
+      "pause_evidence_screenshot": "1000x700-active-run-before-cancel.png",
+      "canceled_panel": "Canceled at t = 9284.000 s · session discarded",
+      "sample_after_cancel_visible_or_accessible": "Sample 9284 of 9284 · t = 9284 s (visible screenshot)",
+      "cancel_disabled_after": true
+    },
+    "repeat_compact_log": "cancel-attempt-1000x700-repeat.log"
+  },
+  "assessment": "Cancel was available and activated during asynchronous Run Until. It retains the latest partial results and reports the terminal cancellation time; it does not roll back the session to the pre-run 3600-report snapshot."
+}
