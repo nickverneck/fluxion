@@ -6977,6 +6977,8 @@ struct Workbench {
     viewport_tab_focus: FocusHandle,
     results_tab_focus: FocusHandle,
     results_field_preview_focus: FocusHandle,
+    results_scroll_target_focus: [FocusHandle; 2],
+    results_scroll_button_focus: [FocusHandle; 2],
     results_scroll: ScrollHandle,
     results_chart_focus: [FocusHandle; 4],
     results_chart_details_focus: [FocusHandle; 4],
@@ -7847,6 +7849,10 @@ impl Workbench {
                 .tab_index(RESULTS_CHART_DETAILS_TAB_INDICES[index])
                 .tab_stop(true)
         });
+        let results_scroll_target_focus =
+            std::array::from_fn(|_| cx.focus_handle().tab_index(-1).tab_stop(false));
+        let results_scroll_button_focus =
+            std::array::from_fn(|_| cx.focus_handle().tab_index(-1).tab_stop(false));
         let results_chart_scroll_anchors: [ScrollAnchor; 4] =
             std::array::from_fn(|_| ScrollAnchor::for_handle(results_scroll.clone()));
         let results_chart_group_scroll_targets: [ResultsA11yScrollTarget; 4] =
@@ -8327,6 +8333,8 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(RESULTS_FIELD_PREVIEW_TAB_INDEX)
                     .tab_stop(true),
+                results_scroll_target_focus: results_scroll_target_focus.clone(),
+                results_scroll_button_focus: results_scroll_button_focus.clone(),
                 results_scroll: results_scroll.clone(),
                 results_chart_focus: results_chart_focus.clone(),
                 results_chart_details_focus: results_chart_details_focus.clone(),
@@ -8816,6 +8824,8 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(RESULTS_FIELD_PREVIEW_TAB_INDEX)
                     .tab_stop(true),
+                results_scroll_target_focus,
+                results_scroll_button_focus,
                 results_scroll,
                 results_chart_focus,
                 results_chart_details_focus,
@@ -13134,6 +13144,8 @@ impl Render for Workbench {
                     self.results_sample_details_scroll_target.clone(),
                     &self.results_scroll,
                     self.results_field_preview_focus.clone(),
+                    self.results_scroll_target_focus.clone(),
+                    self.results_scroll_button_focus.clone(),
                     self.energy_display_unit,
                     self.energy_display_focus.clone(),
                     &self.magnetic_probe_coordinates_m,
@@ -26924,6 +26936,8 @@ fn results_panel(
     sample_details_scroll_target: ResultsA11yScrollTarget,
     scroll_handle: &ScrollHandle,
     field_preview_focus: FocusHandle,
+    scroll_target_focus: [FocusHandle; 2],
+    scroll_button_focus: [FocusHandle; 2],
     energy_display_unit: EnergyDisplayUnit,
     energy_display_focus: [FocusHandle; 3],
     magnetic_probe_coordinates_m: &[String; 3],
@@ -27133,7 +27147,14 @@ fn results_panel(
         assess_focus,
     );
     let position = results_scroll_position(scroll_handle.offset().y, scroll_handle.max_offset().y);
-    let scroll_controls = results_scroll_controls(cx, scroll_handle, position, field_preview_focus);
+    let scroll_controls = results_scroll_controls(
+        cx,
+        scroll_handle,
+        position,
+        field_preview_focus,
+        scroll_target_focus,
+        scroll_button_focus,
+    );
     let scroll_content =
         div()
             .flex_1()
@@ -29017,6 +29038,8 @@ fn results_scroll_controls(
     scroll_handle: &ScrollHandle,
     position: ResultsScrollPosition,
     field_preview_focus: FocusHandle,
+    scroll_target_focus: [FocusHandle; 2],
+    scroll_button_focus: [FocusHandle; 2],
 ) -> AnyElement {
     let offset = scroll_handle.offset().y;
     let max_offset = scroll_handle.max_offset().y;
@@ -29038,20 +29061,24 @@ fn results_scroll_controls(
         .child(results_scroll_target_button(
             cx,
             ResultsScrollButtonTarget::EnergyLedger,
+            scroll_target_focus[0].clone(),
         ))
         .child(results_scroll_target_button(
             cx,
             ResultsScrollButtonTarget::Tolerance,
+            scroll_target_focus[1].clone(),
         ))
         .child(results_scroll_button(
             cx,
             ResultsScrollDirection::Up,
             results_scroll_can_step(offset, max_offset, ResultsScrollDirection::Up),
+            scroll_button_focus[0].clone(),
         ))
         .child(results_scroll_button(
             cx,
             ResultsScrollDirection::Down,
             results_scroll_can_step(offset, max_offset, ResultsScrollDirection::Down),
+            scroll_button_focus[1].clone(),
         ))
         .into_any_element()
 }
@@ -29098,6 +29125,14 @@ fn results_field_preview_button(cx: &mut Context<Workbench>, focus: FocusHandle)
         })
         .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
             match event.keystroke.key.as_str() {
+                "home" => {
+                    this.scroll_results_to_edge(ResultsScrollEdge::Top, cx);
+                    window.prevent_default();
+                }
+                "end" => {
+                    this.scroll_results_to_target(ResultsScrollTarget::EnergyLedger, window, cx);
+                    window.prevent_default();
+                }
                 "enter" | "space" | " " => {
                     this.activate_results_field_preview(window, cx);
                     window.prevent_default();
@@ -29120,6 +29155,7 @@ fn results_field_preview_button(cx: &mut Context<Workbench>, focus: FocusHandle)
 fn results_scroll_target_button(
     cx: &mut Context<Workbench>,
     target: ResultsScrollButtonTarget,
+    focus: FocusHandle,
 ) -> AnyElement {
     let (id, label, accessible_name) = match target {
         ResultsScrollButtonTarget::EnergyLedger => (
@@ -29137,6 +29173,10 @@ fn results_scroll_target_button(
         ResultsScrollButtonTarget::EnergyLedger => ResultsScrollTarget::EnergyLedger,
         ResultsScrollButtonTarget::Tolerance => ResultsScrollTarget::Tolerance,
     };
+    let focus_for_track = focus.clone();
+    let focus_for_click = focus.clone();
+    let focus_for_a11y = focus.clone();
+    let workbench_for_a11y = cx.entity().downgrade();
     div()
         .h(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
         .px_2()
@@ -29153,13 +29193,41 @@ fn results_scroll_target_button(
         .debug_selector(|| id.to_owned())
         .tab_index(-1)
         .tab_stop(false)
+        .track_focus(&focus_for_track)
         .role(gpui::accesskit::Role::Button)
         .aria_label(accessible_name)
         .aria_description(
             "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
         )
         .on_click(cx.listener(move |this, _, window, cx| {
+            window.focus(&focus_for_click, cx);
             this.scroll_results_to_target(scroll_target, window, cx);
+        }))
+        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+            let _ = workbench_for_a11y.update(app, |this, cx| {
+                window.focus(&focus_for_a11y, cx);
+                this.scroll_results_to_target(scroll_target, window, cx);
+            });
+        })
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            window.focus(&focus, cx);
+        })
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            match results_scroll_key_action(&event.keystroke.key) {
+                ResultsScrollKeyAction::ToTop => {
+                    this.scroll_results_to_edge(ResultsScrollEdge::Top, cx);
+                    window.prevent_default();
+                }
+                ResultsScrollKeyAction::ToLedger => {
+                    this.scroll_results_to_target(
+                        ResultsScrollTarget::EnergyLedger,
+                        window,
+                        cx,
+                    );
+                    window.prevent_default();
+                }
+                ResultsScrollKeyAction::None => {}
+            }
         }))
         .child(label)
         .into_any_element()
@@ -29169,6 +29237,7 @@ fn results_scroll_button(
     cx: &mut Context<Workbench>,
     direction: ResultsScrollDirection,
     can_scroll: bool,
+    focus: FocusHandle,
 ) -> AnyElement {
     let accessible_name = direction.accessible_name();
     let debug_selector = match (direction, can_scroll) {
@@ -29177,6 +29246,10 @@ fn results_scroll_button(
         (ResultsScrollDirection::Down, true) => "results-scroll-down-enabled",
         (ResultsScrollDirection::Down, false) => "results-scroll-down-unavailable",
     };
+    let focus_for_track = focus.clone();
+    let focus_for_click = focus.clone();
+    let focus_for_a11y = focus.clone();
+    let workbench_for_a11y = cx.entity().downgrade();
     div()
         .w(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
         .h(px(RESULTS_SCROLL_CONTROL_SIZE_PX))
@@ -29196,6 +29269,7 @@ fn results_scroll_button(
         .debug_selector(move || debug_selector.to_owned())
         .tab_index(-1)
         .tab_stop(false)
+        .track_focus(&focus_for_track)
         .role(gpui::accesskit::Role::Button)
         .aria_label(simulation_action_accessible_name(
             accessible_name,
@@ -29207,8 +29281,35 @@ fn results_scroll_button(
         .a11y_synthetic_children(move |builder| {
             set_simulation_action_accessibility_disabled(builder.parent_node(), !can_scroll);
         })
-        .on_click(cx.listener(move |this, _, _, cx| {
+        .on_click(cx.listener(move |this, _, window, cx| {
+            window.focus(&focus_for_click, cx);
             this.scroll_results_by(direction, cx);
+        }))
+        .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, app| {
+            let _ = workbench_for_a11y.update(app, |this, cx| {
+                window.focus(&focus_for_a11y, cx);
+                this.scroll_results_by(direction, cx);
+            });
+        })
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            window.focus(&focus, cx);
+        })
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            match results_scroll_key_action(&event.keystroke.key) {
+                ResultsScrollKeyAction::ToTop => {
+                    this.scroll_results_to_edge(ResultsScrollEdge::Top, cx);
+                    window.prevent_default();
+                }
+                ResultsScrollKeyAction::ToLedger => {
+                    this.scroll_results_to_target(
+                        ResultsScrollTarget::EnergyLedger,
+                        window,
+                        cx,
+                    );
+                    window.prevent_default();
+                }
+                ResultsScrollKeyAction::None => {}
+            }
         }))
         .child(direction.glyph())
         .into_any_element()
@@ -46865,9 +46966,13 @@ mod hierarchy_accessibility_action_tests {
                     workbench.camera.get(),
                 )
             });
-            let results_tab =
-                visual.read_entity(&view, |workbench, _| workbench.results_tab_focus.clone());
-            visual.update(|window, cx| window.focus(&results_tab, cx));
+            let results_tab = visual.read_entity(&view, |workbench, _| {
+                (
+                    workbench.results_tab_focus.clone(),
+                    workbench.results_scroll_target_focus.clone(),
+                )
+            });
+            visual.update(|window, cx| window.focus(&results_tab.0, cx));
             visual.run_until_parked();
             activate_key(visual, "end");
             draw(visual);
@@ -46914,6 +47019,79 @@ mod hierarchy_accessibility_action_tests {
                 after_end, before,
                 "End changes only Results scroll at {width}×{height}"
             );
+
+            let ledger_focus = results_tab.1[0].clone();
+            let tolerance_focus = results_tab.1[1].clone();
+            for (focus, label) in [(&ledger_focus, "Ledger"), (&tolerance_focus, "Tolerance")] {
+                visual.update(|window, cx| window.focus(focus, cx));
+                visual.run_until_parked();
+                assert!(
+                    visual.update(|window, _| focus.is_focused(window)),
+                    "{label} jump control receives focus at {width}×{height}"
+                );
+
+                activate_key(visual, "home");
+                draw(visual);
+                assert_eq!(
+                    visual.update(|_, cx| view.read(cx).results_scroll.offset().y),
+                    px(0.0),
+                    "Home on focused {label} moves Results to the plot origin at {width}×{height}"
+                );
+                assert!(
+                    visual.update(|window, _| focus.is_focused(window)),
+                    "Home preserves focus on the {label} control at {width}×{height}"
+                );
+                assert_eq!(
+                    visual.read_entity(&view, |workbench, _| {
+                        let result = workbench.run.result.as_ref().expect("fixture installed");
+                        (
+                            workbench.selected_result_sample,
+                            result.time_s,
+                            result.ledger,
+                            workbench.run.status.clone(),
+                            workbench.visible_run_id,
+                            workbench.camera.get(),
+                        )
+                    }),
+                    before,
+                    "Home on a focused Results jump control changes only scroll at {width}×{height}"
+                );
+
+                activate_key(visual, "end");
+                draw(visual);
+                assert_results_scroll_controls_match_offset(&view, visual, width, height);
+                let ledger = visual
+                    .debug_bounds("energy-ledger-panel")
+                    .expect("End on a focused jump control reveals the ledger");
+                let results_viewport = visual
+                    .debug_bounds("results-scroll-content")
+                    .expect("the Results viewport remains painted");
+                assert!(
+                    ledger.origin.y.0 >= results_viewport.origin.y.0 - 1.0
+                        && ledger.origin.y.0 < results_viewport.origin.y.0
+                            + results_viewport.size.height.0,
+                    "End on focused {label} reveals the ledger at {width}×{height}: {ledger:?}, {results_viewport:?}"
+                );
+                assert!(
+                    visual.update(|window, _| focus.is_focused(window)),
+                    "End preserves focus on the {label} control at {width}×{height}"
+                );
+                assert_eq!(
+                    visual.read_entity(&view, |workbench, _| {
+                        let result = workbench.run.result.as_ref().expect("fixture installed");
+                        (
+                            workbench.selected_result_sample,
+                            result.time_s,
+                            result.ledger,
+                            workbench.run.status.clone(),
+                            workbench.visible_run_id,
+                            workbench.camera.get(),
+                        )
+                    }),
+                    before,
+                    "End on a focused Results jump control changes only scroll at {width}×{height}"
+                );
+            }
 
             click_bounds(visual, "results-scroll-ledger");
             assert_results_scroll_controls_match_offset(&view, visual, width, height);

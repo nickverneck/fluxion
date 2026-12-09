@@ -1,0 +1,88 @@
+{
+  "build_revision": "44ac6746161e0b119bd43f10e85d8630532da383",
+  "checks": [
+    {
+      "focus_control": "Show cumulative energy ledger",
+      "key": "HOME",
+      "linux_evdev_key_code": 102,
+      "before_scroll_state": "Results scroll position: middle",
+      "after_scroll_state": "Results scroll position: middle",
+      "before_focused_nodes": [
+        "Show cumulative energy ledger"
+      ],
+      "after_focused_nodes": [
+        "Show cumulative energy ledger"
+      ],
+      "semantic_data_changes": [],
+      "before_screenshot_sha256": "9e51f8a649a7ad9a492e05aeafde386fe8338ee5eda3a2ef2e7b3b3e9b30943f",
+      "after_screenshot_sha256": "9e51f8a649a7ad9a492e05aeafde386fe8338ee5eda3a2ef2e7b3b3e9b30943f",
+      "observed_result": "no scroll movement; focused button and visible state remain unchanged"
+    },
+    {
+      "focus_control": "Show cumulative energy ledger",
+      "key": "END",
+      "linux_evdev_key_code": 107,
+      "before_scroll_state": "Results scroll position: top",
+      "after_scroll_state": "Results scroll position: top",
+      "before_focused_nodes": [
+        "Show cumulative energy ledger"
+      ],
+      "after_focused_nodes": [
+        "Show cumulative energy ledger"
+      ],
+      "semantic_data_changes": [],
+      "before_screenshot_sha256": "2517ba1a4bf108a4ef4451fcf2b1ba92f0cc91bff8ce349dd27f35ae1a188eea",
+      "after_screenshot_sha256": "2517ba1a4bf108a4ef4451fcf2b1ba92f0cc91bff8ce349dd27f35ae1a188eea",
+      "observed_result": "no scroll movement; focused button and visible state remain unchanged"
+    },
+    {
+      "focus_control": "Show Results view",
+      "key": "HOME",
+      "linux_evdev_key_code": 102,
+      "before_scroll_state": "Results scroll position: middle",
+      "after_scroll_state": "Results scroll position: top",
+      "before_focused_nodes": [
+        "Show Results view"
+      ],
+      "after_focused_nodes": [
+        "Show Results view"
+      ],
+      "observed_result": "moves from ledger to top"
+    },
+    {
+      "focus_control": "Show Results view",
+      "key": "END",
+      "linux_evdev_key_code": 107,
+      "before_scroll_state": "Results scroll position: top",
+      "after_scroll_state": "Results scroll position: middle",
+      "before_focused_nodes": [
+        "Show Results view"
+      ],
+      "after_focused_nodes": [
+        "Show Results view"
+      ],
+      "observed_result": "moves from top to ledger"
+    },
+    {
+      "control": "Show cumulative energy ledger",
+      "activation": "AT-SPI click action",
+      "before_scroll_state": "Results scroll position: top",
+      "after_scroll_state": "Results scroll position: middle",
+      "observed_result": "moves from top to ledger section"
+    },
+    {
+      "control": "Scroll Results upward",
+      "activation": "AT-SPI click action, 3 times",
+      "before_ledger_card_y": 302,
+      "after_each_click_ledger_card_y": [
+        462,
+        622,
+        782
+      ],
+      "observed_result": "each click moves content 160 px toward the plots; the coarse AT-SPI position label remains middle"
+    }
+  ],
+  "no_project_save": true,
+  "simulation_sample": "Sample 3600 of 3600 · t = 3600 s",
+  "resulting_data_invariant_across_key_checks": true
+}

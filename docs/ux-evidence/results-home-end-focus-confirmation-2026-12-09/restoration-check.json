@@ -1,0 +1,52 @@
+{
+  "before": {
+    "clients": [
+      {
+        "pid": 1038,
+        "class": "com.mitchellh.ghostty",
+        "workspace": 1
+      },
+      {
+        "pid": 628737,
+        "class": "google-chrome",
+        "workspace": 2
+      }
+    ],
+    "active_workspace": 4,
+    "active_window_present": false,
+    "cursor": "3839, 1080",
+    "toolkit_accessibility": "false",
+    "screen_reader": "false",
+    "atspi_enabled": "(<false>,)",
+    "atspi_enabled_dconf": "true"
+  },
+  "after": {
+    "clients": [
+      {
+        "pid": 1038,
+        "class": "com.mitchellh.ghostty",
+        "workspace": 1
+      },
+      {
+        "pid": 628737,
+        "class": "google-chrome",
+        "workspace": 2
+      }
+    ],
+    "active_workspace": 4,
+    "active_window_present": false,
+    "cursor": "3839, 1080",
+    "toolkit_accessibility": "false",
+    "screen_reader": "false",
+    "atspi_enabled": "(<false>,)",
+    "atspi_enabled_dconf": "true"
+  },
+  "checks": {
+    "original_client_set_restored": true,
+    "active_workspace_restored": true,
+    "workspace_4_empty_before_and_after": true,
+    "cursor_restored": true,
+    "accessibility_settings_restored": true,
+    "workbench_closed": true
+  }
+}

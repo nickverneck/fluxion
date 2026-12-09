@@ -1,0 +1,100 @@
+{
+  "before_capture": "desktop-before.json",
+  "after_capture": "desktop-after.json",
+  "workbench_closed": true,
+  "workspace_restored": true,
+  "cursor_restored": true,
+  "monitor_configuration_restored": true,
+  "preexisting_clients_and_placements_restored": true,
+  "toolkit_accessibility_restored": true,
+  "screen_reader_restored": true,
+  "atspi_bus_restored": true,
+  "dconf_atspi_flag_unchanged": true,
+  "before_clients": [
+    [
+      "com.mitchellh.ghostty",
+      1038,
+      1,
+      [
+        22,
+        22
+      ],
+      [
+        3796,
+        2116
+      ]
+    ],
+    [
+      "google-chrome",
+      628737,
+      2,
+      [
+        22,
+        22
+      ],
+      [
+        3796,
+        2116
+      ]
+    ]
+  ],
+  "after_clients": [
+    [
+      "com.mitchellh.ghostty",
+      1038,
+      1,
+      [
+        22,
+        22
+      ],
+      [
+        3796,
+        2116
+      ]
+    ],
+    [
+      "google-chrome",
+      628737,
+      2,
+      [
+        22,
+        22
+      ],
+      [
+        3796,
+        2116
+      ]
+    ]
+  ],
+  "before_monitor": [
+    [
+      "HDMI-A-1",
+      3840,
+      2160,
+      1,
+      4
+    ]
+  ],
+  "after_monitor": [
+    [
+      "HDMI-A-1",
+      3840,
+      2160,
+      1,
+      4
+    ]
+  ],
+  "before_accessibility": {
+    "toolkit_accessibility": "false",
+    "screen_reader": "false",
+    "atspi_enabled": "(<false>,)",
+    "atspi_enabled_dconf": "true"
+  },
+  "after_accessibility": {
+    "toolkit_accessibility": "false",
+    "screen_reader": "false",
+    "atspi_enabled": "(<false>,)",
+    "atspi_enabled_dconf": "true"
+  },
+  "restoration_complete": true
+}

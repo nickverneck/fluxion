@@ -1,0 +1,2649 @@
+{
+  "label": "wide-end-from-tolerance-focus",
+  "captured_at": "2026-12-09T13:18:28.318-05:00",
+  "window": {
+    "address": "0x55a675d0ffd0",
+    "mapped": true,
+    "hidden": false,
+    "visible": true,
+    "acceptsInput": true,
+    "at": [
+      100,
+      100
+    ],
+    "size": [
+      1256,
+      756
+    ],
+    "workspace": {
+      "address": "4",
+      "id": 4,
+      "type": "normal",
+      "name": "4"
+    },
+    "floating": true,
+    "monitor": 1,
+    "class": "com.electrocad.workbench",
+    "title": "ElectroCAD - Disposable route endpoint separation review fixture",
+    "initialClass": "com.electrocad.workbench",
+    "initialTitle": "ElectroCAD - 48 V discharge bench",
+    "pid": 1211318,
+    "xwayland": false,
+    "pinned": false,
+    "pinFullscreened": false,
+    "fullscreen": 0,
+    "fullscreenClient": 0,
+    "fullscreenHandler": "default",
+    "allowedOverFullscreen": true,
+    "grouped": [],
+    "tags": [],
+    "swallowing": "0x0",
+    "focusHistoryID": 0,
+    "inhibitingIdle": false,
+    "xdgTag": "",
+    "xdgDescription": "",
+    "contentType": "none",
+    "tearingHint": false,
+    "stableId": "18000198"
+  },
+  "nodes": [
+    {
+      "name": "electrocad-workbench-prototype",
+      "role": "application",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": false,
+        "focusable": false,
+        "visible": false
+      }
+    },
+    {
+      "name": "ElectroCAD - Disposable route endpoint separation review fixture",
+      "role": "frame",
+      "children": 63,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "name": "Open command palette",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1077,
+        13,
+        163,
+        29
+      ],
+      "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P."
+    },
+    {
+      "name": "Project name",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        63,
+        89,
+        164,
+        30
+      ],
+      "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit."
+    },
+    {
+      "name": "ElectroCAD project file path",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        63,
+        124,
+        164,
+        30
+      ],
+      "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit."
+    },
+    {
+      "name": "Save project",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        159,
+        102,
+        29
+      ],
+      "description": "Save the current design inputs as an ElectroCAD JSON project."
+    },
+    {
+      "name": "Save project as",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        125,
+        159,
+        102,
+        29
+      ],
+      "description": "Choose a location and save the current ElectroCAD design as a project."
+    },
+    {
+      "name": "Open project",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        193,
+        208,
+        29
+      ],
+      "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead."
+    },
+    {
+      "name": "Hide project path",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        190,
+        227,
+        37,
+        29
+      ],
+      "description": "Hide the project path field."
+    },
+    {
+      "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+      "role": "status bar",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        261,
+        208,
+        19
+      ]
+    },
+    {
+      "name": "Workbench sidebar views",
+      "role": "page tab list",
+      "children": 2,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        293,
+        208,
+        29
+      ]
+    },
+    {
+      "name": "Design",
+      "role": "page tab",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        293,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "Library",
+      "role": "page tab",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        125,
+        293,
+        102,
+        29
+      ]
+    },
+    {
+      "name": "More component roles below; scroll downward.",
+      "role": "comment",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        383,
+        43,
+        19
+      ]
+    },
+    {
+      "name": "Scroll hierarchy upward, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        124,
+        381,
+        24,
+        24
+      ],
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera."
+    },
+    {
+      "name": "Scroll hierarchy downward",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        150,
+        381,
+        24,
+        24
+      ],
+      "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera."
+    },
+    {
+      "name": "Select Battery",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        176,
+        382,
+        51,
+        21
+      ],
+      "description": "Pointer shortcut to select Battery and reveal its hierarchy row."
+    },
+    {
+      "name": "Design panel",
+      "role": "scroll pane",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        434,
+        208,
+        90
+      ]
+    },
+    {
+      "name": "Physical component hierarchy",
+      "role": "tree",
+      "children": 4,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        19,
+        434,
+        208,
+        240
+      ]
+    },
+    {
+      "name": "Battery: 48 V · 20 Ah",
+      "role": "tree item",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        434,
+        208,
+        60
+      ],
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+      "role": "tree item",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        494,
+        208,
+        60
+      ],
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Return wire: Cu · AWG 12 · 3.00 m",
+      "role": "tree item",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        554,
+        208,
+        60
+      ],
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Load: 24.00 Ω resistive",
+      "role": "tree item",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        19,
+        614,
+        208,
+        60
+      ],
+      "description": "Use Enter or Space to select. Up and Down move between hierarchy items."
+    },
+    {
+      "name": "Show Viewport view",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        244,
+        56,
+        77,
+        29
+      ],
+      "description": "Show the 3D viewport."
+    },
+    {
+      "name": "Show Results view",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        329,
+        56,
+        68,
+        29
+      ],
+      "description": "In Results view, Home scrolls to plots and End to the energy ledger. The Ledger and Tolerance controls jump to those sections. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute."
+    },
+    {
+      "name": "Results scroll position: middle",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        669,
+        95,
+        39,
+        19
+      ]
+    },
+    {
+      "name": "Show local conductor field preview",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        712,
+        93,
+        46,
+        24
+      ],
+      "description": "Shows the local conductor field preview and focuses its currently selected conductor choice. It does not change the selected sample, conductor choice, simulation data, design inputs, or cumulative energy ledger."
+    },
+    {
+      "name": "Show cumulative energy ledger",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        762,
+        93,
+        59,
+        24
+      ],
+      "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera."
+    },
+    {
+      "name": "Show energy residual tolerance assessment",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": true,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        825,
+        93,
+        75,
+        24
+      ],
+      "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera."
+    },
+    {
+      "name": "Scroll Results upward",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        904,
+        93,
+        24,
+        24
+      ],
+      "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera."
+    },
+    {
+      "name": "Scroll Results downward",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        932,
+        93,
+        24,
+        24
+      ],
+      "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera."
+    },
+    {
+      "name": "Sample 3600 of 3600 · t = 3600 s",
+      "role": "panel",
+      "children": 2,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        244,
+        121,
+        712,
+        39
+      ],
+      "description": "Visible values are rounded; Show exact sample values reveals full precision."
+    },
+    {
+      "name": "Previous retained simulation sample",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        830,
+        126,
+        68,
+        29
+      ],
+      "description": "Moves only the selected report sample."
+    },
+    {
+      "name": "Next retained simulation sample, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        902,
+        126,
+        45,
+        29
+      ],
+      "description": "Moves only the selected report sample."
+    },
+    {
+      "name": "Energy display units",
+      "role": "panel",
+      "children": 3,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        244,
+        164,
+        712,
+        29
+      ],
+      "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results."
+    },
+    {
+      "name": "joules (J) selected for energy display",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        332,
+        164,
+        25,
+        29
+      ]
+    },
+    {
+      "name": "Use watt-hours (Wh) for energy display",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        361,
+        164,
+        37,
+        29
+      ]
+    },
+    {
+      "name": "Use kilowatt-hours (kWh) for energy display",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        402,
+        164,
+        44,
+        29
+      ]
+    },
+    {
+      "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        244,
+        -1411,
+        232,
+        266
+      ],
+      "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum."
+    },
+    {
+      "name": "Show exact data details for Current chart",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -1183,
+        214,
+        29
+      ]
+    },
+    {
+      "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        484,
+        -1411,
+        232,
+        289
+      ],
+      "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum."
+    },
+    {
+      "name": "Show exact data details for Terminal/load chart",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        493,
+        -1160,
+        214,
+        29
+      ]
+    },
+    {
+      "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        724,
+        -1411,
+        232,
+        289
+      ],
+      "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum."
+    },
+    {
+      "name": "Show exact data details for Wire temp chart",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        733,
+        -1160,
+        214,
+        29
+      ]
+    },
+    {
+      "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        244,
+        -1110,
+        712,
+        312
+      ],
+      "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum."
+    },
+    {
+      "name": "Show exact data details for Wire current density chart",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -836,
+        694,
+        29
+      ]
+    },
+    {
+      "name": "Selected sample values",
+      "role": "panel",
+      "children": 4,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        244,
+        -774,
+        712,
+        162
+      ],
+      "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately."
+    },
+    {
+      "name": "Polarization voltage: disabled (no branch)",
+      "role": "paragraph",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -742,
+        694,
+        19
+      ]
+    },
+    {
+      "name": "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+      "role": "paragraph",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -696,
+        694,
+        38
+      ],
+      "description": "Endpoint magnitude of conventional current divided by each wire's nominal bare AWG cross-sectional area. This is a lumped average, not a spatial field or a direction; the local infinite-cylinder Jz preview is separate."
+    },
+    {
+      "name": "Show exact sample values",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -654,
+        694,
+        29
+      ],
+      "description": "Show exact shortest round-trip f64 electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter from this retained sample. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals remain separate."
+    },
+    {
+      "name": "Analytical magnetic field probe",
+      "role": "panel",
+      "children": 6,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        244,
+        -600,
+        712,
+        226
+      ],
+      "description": "Samples the selected retained report current as steady at its report endpoint using ideal zero-radius filament routes in vacuum. Complete declared battery and load terminal attachments infer route directions; manual selections override them. Attachments do not establish physical contact. This is not an induction or transient Maxwell solution."
+    },
+    {
+      "name": "Magnetic-field probe X coordinate",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        304,
+        -564,
+        188,
+        29
+      ],
+      "description": "Enter a finite X coordinate in SI meters for the analytical magnetic-field probe."
+    },
+    {
+      "name": "Magnetic-field probe Y coordinate",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        524,
+        -564,
+        188,
+        29
+      ],
+      "description": "Enter a finite Y coordinate in SI meters for the analytical magnetic-field probe."
+    },
+    {
+      "name": "Magnetic-field probe Z coordinate",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        743,
+        -564,
+        189,
+        29
+      ],
+      "description": "Enter a finite Z coordinate in SI meters for the analytical magnetic-field probe."
+    },
+    {
+      "name": "Outbound current direction, inferred from declared attachments",
+      "role": "panel",
+      "children": 2,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -527,
+        343,
+        52
+      ],
+      "description": "Select the conventional current direction relative to the Outbound route's stored vertex order. This value is inferred from declared attachments; manual selection overrides an inference from complete declared terminal attachments."
+    },
+    {
+      "name": "Outbound conventional current follows stored vertices, selected",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -504,
+        52,
+        29
+      ],
+      "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
+    },
+    {
+      "name": "Outbound conventional current opposes stored vertex order",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        309,
+        -504,
+        61,
+        29
+      ],
+      "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
+    },
+    {
+      "name": "Return current direction, inferred from declared attachments",
+      "role": "panel",
+      "children": 2,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        604,
+        -527,
+        343,
+        52
+      ],
+      "description": "Select the conventional current direction relative to the Return route's stored vertex order. This value is inferred from declared attachments; manual selection overrides an inference from complete declared terminal attachments."
+    },
+    {
+      "name": "Return conventional current follows stored vertices, selected",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        604,
+        -504,
+        52,
+        29
+      ],
+      "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
+    },
+    {
+      "name": "Return conventional current opposes stored vertex order",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        660,
+        -504,
+        61,
+        29
+      ],
+      "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact."
+    },
+    {
+      "name": "Field unavailable at this probe: the nonzero-current finite-segment field is singular on the segment. No zero value is substituted.",
+      "role": "paragraph",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -467,
+        694,
+        38
+      ]
+    },
+    {
+      "name": "Local round-conductor surface preview",
+      "role": "panel",
+      "children": 5,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        244,
+        -362,
+        712,
+        547
+      ],
+      "description": "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback."
+    },
+    {
+      "name": "Local round-conductor surface preview",
+      "role": "heading",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -357,
+        694,
+        19
+      ]
+    },
+    {
+      "name": "Conductor used by local round-conductor preview",
+      "role": "panel",
+      "children": 2,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -334,
+        694,
+        29
+      ],
+      "description": "Choose the outbound or return conductor for this read-only local preview."
+    },
+    {
+      "name": "Outbound conductor preview, selected",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": true,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -334,
+        345,
+        29
+      ],
+      "description": "Select the outbound wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger."
+    },
+    {
+      "name": "Return conductor preview",
+      "role": "radio button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        602,
+        -334,
+        345,
+        29
+      ],
+      "description": "Select the return wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger."
+    },
+    {
+      "name": "Selected report local conductor surface values",
+      "role": "panel",
+      "children": 6,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -301,
+        694,
+        112
+      ],
+      "description": "Report 3600 of 3600. Exact retained report time = 3600 s; exact current magnitude = 1.990716734580768 A. Local +Z follows conventional current. Outbound conductor, AWG 12. Exact nominal bare radius = 0.001026262694246974 m; exact post-step simulation wire temperature = 25.326944522055662 °C. Wire temperature is display only and is not used by this reference-temperature preview. Copper IACS / standard annealed conductor · EM reference 20.0 °C. Carrier density is an ideal free-electron estimate (1 electron/atom), not measured; source-property limits are below.. Exact computed surface values: Jz = 601648.0457009459 A/m²; Electron drift = -0.00004457256958724943 m/s; Ez = 0.010373013955930007 V/m; Bθ · self-field = 0.0003879546134683631 T; Sr · outward + = -3.2024032585094298 W/m²; Joule heating = 0.02064973247010972 W/m."
+    },
+    {
+      "name": "Jz: 601648.05 A/m²",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -278,
+        345,
+        27
+      ]
+    },
+    {
+      "name": "Electron drift: -4.457257e-5 m/s",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        602,
+        -278,
+        345,
+        27
+      ]
+    },
+    {
+      "name": "Ez: 0.010373014 V/m",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -247,
+        345,
+        27
+      ]
+    },
+    {
+      "name": "Bθ · self-field: 3.8795461e-4 T",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        602,
+        -247,
+        345,
+        27
+      ]
+    },
+    {
+      "name": "Sr · outward +: -3.2024033 W/m²",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -216,
+        345,
+        27
+      ]
+    },
+    {
+      "name": "Joule heating: 0.020649732 W/m",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        602,
+        -216,
+        345,
+        27
+      ]
+    },
+    {
+      "name": "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.",
+      "role": "comment",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -185,
+        694,
+        76
+      ]
+    },
+    {
+      "name": "Material profile provenance and references",
+      "role": "comment",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        253,
+        -105,
+        694,
+        285
+      ],
+      "description": "EM profile ID: copper_iacs_round_conductor_em_v1. Carrier-density assumption: ideal free-electron estimate assuming one conduction electron per copper atom. Carrier-density uncertainty and limits: This is an ideal free-electron count, not a measured carrier density; no uncertainty is assigned to the model assumption. The mass density and atomic weight are rounded reference values.. Base-property profile ID: copper_iacs_standard_annealed_v1. Base-property profile: Copper IACS / standard annealed conductor. Provenance: IACS standard annealed copper electrical reference; density from the same conductor reference; specific heat is a room-temperature elemental-copper proxy. The resistance coefficient is applied to nominal 20 °C geometry without a separate thermal-expansion correction.. Base-property uncertainty and limits: The cited sources do not state formal measurement uncertainties for these profile values. The NBS table values and JANAF heat-capacity point are rounded references, not lot-specific measurements.. Base-property source references: NBS Handbook 100, Copper Wire Tables (1966): https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf; NIST Chemistry WebBook / JANAF copper heat capacity: https://webbook.nist.gov/cgi/inchi?ID=C7440508&Table=on&Type=JANAFS. Carrier-density source references: NIST Atomic Weights and Isotopic Compositions for Copper: https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Cu; NIST elemental data index for copper ground-state configuration: https://physics.nist.gov/cgi-bin/Elements/elInfo.pl?element=29; NIST CODATA 2022, exact Avogadro constant: https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf."
+    },
+    {
+      "name": "Run energy ledger",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        244,
+        197,
+        712,
+        772
+      ],
+      "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules."
+    },
+    {
+      "name": "Energy ledger entries, values in J; stored in joules",
+      "role": "list",
+      "children": 8,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        302,
+        686,
+        654
+      ]
+    },
+    {
+      "name": "Battery chemical decrease: 343995.8797371008 J",
+      "role": "list item",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        302,
+        686,
+        70
+      ],
+      "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy."
+    },
+    {
+      "name": "Battery internal-resistance heat: 1141.3306836044464 J",
+      "role": "list item",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        380,
+        686,
+        70
+      ],
+      "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model."
+    },
+    {
+      "name": "Battery polarization-resistor heat: 0 J",
+      "role": "list item",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        458,
+        686,
+        70
+      ],
+      "description": "Positive means heat generated in the optional polarization resistor leaves the accounting boundary; battery thermal storage is not modeled."
+    },
+    {
+      "name": "Polarization-capacitor stored energy change: 0 J",
+      "role": "list item",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        536,
+        686,
+        70
+      ],
+      "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased."
+    },
+    {
+      "name": "Load energy: 342399.2050813232 J",
+      "role": "list item",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        614,
+        686,
+        51
+      ],
+      "description": "Positive means energy is delivered across the boundary to the external resistive load."
+    },
+    {
+      "name": "Wire stored heat · aggregate: 22.221202244263974 J",
+      "role": "list item",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        673,
+        686,
+        70
+      ],
+      "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed."
+    },
+    {
+      "name": "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+      "role": "list item",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        751,
+        686,
+        70
+      ],
+      "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them."
+    },
+    {
+      "name": "Numerical residual: 0.000000008961194453149801 J",
+      "role": "list item",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        829,
+        686,
+        127
+      ],
+      "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer."
+    },
+    {
+      "name": "Residual tolerance assessment in joules",
+      "role": "panel",
+      "children": 4,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        244,
+        981,
+        712,
+        244
+      ],
+      "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection."
+    },
+    {
+      "name": "Absolute tolerance · J",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        257,
+        1071,
+        168,
+        41
+      ],
+      "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit."
+    },
+    {
+      "name": "Relative tolerance · fraction",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        433,
+        1071,
+        168,
+        41
+      ],
+      "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit."
+    },
+    {
+      "name": "Apply energy residual tolerance and assess ledger",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        609,
+        1075,
+        113,
+        37
+      ]
+    },
+    {
+      "name": "NO LIMIT · choose and apply both tolerances",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        257,
+        1120,
+        686,
+        19
+      ],
+      "description": "Tolerance assessment applies only to this energy-ledger residual; it does not validate model fidelity."
+    },
+    {
+      "name": "Properties for Battery",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        69,
+        167,
+        23
+      ]
+    },
+    {
+      "name": "More properties below; scroll downward.",
+      "role": "comment",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        1132,
+        69,
+        12,
+        23
+      ]
+    },
+    {
+      "name": "Scroll Properties upward, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1181,
+        69,
+        24,
+        24
+      ],
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera."
+    },
+    {
+      "name": "Scroll Properties downward",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1209,
+        69,
+        24,
+        24
+      ],
+      "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera."
+    },
+    {
+      "name": "Polarization RC",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        276,
+        256,
+        46
+      ],
+      "description": "Disabled; no polarization branch is included. If enabled, its initial polarization voltage is Vp(0) = 0 volts. The battery model uses flat nominal open-circuit voltage and discharge-only operation with one optional RC branch."
+    },
+    {
+      "name": "Battery model limits",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        334,
+        256,
+        69
+      ],
+      "description": "Flat nominal open-circuit voltage; discharge-only operation; one optional Thevenin polarization RC branch. Charging, current reversal, SOC-dependent open-circuit voltage, and electrochemical cell behavior are not modeled."
+    },
+    {
+      "name": "Battery terminal positive, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = 0.12 m; y = 0.05 m; z = 0 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction.",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        528,
+        256,
+        113
+      ]
+    },
+    {
+      "name": "Edit Battery terminal positive project-space location",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        612,
+        256,
+        29
+      ],
+      "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction."
+    },
+    {
+      "name": "Battery terminal negative, instance electrocad:fixed:battery:v1. Explicit project-space terminal location symbol at x = 1.4 m; y = 0.05 m; z = 2 m. The symbol has no physical size or terminal surface and does not imply contact, connectivity, or current direction.",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        977,
+        653,
+        256,
+        113
+      ]
+    },
+    {
+      "name": "Edit Battery terminal negative project-space location",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        737,
+        256,
+        29
+      ],
+      "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction."
+    },
+    {
+      "name": "Battery capacity in amp-hours",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        801,
+        171,
+        37
+      ],
+      "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model."
+    },
+    {
+      "name": "Apply battery capacity",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        801,
+        51,
+        37
+      ],
+      "description": "Validate and apply the battery capacity in Ah to the design model."
+    },
+    {
+      "name": "Battery internal resistance in ohms",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        873,
+        178,
+        37
+      ],
+      "description": "Enter a finite positive internal resistance in ohms for the flat-OCV battery model."
+    },
+    {
+      "name": "Apply battery internal resistance",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        873,
+        51,
+        37
+      ],
+      "description": "Validate and apply the battery internal resistance in Ω to the design model."
+    },
+    {
+      "name": "Battery nominal voltage in volts",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        945,
+        179,
+        37
+      ],
+      "description": "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model."
+    },
+    {
+      "name": "Apply battery nominal voltage",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        945,
+        51,
+        37
+      ],
+      "description": "Validate and apply the battery nominal voltage in V to the design model."
+    },
+    {
+      "name": "Battery terminal voltage cutoff in volts",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        977,
+        1017,
+        179,
+        37
+      ],
+      "description": "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff."
+    },
+    {
+      "name": "Apply battery voltage cutoff",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        1182,
+        1017,
+        51,
+        37
+      ],
+      "description": "Validate and apply the battery voltage cutoff in V to the design model."
+    },
+    {
+      "name": "Complete · reached t = 3600.000 s",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        94,
+        594,
+        571,
+        19
+      ]
+    },
+    {
+      "name": "Simulation started.",
+      "role": "status bar",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        11,
+        575,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Simulation complete. Results are available.",
+      "role": "status bar",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        11,
+        575,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Run 1 hour",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        12,
+        635,
+        78,
+        37
+      ],
+      "description": "Run the read-only demonstration model for one simulated hour from its initial state."
+    },
+    {
+      "name": "Absolute simulation target time in seconds",
+      "role": "entry",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        118,
+        635,
+        84,
+        37
+      ],
+      "description": "target must be later than current simulation time",
+      "value": 3600.0
+    },
+    {
+      "name": "Run Until, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        221,
+        635,
+        70,
+        37
+      ],
+      "description": "Run toward the finite absolute simulation time entered in seconds."
+    },
+    {
+      "name": "Pause, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        299,
+        635,
+        53,
+        37
+      ],
+      "description": "Pause after the current fixed simulation step completes."
+    },
+    {
+      "name": "Resume, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        360,
+        635,
+        64,
+        37
+      ],
+      "description": "Continue the paused simulation from its retained physical state and toward its stored target."
+    },
+    {
+      "name": "Single Step",
+      "role": "button",
+      "children": 0,
+      "actions": [
+        "click"
+      ],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": true,
+        "visible": true
+      },
+      "extents": [
+        432,
+        635,
+        83,
+        37
+      ],
+      "description": "Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one second."
+    },
+    {
+      "name": "Cancel, unavailable",
+      "role": "button",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": false,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        523,
+        635,
+        58,
+        37
+      ],
+      "description": "No active or paused simulation to cancel"
+    },
+    {
+      "name": "Final sample values",
+      "role": "panel",
+      "children": 1,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        12,
+        675,
+        1232,
+        57
+      ],
+      "description": "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3600 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples. Energy display values use joules; tolerance assessment inputs and results remain in joules."
+    },
+    {
+      "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+      "role": "panel",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        756,
+        675,
+        240,
+        57
+      ]
+    }
+  ]
+}

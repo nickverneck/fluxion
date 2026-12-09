@@ -1,0 +1,496 @@
+{
+  "test": "Frozen P3 #70 native Wayland Home/End Results navigation retest",
+  "build": {
+    "source_sha256": "db4caca9ed1bd3a8387a13295bb77467fe6bb6ff5b0d9738c1618dd79171f1f8",
+    "binary_sha256": "0026adc79a38e7983a198c9df8b014cbb5e00f6459c41d303278282530cacbff",
+    "native_wayland": true
+  },
+  "simulation_invariants": {
+    "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+    "run_status": "Complete · reached t = 3600.000 s",
+    "run_id": null,
+    "run_id_note": "No explicit run identifier is exposed in the captured UI accessibility tree; 3600-report chart summaries and the completed one-hour status identify the displayed result set.",
+    "chart_report_count": 3600,
+    "chart_report_summaries": [
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+    ],
+    "energy_ledger_values": [
+      "Battery chemical decrease: 343995.8797371008 J",
+      "Battery internal-resistance heat: 1141.3306836044464 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Load energy: 342399.2050813232 J",
+      "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+      "Numerical residual: 0.000000008961194453149801 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Wire stored heat · aggregate: 22.221202244263974 J"
+    ],
+    "sample_report_values": [
+      "Bθ · self-field: 3.8795461e-4 T",
+      "Electron drift: -4.457257e-5 m/s",
+      "Ez: 0.010373014 V/m",
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+      "Joule heating: 0.020649732 W/m",
+      "Jz: 601648.05 A/m²",
+      "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+      "Sr · outward +: -3.2024033 W/m²"
+    ],
+    "all_navigation_snapshots_preserve_sample_status_reports_and_ledger": true
+  },
+  "actual_evdev_keys": {
+    "HOME": {
+      "evdev_code": 102,
+      "press_count": 4,
+      "release_count": 4,
+      "event_log": "uinput-key-events.jsonl"
+    },
+    "END": {
+      "evdev_code": 107,
+      "press_count": 4,
+      "release_count": 4,
+      "event_log": "uinput-key-events.jsonl"
+    }
+  },
+  "navigation_cases": [
+    {
+      "snapshot": "compact-home-from-ledger-focus.json",
+      "size": {
+        "label": "compact",
+        "width": 1000,
+        "height": 700
+      },
+      "key": "HOME",
+      "focused_control": "Show cumulative energy ledger",
+      "focus_retained": true,
+      "scroll_position": "Results scroll position: top",
+      "expected_scroll_position": "top",
+      "scroll_result_matches": true,
+      "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+      "run_status": "Complete · reached t = 3600.000 s",
+      "chart_report_count": 3600,
+      "chart_report_summaries": [
+        "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+      ],
+      "energy_ledger_values": [
+        "Battery chemical decrease: 343995.8797371008 J",
+        "Battery internal-resistance heat: 1141.3306836044464 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Load energy: 342399.2050813232 J",
+        "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "Numerical residual: 0.000000008961194453149801 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Wire stored heat · aggregate: 22.221202244263974 J"
+      ],
+      "sample_report_values": [
+        "Bθ · self-field: 3.8795461e-4 T",
+        "Electron drift: -4.457257e-5 m/s",
+        "Ez: 0.010373014 V/m",
+        "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "Joule heating: 0.020649732 W/m",
+        "Jz: 601648.05 A/m²",
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+        "Sr · outward +: -3.2024033 W/m²"
+      ],
+      "invariant_state_matches_initial": true,
+      "non_data_accessibility_name_changes": {
+        "added": [],
+        "removed": []
+      }
+    },
+    {
+      "snapshot": "compact-end-from-ledger-focus.json",
+      "size": {
+        "label": "compact",
+        "width": 1000,
+        "height": 700
+      },
+      "key": "END",
+      "focused_control": "Show cumulative energy ledger",
+      "focus_retained": true,
+      "scroll_position": "Results scroll position: middle",
+      "expected_scroll_position": "middle",
+      "scroll_result_matches": true,
+      "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+      "run_status": "Complete · reached t = 3600.000 s",
+      "chart_report_count": 3600,
+      "chart_report_summaries": [
+        "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+      ],
+      "energy_ledger_values": [
+        "Battery chemical decrease: 343995.8797371008 J",
+        "Battery internal-resistance heat: 1141.3306836044464 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Load energy: 342399.2050813232 J",
+        "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "Numerical residual: 0.000000008961194453149801 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Wire stored heat · aggregate: 22.221202244263974 J"
+      ],
+      "sample_report_values": [
+        "Bθ · self-field: 3.8795461e-4 T",
+        "Electron drift: -4.457257e-5 m/s",
+        "Ez: 0.010373014 V/m",
+        "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "Joule heating: 0.020649732 W/m",
+        "Jz: 601648.05 A/m²",
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+        "Sr · outward +: -3.2024033 W/m²"
+      ],
+      "invariant_state_matches_initial": true,
+      "non_data_accessibility_name_changes": {
+        "added": [
+          "Results scroll position: middle",
+          "Scroll Results upward"
+        ],
+        "removed": [
+          "Results scroll position: top",
+          "Scroll Results upward, unavailable"
+        ]
+      }
+    },
+    {
+      "snapshot": "compact-home-from-tolerance-focus.json",
+      "size": {
+        "label": "compact",
+        "width": 1000,
+        "height": 700
+      },
+      "key": "HOME",
+      "focused_control": "Show energy residual tolerance assessment",
+      "focus_retained": true,
+      "scroll_position": "Results scroll position: top",
+      "expected_scroll_position": "top",
+      "scroll_result_matches": true,
+      "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+      "run_status": "Complete · reached t = 3600.000 s",
+      "chart_report_count": 3600,
+      "chart_report_summaries": [
+        "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+      ],
+      "energy_ledger_values": [
+        "Battery chemical decrease: 343995.8797371008 J",
+        "Battery internal-resistance heat: 1141.3306836044464 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Load energy: 342399.2050813232 J",
+        "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "Numerical residual: 0.000000008961194453149801 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Wire stored heat · aggregate: 22.221202244263974 J"
+      ],
+      "sample_report_values": [
+        "Bθ · self-field: 3.8795461e-4 T",
+        "Electron drift: -4.457257e-5 m/s",
+        "Ez: 0.010373014 V/m",
+        "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "Joule heating: 0.020649732 W/m",
+        "Jz: 601648.05 A/m²",
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+        "Sr · outward +: -3.2024033 W/m²"
+      ],
+      "invariant_state_matches_initial": true,
+      "non_data_accessibility_name_changes": {
+        "added": [],
+        "removed": []
+      }
+    },
+    {
+      "snapshot": "compact-end-from-tolerance-focus.json",
+      "size": {
+        "label": "compact",
+        "width": 1000,
+        "height": 700
+      },
+      "key": "END",
+      "focused_control": "Show energy residual tolerance assessment",
+      "focus_retained": true,
+      "scroll_position": "Results scroll position: middle",
+      "expected_scroll_position": "middle",
+      "scroll_result_matches": true,
+      "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+      "run_status": "Complete · reached t = 3600.000 s",
+      "chart_report_count": 3600,
+      "chart_report_summaries": [
+        "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+      ],
+      "energy_ledger_values": [
+        "Battery chemical decrease: 343995.8797371008 J",
+        "Battery internal-resistance heat: 1141.3306836044464 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Load energy: 342399.2050813232 J",
+        "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "Numerical residual: 0.000000008961194453149801 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Wire stored heat · aggregate: 22.221202244263974 J"
+      ],
+      "sample_report_values": [
+        "Bθ · self-field: 3.8795461e-4 T",
+        "Electron drift: -4.457257e-5 m/s",
+        "Ez: 0.010373014 V/m",
+        "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "Joule heating: 0.020649732 W/m",
+        "Jz: 601648.05 A/m²",
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+        "Sr · outward +: -3.2024033 W/m²"
+      ],
+      "invariant_state_matches_initial": true,
+      "non_data_accessibility_name_changes": {
+        "added": [
+          "Results scroll position: middle",
+          "Scroll Results upward"
+        ],
+        "removed": [
+          "Results scroll position: top",
+          "Scroll Results upward, unavailable"
+        ]
+      }
+    },
+    {
+      "snapshot": "wide-home-from-ledger-focus.json",
+      "size": {
+        "label": "wide",
+        "width": 1256,
+        "height": 756
+      },
+      "key": "HOME",
+      "focused_control": "Show cumulative energy ledger",
+      "focus_retained": true,
+      "scroll_position": "Results scroll position: top",
+      "expected_scroll_position": "top",
+      "scroll_result_matches": true,
+      "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+      "run_status": "Complete · reached t = 3600.000 s",
+      "chart_report_count": 3600,
+      "chart_report_summaries": [
+        "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+      ],
+      "energy_ledger_values": [
+        "Battery chemical decrease: 343995.8797371008 J",
+        "Battery internal-resistance heat: 1141.3306836044464 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Load energy: 342399.2050813232 J",
+        "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "Numerical residual: 0.000000008961194453149801 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Wire stored heat · aggregate: 22.221202244263974 J"
+      ],
+      "sample_report_values": [
+        "Bθ · self-field: 3.8795461e-4 T",
+        "Electron drift: -4.457257e-5 m/s",
+        "Ez: 0.010373014 V/m",
+        "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "Joule heating: 0.020649732 W/m",
+        "Jz: 601648.05 A/m²",
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+        "Sr · outward +: -3.2024033 W/m²"
+      ],
+      "invariant_state_matches_initial": true,
+      "non_data_accessibility_name_changes": {
+        "added": [],
+        "removed": []
+      }
+    },
+    {
+      "snapshot": "wide-end-from-ledger-focus.json",
+      "size": {
+        "label": "wide",
+        "width": 1256,
+        "height": 756
+      },
+      "key": "END",
+      "focused_control": "Show cumulative energy ledger",
+      "focus_retained": true,
+      "scroll_position": "Results scroll position: middle",
+      "expected_scroll_position": "middle",
+      "scroll_result_matches": true,
+      "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+      "run_status": "Complete · reached t = 3600.000 s",
+      "chart_report_count": 3600,
+      "chart_report_summaries": [
+        "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+      ],
+      "energy_ledger_values": [
+        "Battery chemical decrease: 343995.8797371008 J",
+        "Battery internal-resistance heat: 1141.3306836044464 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Load energy: 342399.2050813232 J",
+        "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "Numerical residual: 0.000000008961194453149801 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Wire stored heat · aggregate: 22.221202244263974 J"
+      ],
+      "sample_report_values": [
+        "Bθ · self-field: 3.8795461e-4 T",
+        "Electron drift: -4.457257e-5 m/s",
+        "Ez: 0.010373014 V/m",
+        "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "Joule heating: 0.020649732 W/m",
+        "Jz: 601648.05 A/m²",
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+        "Sr · outward +: -3.2024033 W/m²"
+      ],
+      "invariant_state_matches_initial": true,
+      "non_data_accessibility_name_changes": {
+        "added": [
+          "Results scroll position: middle",
+          "Scroll Results upward"
+        ],
+        "removed": [
+          "Results scroll position: top",
+          "Scroll Results upward, unavailable"
+        ]
+      }
+    },
+    {
+      "snapshot": "wide-home-from-tolerance-focus.json",
+      "size": {
+        "label": "wide",
+        "width": 1256,
+        "height": 756
+      },
+      "key": "HOME",
+      "focused_control": "Show energy residual tolerance assessment",
+      "focus_retained": true,
+      "scroll_position": "Results scroll position: top",
+      "expected_scroll_position": "top",
+      "scroll_result_matches": true,
+      "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+      "run_status": "Complete · reached t = 3600.000 s",
+      "chart_report_count": 3600,
+      "chart_report_summaries": [
+        "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+      ],
+      "energy_ledger_values": [
+        "Battery chemical decrease: 343995.8797371008 J",
+        "Battery internal-resistance heat: 1141.3306836044464 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Load energy: 342399.2050813232 J",
+        "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "Numerical residual: 0.000000008961194453149801 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Wire stored heat · aggregate: 22.221202244263974 J"
+      ],
+      "sample_report_values": [
+        "Bθ · self-field: 3.8795461e-4 T",
+        "Electron drift: -4.457257e-5 m/s",
+        "Ez: 0.010373014 V/m",
+        "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "Joule heating: 0.020649732 W/m",
+        "Jz: 601648.05 A/m²",
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+        "Sr · outward +: -3.2024033 W/m²"
+      ],
+      "invariant_state_matches_initial": true,
+      "non_data_accessibility_name_changes": {
+        "added": [],
+        "removed": []
+      }
+    },
+    {
+      "snapshot": "wide-end-from-tolerance-focus.json",
+      "size": {
+        "label": "wide",
+        "width": 1256,
+        "height": 756
+      },
+      "key": "END",
+      "focused_control": "Show energy residual tolerance assessment",
+      "focus_retained": true,
+      "scroll_position": "Results scroll position: middle",
+      "expected_scroll_position": "middle",
+      "scroll_result_matches": true,
+      "selected_sample_and_time": "Sample 3600 of 3600 · t = 3600 s",
+      "run_status": "Complete · reached t = 3600.000 s",
+      "chart_report_count": 3600,
+      "chart_report_summaries": [
+        "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+        "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+        "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+        "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+      ],
+      "energy_ledger_values": [
+        "Battery chemical decrease: 343995.8797371008 J",
+        "Battery internal-resistance heat: 1141.3306836044464 J",
+        "Battery polarization-resistor heat: 0 J",
+        "Load energy: 342399.2050813232 J",
+        "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+        "Numerical residual: 0.000000008961194453149801 J",
+        "Polarization-capacitor stored energy change: 0 J",
+        "Wire stored heat · aggregate: 22.221202244263974 J"
+      ],
+      "sample_report_values": [
+        "Bθ · self-field: 3.8795461e-4 T",
+        "Electron drift: -4.457257e-5 m/s",
+        "Ez: 0.010373014 V/m",
+        "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+        "Joule heating: 0.020649732 W/m",
+        "Jz: 601648.05 A/m²",
+        "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+        "Sr · outward +: -3.2024033 W/m²"
+      ],
+      "invariant_state_matches_initial": true,
+      "non_data_accessibility_name_changes": {
+        "added": [
+          "Results scroll position: middle",
+          "Scroll Results upward"
+        ],
+        "removed": [
+          "Results scroll position: top",
+          "Scroll Results upward, unavailable"
+        ]
+      }
+    }
+  ],
+  "dedicated_controls": {
+    "atspi_clicks": [
+      "Show project path",
+      "ElectroCAD project file path",
+      "Run 1 hour",
+      "Show Results view",
+      "Show cumulative energy ledger",
+      "Show energy residual tolerance assessment",
+      "Show cumulative energy ledger",
+      "Show energy residual tolerance assessment",
+      "Scroll Results upward"
+    ],
+    "ledger_control_used": true,
+    "tolerance_control_used": true,
+    "up_control_used": true,
+    "up_control_description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+    "up_control_is_results_only": true,
+    "before_up_snapshot": "wide-before-dedicated-up.json",
+    "after_up_snapshot": "wide-after-dedicated-up.json"
+  },
+  "camera": {
+    "camera_input_sent": false,
+    "camera_snapshot_api_available_in_accessibility_tree": false,
+    "camera_assessment": "No viewport-camera action was sent. Home/End were delivered while a Results control retained focus; the dedicated Results Up control description explicitly says it changes only Results scroll position and not the viewport camera. The camera therefore had no input capable of changing it during this check; no numerical camera pose is exposed in the captured AT-SPI tree."
+  },
+  "disposable_fixture": {
+    "path": "docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+    "save_issued": false,
+    "app_closed_without_saving": true
+  }
+}
