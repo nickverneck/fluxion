@@ -1,0 +1,1552 @@
+{
+  "pid": 1176186,
+  "captured_unix_time": 1796828563.5439003,
+  "tree": {
+    "role": "application",
+    "name": "electrocad-workbench-prototype",
+    "description": "",
+    "accessible_id": "",
+    "extents_screen": null,
+    "states": [],
+    "actions": [],
+    "value": null,
+    "text": null,
+    "interfaces": [
+      "Accessible",
+      "Application"
+    ],
+    "children": [
+      {
+        "role": "frame",
+        "name": "ElectroCAD - 48 V discharge bench",
+        "description": "",
+        "accessible_id": "",
+        "extents_screen": {
+          "x": -1,
+          "y": -1,
+          "width": -1,
+          "height": -1
+        },
+        "states": [
+          "active",
+          "enabled",
+          "showing",
+          "sensitive",
+          "visible"
+        ],
+        "actions": [],
+        "value": null,
+        "text": null,
+        "interfaces": [
+          "Accessible",
+          "Component"
+        ],
+        "children": [
+          {
+            "role": "button",
+            "name": "Open command palette",
+            "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 901,
+              "y": 13,
+              "width": 83,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Project name",
+            "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 59,
+              "y": 89,
+              "width": 102,
+              "height": 30
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "48 V discharge bench",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Save project",
+            "description": "Save the current design inputs as an ElectroCAD JSON project.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 124,
+              "width": 71,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Save project as",
+            "description": "Choose a location and save the current ElectroCAD design as a project.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 90,
+              "y": 124,
+              "width": 71,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Open project",
+            "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 158,
+              "width": 146,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show project path",
+            "description": "Show the project path field to enter a file location.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 125,
+              "y": 192,
+              "width": 36,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "page tab list",
+            "name": "Workbench sidebar views",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 234,
+              "width": 146,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component",
+              "Selection"
+            ],
+            "children": [
+              {
+                "role": "page tab",
+                "name": "Design",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 15,
+                  "y": 234,
+                  "width": 71,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "selected",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "page tab",
+                "name": "Library",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 90,
+                  "y": 234,
+                  "width": 71,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "comment",
+            "name": "More component roles below; scroll downward.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 324,
+              "width": 43,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll hierarchy upward, unavailable",
+            "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 58,
+              "y": 322,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "focusable",
+              "showing",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll hierarchy downward",
+            "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 84,
+              "y": 322,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Select Battery",
+            "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 110,
+              "y": 323,
+              "width": 51,
+              "height": 21
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "scroll pane",
+            "name": "Design panel",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 375,
+              "width": 146,
+              "height": 97
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "tree",
+                "name": "Physical component hierarchy",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 15,
+                  "y": 375,
+                  "width": 146,
+                  "height": 242
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component",
+                  "Selection"
+                ],
+                "children": [
+                  {
+                    "role": "tree item",
+                    "name": "Battery: 48 V · 20 Ah",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 15,
+                      "y": 375,
+                      "width": 146,
+                      "height": 62
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "focused",
+                      "selected",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 15,
+                      "y": 437,
+                      "width": 146,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 15,
+                      "y": 497,
+                      "width": 146,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Load: 24.00 Ω resistive",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 15,
+                      "y": 557,
+                      "width": 146,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "3D PREVIEW · NOT TO SCALE",
+            "description": "Illustrative fixed-role layout preview. Geometry is not to scale and contains no field data.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 189,
+              "y": 111,
+              "width": 378,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Fit scene to viewport",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 607,
+              "y": 111,
+              "width": 70,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Reset camera to default view",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 685,
+              "y": 111,
+              "width": 80,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show camera view controls",
+            "description": "Shows the camera axes and six axis snap buttons.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 653,
+              "y": 438,
+              "width": 112,
+              "height": 30
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Properties for Battery",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 69,
+              "width": 132,
+              "height": 23
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "comment",
+                "name": "More properties below; scroll downward.",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 886,
+                  "y": 71,
+                  "width": 43,
+                  "height": 19
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "name": "Scroll Properties upward, unavailable",
+            "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 929,
+              "y": 69,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "focusable",
+              "showing",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll Properties downward",
+            "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 957,
+              "y": 69,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Polarization RC",
+            "description": "Disabled; no polarization branch is included. If enabled, its initial polarization voltage is Vp(0) = 0 volts. The battery model uses flat nominal open-circuit voltage and discharge-only operation with one optional RC branch.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 295,
+              "width": 184,
+              "height": 46
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Battery model limits",
+            "description": "Flat nominal open-circuit voltage; discharge-only operation; one optional Thevenin polarization RC branch. Charging, current reversal, SOC-dependent open-circuit voltage, and electrochemical cell behavior are not modeled.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 353,
+              "width": 184,
+              "height": 69
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Battery terminal positive, instance electrocad:fixed:battery:v1. No project-space terminal location is saved for this terminal; no position or pose is inferred.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 566,
+              "width": 184,
+              "height": 75
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Set Battery terminal positive project-space location",
+                "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 797,
+                  "y": 612,
+                  "width": 184,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Battery terminal negative, instance electrocad:fixed:battery:v1. No project-space terminal location is saved for this terminal; no position or pose is inferred.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 653,
+              "width": 184,
+              "height": 75
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Set Battery terminal negative project-space location",
+                "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 797,
+                  "y": 699,
+                  "width": 184,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "entry",
+            "name": "Battery capacity in amp-hours",
+            "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 763,
+              "width": 99,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "20",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply battery capacity",
+            "description": "Validate and apply the battery capacity in Ah to the design model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 763,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Battery internal resistance in ohms",
+            "description": "Enter a finite positive internal resistance in ohms for the flat-OCV battery model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 835,
+              "width": 106,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "0.08",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply battery internal resistance",
+            "description": "Validate and apply the battery internal resistance in Ω to the design model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 835,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Battery nominal voltage in volts",
+            "description": "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 907,
+              "width": 107,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "48",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply battery nominal voltage",
+            "description": "Validate and apply the battery nominal voltage in V to the design model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 907,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Battery terminal voltage cutoff in volts",
+            "description": "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 979,
+              "width": 107,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "40",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply battery voltage cutoff",
+            "description": "Validate and apply the battery voltage cutoff in V to the design model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 979,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Ready · 1 s fixed steps · 1 h run",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 94,
+              "y": 540,
+              "width": 443,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "status bar",
+            "name": "",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 11,
+              "y": 519,
+              "width": 1,
+              "height": 1
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Run 1 hour",
+            "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 12,
+              "y": 583,
+              "width": 78,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Absolute simulation target time in seconds",
+            "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 118,
+              "y": 583,
+              "width": 84,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": 3600.0,
+            "text": "3600",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text",
+              "Value"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Run Until",
+            "description": "Run toward the finite absolute simulation time entered in seconds.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 221,
+              "y": 583,
+              "width": 70,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Pause, unavailable",
+            "description": "Pause after the current fixed simulation step completes.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 299,
+              "y": 583,
+              "width": 53,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Resume, unavailable",
+            "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 360,
+              "y": 583,
+              "width": 64,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Single Step",
+            "description": "Advance exactly one fixed simulation step, then pause.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 432,
+              "y": 583,
+              "width": 83,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Cancel, unavailable",
+            "description": "No active or paused simulation to cancel",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 523,
+              "y": 583,
+              "width": 58,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Simulation result metrics",
+            "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 12,
+              "y": 623,
+              "width": 976,
+              "height": 57
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "panel",
+                "name": "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 602,
+                  "y": 623,
+                  "width": 189,
+                  "height": 57
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
