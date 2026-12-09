@@ -630,6 +630,102 @@ impl DcNewtonOptions {
     }
 }
 
+/// Progress details attached to a nonlinear DC convergence failure.
+///
+/// These values explain iteration and line-search progress; they do not
+/// identify matrix rank, prove singularity, or establish whether a finite
+/// nonlinear root exists.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DcNewtonFailureDiagnostics {
+    /// Maximum node-voltage update from the last accepted iteration, if any.
+    /// This is an absolute difference in volts, not the unscaled Newton target.
+    pub last_accepted_max_voltage_update: Option<Volts>,
+    /// Maximum ideal-source branch-current update from the last accepted
+    /// iteration, if any. This is an absolute difference in amperes.
+    pub last_accepted_max_current_update: Option<Amps>,
+    /// Configured absolute node-voltage update convergence tolerance in volts.
+    pub absolute_voltage_tolerance: Volts,
+    /// Configured absolute voltage-source current update convergence
+    /// tolerance in amperes.
+    pub absolute_current_tolerance: Amps,
+    /// Configured dimensionless maximum componentwise backward-error
+    /// convergence tolerance for the original nonlinear equations.
+    pub componentwise_backward_error_tolerance: f64,
+    /// Details for the final line-search failure iteration, or `None` when
+    /// termination occurred at the iteration limit after accepted updates.
+    pub line_search: Option<DcNewtonLineSearchDiagnostics>,
+}
+
+/// Candidate-trial details for a nonlinear DC line-search failure.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DcNewtonLineSearchDiagnostics {
+    /// Number of candidate states evaluated in the failed line search. At
+    /// least one trial is attempted before this diagnostic is produced.
+    pub attempted_trials: usize,
+    /// Step fraction used for the final candidate trial, in `[0, 1]`.
+    /// Extreme finite input magnitudes can underflow the fraction to zero.
+    pub last_attempted_scale: f64,
+    /// Configured maximum number of halvings after the initial candidate.
+    pub maximum_backtracking_steps: usize,
+}
+
+impl DcNewtonFailureDiagnostics {
+    fn from_options(
+        options: DcNewtonOptions,
+        last_accepted_updates: Option<(f64, f64)>,
+        line_search: Option<DcNewtonLineSearchDiagnostics>,
+    ) -> Self {
+        let (voltage_update, current_update) = last_accepted_updates
+            .map(|(voltage, current)| {
+                (
+                    Volts::new(voltage).expect("accepted voltage update is finite"),
+                    Amps::new(current).expect("accepted current update is finite"),
+                )
+            })
+            .map_or((None, None), |(voltage, current)| {
+                (Some(voltage), Some(current))
+            });
+        Self {
+            last_accepted_max_voltage_update: voltage_update,
+            last_accepted_max_current_update: current_update,
+            absolute_voltage_tolerance: options.absolute_voltage_tolerance,
+            absolute_current_tolerance: options.absolute_current_tolerance,
+            componentwise_backward_error_tolerance: options.componentwise_backward_error_tolerance,
+            line_search,
+        }
+    }
+}
+
+impl fmt::Display for DcNewtonFailureDiagnostics {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let voltage_update = self.last_accepted_max_voltage_update.map_or_else(
+            || "unavailable".to_owned(),
+            |value| format!("{:e}", value.get()),
+        );
+        let current_update = self.last_accepted_max_current_update.map_or_else(
+            || "unavailable".to_owned(),
+            |value| format!("{:e}", value.get()),
+        );
+        write!(
+            f,
+            "last accepted maximum updates ΔV={voltage_update} V (tolerance {:e} V), ΔI={current_update} A (tolerance {:e} A); componentwise backward-error tolerance {:e}",
+            self.absolute_voltage_tolerance.get(),
+            self.absolute_current_tolerance.get(),
+            self.componentwise_backward_error_tolerance
+        )?;
+        match self.line_search {
+            Some(line_search) => write!(
+                f,
+                "; line search tried {} candidate(s), final scale {:e} (maximum {} halvings)",
+                line_search.attempted_trials,
+                line_search.last_attempted_scale,
+                line_search.maximum_backtracking_steps
+            ),
+            None => f.write_str("; line-search details unavailable at iteration limit"),
+        }
+    }
+}
+
 /// Circuit node, with ground represented explicitly.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum NodeId {
@@ -1146,6 +1242,7 @@ impl Circuit {
         let merit_scales = frozen_nonlinear_merit_scales(&initial_rows, node_count)?;
         let mut residual =
             NonlinearResidualMetrics::from_equation_rows(&initial_rows, &merit_scales)?;
+        let mut last_accepted_updates: Option<(f64, f64)> = None;
 
         for iteration in 1..=options.max_iterations {
             let (entries, rhs) =
@@ -1175,7 +1272,11 @@ impl Circuit {
             let mut last_trial_error: Option<f64> = None;
             let mut last_physical_error = None;
             let mut had_valid_trial = false;
+            let mut attempted_trials = 0;
+            let mut last_attempted_scale = alpha;
             for _ in 0..=options.max_backtracking_steps {
+                attempted_trials += 1;
+                last_attempted_scale = alpha;
                 let trial: Vec<f64> = state
                     .iter()
                     .zip(&target)
@@ -1274,11 +1375,21 @@ impl Circuit {
                 return Err(CircuitError::DcNewtonLineSearchFailed {
                     iteration,
                     backward_error: last_trial_error.unwrap_or(residual.maximum_componentwise),
+                    diagnostics: DcNewtonFailureDiagnostics::from_options(
+                        options,
+                        last_accepted_updates,
+                        Some(DcNewtonLineSearchDiagnostics {
+                            attempted_trials,
+                            last_attempted_scale,
+                            maximum_backtracking_steps: options.max_backtracking_steps,
+                        }),
+                    ),
                 });
             };
 
             state = next;
             residual = next_residual;
+            last_accepted_updates = Some((voltage_update, current_update));
             if residual
                 .meets_componentwise_tolerance(options.componentwise_backward_error_tolerance)
                 && voltage_update <= options.absolute_voltage_tolerance.get()
@@ -1298,6 +1409,11 @@ impl Circuit {
         Err(CircuitError::DcNewtonDidNotConverge {
             iterations: options.max_iterations,
             backward_error: residual.maximum_componentwise,
+            diagnostics: DcNewtonFailureDiagnostics::from_options(
+                options,
+                last_accepted_updates,
+                None,
+            ),
         })
     }
 
@@ -1903,10 +2019,12 @@ pub enum CircuitError {
     DcNewtonDidNotConverge {
         iterations: usize,
         backward_error: f64,
+        diagnostics: DcNewtonFailureDiagnostics,
     },
     DcNewtonLineSearchFailed {
         iteration: usize,
         backward_error: f64,
+        diagnostics: DcNewtonFailureDiagnostics,
     },
     UnexpectedNonlinearElement(String),
     BackwardErrorTooLarge {
@@ -2018,16 +2136,18 @@ impl fmt::Display for CircuitError {
             Self::DcNewtonDidNotConverge {
                 iterations,
                 backward_error,
+                diagnostics,
             } => write!(
                 f,
-                "DC Newton solve did not converge after {iterations} iterations (componentwise residual {backward_error:e})"
+                "DC Newton solve did not converge after {iterations} iterations (componentwise backward error {backward_error:e}; {diagnostics})"
             ),
             Self::DcNewtonLineSearchFailed {
                 iteration,
                 backward_error,
+                diagnostics,
             } => write!(
                 f,
-                "DC Newton line search failed at iteration {iteration} (componentwise residual {backward_error:e})"
+                "DC Newton line search failed at iteration {iteration} (componentwise backward error {backward_error:e}; {diagnostics})"
             ),
             Self::UnexpectedNonlinearElement(element) => write!(
                 f,
@@ -4393,17 +4513,79 @@ mod tests {
 
         // One update may make progress in aggregate row error while the
         // maximum row still equals one. It must not be reported as a solution.
-        let one_update = forward.solve_dc_with_options(DcNewtonOptions {
+        let one_update_options = DcNewtonOptions {
             max_iterations: 1,
+            absolute_voltage_tolerance: volts(2.0e-9),
+            absolute_current_tolerance: amps(3.0e-10),
+            componentwise_backward_error_tolerance: 5.0e-13,
             ..DcNewtonOptions::default()
-        });
-        assert!(matches!(
-            one_update,
-            Err(CircuitError::DcNewtonDidNotConverge {
-                iterations: 1,
-                backward_error
-            }) if backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR
-        ));
+        };
+        let one_update_error = forward
+            .solve_dc_with_options(one_update_options)
+            .unwrap_err();
+        let failure_text = one_update_error.to_string();
+        let CircuitError::DcNewtonDidNotConverge {
+            iterations: 1,
+            backward_error,
+            diagnostics,
+        } = one_update_error
+        else {
+            panic!("expected iteration-limit error, got {one_update_error:?}");
+        };
+        assert!(backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR);
+        assert!(diagnostics.last_accepted_max_voltage_update.is_some());
+        assert!(diagnostics.last_accepted_max_current_update.is_some());
+        assert_eq!(diagnostics.absolute_voltage_tolerance, volts(2.0e-9));
+        assert_eq!(diagnostics.absolute_current_tolerance, amps(3.0e-10));
+        assert_eq!(diagnostics.componentwise_backward_error_tolerance, 5.0e-13);
+        assert_eq!(diagnostics.line_search, None);
+        assert!(failure_text.contains("componentwise backward error"));
+        assert!(failure_text.contains("ΔV="));
+        assert!(failure_text.contains("tolerance 2e-9 V"));
+        assert!(failure_text.contains("ΔI="));
+        assert!(failure_text.contains("tolerance 3e-10 A"));
+    }
+
+    #[test]
+    fn dc_newton_line_search_failure_reports_trial_and_tolerance_diagnostics() {
+        let (circuit, _, _, _, _, _) = synthetic_series_diode();
+        let options = DcNewtonOptions {
+            maximum_voltage_step: volts(1.0e-20),
+            absolute_voltage_tolerance: volts(2.0e-9),
+            absolute_current_tolerance: amps(3.0e-10),
+            componentwise_backward_error_tolerance: 5.0e-13,
+            max_backtracking_steps: 1,
+            ..DcNewtonOptions::default()
+        };
+        let error = circuit.solve_dc_with_options(options).unwrap_err();
+        let failure_text = error.to_string();
+        let CircuitError::DcNewtonLineSearchFailed {
+            iteration,
+            backward_error,
+            diagnostics,
+        } = error
+        else {
+            panic!("expected deterministic line-search failure, got {error:?}");
+        };
+        assert_eq!(iteration, 1);
+        assert!(backward_error.is_finite() && backward_error >= 0.0);
+        assert_eq!(diagnostics.last_accepted_max_voltage_update, None);
+        assert_eq!(diagnostics.last_accepted_max_current_update, None);
+        assert_eq!(diagnostics.absolute_voltage_tolerance, volts(2.0e-9));
+        assert_eq!(diagnostics.absolute_current_tolerance, amps(3.0e-10));
+        assert_eq!(diagnostics.componentwise_backward_error_tolerance, 5.0e-13);
+        let line_search = diagnostics
+            .line_search
+            .expect("line-search failure records its candidate trials");
+        assert_eq!(line_search.attempted_trials, 2);
+        assert_eq!(line_search.maximum_backtracking_steps, 1);
+        assert!(line_search.last_attempted_scale.is_finite());
+        assert!(line_search.last_attempted_scale > 0.0);
+        assert!(line_search.last_attempted_scale <= 1.0);
+        assert!(failure_text.contains("2 candidate(s)"));
+        assert!(failure_text.contains("final scale"));
+        assert!(failure_text.contains("ΔV=unavailable V"));
+        assert!(failure_text.contains("componentwise backward error"));
     }
 
     #[test]
@@ -5952,15 +6134,26 @@ mod tests {
             .unwrap();
 
         let result = circuit.solve_dc();
-        println!("exact reverse endpoint solve: {result:?}");
-        assert!(
-            matches!(
-                result,
-                Err(CircuitError::DcNewtonDidNotConverge { .. }
-                    | CircuitError::DcNewtonLineSearchFailed { .. })
-            ),
-            "the exact reverse endpoint has no finite root; solver returned {result:?}"
-        );
+        let error = result.expect_err("the exact reverse endpoint has no finite root");
+        let failure_text = error.to_string();
+        let CircuitError::DcNewtonDidNotConverge {
+            iterations,
+            backward_error,
+            diagnostics,
+        } = error
+        else {
+            panic!("expected iteration-limit diagnostic, got {error:?}");
+        };
+        assert_eq!(iterations, 50);
+        assert!(backward_error.is_finite() && backward_error >= 0.0);
+        assert!(diagnostics.last_accepted_max_voltage_update.is_some());
+        assert!(diagnostics.last_accepted_max_current_update.is_some());
+        assert_eq!(diagnostics.line_search, None);
+        // The mathematical no-finite-root conclusion comes from the ideal
+        // Shockley equation above, not from the generic Newton error payload.
+        assert!(failure_text.contains("did not converge"));
+        assert!(!failure_text.contains("no finite root"));
+        assert!(!failure_text.contains("singular"));
     }
 
     #[test]

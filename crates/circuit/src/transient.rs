@@ -23,8 +23,9 @@ use electrocad_units::{Amps, Farads, Henries, Joules, Kelvins, Ohms, Seconds, Vo
 use super::{
     componentwise_backward_error, node_index, node_voltage, shockley_current_and_conductance,
     shockley_terminal_evaluation, solve_sparse_lu, stamp_conductance, stamp_incidence,
-    terminal_index, Circuit, CircuitError, DcNewtonOptions, DisjointSets, Element, NodeId,
-    VoltageConstraintResult, WeightedDisjointSets, MAX_COMPONENTWISE_BACKWARD_ERROR,
+    terminal_index, Circuit, CircuitError, DcNewtonFailureDiagnostics, DcNewtonOptions,
+    DisjointSets, Element, NodeId, VoltageConstraintResult, WeightedDisjointSets,
+    MAX_COMPONENTWISE_BACKWARD_ERROR,
 };
 
 /// A linear circuit design with resistor/source elements, capacitors, and inductors.
@@ -2356,16 +2357,20 @@ fn map_shockley_newton_error(error: CircuitError) -> TransientError {
         CircuitError::DcNewtonDidNotConverge {
             iterations,
             backward_error,
+            diagnostics,
         } => TransientError::NonlinearDidNotConverge {
             iterations,
             backward_error,
+            diagnostics,
         },
         CircuitError::DcNewtonLineSearchFailed {
             iteration,
             backward_error,
+            diagnostics,
         } => TransientError::NonlinearLineSearchFailed {
             iteration,
             backward_error,
+            diagnostics,
         },
         error @ (CircuitError::NonFiniteAssembledSystem
         | CircuitError::NonFiniteSolution
@@ -2760,10 +2765,12 @@ pub enum TransientError {
     NonlinearDidNotConverge {
         iterations: usize,
         backward_error: f64,
+        diagnostics: DcNewtonFailureDiagnostics,
     },
     NonlinearLineSearchFailed {
         iteration: usize,
         backward_error: f64,
+        diagnostics: DcNewtonFailureDiagnostics,
     },
     NonFiniteNonlinearSolve(CircuitError),
     NegativeDiodeConductionHeat {
@@ -2928,16 +2935,18 @@ impl fmt::Display for TransientError {
             Self::NonlinearDidNotConverge {
                 iterations,
                 backward_error,
+                diagnostics,
             } => write!(
                 f,
-                "backward-Euler nonlinear solve did not converge after {iterations} updates; componentwise error {backward_error:e}"
+                "backward-Euler nonlinear solve did not converge after {iterations} updates; componentwise backward error {backward_error:e}; {diagnostics}"
             ),
             Self::NonlinearLineSearchFailed {
                 iteration,
                 backward_error,
+                diagnostics,
             } => write!(
                 f,
-                "backward-Euler nonlinear line search failed at update {iteration}; componentwise error {backward_error:e}"
+                "backward-Euler nonlinear line search failed at update {iteration}; componentwise backward error {backward_error:e}; {diagnostics}"
             ),
             Self::NonFiniteNonlinearSolve(error) => {
                 write!(f, "backward-Euler nonlinear solve produced non-finite arithmetic: {error}")
@@ -5018,18 +5027,63 @@ mod tests {
     #[test]
     fn shockley_transient_reports_iteration_limit_as_transient_error() {
         let (circuit, _, _) = shockley_rc_clamp(0.0);
-        assert!(matches!(
-            circuit.run_backward_euler_with_options(
+        let error = circuit
+            .run_backward_euler_with_options(
                 seconds(1.0e-4),
                 1,
                 DcNewtonOptions {
                     max_iterations: 1,
                     ..DcNewtonOptions::default()
-                }
-            ),
-            Err(TransientError::NonlinearDidNotConverge { iterations: 1, .. })
-                | Err(TransientError::NonlinearLineSearchFailed { iteration: 1, .. })
-        ));
+                },
+            )
+            .expect_err("one Newton update must not accept the unconverged transient step");
+        let failure_text = error.to_string();
+        let TransientError::NonlinearDidNotConverge {
+            iterations,
+            diagnostics,
+            ..
+        } = &error
+        else {
+            panic!("expected propagated iteration-limit failure, got {error:?}");
+        };
+        assert_eq!(*iterations, 1);
+        assert_eq!(diagnostics.absolute_voltage_tolerance, volts(1.0e-12));
+        assert_eq!(diagnostics.absolute_current_tolerance, amps(1.0e-12));
+        assert_eq!(diagnostics.componentwise_backward_error_tolerance, 1.0e-12);
+        assert!(failure_text.contains("backward-Euler nonlinear"));
+        assert!(failure_text.contains("componentwise backward error"));
+        assert!(failure_text.contains("tolerance 1e-12 V"));
+
+        let line_search_error = circuit
+            .run_backward_euler_with_options(
+                seconds(1.0e-4),
+                1,
+                DcNewtonOptions {
+                    maximum_voltage_step: volts(1.0e-20),
+                    max_backtracking_steps: 1,
+                    ..DcNewtonOptions::default()
+                },
+            )
+            .expect_err("an unrepresentably small voltage step must reject the line search");
+        let failure_text = line_search_error.to_string();
+        let TransientError::NonlinearLineSearchFailed {
+            iteration,
+            backward_error,
+            diagnostics,
+        } = line_search_error
+        else {
+            panic!("expected wrapped line-search failure, got {line_search_error:?}");
+        };
+        assert_eq!(iteration, 1);
+        assert!(backward_error.is_finite() && backward_error >= 0.0);
+        assert_eq!(diagnostics.last_accepted_max_voltage_update, None);
+        let line_search = diagnostics
+            .line_search
+            .expect("transient wrapper must preserve line-search trial details");
+        assert_eq!(line_search.attempted_trials, 2);
+        assert_eq!(line_search.maximum_backtracking_steps, 1);
+        assert!(failure_text.contains("backward-Euler nonlinear line search failed"));
+        assert!(failure_text.contains("2 candidate(s)"));
     }
 
     #[test]

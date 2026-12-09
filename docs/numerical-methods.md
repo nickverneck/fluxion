@@ -401,6 +401,18 @@ iteration, line-search, or diode-range error. The source-aware seed allows all
 three documented multi-volt references (the 5 V and 48 V parallel-diode
 fixtures and the 48 V single-diode fixture) to converge within 50 updates.
 This does not guarantee convergence for other circuits.
+
+`DcNewtonDidNotConverge` and `DcNewtonLineSearchFailed` preserve their
+distinct termination classes and carry a `DcNewtonFailureDiagnostics` payload.
+It records the last accepted maximum node-voltage update in volts and
+maximum voltage-source branch-current update in amperes, or `None` if no
+iteration was accepted, alongside the configured update tolerances and
+dimensionless componentwise backward-error tolerance. A line-search failure
+also records the number of candidate trials, final attempted scale, and
+backtracking limit. Iteration-limit errors have no line-search failure record.
+The diagnostics do not expose a failed state as a solution, estimate matrix
+rank, prove singularity, or determine whether a finite nonlinear root exists.
+Backward-Euler transient wrappers preserve this same DC diagnostic payload.
 The solver never clamps the physical exponent and does not add a hidden gmin.
 The differential conductance is evaluated in log space, so an intermediate
 `exp(Vd/(n*VT))` underflow cannot erase a still-representable derivative. If
@@ -799,9 +811,11 @@ At the endpoint `Isink=Is`, KCL is `Is*expm1(V/VT)+Is=0`, or
 `Is*exp(V/VT)=0`, and has no finite voltage root. A focused regression for
 this exact endpoint still returns `DcNewtonDidNotConverge` after the 50-update
 limit (`backward_error=9.643749239813843e-23` in the captured run), rather
-than a successful operating point. The generic Newton solver's nonconvergence
-diagnostic does not prove nonexistence; the no-finite-root conclusion follows
-from the ideal Shockley equation. Before the cancellation-aware residual and
+than a successful operating point. Its typed diagnostics include the last
+accepted voltage/current updates and configured tolerances, with no line-search
+failure record because termination occurred at the iteration limit. The
+generic Newton solver's nonconvergence diagnostic does not prove nonexistence;
+the no-finite-root conclusion follows from the ideal Shockley equation. Before the cancellation-aware residual and
 tangent update, this case stopped earlier with `DcNewtonLineSearchFailed` at
 iteration 37 because the rounded residual plateaued. The finite references
 remain limited to `0<f<1`.
