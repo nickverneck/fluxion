@@ -643,6 +643,7 @@ const ROUTE_MEASUREMENT_TARGET_TAB_INDEX: isize = 83;
 const ROUTE_MEASUREMENT_COORDINATE_TAB_INDICES: [isize; 3] = [84, 85, 86];
 const ROUTE_MEASUREMENT_RUN_TAB_INDEX: isize = 87;
 const ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX: isize = 88;
+const CENTERLINE_MEASURED_QUERY_NOTE: &str = "View-only query · not saved.";
 const MAGNETIC_PROBE_COORDINATE_TAB_INDICES: [isize; 3] = [89, 90, 91];
 const MAGNETIC_PROBE_OUTBOUND_DIRECTION_TAB_INDICES: [isize; 2] = [92, 93];
 const MAGNETIC_PROBE_RETURN_DIRECTION_TAB_INDICES: [isize; 2] = [94, 95];
@@ -4125,14 +4126,22 @@ impl WireInspectorScrollTarget {
     }
 
     fn scroll_editor_into_view(&self) -> bool {
+        self.scroll_editor_into_view_with_inset(px(4.0))
+    }
+
+    fn scroll_editor_into_view_with_inset(&self, inset: Pixels) -> bool {
         let Some(target) = *self.bounds.borrow() else {
             return false;
         };
         let viewport = self.scroll.bounds();
         let current = self.scroll.offset();
-        let Some(next) =
-            inspector_reveal_offset(viewport, target, current, self.scroll.max_offset())
-        else {
+        let Some(next) = inspector_reveal_offset_with_inset(
+            viewport,
+            target,
+            current,
+            self.scroll.max_offset(),
+            inset,
+        ) else {
             return false;
         };
         self.scroll.set_offset(next);
@@ -6410,6 +6419,8 @@ struct InspectorEditors<'a> {
     route_point: RoutePointEditorOptions<'a>,
     route_point_inspect_local_focus: FocusHandle,
     route_point_return_to_editor_focus: FocusHandle,
+    route_point_inspect_local_scroll_target: WireInspectorScrollTarget,
+    route_point_return_to_editor_scroll_target: WireInspectorScrollTarget,
     route_inspection_notice: Option<&'a str>,
     route_measurement_target_input: &'a str,
     route_measurement_target_mode: RouteMeasurementTargetMode,
@@ -6939,6 +6950,8 @@ struct Workbench {
     route_point_focus_point_focus: FocusHandle,
     route_point_inspect_local_focus: FocusHandle,
     route_point_return_to_editor_focus: FocusHandle,
+    route_point_inspect_local_scroll_target: WireInspectorScrollTarget,
+    route_point_return_to_editor_scroll_target: WireInspectorScrollTarget,
     route_measurement_target_route_focus: FocusHandle,
     route_measurement_target_focus: FocusHandle,
     route_measurement_coordinate_focus: [FocusHandle; 3],
@@ -7867,6 +7880,10 @@ impl Workbench {
             std::array::from_fn(|_| {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
             });
+        let route_point_inspect_local_scroll_target =
+            WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
+        let route_point_return_to_editor_scroll_target =
+            WireInspectorScrollTarget::for_handle(inspector_scroll.clone());
         let route_measurement_coordinate_scroll_targets: [WireInspectorScrollTarget; 3] =
             std::array::from_fn(|_| {
                 WireInspectorScrollTarget::for_handle(inspector_scroll.clone())
@@ -8245,6 +8262,8 @@ impl Workbench {
                     .focus_handle()
                     .tab_index(ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX)
                     .tab_stop(true),
+                route_point_inspect_local_scroll_target,
+                route_point_return_to_editor_scroll_target,
                 route_measurement_target_route_focus: cx
                     .focus_handle()
                     .tab_index(ROUTE_MEASUREMENT_TARGET_ROUTE_TAB_INDEX)
@@ -8555,6 +8574,8 @@ impl Workbench {
                 wire_inspector_scroll_anchors,
                 wire_inspector_scroll_targets,
                 route_point_scroll_targets,
+                route_point_inspect_local_scroll_target,
+                route_point_return_to_editor_scroll_target,
                 route_measurement_coordinate_scroll_targets,
                 route_draft_action_scroll_target,
                 terminal_location_scroll_target,
@@ -13291,6 +13312,12 @@ impl Render for Workbench {
                 },
                 route_point_inspect_local_focus: self.route_point_inspect_local_focus.clone(),
                 route_point_return_to_editor_focus: self.route_point_return_to_editor_focus.clone(),
+                route_point_inspect_local_scroll_target: self
+                    .route_point_inspect_local_scroll_target
+                    .clone(),
+                route_point_return_to_editor_scroll_target: self
+                    .route_point_return_to_editor_scroll_target
+                    .clone(),
                 route_measurement_target_input: &self.route_measurement_target_input,
                 route_measurement_target_mode: self.route_measurement_target_mode,
                 route_measurement_terminal_id: self.route_measurement_terminal_id,
@@ -20740,6 +20767,8 @@ fn inspector_panel(
         route_point: route_point_editor_options,
         route_point_inspect_local_focus,
         route_point_return_to_editor_focus,
+        route_point_inspect_local_scroll_target,
+        route_point_return_to_editor_scroll_target,
         route_inspection_notice,
         route_measurement_target_input,
         route_measurement_target_mode,
@@ -20791,10 +20820,19 @@ fn inspector_panel(
     let route_point_number_focus_for_return = route_point_editor_options.point_number_focus.clone();
     let route_point_navigation_scroll_target_for_return =
         route_point_editor_options.scroll_targets[RoutePointFocusStop::Next.index()].clone();
+    let centerline_result_is_current = route_measurement_target_mode
+        == RouteMeasurementTargetMode::CenterlineCoordinates
+        && route_measurement_notice.is_some_and(|notice| {
+            matches!(
+                notice.outcome,
+                RouteMeasurementOutcome::CenterlineMeasured { .. }
+            )
+        });
     let mut scroll_route_context = None;
     let mut route_measurement_result = None;
     let pinned_saved_context = saved_point_summary.as_ref().map(|summary| {
         let focus_for_click = route_point_inspect_local_focus.clone();
+        let inspect_local_scroll_target = route_point_inspect_local_scroll_target.clone();
         let role_name = summary.role.title();
         let point_number = summary.point_index + 1;
         let target_role = measurement_target_role(summary.role, route_measurement_target_mode);
@@ -20814,6 +20852,7 @@ fn inspector_panel(
             0
         };
         let target_route_focus_for_click = route_measurement_target_route_focus.clone();
+        let inspect_local_scroll_target_for_mode_tab = inspect_local_scroll_target.clone();
         let coordinate_focus_for_click = route_measurement_coordinate_focus[0].clone();
         let coordinate_scroll_for_click = route_measurement_coordinate_scroll_targets[0].clone();
         let coordinate_focus_for_key = route_measurement_coordinate_focus[0].clone();
@@ -20827,6 +20866,8 @@ fn inspector_panel(
         let notice_scroll_target_for_input = route_measurement_notice_scroll_target.clone();
         let notice_scroll_target_for_button = route_measurement_notice_scroll_target.clone();
         let notice_scroll_target_for_key = route_measurement_notice_scroll_target.clone();
+        let return_to_editor_scroll_target_for_measure_tab =
+            route_point_return_to_editor_scroll_target.clone();
         let coordinate_error = route_measurement_notice.and_then(|notice| match &notice.outcome {
             RouteMeasurementOutcome::InvalidCoordinates {
                 axis_index, message, ..
@@ -20994,6 +21035,12 @@ fn inspector_panel(
                 if event.keystroke.key == "tab" {
                     if event.keystroke.modifiers.shift {
                         window.focus_prev(cx);
+                        if target_mode == RouteMeasurementTargetMode::CenterlineCoordinates
+                            && inspect_local_scroll_target_for_mode_tab
+                                .scroll_editor_into_view_with_inset(px(2.0))
+                        {
+                            cx.notify();
+                        }
                     } else {
                         window.focus_next(cx);
                     }
@@ -21204,6 +21251,12 @@ fn inspector_panel(
                         window.focus_prev(cx);
                     } else {
                         window.focus_next(cx);
+                        if target_mode == RouteMeasurementTargetMode::CenterlineCoordinates
+                            && return_to_editor_scroll_target_for_measure_tab
+                                .scroll_editor_into_view_with_inset(px(2.0))
+                        {
+                            cx.notify();
+                        }
                     }
                     window.prevent_default();
                 } else if matches!(event.keystroke.key.as_str(), "enter" | "space") {
@@ -21240,10 +21293,20 @@ fn inspector_panel(
                         .debug_selector(|| "route-centerline-query-caveat".to_owned())
                         .text_xs()
                         .text_color(rgb(MUTED))
-                        .child(
-                            "Ideal saved centerline only · no conductor surface clearance, contact, or connectivity.",
-                        ),
+                        .child(if centerline_result_is_current {
+                            CENTERLINE_MEASURED_QUERY_NOTE
+                        } else {
+                            "Ideal saved centerline only · no conductor surface clearance, contact, or connectivity."
+                        }),
                 );
+            }
+            if target_mode == RouteMeasurementTargetMode::CenterlineCoordinates {
+                // Keep the pinned XYZ controls compact so keyboard focus can
+                // reveal the action row, including its focus outline, in a
+                // short Properties viewport. The pre-measure warning remains
+                // full-length; after measurement the result card carries the
+                // full caveat beside the shorter view-only query note.
+                coordinate_controls = coordinate_controls.gap_0();
             }
             coordinate_controls.into_any_element()
         } else if target_mode == RouteMeasurementTargetMode::TerminalAnchor {
@@ -21263,7 +21326,7 @@ fn inspector_panel(
                 .child(measure_button)
                 .into_any_element()
         };
-        let measurement_inputs = div()
+        let mut measurement_inputs = div()
             .w_full()
             .flex()
             .flex_col()
@@ -21286,6 +21349,12 @@ fn inspector_panel(
             .child(target_controls)
             .id("route-measurement-controls")
             .debug_selector(|| "route-measurement-controls".to_owned());
+        if centerline_result_is_current {
+            measurement_inputs = measurement_inputs.gap_0();
+        }
+        let centerline_query_mode =
+            target_mode == RouteMeasurementTargetMode::CenterlineCoordinates;
+        let inspect_focus_for_key = focus_for_click.clone();
         let inspect = div()
             .flex_1()
             .min_w(px(0.0))
@@ -21314,7 +21383,7 @@ fn inspector_panel(
                 this.inspect_selected_route_point(cx);
                 window.focus(&focus_for_click, cx);
             }))
-            .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "tab" {
                     if event.keystroke.modifiers.shift {
                         window.focus_prev(cx);
@@ -21322,13 +21391,20 @@ fn inspector_panel(
                         window.focus_next(cx);
                     }
                     window.prevent_default();
+                } else if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                    this.inspect_selected_route_point(cx);
+                    window.focus(&inspect_focus_for_key, cx);
+                    window.prevent_default();
                 }
             }))
             .child("Inspect");
         let return_to_editor_focus = route_point_return_to_editor_focus.clone();
         let number_focus_for_return = route_point_number_focus_for_return.clone();
+        let number_focus_for_return_key = number_focus_for_return.clone();
         let navigation_scroll_target_for_return =
             route_point_navigation_scroll_target_for_return.clone();
+        let navigation_scroll_target_for_return_key =
+            navigation_scroll_target_for_return.clone();
         let return_to_editor = div()
             .flex_1()
             .min_w(px(0.0))
@@ -21357,7 +21433,7 @@ fn inspector_panel(
                     cx.notify();
                 }
             }))
-            .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| {
+            .on_key_down(cx.listener(move |_, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "tab" {
                     if event.keystroke.modifiers.shift {
                         window.focus_prev(cx);
@@ -21365,18 +21441,34 @@ fn inspector_panel(
                         window.focus_next(cx);
                     }
                     window.prevent_default();
+                } else if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                    window.focus(&number_focus_for_return_key, cx);
+                    if navigation_scroll_target_for_return_key.scroll_editor_into_view() {
+                        cx.notify();
+                    }
+                    window.prevent_default();
                 }
             }))
             .child(ROUTE_POINT_CONTROLS_BUTTON_LABEL);
+        let inspect_local_scroll_target_for_bounds =
+            route_point_inspect_local_scroll_target.clone();
+        let return_to_editor_scroll_target_for_bounds =
+            route_point_return_to_editor_scroll_target.clone();
         let route_context_actions = div()
             .w_full()
             .flex()
             .gap_1()
             .child(inspect)
-            .child(return_to_editor);
+            .child(return_to_editor)
+            .on_children_prepainted(move |children, _, _| {
+                if let Some(bounds) = children.first() {
+                    inspect_local_scroll_target_for_bounds.remember_editor_bounds(*bounds);
+                }
+                if let Some(bounds) = children.get(1) {
+                    return_to_editor_scroll_target_for_bounds.remember_editor_bounds(*bounds);
+                }
+            });
         let mut pinned_context = div().w_full().flex().flex_col().gap_1();
-        let centerline_query_mode =
-            target_mode == RouteMeasurementTargetMode::CenterlineCoordinates;
         if pinned_route_context_mode == PinnedRouteContextMode::Inspection {
             let measurement_result = route_measurement_notice.map(|notice| {
                 route_measurement_notice_element(
@@ -33252,7 +33344,8 @@ mod route_inspector_visibility_layout_tests {
         ProjectGeometry, ResultSnapshot, RolePresentation, RouteMeasurementNotice,
         RouteMeasurementOutcome, RouteMeasurementResultTarget, RouteMeasurementTargetMode,
         RoutePointFocusStop, RunSession, TerminalLocation, TerminalRef, WireField, WireFocusStop,
-        Workbench, WorkerCommand, WorkerFinish, MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT,
+        Workbench, WorkerCommand, WorkerFinish, CENTERLINE_MEASURED_QUERY_NOTE,
+        MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT,
         ROUTED_WIRE_INSPECTOR_SCOPE_ACCESSIBLE_DESCRIPTION, ROUTED_WIRE_INSPECTOR_SCOPE_CAPTION,
         ROUTE_MEASUREMENT_RUN_TAB_INDEX, ROUTE_POINT_CONTROLS_BUTTON_LABEL,
         ROUTE_POINT_RETURN_TO_EDITOR_TAB_INDEX, ROUTE_POINT_TABLE_PREVIEW_LIMIT,
@@ -35655,6 +35748,13 @@ mod route_inspector_visibility_layout_tests {
 
                 let query_before_scroll =
                     assert_visible_in_window(visual, "route-measurement-controls", width, height);
+                let full_query_caveat = assert_visible_in_window(
+                    visual,
+                    "route-centerline-query-caveat",
+                    width,
+                    height,
+                );
+                assert!(full_query_caveat.size.height.0 > 0.0);
                 let saved_point = visual
                     .debug_bounds("inspector-saved-route-point")
                     .expect("the saved point summary is in the XYZ scroll body");
@@ -35668,27 +35768,31 @@ mod route_inspector_visibility_layout_tests {
                 assert!(saved_point.size.height.0 > 0.0);
                 let before_scroll = route_inspector_state_snapshot(visual, &view);
 
-                let scroll_offset = move_properties_scroll_one_step(visual, &view);
-                assert!(scroll_offset.0 < 0.0);
-                let properties_after_scroll =
+                visual.update(|window, cx| {
+                    let focus = view.read(cx).route_measurement_target_route_focus.clone();
+                    window.focus(&focus, cx);
+                });
+                visual.simulate_keystrokes("shift-tab");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_inspect_local_focus
+                        .is_focused(window)
+                }));
+                let properties_after_inspect_focus =
                     visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
                 assert_visible_in_properties(
                     visual,
                     "route-point-inspect-local",
-                    properties_after_scroll,
+                    properties_after_inspect_focus,
                 );
-                assert_visible_in_properties(
-                    visual,
-                    "route-point-return-to-editor",
-                    properties_after_scroll,
-                );
-                let query_after_scroll = visual
+                let query_after_inspect_focus = visual
                     .debug_bounds("route-measurement-controls")
                     .expect("XYZ query controls remain pinned above Properties");
                 assert_pinned_bounds_stable(
                     query_before_scroll,
-                    query_after_scroll,
-                    "XYZ query controls",
+                    query_after_inspect_focus,
+                    "XYZ query controls after Shift+Tab reveals Inspect",
                 );
 
                 let inspect = visual
@@ -35713,9 +35817,27 @@ mod route_inspector_visibility_layout_tests {
                     "Inspect local route action",
                 );
 
+                visual.update(|window, cx| {
+                    let focus = view.read(cx).route_measurement_run_focus.clone();
+                    window.focus(&focus, cx);
+                });
+                visual.simulate_keystrokes("tab");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_return_to_editor_focus
+                        .is_focused(window)
+                }));
+                let properties_after_point_focus =
+                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                assert_visible_in_properties(
+                    visual,
+                    "route-point-return-to-editor",
+                    properties_after_point_focus,
+                );
                 let point_controls = visual
                     .debug_bounds("route-point-return-to-editor")
-                    .expect("Point controls remains reachable in the scrolled Properties body");
+                    .expect("Point controls is fully visible after Tab focus reveal");
                 visual.simulate_click(
                     point(
                         px(point_controls.origin.x.0 + point_controls.size.width.0 / 2.0),
@@ -35732,6 +35854,18 @@ mod route_inspector_visibility_layout_tests {
                     &route_inspector_state_snapshot(visual, &view),
                     "Point controls action",
                 );
+
+                // Start the measured-result reachability checks from the
+                // Properties top regardless of the previous editor reveal.
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        workbench
+                            .inspector_scroll
+                            .set_offset(point(px(0.0), px(0.0)));
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
 
                 click_measure_action(visual);
                 let card_before_scroll =
@@ -35754,27 +35888,226 @@ mod route_inspector_visibility_layout_tests {
                     Some(RouteMeasurementOutcome::CenterlineMeasured { .. })
                 ));
 
-                let before_measured_scroll =
-                    visual.read_entity(&view, |workbench, _| workbench.inspector_scroll.offset().y);
+                let measured_query_note = assert_visible_in_window(
+                    visual,
+                    "route-centerline-query-caveat",
+                    width,
+                    height,
+                );
+                assert!(measured_query_note.size.height.0 > 0.0);
+                assert!(
+                    measured_query_note.size.height.0 < full_query_caveat.size.height.0,
+                    "the measured state replaces the repeated multi-line warning with a compact view-only note at {width}×{height}: {full_query_caveat:?} vs {measured_query_note:?}"
+                );
+                if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                    assert!(
+                        tree.contains(CENTERLINE_MEASURED_QUERY_NOTE),
+                        "the compact measured query note remains accessible: {tree}"
+                    );
+                }
+
                 let measured_scroll_bounds = visual
                     .debug_bounds("inspector-scroll")
                     .expect("Properties scroll viewport is rendered with the result");
-                if measured_scroll_bounds.size.height.0 > 0.0 {
-                    let _ = move_properties_scroll_one_step(visual, &view);
-                    assert_ne!(
-                        visual.read_entity(&view, |workbench, _| {
-                            workbench.inspector_scroll.offset().y
-                        }),
-                        before_measured_scroll,
-                        "the measured layout scrolls where TestPlatform has body space"
-                    );
-                } else {
-                    assert_eq!(
-                        width, 1_000.0,
-                        "only the compact TestPlatform measured layout has no scroll viewport"
-                    );
-                    draw_settled(visual);
-                }
+                assert!(
+                    measured_scroll_bounds.size.height.0 > 0.0,
+                    "the compact measured note reserves a usable Properties body at {width}×{height}"
+                );
+
+                let inspect_bounds = visual
+                    .debug_bounds("route-point-inspect-local")
+                    .expect("Inspect remains laid out in the Properties body");
+                let point_bounds = visual
+                    .debug_bounds("route-point-return-to-editor")
+                    .expect("Point remains laid out in the Properties body");
+                assert!(
+                    measured_scroll_bounds.size.height.0 >= inspect_bounds.size.height.0
+                        && measured_scroll_bounds.size.height.0 >= point_bounds.size.height.0,
+                    "the compact measured state leaves enough viewport height for complete action rows: {measured_scroll_bounds:?}, {inspect_bounds:?}, {point_bounds:?}"
+                );
+
+                // Keyboard Tab from Measure must focus and reveal Point
+                // controls; reverse Tab from the mode selector does the same
+                // for Inspect. Their keyboard activations stay view-only.
+                visual.update(|window, cx| {
+                    let focus = view.read(cx).route_measurement_run_focus.clone();
+                    window.focus(&focus, cx);
+                });
+                visual.simulate_keystrokes("tab");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_return_to_editor_focus
+                        .is_focused(window)
+                }));
+                let focused_point_viewport =
+                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                assert_visible_in_properties(
+                    visual,
+                    "route-point-return-to-editor",
+                    focused_point_viewport,
+                );
+                assert_pinned_bounds_stable(
+                    card_before_scroll,
+                    assert_measurement_card_visible_and_clear(visual, width, height),
+                    "XYZ-to-route result card after Tab reveals Point controls",
+                );
+                visual.update(|window, cx| {
+                    let focus = view.read(cx).route_measurement_target_route_focus.clone();
+                    window.focus(&focus, cx);
+                });
+                visual.simulate_keystrokes("shift-tab");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_inspect_local_focus
+                        .is_focused(window)
+                }));
+                let focused_inspect_viewport =
+                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                assert_visible_in_properties(
+                    visual,
+                    "route-point-inspect-local",
+                    focused_inspect_viewport,
+                );
+                assert_pinned_bounds_stable(
+                    card_before_scroll,
+                    assert_measurement_card_visible_and_clear(visual, width, height),
+                    "XYZ-to-route result card after Shift+Tab reveals Inspect",
+                );
+                let before_keyboard_inspect = route_inspector_state_snapshot(visual, &view);
+                visual.simulate_keystrokes("enter");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_inspect_local_focus
+                        .is_focused(window)
+                }));
+                assert_route_inspector_state_unchanged(
+                    &before_keyboard_inspect,
+                    &route_inspector_state_snapshot(visual, &view),
+                    "keyboard activating Inspect",
+                );
+
+                // Point activation moves focus into the route editor. Run it
+                // after checking Inspect so the editor's own reveal cannot
+                // obscure the other action before its visibility assertion.
+                visual.update(|window, cx| {
+                    let focus = view.read(cx).route_measurement_run_focus.clone();
+                    window.focus(&focus, cx);
+                });
+                visual.simulate_keystrokes("tab");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_return_to_editor_focus
+                        .is_focused(window)
+                }));
+                let before_keyboard_point = route_inspector_state_snapshot(visual, &view);
+                let point_viewport_before_activation =
+                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                assert_visible_in_properties(
+                    visual,
+                    "route-point-return-to-editor",
+                    point_viewport_before_activation,
+                );
+                visual.simulate_keystrokes("enter");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx).route_point_number_focus.is_focused(window)
+                }));
+                assert_route_inspector_state_unchanged(
+                    &before_keyboard_point,
+                    &route_inspector_state_snapshot(visual, &view),
+                    "keyboard activating Point controls",
+                );
+
+                // Pointer activation is checked after focus has revealed each
+                // action, not through a clipped fragment of its bounds.
+                visual.update(|window, cx| {
+                    let focus = view.read(cx).route_measurement_target_route_focus.clone();
+                    window.focus(&focus, cx);
+                });
+                visual.simulate_keystrokes("shift-tab");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_inspect_local_focus
+                        .is_focused(window)
+                }));
+                let pointer_inspect_bounds = visual
+                    .debug_bounds("route-point-inspect-local")
+                    .expect("Inspect paints after focus reveal");
+                let pointer_inspect_viewport =
+                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                assert_visible_in_properties(
+                    visual,
+                    "route-point-inspect-local",
+                    pointer_inspect_viewport,
+                );
+                let before_pointer_inspect = route_inspector_state_snapshot(visual, &view);
+                visual.simulate_click(
+                    point(
+                        px(pointer_inspect_bounds.origin.x.0
+                            + pointer_inspect_bounds.size.width.0 / 2.0),
+                        px(pointer_inspect_bounds.origin.y.0
+                            + pointer_inspect_bounds.size.height.0 / 2.0),
+                    ),
+                    Modifiers::none(),
+                );
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_inspect_local_focus
+                        .is_focused(window)
+                }));
+                assert_route_inspector_state_unchanged(
+                    &before_pointer_inspect,
+                    &route_inspector_state_snapshot(visual, &view),
+                    "pointer activating Inspect",
+                );
+
+                visual.update(|window, cx| {
+                    let focus = view.read(cx).route_measurement_run_focus.clone();
+                    window.focus(&focus, cx);
+                });
+                visual.simulate_keystrokes("tab");
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx)
+                        .route_point_return_to_editor_focus
+                        .is_focused(window)
+                }));
+                let pointer_point_bounds = visual
+                    .debug_bounds("route-point-return-to-editor")
+                    .expect("Point controls paints after focus reveal");
+                let pointer_point_viewport =
+                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                assert_visible_in_properties(
+                    visual,
+                    "route-point-return-to-editor",
+                    pointer_point_viewport,
+                );
+                let before_pointer_point = route_inspector_state_snapshot(visual, &view);
+                visual.simulate_click(
+                    point(
+                        px(pointer_point_bounds.origin.x.0
+                            + pointer_point_bounds.size.width.0 / 2.0),
+                        px(pointer_point_bounds.origin.y.0
+                            + pointer_point_bounds.size.height.0 / 2.0),
+                    ),
+                    Modifiers::none(),
+                );
+                draw_settled(visual);
+                assert!(visual.update(|window, cx| {
+                    view.read(cx).route_point_number_focus.is_focused(window)
+                }));
+                assert_route_inspector_state_unchanged(
+                    &before_pointer_point,
+                    &route_inspector_state_snapshot(visual, &view),
+                    "pointer activating Point controls",
+                );
+
                 let after_measured_scroll = route_inspector_state_snapshot(visual, &view);
                 assert_route_inspector_state_unchanged(
                     &measured_state,

@@ -1,0 +1,3 @@
+source_sha256=a9662bf32e4393ea356738051639251361122d1ee5876e01cf12b6e577042070
+binary=prototypes/workbench-ui/target/release/electrocad-workbench-prototype
+binary_sha256=5d3fae704a1ebae4adf95a1d7c7d104f41573a14062663277ca9ccd132e2411f

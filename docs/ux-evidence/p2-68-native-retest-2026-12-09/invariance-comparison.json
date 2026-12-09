@@ -1,0 +1,631 @@
+{
+  "purpose": "View-aware semantic invariance comparison for a completed one-hour simulation during measurement, focus/reveal, view-only camera navigation, and Same-route selection.",
+  "baseline_snapshot": "one-hour-run-before-measure.json",
+  "comparison_snapshots": {
+    "one-hour-run-before-measure.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": null
+      }
+    },
+    "measured-result-1000-viewport.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "tab-from-measure-to-point-controls-1000.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "shift-tab-from-mode-to-inspect-1000.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "inspect-space-results-uinput-1000.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "point-controls-enter-results-1000.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "point-controls-space-results-1000.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "point-controls-pointer-results-1000.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "measured-result-1256-results.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "point-focus-1256-results.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "inspect-focus-1256-results.json": {
+      "view_scope": "Results",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "selected_sample_panel",
+        "simulation_completion",
+        "chart_report_summaries",
+        "energy_ledger_entries",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": "Sample 3600 of 3600 · t = 3600 s",
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [
+          "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+          "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+          "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+          "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+        ],
+        "energy_ledger_entries": [
+          "Battery chemical decrease: 343995.8797371008 J",
+          "Battery internal-resistance heat: 1141.3306836044464 J",
+          "Battery polarization-resistor heat: 0 J",
+          "Polarization-capacitor stored energy change: 0 J",
+          "Load energy: 342399.2050813232 J",
+          "Wire stored heat · aggregate: 22.221202244263974 J",
+          "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+          "Numerical residual: 0.000000008961194453149801 J"
+        ],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "inspect-uinput-enter-viewport-1000.json": {
+      "view_scope": "Viewport",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "simulation_completion",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "not_checked_because_results_view_is_unmounted": [
+        "selected_sample_panel",
+        "chart_report_summaries",
+        "energy_ledger_entries"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": null,
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [],
+        "energy_ledger_entries": [],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "inspect-pointer-viewport-1000.json": {
+      "view_scope": "Viewport",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "simulation_completion",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "not_checked_because_results_view_is_unmounted": [
+        "selected_sample_panel",
+        "chart_report_summaries",
+        "energy_ledger_entries"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": null,
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [],
+        "energy_ledger_entries": [],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
+      }
+    },
+    "same-route-after-measure-1256-viewport.json": {
+      "view_scope": "Viewport",
+      "all_checked_fields_match_pre_measure_run": true,
+      "checked_fields": [
+        "opened_project_status",
+        "selected_hierarchy_items",
+        "simulation_completion",
+        "full_wire_route_summary",
+        "final_sample_tiles"
+      ],
+      "not_checked_because_results_view_is_unmounted": [
+        "selected_sample_panel",
+        "chart_report_summaries",
+        "energy_ledger_entries"
+      ],
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          {
+            "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+            "selected": true
+          }
+        ],
+        "selected_sample_panel": null,
+        "simulation_completion": "Complete · reached t = 3600.000 s",
+        "chart_report_summaries": [],
+        "energy_ledger_entries": [],
+        "full_wire_route_summary": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tiles": [
+          "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+        ],
+        "measurement_result": null
+      }
+    }
+  },
+  "baseline_ledger_entries_exact_joules": [
+    "Battery chemical decrease: 343995.8797371008 J",
+    "Battery internal-resistance heat: 1141.3306836044464 J",
+    "Battery polarization-resistor heat: 0 J",
+    "Polarization-capacitor stored energy change: 0 J",
+    "Load energy: 342399.2050813232 J",
+    "Wire stored heat · aggregate: 22.221202244263974 J",
+    "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+    "Numerical residual: 0.000000008961194453149801 J"
+  ],
+  "baseline_numeric_residual": "8.961194453149801e-9 J",
+  "baseline_report_sample": "Sample 3600 of 3600 · t = 3600 s",
+  "interpretation": [
+    "On Results snapshots, selected design entity, simulation completion/sample, chart summaries, final tiles, saved route summary, and all exact ledger values match the pre-measure baseline. The measurement card is an intentionally added view-only query.",
+    "Viewport snapshots do not mount report chart/ledger nodes; those keys are out of scope there. The shared hierarchy, saved route, run completion, and final sample tiles remain present and unchanged.",
+    "Inspect intentionally changes camera framing. Point intentionally changes Properties scroll/focus. Same-route intentionally clears only the prior measurement result and restores the pinned summary/actions."
+  ]
+}

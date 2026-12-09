@@ -1,0 +1,4433 @@
+{
+  "pid": 1187681,
+  "captured_unix_time": 1796833420.7281575,
+  "tree": {
+    "role": "application",
+    "name": "electrocad-workbench-prototype",
+    "description": "",
+    "accessible_id": "",
+    "extents_screen": null,
+    "states": [],
+    "actions": [],
+    "value": null,
+    "text": null,
+    "interfaces": [
+      "Accessible",
+      "Application"
+    ],
+    "children": [
+      {
+        "role": "frame",
+        "name": "ElectroCAD - Disposable route endpoint separation review fixture",
+        "description": "",
+        "accessible_id": "",
+        "extents_screen": {
+          "x": -1,
+          "y": -1,
+          "width": -1,
+          "height": -1
+        },
+        "states": [
+          "active",
+          "enabled",
+          "showing",
+          "sensitive",
+          "visible"
+        ],
+        "actions": [],
+        "value": null,
+        "text": null,
+        "interfaces": [
+          "Accessible",
+          "Component"
+        ],
+        "children": [
+          {
+            "role": "button",
+            "name": "Open command palette",
+            "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 901,
+              "y": 13,
+              "width": 83,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Project name",
+            "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 59,
+              "y": 89,
+              "width": 102,
+              "height": 30
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "Disposable route endpoint separation review fixture",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "ElectroCAD project file path",
+            "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 59,
+              "y": 124,
+              "width": 102,
+              "height": 30
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "/home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Save project",
+            "description": "Save the current design inputs as an ElectroCAD JSON project.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 159,
+              "width": 71,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Save project as",
+            "description": "Choose a location and save the current ElectroCAD design as a project.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 90,
+              "y": 159,
+              "width": 71,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Open project",
+            "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 193,
+              "width": 146,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Hide project path",
+            "description": "Hide the project path field.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 124,
+              "y": 227,
+              "width": 37,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "status bar",
+            "name": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 261,
+              "width": 146,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "page tab list",
+            "name": "Workbench sidebar views",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 293,
+              "width": 146,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component",
+              "Selection"
+            ],
+            "children": [
+              {
+                "role": "page tab",
+                "name": "Design",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 15,
+                  "y": 293,
+                  "width": 71,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "selected",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "page tab",
+                "name": "Library",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 90,
+                  "y": 293,
+                  "width": 71,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "comment",
+            "name": "More component roles above and below; scroll in either direction.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 383,
+              "width": 43,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll hierarchy upward",
+            "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 58,
+              "y": 381,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll hierarchy downward",
+            "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 84,
+              "y": 381,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Select Battery",
+            "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 110,
+              "y": 382,
+              "width": 51,
+              "height": 21
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "scroll pane",
+            "name": "Design panel",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 15,
+              "y": 434,
+              "width": 146,
+              "height": 38
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "tree",
+                "name": "Physical component hierarchy",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 15,
+                  "y": 374,
+                  "width": 146,
+                  "height": 240
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component",
+                  "Selection"
+                ],
+                "children": [
+                  {
+                    "role": "tree item",
+                    "name": "Battery: 48 V · 20 Ah",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 15,
+                      "y": 374,
+                      "width": 146,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Outbound wire: Cu · AWG 12 · 3.00 m",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 15,
+                      "y": 434,
+                      "width": 146,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "selected",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Return wire: Cu · AWG 12 · 3.00 m",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 15,
+                      "y": 494,
+                      "width": 146,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "tree item",
+                    "name": "Load: 24.00 Ω resistive",
+                    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 15,
+                      "y": 554,
+                      "width": 146,
+                      "height": 60
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "name": "Show Viewport view",
+            "description": "Show the 3D viewport.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 56,
+              "width": 77,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show Results view",
+            "description": "In Results view, Home scrolls to plots and End to the energy ledger. The Ledger and Tolerance controls jump to those sections. Shift+Tab twice reveals Apply; continue Shift+Tab to Relative and Absolute. Tab from Cancel, or Single Step when Cancel is unavailable, reveals Absolute.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 261,
+              "y": 56,
+              "width": 68,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "selected",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Results scroll position: top",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 511,
+              "y": 95,
+              "width": 19,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show local conductor field preview",
+            "description": "Shows the local conductor field preview and focuses its currently selected conductor choice. It does not change the selected sample, conductor choice, simulation data, design inputs, or cumulative energy ledger.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 534,
+              "y": 93,
+              "width": 46,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show cumulative energy ledger",
+            "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 584,
+              "y": 93,
+              "width": 59,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show energy residual tolerance assessment",
+            "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 647,
+              "y": 93,
+              "width": 75,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll Results upward, unavailable",
+            "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 726,
+              "y": 93,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "focusable",
+              "showing",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll Results downward",
+            "description": "Scroll the Results panel by up to 160 pixels. This changes only Results scroll position, not simulation data or the viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 754,
+              "y": 93,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Sample 3600 of 3600 · t = 3600 s",
+            "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 121,
+              "width": 602,
+              "height": 39
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Previous retained simulation sample",
+                "description": "Moves only the selected report sample.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 652,
+                  "y": 126,
+                  "width": 68,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "button",
+                "name": "Next retained simulation sample, unavailable",
+                "description": "Moves only the selected report sample.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 724,
+                  "y": 126,
+                  "width": 45,
+                  "height": 29
+                },
+                "states": [
+                  "focusable",
+                  "showing",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Energy display units",
+            "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 164,
+              "width": 602,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component",
+              "Selection"
+            ],
+            "children": [
+              {
+                "role": "radio button",
+                "name": "joules (J) selected for energy display",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 264,
+                  "y": 164,
+                  "width": 25,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "selected",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "radio button",
+                "name": "Use watt-hours (Wh) for energy display",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 293,
+                  "y": 164,
+                  "width": 37,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "radio button",
+                "name": "Use kilowatt-hours (kWh) for energy display",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 334,
+                  "y": 164,
+                  "width": 44,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+            "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 328,
+              "width": 195,
+              "height": 246
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Show exact data details for Current chart",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 181,
+                  "y": 540,
+                  "width": 185,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+            "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 379,
+              "y": 328,
+              "width": 196,
+              "height": 269
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Show exact data details for Terminal/load chart",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 384,
+                  "y": 563,
+                  "width": 186,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C",
+            "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 583,
+              "y": 328,
+              "width": 195,
+              "height": 269
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Show exact data details for Wire temp chart",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 588,
+                  "y": 563,
+                  "width": 185,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+            "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 609,
+              "width": 602,
+              "height": 246
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "button",
+                "name": "Show exact data details for Wire current density chart",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 181,
+                  "y": 821,
+                  "width": 592,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "paragraph",
+            "name": "",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 867,
+              "width": 602,
+              "height": 0
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "paragraph",
+            "name": "",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 867,
+              "width": 602,
+              "height": 0
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "paragraph",
+            "name": "",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 867,
+              "width": 602,
+              "height": 0
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "paragraph",
+            "name": "",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 867,
+              "width": 602,
+              "height": 0
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Selected sample values",
+            "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 879,
+              "width": 602,
+              "height": 162
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "paragraph",
+                "name": "Polarization voltage: disabled (no branch)",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 911,
+                  "width": 584,
+                  "height": 19
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "paragraph",
+                "name": "Lumped endpoint cross-section-average current-density magnitude (not local cylinder Jz): Outbound · Cu AWG12: 601648.05 A/m² · Return · Cu AWG12: 601648.05 A/m²",
+                "description": "Endpoint magnitude of conventional current divided by each wire's nominal bare AWG cross-sectional area. This is a lumped average, not a spatial field or a direction; the local infinite-cylinder Jz preview is separate.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 957,
+                  "width": 584,
+                  "height": 38
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "button",
+                "name": "Show exact sample values",
+                "description": "Show exact shortest round-trip f64 electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter from this retained sample. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals remain separate.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 999,
+                  "width": 584,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "paragraph",
+                "name": "",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 1032,
+                  "width": 584,
+                  "height": 0
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Analytical magnetic field probe",
+            "description": "Samples the selected retained report current as steady at its report endpoint using ideal zero-radius filament routes in vacuum. Complete declared battery and load terminal attachments infer route directions; manual selections override them. Attachments do not establish physical contact. This is not an induction or transient Maxwell solution.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 1053,
+              "width": 602,
+              "height": 226
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "entry",
+                "name": "Magnetic-field probe X coordinate",
+                "description": "Enter a finite X coordinate in SI meters for the analytical magnetic-field probe.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 236,
+                  "y": 1089,
+                  "width": 151,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible",
+                  "editable"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": "0",
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component",
+                  "Text"
+                ],
+                "children": []
+              },
+              {
+                "role": "entry",
+                "name": "Magnetic-field probe Y coordinate",
+                "description": "Enter a finite Y coordinate in SI meters for the analytical magnetic-field probe.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 419,
+                  "y": 1089,
+                  "width": 152,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible",
+                  "editable"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": "0",
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component",
+                  "Text"
+                ],
+                "children": []
+              },
+              {
+                "role": "entry",
+                "name": "Magnetic-field probe Z coordinate",
+                "description": "Enter a finite Z coordinate in SI meters for the analytical magnetic-field probe.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 602,
+                  "y": 1089,
+                  "width": 152,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible",
+                  "editable"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": "0",
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component",
+                  "Text"
+                ],
+                "children": []
+              },
+              {
+                "role": "panel",
+                "name": "Outbound current direction, inferred from declared attachments",
+                "description": "Select the conventional current direction relative to the Outbound route's stored vertex order. This value is inferred from declared attachments; manual selection overrides an inference from complete declared terminal attachments.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 1126,
+                  "width": 288,
+                  "height": 52
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component",
+                  "Selection"
+                ],
+                "children": [
+                  {
+                    "role": "radio button",
+                    "name": "Outbound conventional current follows stored vertices, selected",
+                    "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 185,
+                      "y": 1149,
+                      "width": 52,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "selected",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "radio button",
+                    "name": "Outbound conventional current opposes stored vertex order",
+                    "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 241,
+                      "y": 1149,
+                      "width": 61,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "role": "panel",
+                "name": "Return current direction, inferred from declared attachments",
+                "description": "Select the conventional current direction relative to the Return route's stored vertex order. This value is inferred from declared attachments; manual selection overrides an inference from complete declared terminal attachments.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 481,
+                  "y": 1126,
+                  "width": 288,
+                  "height": 52
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component",
+                  "Selection"
+                ],
+                "children": [
+                  {
+                    "role": "radio button",
+                    "name": "Return conventional current follows stored vertices, selected",
+                    "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 481,
+                      "y": 1149,
+                      "width": 52,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "selected",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "radio button",
+                    "name": "Return conventional current opposes stored vertex order",
+                    "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 537,
+                      "y": 1149,
+                      "width": 61,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "role": "paragraph",
+                "name": "Field unavailable at this probe: the nonzero-current finite-segment field is singular on the segment. No zero value is substituted.",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 1186,
+                  "width": 584,
+                  "height": 38
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Local round-conductor surface preview",
+            "description": "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 1291,
+              "width": 602,
+              "height": 604
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "heading",
+                "name": "Local round-conductor surface preview",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 1296,
+                  "width": 584,
+                  "height": 19
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "panel",
+                "name": "Conductor used by local round-conductor preview",
+                "description": "Choose the outbound or return conductor for this read-only local preview.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 1319,
+                  "width": 584,
+                  "height": 29
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component",
+                  "Selection"
+                ],
+                "children": [
+                  {
+                    "role": "radio button",
+                    "name": "Outbound conductor preview, selected",
+                    "description": "Select the outbound wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 185,
+                      "y": 1319,
+                      "width": 290,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "selected",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "radio button",
+                    "name": "Return conductor preview",
+                    "description": "Select the return wire as the local solid round-conductor preview. This view choice does not modify the design, simulation, report, or energy ledger.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 479,
+                      "y": 1319,
+                      "width": 290,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "role": "panel",
+                "name": "Selected report local conductor surface values",
+                "description": "Report 3600 of 3600. Exact retained report time = 3600 s; exact current magnitude = 1.990716734580768 A. Local +Z follows conventional current. Outbound conductor, AWG 12. Exact nominal bare radius = 0.001026262694246974 m; exact post-step simulation wire temperature = 25.326944522055662 °C. Wire temperature is display only and is not used by this reference-temperature preview. Copper IACS / standard annealed conductor · EM reference 20.0 °C. Carrier density is an ideal free-electron estimate (1 electron/atom), not measured; source-property limits are below.. Exact computed surface values: Jz = 601648.0457009459 A/m²; Electron drift = -0.00004457256958724943 m/s; Ez = 0.010373013955930007 V/m; Bθ · self-field = 0.0003879546134683631 T; Sr · outward + = -3.2024032585094298 W/m²; Joule heating = 0.02064973247010972 W/m.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 1352,
+                  "width": 584,
+                  "height": 112
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": [
+                  {
+                    "role": "panel",
+                    "name": "Jz: 601648.05 A/m²",
+                    "description": "",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 185,
+                      "y": 1375,
+                      "width": 290,
+                      "height": 27
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "panel",
+                    "name": "Electron drift: -4.457257e-5 m/s",
+                    "description": "",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 479,
+                      "y": 1375,
+                      "width": 290,
+                      "height": 27
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "panel",
+                    "name": "Ez: 0.010373014 V/m",
+                    "description": "",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 185,
+                      "y": 1406,
+                      "width": 290,
+                      "height": 27
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "panel",
+                    "name": "Bθ · self-field: 3.8795461e-4 T",
+                    "description": "",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 479,
+                      "y": 1406,
+                      "width": 290,
+                      "height": 27
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "panel",
+                    "name": "Sr · outward +: -3.2024033 W/m²",
+                    "description": "",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 185,
+                      "y": 1437,
+                      "width": 290,
+                      "height": 27
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "panel",
+                    "name": "Joule heating: 0.020649732 W/m",
+                    "description": "",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 479,
+                      "y": 1437,
+                      "width": 290,
+                      "height": 27
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "role": "comment",
+                "name": "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 1468,
+                  "width": 584,
+                  "height": 76
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "comment",
+                "name": "Material profile provenance and references",
+                "description": "EM profile ID: copper_iacs_round_conductor_em_v1. Carrier-density assumption: ideal free-electron estimate assuming one conduction electron per copper atom. Carrier-density uncertainty and limits: This is an ideal free-electron count, not a measured carrier density; no uncertainty is assigned to the model assumption. The mass density and atomic weight are rounded reference values.. Base-property profile ID: copper_iacs_standard_annealed_v1. Base-property profile: Copper IACS / standard annealed conductor. Provenance: IACS standard annealed copper electrical reference; density from the same conductor reference; specific heat is a room-temperature elemental-copper proxy. The resistance coefficient is applied to nominal 20 °C geometry without a separate thermal-expansion correction.. Base-property uncertainty and limits: The cited sources do not state formal measurement uncertainties for these profile values. The NBS table values and JANAF heat-capacity point are rounded references, not lot-specific measurements.. Base-property source references: NBS Handbook 100, Copper Wire Tables (1966): https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf; NIST Chemistry WebBook / JANAF copper heat capacity: https://webbook.nist.gov/cgi/inchi?ID=C7440508&Table=on&Type=JANAFS. Carrier-density source references: NIST Atomic Weights and Isotopic Compositions for Copper: https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Cu; NIST elemental data index for copper ground-state configuration: https://physics.nist.gov/cgi-bin/Elements/elInfo.pl?element=29; NIST CODATA 2022, exact Avogadro constant: https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 185,
+                  "y": 1548,
+                  "width": 584,
+                  "height": 342
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Run energy ledger",
+            "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 1907,
+              "width": 602,
+              "height": 867
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "list",
+                "name": "Energy ledger entries, values in J; stored in joules",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 189,
+                  "y": 2012,
+                  "width": 576,
+                  "height": 749
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": [
+                  {
+                    "role": "list item",
+                    "name": "Battery chemical decrease: 343995.8797371008 J",
+                    "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 189,
+                      "y": 2012,
+                      "width": 576,
+                      "height": 89
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Battery internal-resistance heat: 1141.3306836044464 J",
+                    "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 189,
+                      "y": 2109,
+                      "width": 576,
+                      "height": 70
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Battery polarization-resistor heat: 0 J",
+                    "description": "Positive means heat generated in the optional polarization resistor leaves the accounting boundary; battery thermal storage is not modeled.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 189,
+                      "y": 2187,
+                      "width": 576,
+                      "height": 70
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Polarization-capacitor stored energy change: 0 J",
+                    "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 189,
+                      "y": 2265,
+                      "width": 576,
+                      "height": 70
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Load energy: 342399.2050813232 J",
+                    "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 189,
+                      "y": 2343,
+                      "width": 576,
+                      "height": 70
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Wire stored heat · aggregate: 22.221202244263974 J",
+                    "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 189,
+                      "y": 2421,
+                      "width": 576,
+                      "height": 89
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+                    "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 189,
+                      "y": 2518,
+                      "width": 576,
+                      "height": 89
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "list item",
+                    "name": "Numerical residual: 0.000000008961194453149801 J",
+                    "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 189,
+                      "y": 2615,
+                      "width": 576,
+                      "height": 146
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Residual tolerance assessment in joules",
+            "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 176,
+              "y": 2786,
+              "width": 602,
+              "height": 244
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "entry",
+                "name": "Absolute tolerance · J",
+                "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 189,
+                  "y": 2876,
+                  "width": 168,
+                  "height": 41
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible",
+                  "editable"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": "",
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component",
+                  "Text"
+                ],
+                "children": []
+              },
+              {
+                "role": "entry",
+                "name": "Relative tolerance · fraction",
+                "description": "Enter a finite nonnegative number to set a tolerance limit. Leave blank for no tolerance limit.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 365,
+                  "y": 2876,
+                  "width": 168,
+                  "height": 41
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible",
+                  "editable"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": "",
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component",
+                  "Text"
+                ],
+                "children": []
+              },
+              {
+                "role": "button",
+                "name": "Apply energy residual tolerance and assess ledger",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 541,
+                  "y": 2880,
+                  "width": 113,
+                  "height": 37
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "panel",
+                "name": "NO LIMIT · choose and apply both tolerances",
+                "description": "Tolerance assessment applies only to this energy-ledger residual; it does not validate model fidelity.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 189,
+                  "y": 2925,
+                  "width": 576,
+                  "height": 19
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Properties for Outbound wire",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 69,
+              "width": 132,
+              "height": 23
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "comment",
+                "name": "More properties below; scroll downward.",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 886,
+                  "y": 71,
+                  "width": 43,
+                  "height": 19
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "button",
+            "name": "Scroll Properties upward, unavailable",
+            "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 929,
+              "y": 69,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "focusable",
+              "showing",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Scroll Properties downward",
+            "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 957,
+              "y": 69,
+              "width": 24,
+              "height": 24
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Measurement target mode: XYZ → route",
+            "description": "Current target mode: XYZ → route. Activate to cycle among the selected route, the other saved route, a manual XYZ point-to-point coordinate, an explicitly saved component terminal anchor, and XYZ-to-selected-saved-route-centerline distance in SI metres. Changing modes clears the previous measurement. Coordinates are view-only. The centerline result is an ideal saved-line distance and does not report conductor surface clearance, contact, or connectivity. Terminal targets use saved anchor points only.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 899,
+              "y": 97,
+              "width": 82,
+              "height": 21
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "XYZ query X coordinate in metres",
+            "description": "Enter a finite SI XYZ query coordinate in metres. It is view-only and is not saved as project geometry. The result is distance to the ideal saved route centerline; it does not report conductor surface clearance, contact, or connectivity.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 145,
+              "width": 59,
+              "height": 31
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "0.4",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "XYZ query Y coordinate in metres",
+            "description": "Enter a finite SI XYZ query coordinate in metres. It is view-only and is not saved as project geometry. The result is distance to the ideal saved route centerline; it does not report conductor surface clearance, contact, or connectivity.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 860,
+              "y": 145,
+              "width": 58,
+              "height": 31
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "0.3",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "XYZ query Z coordinate in metres",
+            "description": "Enter a finite SI XYZ query coordinate in metres. It is view-only and is not saved as project geometry. The result is distance to the ideal saved route centerline; it does not report conductor surface clearance, contact, or connectivity.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 922,
+              "y": 145,
+              "width": 59,
+              "height": 31
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "focused",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "2.5",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Measure XYZ query to Outbound wire saved route centerline",
+            "description": "Measure from the entered XYZ query point in SI metres to the nearest point on the selected saved Outbound wire route centerline. Reports distance, zero-based segment index, fraction, and route station. XYZ is view-only and not saved. This is distance to an ideal saved centerline; it does not report conductor surface clearance, physical contact, or electrical connectivity.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 913,
+              "y": 176,
+              "width": 68,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "status bar",
+            "name": "Saved · Outbound · P1/3",
+            "description": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 274,
+              "width": 184,
+              "height": 107
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Inspect local route around Outbound wire P1",
+            "description": "Center saved Outbound wire point P1 and zoom to show its adjacent saved route segment or segments with margin. This changes only the view; geometry, simulation state, and results remain unchanged. Fit scene restores the whole route.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 385,
+              "width": 90,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Show Outbound wire route point controls",
+            "description": "Scroll Properties to the Outbound wire route point controls and focus the one-based Point number field. Use Previous and Next to navigate saved points. This changes only the Properties view; the saved route and simulation results remain unchanged.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 891,
+              "y": 385,
+              "width": 90,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Length from route · true-scale bare envelope",
+            "description": "Material, conductor size, initial temperature, shared ambient temperature, and convection are editable. Conductor length is derived from authoritative route geometry. The viewport renders a nominal bare-metal envelope at the AWG-derived SI diameter when f32 display geometry can represent it. The centerline remains a view, measurement, and selection guide; at full-scene scale common wire diameters may be subpixel. Insulation, terminal attachments, and component poses are not rendered.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 426,
+              "width": 184,
+              "height": 38
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Material for Outbound wire",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 667,
+              "width": 184,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component",
+              "Selection"
+            ],
+            "children": [
+              {
+                "role": "radio button",
+                "name": "Copper selected for Outbound wire",
+                "description": "Copper IACS / standard annealed conductor material profile for the lumped wire model.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 797,
+                  "y": 667,
+                  "width": 88,
+                  "height": 37
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "selected",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "radio button",
+                "name": "Select Aluminum for Outbound wire",
+                "description": "Aluminum 1350 EC H1x maximum material profile for the lumped wire model.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 893,
+                  "y": 667,
+                  "width": 88,
+                  "height": 37
+                },
+                "states": [
+                  "enabled",
+                  "focusable",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [
+                  "click"
+                ],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Action",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "entry",
+            "name": "Outbound wire conductor size in AWG",
+            "description": "Enter a whole AWG size from 0 through 40.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 739,
+              "width": 83,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "12",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply Outbound wire conductor size",
+            "description": "Validate and apply the conductor size for Outbound wire to the design model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 739,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Outbound wire bare conductor diameter: 2.0525253884939479e-3 m",
+            "description": "Nominal bare-conductor diameter calculated from the AWG diameter equation for AWG 12. The exact round-trip SI value is 2.0525253884939479e-3 m. Insulation is excluded.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 788,
+              "width": 184,
+              "height": 80
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Outbound wire 2D conductor cross-section diagram",
+            "description": "View-only 2D cross-section diagram of the nominal solid round bare conductor, derived from AWG 12. Exact SI diameter: 2.0525253884939479e-3 m. The fixed diagram circle diameter is 32 logical px. Main camera target-plane apparent diameter: unavailable. Computed display magnification relative to that target-plane diameter: unavailable. Insulation and stranded-wire construction are excluded. The main 3D route remains at true SI scale, and its centerline remains the pick and measurement guide. Main viewport target-plane scale or apparent diameter was unavailable or invalid; magnification was not computed.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 880,
+              "width": 184,
+              "height": 144
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Outbound wire conductor length in m, read-only because the conductor length is derived from its physical route",
+            "description": "Route centerline: 2 segments, 3 m. Edit SI points in Geometry; component placement, terminal locations, and conductor solids are not modeled.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1059,
+              "width": 125,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible",
+              "editable"
+            ],
+            "actions": [],
+            "value": null,
+            "text": "3",
+            "interfaces": [
+              "Accessible",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply Outbound wire conductor length, read-only because the conductor length is derived from its physical route",
+            "description": "Route centerline: 2 segments, 3 m. Edit SI points in Geometry; component placement, terminal locations, and conductor solids are not modeled.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 1059,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Outbound wire initial temperature in °C",
+            "description": "Enter the selected conductor's initial temperature within its material profile range.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1230,
+              "width": 100,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "25",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply Outbound wire initial temperature",
+            "description": "Validate and apply the initial temperature for Outbound wire to the design model.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 1230,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Shared ambient temperature in °C",
+            "description": "One ambient temperature is shared by both conductors and must be within both material profile ranges.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1302,
+              "width": 100,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "25",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply shared ambient temperature",
+            "description": "Validate and apply the shared ambient temperature to both conductors.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 1302,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Shared convection coefficient in W/(m²·K)",
+            "description": "One finite, non-negative coefficient is applied from the fixed shared ambient temperature to both lumped wire thermal nodes; zero means no convective exchange.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1374,
+              "width": 56,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "10",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply shared convection coefficient",
+            "description": "Validate and apply one convection coefficient to both lumped wire thermal nodes.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 930,
+              "y": 1374,
+              "width": 51,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Outbound wire route point number",
+            "description": "Enter a one-based whole point number, then choose Go to select that saved vertex.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1590,
+              "width": 141,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "1",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Go to Outbound wire route point",
+            "description": "Select the one-based route point from 1 to 3 and load its exact SI coordinates.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 946,
+              "y": 1594,
+              "width": 35,
+              "height": 25
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Previous point before 1 of 3",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1620,
+              "width": 43,
+              "height": 25
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Next point after 1 of 3",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 844,
+              "y": 1620,
+              "width": 43,
+              "height": 25
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Insert midpoint on Outbound wire segment 1 from P1 to P2",
+            "description": "Insert the f64 SI-coordinate midpoint of the adjacent saved segment, validate the full route, and select the new point.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 891,
+              "y": 1620,
+              "width": 43,
+              "height": 25
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Remove Outbound wire route point P1",
+            "description": "Endpoint points cannot be removed; both route endpoints are preserved.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 938,
+              "y": 1620,
+              "width": 43,
+              "height": 25
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Outbound wire point 1 X coordinate in metres",
+            "description": "Coordinates are SI metres. Apply validates and measures the full edited route.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1676,
+              "width": 184,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "0",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Outbound wire point 1 Y coordinate in metres",
+            "description": "Coordinates are SI metres. Apply validates and measures the full edited route.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1736,
+              "width": 184,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "0",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Outbound wire point 1 Z coordinate in metres",
+            "description": "Coordinates are SI metres. Apply validates and measures the full edited route.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1796,
+              "width": 184,
+              "height": 29
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": "0",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Apply Outbound wire point 1 coordinates",
+            "description": "Validate all SI coordinates, rebuild route measurements, update the authoritative project geometry, and clear results only if the design changes.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 1833,
+              "width": 184,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Symbolic route endpoint associations for Outbound wire",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 797,
+              "y": 2039,
+              "width": 184,
+              "height": 574
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "panel",
+                "name": "Outbound wire route Start association",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 806,
+                  "y": 2372,
+                  "width": 166,
+                  "height": 91
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": [
+                  {
+                    "role": "paragraph",
+                    "name": "Symbolically associated with Battery positive",
+                    "description": "",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 806,
+                      "y": 2392,
+                      "width": 166,
+                      "height": 38
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "button",
+                    "name": "Change Outbound wire route Start symbolic association",
+                    "description": "Choose a named Battery or Load terminal for the saved Outbound wire route Start endpoint. This edits explicit symbolic metadata only; it does not establish physical contact, electrical connectivity, a netlist, or current direction, and does not change simulation results.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 806,
+                      "y": 2434,
+                      "width": 63,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "button",
+                    "name": "Remove Outbound wire route Start symbolic association",
+                    "description": "Remove only the explicit symbolic association for this saved route endpoint. No physical contact, electrical connectivity, netlist, or current direction is implied.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 873,
+                      "y": 2434,
+                      "width": 64,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "role": "status bar",
+                "name": "Outbound wire route start straight-line distance: 13 cm",
+                "description": "Computed from saved f64 SI points: 1.3000000000000000e-1 m. Straight-line distance between saved points only; this does not validate physical contact, electrical connectivity, current direction, or terminal surfaces. Zero distance does not imply contact.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 806,
+                  "y": 2467,
+                  "width": 166,
+                  "height": 19
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              },
+              {
+                "role": "panel",
+                "name": "Outbound wire route End association",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 806,
+                  "y": 2490,
+                  "width": 166,
+                  "height": 91
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": [
+                  {
+                    "role": "paragraph",
+                    "name": "Symbolically associated with Load A",
+                    "description": "",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 806,
+                      "y": 2510,
+                      "width": 166,
+                      "height": 38
+                    },
+                    "states": [
+                      "enabled",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "button",
+                    "name": "Change Outbound wire route End symbolic association",
+                    "description": "Choose a named Battery or Load terminal for the saved Outbound wire route End endpoint. This edits explicit symbolic metadata only; it does not establish physical contact, electrical connectivity, a netlist, or current direction, and does not change simulation results.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 806,
+                      "y": 2552,
+                      "width": 63,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  },
+                  {
+                    "role": "button",
+                    "name": "Remove Outbound wire route End symbolic association",
+                    "description": "Remove only the explicit symbolic association for this saved route endpoint. No physical contact, electrical connectivity, netlist, or current direction is implied.",
+                    "accessible_id": "",
+                    "extents_screen": {
+                      "x": 873,
+                      "y": 2552,
+                      "width": 64,
+                      "height": 29
+                    },
+                    "states": [
+                      "enabled",
+                      "focusable",
+                      "showing",
+                      "sensitive",
+                      "visible"
+                    ],
+                    "actions": [
+                      "click"
+                    ],
+                    "value": null,
+                    "text": null,
+                    "interfaces": [
+                      "Accessible",
+                      "Action",
+                      "Component"
+                    ],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "role": "status bar",
+                "name": "Outbound wire route end straight-line distance: 0 m",
+                "description": "Computed from saved f64 SI points: 0.0000000000000000e0 m. Straight-line distance between saved points only; this does not validate physical contact, electrical connectivity, current direction, or terminal surfaces. Zero distance does not imply contact.",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 806,
+                  "y": 2585,
+                  "width": 166,
+                  "height": 19
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "role": "panel",
+            "name": "Complete · reached t = 3600.000 s",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 94,
+              "y": 540,
+              "width": 443,
+              "height": 19
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "status bar",
+            "name": "Simulation started.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 11,
+              "y": 519,
+              "width": 1,
+              "height": 1
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "status bar",
+            "name": "Simulation complete. Results are available.",
+            "description": "",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 11,
+              "y": 519,
+              "width": 1,
+              "height": 1
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Run 1 hour",
+            "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 12,
+              "y": 583,
+              "width": 78,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "entry",
+            "name": "Absolute simulation target time in seconds",
+            "description": "target must be later than current simulation time",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 118,
+              "y": 583,
+              "width": 84,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible",
+              "editable"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": 3600.0,
+            "text": "3600",
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component",
+              "Text",
+              "Value"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Run Until, unavailable",
+            "description": "Run toward the finite absolute simulation time entered in seconds.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 221,
+              "y": 583,
+              "width": 70,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Pause, unavailable",
+            "description": "Pause after the current fixed simulation step completes.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 299,
+              "y": 583,
+              "width": 53,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Resume, unavailable",
+            "description": "Continue the paused simulation from its retained physical state and toward its stored target.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 360,
+              "y": 583,
+              "width": 64,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Single Step",
+            "description": "Advance exactly one fixed simulation step, then pause. Because the current target is complete, this extends it by one second.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 432,
+              "y": 583,
+              "width": 83,
+              "height": 37
+            },
+            "states": [
+              "enabled",
+              "focusable",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [
+              "click"
+            ],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Action",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "button",
+            "name": "Cancel, unavailable",
+            "description": "No active or paused simulation to cancel",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 523,
+              "y": 583,
+              "width": 58,
+              "height": 37
+            },
+            "states": [
+              "showing",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": []
+          },
+          {
+            "role": "panel",
+            "name": "Final sample values",
+            "description": "The Current, Terminal, SOC, and Wire Temp tiles show values from the final retained report at simulation time 3600 seconds. The residual tile is the cumulative run energy residual at that endpoint and remains separate when navigating earlier retained samples. Energy display values use joules; tolerance assessment inputs and results remain in joules.",
+            "accessible_id": "",
+            "extents_screen": {
+              "x": 12,
+              "y": 623,
+              "width": 976,
+              "height": 57
+            },
+            "states": [
+              "enabled",
+              "showing",
+              "sensitive",
+              "visible"
+            ],
+            "actions": [],
+            "value": null,
+            "text": null,
+            "interfaces": [
+              "Accessible",
+              "Component"
+            ],
+            "children": [
+              {
+                "role": "panel",
+                "name": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C",
+                "description": "",
+                "accessible_id": "",
+                "extents_screen": {
+                  "x": 602,
+                  "y": 623,
+                  "width": 189,
+                  "height": 57
+                },
+                "states": [
+                  "enabled",
+                  "showing",
+                  "sensitive",
+                  "visible"
+                ],
+                "actions": [],
+                "value": null,
+                "text": null,
+                "interfaces": [
+                  "Accessible",
+                  "Component"
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

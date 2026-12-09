@@ -1,0 +1,229 @@
+{
+  "purpose": "Native Viewport keyboard focus reveal follow-up for P2 #68. Compare shared project/run/result/final sample state before and after focus traversal at each size.",
+  "frozen_source_sha256": "a9662bf32e4393ea356738051639251361122d1ee5876e01cf12b6e577042070",
+  "frozen_release_binary_sha256": "5d3fae704a1ebae4adf95a1d7c7d104f41573a14062663277ca9ccd132e2411f",
+  "source_path": "prototypes/workbench-ui/src/main.rs",
+  "binary_path": "prototypes/workbench-ui/target/release/electrocad-workbench-prototype",
+  "comparisons": [
+    {
+      "snapshot": "tab-point-viewport-1000",
+      "window_size": [
+        1000,
+        700
+      ],
+      "all_viewport_state_matches_baseline": true,
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          "Outbound wire: Cu · AWG 12 · 3.00 m"
+        ],
+        "simulation_status": "Simulation complete. Results are available.",
+        "measurement_result_name": "XYZ query to Outbound saved route centerline",
+        "measurement_result_description": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ.",
+        "saved_route_summary_name": "Saved · Outbound · P1/3",
+        "saved_route_summary_description": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tile": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+      },
+      "focus_target": {
+        "name": "Show Outbound wire route point controls",
+        "focused": true,
+        "bounds_screen_px": [
+          890,
+          435,
+          91,
+          31
+        ],
+        "fully_inside_window": true
+      },
+      "result_bounds_screen_px": [
+        797,
+        222,
+        184,
+        130
+      ],
+      "result_bounds_px": [
+        797,
+        222,
+        184,
+        130
+      ],
+      "saved_route_summary_bounds_px": [
+        797,
+        324,
+        184,
+        107
+      ],
+      "result_summary_overlap_px": {
+        "width": 184,
+        "height": 28
+      },
+      "focus_row_below_result_card": true
+    },
+    {
+      "snapshot": "shift-tab-inspect-viewport-1000",
+      "window_size": [
+        1000,
+        700
+      ],
+      "all_viewport_state_matches_baseline": true,
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          "Outbound wire: Cu · AWG 12 · 3.00 m"
+        ],
+        "simulation_status": "Simulation complete. Results are available.",
+        "measurement_result_name": "XYZ query to Outbound saved route centerline",
+        "measurement_result_description": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ.",
+        "saved_route_summary_name": "Saved · Outbound · P1/3",
+        "saved_route_summary_description": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tile": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+      },
+      "focus_target": {
+        "name": "Inspect local route around Outbound wire P1",
+        "focused": true,
+        "bounds_screen_px": [
+          797,
+          435,
+          91,
+          31
+        ],
+        "fully_inside_window": true
+      },
+      "result_bounds_screen_px": [
+        797,
+        222,
+        184,
+        130
+      ],
+      "result_bounds_px": [
+        797,
+        222,
+        184,
+        130
+      ],
+      "saved_route_summary_bounds_px": [
+        797,
+        324,
+        184,
+        107
+      ],
+      "result_summary_overlap_px": {
+        "width": 184,
+        "height": 28
+      },
+      "focus_row_below_result_card": true
+    },
+    {
+      "snapshot": "tab-point-viewport-1256",
+      "window_size": [
+        1256,
+        756
+      ],
+      "all_viewport_state_matches_baseline": true,
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          "Outbound wire: Cu · AWG 12 · 3.00 m"
+        ],
+        "simulation_status": "Simulation complete. Results are available.",
+        "measurement_result_name": "XYZ query to Outbound saved route centerline",
+        "measurement_result_description": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ.",
+        "saved_route_summary_name": "Saved · Outbound · P1/3",
+        "saved_route_summary_description": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tile": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+      },
+      "focus_target": {
+        "name": "Show Outbound wire route point controls",
+        "focused": true,
+        "bounds_screen_px": [
+          1106,
+          400,
+          127,
+          31
+        ],
+        "fully_inside_window": true
+      },
+      "result_bounds_screen_px": [
+        977,
+        222,
+        256,
+        114
+      ],
+      "result_bounds_px": [
+        977,
+        222,
+        256,
+        114
+      ],
+      "saved_route_summary_bounds_px": [
+        977,
+        308,
+        256,
+        88
+      ],
+      "result_summary_overlap_px": {
+        "width": 256,
+        "height": 28
+      },
+      "focus_row_below_result_card": true
+    },
+    {
+      "snapshot": "shift-tab-inspect-viewport-1256",
+      "window_size": [
+        1256,
+        756
+      ],
+      "all_viewport_state_matches_baseline": true,
+      "state": {
+        "opened_project_status": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "selected_hierarchy_items": [
+          "Outbound wire: Cu · AWG 12 · 3.00 m"
+        ],
+        "simulation_status": "Simulation complete. Results are available.",
+        "measurement_result_name": "XYZ query to Outbound saved route centerline",
+        "measurement_result_description": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ.",
+        "saved_route_summary_name": "Saved · Outbound · P1/3",
+        "saved_route_summary_description": "Read-only saved geometry for Outbound wire point 1 of 3. Saved coordinates in SI metres: x 0, y 0, z 0. The coordinate editors may contain a separate unapplied draft; these saved values change only after Apply. At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+        "final_sample_tile": "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C"
+      },
+      "focus_target": {
+        "name": "Inspect local route around Outbound wire P1",
+        "focused": true,
+        "bounds_screen_px": [
+          977,
+          400,
+          127,
+          31
+        ],
+        "fully_inside_window": true
+      },
+      "result_bounds_screen_px": [
+        977,
+        222,
+        256,
+        114
+      ],
+      "result_bounds_px": [
+        977,
+        222,
+        256,
+        114
+      ],
+      "saved_route_summary_bounds_px": [
+        977,
+        308,
+        256,
+        88
+      ],
+      "result_summary_overlap_px": {
+        "width": 256,
+        "height": 28
+      },
+      "focus_row_below_result_card": true
+    }
+  ],
+  "all_focus_reveals_pass": true,
+  "all_shared_state_matches": true,
+  "results_view_ledger_scope": "Results chart and energy ledger nodes are unmounted in Viewport. The earlier full Results retest verified the report/ledger invariance; this follow-up compares project status, selection, simulation completion, full measurement text, saved route context, and final sample tile.",
+  "viewport_layout_observation": "The result status and saved-route summary bounds intersect vertically by 28 px at both sizes. The intersection hides the upper portion of the summary, but the focused action rows begin below the result bounds and remain fully visible; focus and action reachability are unaffected."
+}

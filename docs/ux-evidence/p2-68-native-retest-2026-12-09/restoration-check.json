@@ -1,0 +1,51 @@
+{
+  "app_closed_without_save": true,
+  "fixture_not_saved": "No Save or Save As action was issued; app was terminated with SIGTERM after capture.",
+  "all_preexisting_clients_preserved": true,
+  "preexisting_clients": [
+    {
+      "client": {
+        "class": "com.mitchellh.ghostty",
+        "pid": 1038
+      },
+      "present": true,
+      "same_geometry_workspace_backend": true
+    },
+    {
+      "client": {
+        "class": "google-chrome",
+        "pid": 628737
+      },
+      "present": true,
+      "same_geometry_workspace_backend": true
+    }
+  ],
+  "active_workspace_restored_to_initial_id": true,
+  "active_workspace_initial_id": 4,
+  "cursor_restored_exactly": true,
+  "cursor_before": {
+    "x": 3839,
+    "y": 1080
+  },
+  "cursor_after": {
+    "x": 3839,
+    "y": 1080
+  },
+  "monitor_configuration_preserved": true,
+  "monitor_fields_checked": [
+    "id",
+    "name",
+    "width",
+    "height",
+    "scale",
+    "transform",
+    "x",
+    "y"
+  ],
+  "toolkit_accessibility_restored": true,
+  "screen_reader_restored": true,
+  "atspi_restored_disabled": true,
+  "atspi_after": "(<false>,)",
+  "temporary_windowrule_added": false,
+  "restoration_summary": "Workbench closed; no save; workspace 4, original Ghostty/Chrome workspaces and geometry, cursor, monitor, toolkit accessibility, screen reader, and AT-SPI disabled state restored."
+}
