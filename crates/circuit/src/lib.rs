@@ -3370,6 +3370,103 @@ mod tests {
         lower + 0.5 * (upper - lower)
     }
 
+    fn bisect_series_resistance_diode_current_at_terminal_voltage(
+        terminal_voltage: f64,
+        diode_parameters: (f64, f64, f64),
+        temperature_k: f64,
+    ) -> f64 {
+        // Independent scalar inverse of the fixed-temperature Shockley
+        // terminal law: Vt(I) = n*VT*ln(1 + I/Is) + Rs*I. This reference does
+        // not call the production junction-voltage inversion.
+        let (saturation_current, emission_coefficient, series_resistance) = diode_parameters;
+        assert!(terminal_voltage.is_finite() && terminal_voltage >= 0.0);
+        assert!(saturation_current.is_finite() && saturation_current > 0.0);
+        assert!(emission_coefficient.is_finite() && emission_coefficient > 0.0);
+        assert!(series_resistance.is_finite() && series_resistance > 0.0);
+        assert!(temperature_k.is_finite() && temperature_k > 0.0);
+        if terminal_voltage == 0.0 {
+            return 0.0;
+        }
+
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let terminal_voltage_at_current = |current: f64| {
+            emission_coefficient * thermal_voltage * (current / saturation_current).ln_1p()
+                + series_resistance * current
+        };
+        let mut lower = 0.0;
+        let mut upper = terminal_voltage / series_resistance;
+        assert!(upper.is_finite() && upper > 0.0);
+        assert!(terminal_voltage_at_current(lower) < terminal_voltage);
+        assert!(terminal_voltage_at_current(upper) > terminal_voltage);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if midpoint == lower || midpoint == upper {
+                break;
+            }
+            if terminal_voltage_at_current(midpoint) > terminal_voltage {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        lower + 0.5 * (upper - lower)
+    }
+
+    fn bisect_current_source_parallel_series_resistance_diode_voltage(
+        source_current: f64,
+        load_resistance: f64,
+        diode_parameters: [(f64, f64, f64); 2],
+        temperature_k: f64,
+    ) -> (f64, [f64; 2]) {
+        // Outer independent monotone KCL solve at the shared node:
+        // V/R + I_D1(V) + I_D2(V) = I_source. Each diode current is obtained
+        // by a separate scalar bisection of its inverse terminal law above.
+        // The finite bracket [0, I_source*R] has a negative residual at 0 and
+        // a positive residual at its upper endpoint because the resistor
+        // alone consumes the source current there.
+        assert!(source_current.is_finite() && source_current > 0.0);
+        assert!(load_resistance.is_finite() && load_resistance > 0.0);
+        assert!(temperature_k.is_finite() && temperature_k > 0.0);
+        let mut lower = 0.0;
+        let mut upper = source_current * load_resistance;
+        assert!(upper.is_finite() && upper > 0.0);
+        let residual = |voltage: f64| {
+            voltage / load_resistance
+                + diode_parameters
+                    .map(|parameters| {
+                        bisect_series_resistance_diode_current_at_terminal_voltage(
+                            voltage,
+                            parameters,
+                            temperature_k,
+                        )
+                    })
+                    .iter()
+                    .sum::<f64>()
+                - source_current
+        };
+        assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
+        for _ in 0..200 {
+            let midpoint = lower + 0.5 * (upper - lower);
+            if midpoint == lower || midpoint == upper {
+                break;
+            }
+            if residual(midpoint) > 0.0 {
+                upper = midpoint;
+            } else {
+                lower = midpoint;
+            }
+        }
+        let voltage = lower + 0.5 * (upper - lower);
+        let currents = diode_parameters.map(|parameters| {
+            bisect_series_resistance_diode_current_at_terminal_voltage(
+                voltage,
+                parameters,
+                temperature_k,
+            )
+        });
+        (voltage, currents)
+    }
+
     fn synthetic_current_driven_series_diode_circuit(
         source_current: f64,
         resistance: f64,
@@ -3424,6 +3521,54 @@ mod tests {
             add_resistor(&mut circuit);
             add_first_diode(&mut circuit);
             add_second_diode(&mut circuit);
+        }
+        circuit
+    }
+
+    fn synthetic_current_source_parallel_series_resistance_diode_circuit(
+        source_current: f64,
+        load_resistance: f64,
+        diode_parameters: [(f64, f64, f64); 2],
+        temperature_k: f64,
+        reverse_elements: bool,
+    ) -> Circuit {
+        let mut circuit = Circuit::new();
+        let drive = circuit.add_node("drive").unwrap();
+        let add_source = |circuit: &mut Circuit| {
+            circuit
+                .add_current_source("I1", NodeId::ground(), drive.clone(), amps(source_current))
+                .unwrap();
+        };
+        let add_load = |circuit: &mut Circuit| {
+            circuit
+                .add_resistor("R1", drive.clone(), NodeId::ground(), ohms(load_resistance))
+                .unwrap();
+        };
+        let add_diode = |circuit: &mut Circuit, index: usize| {
+            let (saturation_current, emission_coefficient, series_resistance) =
+                diode_parameters[index];
+            circuit
+                .add_shockley_diode_with_series_resistance(
+                    if index == 0 { "D1" } else { "D2" },
+                    drive.clone(),
+                    NodeId::ground(),
+                    amps(saturation_current),
+                    emission_coefficient,
+                    kelvins(temperature_k),
+                    ohms(series_resistance),
+                )
+                .unwrap();
+        };
+        if reverse_elements {
+            add_diode(&mut circuit, 1);
+            add_diode(&mut circuit, 0);
+            add_load(&mut circuit);
+            add_source(&mut circuit);
+        } else {
+            add_source(&mut circuit);
+            add_load(&mut circuit);
+            add_diode(&mut circuit, 0);
+            add_diode(&mut circuit, 1);
         }
         circuit
     }
@@ -5042,6 +5187,89 @@ mod tests {
                 close(first_diode_current - second_diode_current, 0.0, 2.0e-16);
                 assert!(result.componentwise_backward_error() <= 1.0e-12);
                 assert_eq!(result.matrix_order(), 2);
+            }
+            assert_eq!(default_result, explicit_50);
+        }
+    }
+
+    #[test]
+    fn solves_current_source_split_between_resistor_and_parallel_series_resistance_diodes() {
+        // Synthetic fixed-300 K Shockley devices, not calibrated parts. A
+        // source feeds a resistor and two unequal diode branches in parallel;
+        // both diodes have nonzero lumped series resistance. Reverse
+        // breakdown/avalanche, charge, temperature dependence, and
+        // self-heating are excluded.
+        let source_current = 1.0e-3;
+        let load_resistance = 1_000.0;
+        let temperature_k = 300.0;
+        let diode_parameters = [(1.0e-12, 1.0, 18.0), (2.0e-11, 1.5, 47.0)];
+        let (expected_voltage, expected_diode_currents) =
+            bisect_current_source_parallel_series_resistance_diode_voltage(
+                source_current,
+                load_resistance,
+                diode_parameters,
+                temperature_k,
+            );
+        let expected_load_current = expected_voltage / load_resistance;
+
+        // Golden values independently pin the nested terminal-law and
+        // shared-node KCL bisections to this synthetic parameter set.
+        close(expected_voltage, 0.524_047_960_800_441_8, 2.0e-15);
+        close(
+            expected_diode_currents[0],
+            4.614_156_472_443_999_6e-4,
+            2.0e-18,
+        );
+        close(
+            expected_diode_currents[1],
+            1.453_639_195_515_814e-5,
+            2.0e-18,
+        );
+        close(expected_load_current, 5.240_479_608_004_418e-4, 2.0e-18);
+
+        for reverse_elements in [false, true] {
+            let circuit = synthetic_current_source_parallel_series_resistance_diode_circuit(
+                source_current,
+                load_resistance,
+                diode_parameters,
+                temperature_k,
+                reverse_elements,
+            );
+            let default_result = circuit.solve_dc().unwrap();
+            let explicit_50 = circuit
+                .solve_dc_with_options(DcNewtonOptions {
+                    max_iterations: 50,
+                    ..DcNewtonOptions::default()
+                })
+                .unwrap();
+
+            for result in [&default_result, &explicit_50] {
+                let drive_voltage = result
+                    .node_voltage(&NodeId::new("drive").unwrap())
+                    .unwrap()
+                    .get();
+                let source_branch_current = result.branch_current("I1").unwrap().get();
+                let load_current = result.branch_current("R1").unwrap().get();
+                let diode_currents = [
+                    result.branch_current("D1").unwrap().get(),
+                    result.branch_current("D2").unwrap().get(),
+                ];
+
+                close(drive_voltage, expected_voltage, 2.0e-12);
+                close(source_branch_current, source_current, 2.0e-15);
+                close(load_current, expected_load_current, 2.0e-15);
+                for (index, current) in diode_currents.iter().copied().enumerate() {
+                    close(current, expected_diode_currents[index], 2.0e-15);
+                    assert!(current > 0.0);
+                }
+                assert!(load_current > 0.0);
+                close(
+                    load_current + diode_currents.iter().sum::<f64>() - source_branch_current,
+                    0.0,
+                    2.0e-15,
+                );
+                assert!(result.componentwise_backward_error() <= 1.0e-12);
+                assert_eq!(result.matrix_order(), 1);
             }
             assert_eq!(default_result, explicit_50);
         }
