@@ -1,0 +1,208 @@
+{
+  "captured_at": "2026-12-09T03:09:34-05:00",
+  "session": {
+    "WAYLAND_DISPLAY": "wayland-1",
+    "DISPLAY": ":0",
+    "XDG_SESSION_TYPE": null
+  },
+  "monitors": [
+    {
+      "id": 1,
+      "name": "HDMI-A-1",
+      "description": "BBY INSIGNIA-TV 0x00000001",
+      "make": "BBY",
+      "model": "INSIGNIA-TV",
+      "width": 3840,
+      "height": 2160,
+      "physicalWidth": 940,
+      "physicalHeight": 530,
+      "refreshRate": 30.0,
+      "x": 0,
+      "y": 0,
+      "activeWorkspace": {
+        "id": 4,
+        "type": "normal",
+        "name": "4"
+      },
+      "specialWorkspace": {
+        "type": "",
+        "name": ""
+      },
+      "reserved": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "scale": 1,
+      "transform": 0,
+      "focused": true,
+      "dpmsStatus": true,
+      "vrr": false,
+      "solitary": "0",
+      "solitaryBlockedBy": [
+        "WINDOWED",
+        "CANDIDATE"
+      ],
+      "activelyTearing": false,
+      "tearingBlockedBy": [
+        "NOT_TORN",
+        "USER",
+        "CANDIDATE",
+        "HW_CURSOR"
+      ],
+      "directScanoutTo": "0",
+      "directScanoutBlockedBy": [
+        "USER",
+        "CANDIDATE"
+      ],
+      "disabled": false,
+      "currentFormat": "XRGB8888",
+      "mirrorOf": "none",
+      "availableModes": [
+        "3840x2160@30.00Hz",
+        "4096x2160@24.00Hz",
+        "3840x2160@29.97Hz",
+        "3840x2160@25.00Hz",
+        "3840x2160@23.98Hz",
+        "1920x1080@60.00Hz",
+        "1920x1080@59.94Hz",
+        "1920x1080@50.00Hz",
+        "1920x1080@29.97Hz",
+        "1920x1080@23.98Hz",
+        "1280x1024@60.02Hz",
+        "1440x900@59.89Hz",
+        "1280x960@60.00Hz",
+        "1296x810@60.00Hz",
+        "1360x768@60.02Hz",
+        "1280x800@74.93Hz",
+        "1280x800@59.81Hz",
+        "1280x720@60.00Hz",
+        "1280x720@59.94Hz",
+        "1280x720@50.00Hz",
+        "1024x768@60.00Hz",
+        "800x600@60.32Hz",
+        "800x600@56.25Hz",
+        "720x576@50.00Hz",
+        "720x480@59.94Hz",
+        "640x480@75.00Hz",
+        "640x480@72.81Hz",
+        "640x480@59.94Hz",
+        "640x480@59.93Hz"
+      ],
+      "colorManagementPreset": "srgb",
+      "sdrBrightness": 1,
+      "sdrSaturation": 1,
+      "sdrMinLuminance": 0.2,
+      "sdrMaxLuminance": 80,
+      "hardwareCursorsInUse": true,
+      "hardwareDetails": {
+        "backend": "drm",
+        "hdr": true,
+        "chroma": true,
+        "bt2020": false,
+        "vrrCapable": false
+      }
+    }
+  ],
+  "clients": [
+    {
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        22,
+        22
+      ],
+      "size": [
+        3796,
+        2116
+      ],
+      "workspace": {
+        "id": 1,
+        "type": "normal",
+        "name": "1"
+      },
+      "floating": false,
+      "monitor": 1,
+      "class": "com.mitchellh.ghostty",
+      "initialClass": "com.mitchellh.ghostty",
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 1,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false
+    },
+    {
+      "mapped": true,
+      "hidden": false,
+      "visible": true,
+      "acceptsInput": true,
+      "at": [
+        22,
+        22
+      ],
+      "size": [
+        3796,
+        2116
+      ],
+      "workspace": {
+        "id": 2,
+        "type": "normal",
+        "name": "2"
+      },
+      "floating": false,
+      "monitor": 1,
+      "class": "google-chrome",
+      "initialClass": "google-chrome",
+      "xwayland": false,
+      "pinned": false,
+      "pinFullscreened": false,
+      "fullscreen": 0,
+      "fullscreenClient": 0,
+      "fullscreenHandler": "default",
+      "allowedOverFullscreen": true,
+      "grouped": [],
+      "tags": [],
+      "swallowing": "0x0",
+      "focusHistoryID": 0,
+      "inhibitingIdle": false,
+      "xdgTag": "",
+      "xdgDescription": "",
+      "contentType": "none",
+      "tearingHint": false
+    }
+  ],
+  "active_workspace": {
+    "id": 4,
+    "type": "normal",
+    "name": "4",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 0,
+    "hasfullscreen": false,
+    "lastwindow": "0x0",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+  },
+  "cursor": {
+    "x": 3839,
+    "y": 1080
+  },
+  "toolkit_accessibility": "false",
+  "screen_reader": "false",
+  "active_workbench_clients": [],
+  "a11y_status": "(<false>,)"
+}

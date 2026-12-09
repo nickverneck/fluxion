@@ -2124,11 +2124,78 @@ fn observe_viewport_canvas_bounds(
     true
 }
 
+const MAGNETIC_PROBE_OVERLAY_WIDTH_PX: f32 = 260.0;
+const MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX: f32 = 40.0;
+const MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX: f32 = 24.0;
+
+fn magnetic_probe_overlay_origin(
+    bounds: viewport::CanvasBounds,
+    marker_centers: &[(ComponentTerminalId, f32, f32)],
+) -> Option<(f32, f32)> {
+    let (width, height) = bounds.logical_size();
+    if !width.is_finite() || !height.is_finite() || width < 292.0 || height < 226.0 {
+        return None;
+    }
+    let card_width = MAGNETIC_PROBE_OVERLAY_WIDTH_PX.min(width - 32.0);
+    let card_height = MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX;
+    let last_left = width - 16.0 - card_width;
+    // The upper bound badge and camera controls occupy the first 80 px. The
+    // bottom 96 px reserve the gesture hint/reference scale; the lower-right
+    // orientation gizmo is excluded separately below.
+    let last_top = height - 96.0 - card_height;
+    if last_left < 16.0 || last_top < 88.0 {
+        return None;
+    }
+
+    let overlaps = |left: f32, top: f32, rect: (f32, f32, f32, f32)| {
+        left < rect.0 + rect.2
+            && left + card_width > rect.0
+            && top < rect.1 + rect.3
+            && top + card_height > rect.1
+    };
+    let step = 16.0;
+    let marker_center_clearance =
+        viewport::TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX
+            + MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX;
+    let mut top = 90.0;
+    while top <= last_top {
+        let mut left = 16.0;
+        while left <= last_left {
+            let overlaps_fixed_ui =
+                // Route/project badge and Fit/Reset group are above this band;
+                // keepouts for lower fixed UI are explicit so future viewport
+                // size changes still select a safe candidate.
+                overlaps(
+                    left,
+                    top,
+                    (width - 162.0, height - 208.0, 150.0, 196.0),
+                ) || overlaps(left, top, (16.0, height - 80.0, 180.0, 64.0))
+                    || overlaps(left, top, (12.0, height - 44.0, 420.0, 36.0));
+            let overlaps_marker = marker_centers.iter().any(|(_, marker_x, marker_y)| {
+                marker_x.is_finite()
+                    && marker_y.is_finite()
+                    && *marker_x >= left - marker_center_clearance
+                    && *marker_x <= left + card_width + marker_center_clearance
+                    && *marker_y >= top - marker_center_clearance
+                    && *marker_y <= top + card_height + marker_center_clearance
+            });
+            if !overlaps_fixed_ui && !overlaps_marker {
+                return Some((left, top));
+            }
+            left += step;
+        }
+        top += step;
+    }
+    None
+}
+
 #[cfg(test)]
 mod magnetic_probe_canvas_bounds_tests {
     use super::{
-        magnetic_probe_viewport_status, observe_viewport_canvas_bounds, MagneticField,
-        MagneticProbePreviewStatus, MagneticProbeViewportStatus, ProjectGeometry,
+        magnetic_probe_overlay_origin, magnetic_probe_viewport_status,
+        observe_viewport_canvas_bounds, ComponentTerminalId, MagneticField,
+        MagneticProbePreviewStatus, MagneticProbeViewportStatus, ProjectComponentIds,
+        ProjectGeometry, TerminalLocation, TerminalRef,
     };
     use crate::viewport::{self, CanvasBounds};
     use electrocad_geometry::{Point3, Polyline3};
@@ -2206,6 +2273,189 @@ mod magnetic_probe_canvas_bounds_tests {
                 _ => unreachable!("test case has a known expected status"),
             }
         }
+    }
+
+    #[test]
+    fn magnetic_probe_overlay_moves_around_terminal_points_and_respects_small_bounds() {
+        let bounds = CanvasBounds::new(0.0, 0.0, 620.0, 500.0);
+        let markers = [
+            (ComponentTerminalId::BatteryPositive, 110.0, 104.0),
+            (ComponentTerminalId::BatteryNegative, 350.0, 190.0),
+            (ComponentTerminalId::LoadA, 220.0, 280.0),
+            (ComponentTerminalId::LoadB, 520.0, 420.0),
+        ];
+        let (left, top) = magnetic_probe_overlay_origin(bounds, &markers)
+            .expect("the compact viewport has safe space for its status chip");
+        assert_ne!((left, top), (16.0, 90.0));
+        let center_clearance =
+            viewport::TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX + 24.0;
+        for (_, marker_x, marker_y) in markers {
+            assert!(
+                marker_x < left - center_clearance
+                    || marker_x > left + 260.0 + center_clearance
+                    || marker_y < top - center_clearance
+                    || marker_y > top + 40.0 + center_clearance,
+                "the status chip keeps clearance from every projected terminal center: left={left}, top={top}, marker=({marker_x}, {marker_y})"
+            );
+        }
+
+        assert_eq!(
+            magnetic_probe_overlay_origin(CanvasBounds::new(0.0, 0.0, 420.0, 156.0), &[]),
+            None,
+            "a viewport too small for the reserved overlay band omits only the viewport chip"
+        );
+        assert_eq!(
+            magnetic_probe_overlay_origin(CanvasBounds::new(0.0, 0.0, 280.0, 500.0), &[]),
+            None,
+            "a viewport too narrow to keep the one-line label intact omits only the viewport chip"
+        );
+        assert_eq!(
+            magnetic_probe_overlay_origin(CanvasBounds::new(0.0, 0.0, 420.0, 500.0), &[]),
+            Some((16.0, 90.0)),
+            "marker-free layouts retain the established upper-left position"
+        );
+
+        let mut fully_occupied = Vec::new();
+        let mut top = 90.0;
+        while top <= 500.0 - 96.0 - 40.0 {
+            let mut left = 16.0;
+            while left <= 620.0 - 16.0 - 260.0 {
+                fully_occupied.push((
+                    ComponentTerminalId::LoadA,
+                    left + 130.0,
+                    top + 20.0,
+                ));
+                left += 16.0;
+            }
+            top += 16.0;
+        }
+        assert_eq!(
+            magnetic_probe_overlay_origin(bounds, &fully_occupied),
+            None,
+            "when every supported-layout candidate conflicts with a marker, the viewport chip has no location and is omitted"
+        );
+    }
+
+    #[test]
+    fn edge_clipped_terminal_marker_is_returned_and_rejects_overlapping_chip_slot() {
+        let bounds = CanvasBounds::new(0.0, 0.0, 620.0, 500.0);
+        let geometry = review_geometry();
+        let ids = ProjectComponentIds::fixed_model_defaults();
+        let location = TerminalLocation::new(
+            TerminalRef::new(
+                ids.battery().clone(),
+                ComponentTerminalId::BatteryPositive,
+            ),
+            Point3::from_meters(1.5, 0.0, 0.0).unwrap(),
+        );
+        let mut camera = viewport::CameraState::for_project_layout(
+            Some(&geometry),
+            std::slice::from_ref(&location),
+        )
+        .unwrap();
+        camera.snap_to_axis(viewport::AxisSide::PositiveZ);
+
+        let initial = viewport::terminal_marker_centers_in_layout(
+            camera,
+            bounds,
+            Some(&geometry),
+            std::slice::from_ref(&location),
+            24.0,
+        );
+        let initial_center = initial
+            .first()
+            .expect("the in-frame authored marker is projected");
+        let mut horizontal_probe = camera;
+        horizontal_probe.pan(-0.05, 0.0);
+        let shifted_x = viewport::terminal_marker_centers_in_layout(
+            horizontal_probe,
+            bounds,
+            Some(&geometry),
+            std::slice::from_ref(&location),
+            24.0,
+        )[0]
+            .1;
+        let horizontal_pan_toward_left = if shifted_x < initial_center.1 {
+            // This branch is kept defensive; the camera's screen-right vector
+            // points +X in this +Z view, so pan(-x) moves the scene left.
+            -0.05
+        } else {
+            0.05
+        };
+        let mut vertical_probe = camera;
+        vertical_probe.pan(0.0, -0.05);
+        let shifted_y = viewport::terminal_marker_centers_in_layout(
+            vertical_probe,
+            bounds,
+            Some(&geometry),
+            std::slice::from_ref(&location),
+            24.0,
+        )[0]
+            .2;
+        let vertical_pan_toward_top = if shifted_y < initial_center.2 {
+            -0.05
+        } else {
+            0.05
+        };
+
+        let mut edge_marker = None;
+        for _ in 0..20_000 {
+            let centers = viewport::terminal_marker_centers_in_layout(
+                camera,
+                bounds,
+                Some(&geometry),
+                std::slice::from_ref(&location),
+                24.0,
+            );
+            let center = centers
+                .first()
+                .copied()
+                .expect("the camera remains within the edge query extent");
+            if center.1 < 0.0
+                && center.1 > -3.0
+                && (100.0..=105.0).contains(&center.2)
+            {
+                edge_marker = Some((centers, center));
+                break;
+            }
+
+            let horizontal_delta = if center.1 >= 0.0 {
+                horizontal_pan_toward_left
+            } else if center.1 <= -3.0 {
+                -horizontal_pan_toward_left
+            } else {
+                0.0
+            };
+            let vertical_delta = if center.2 > 105.0 {
+                vertical_pan_toward_top
+            } else if center.2 < 100.0 {
+                -vertical_pan_toward_top
+            } else {
+                0.0
+            };
+            camera.pan(horizontal_delta * 0.1, vertical_delta * 0.1);
+        }
+        let (centers, (terminal_id, marker_x, marker_y)) = edge_marker
+            .expect("small camera pans place the valid-depth marker just beyond the left edge");
+        assert_eq!(terminal_id, ComponentTerminalId::BatteryPositive);
+        assert!(marker_x < 0.0 && marker_x > -3.0);
+        assert!((100.0..=105.0).contains(&marker_y));
+        let outer_extent = viewport::TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX;
+        assert!(
+            marker_x + outer_extent > 16.0
+                && (90.0..=130.0).contains(&marker_y),
+            "the partially clipped marker's rightmost diamond vertex lies inside the top-left chip rectangle: center=({marker_x},{marker_y}), extent={outer_extent}px"
+        );
+        assert_eq!(
+            magnetic_probe_overlay_origin(bounds, &[]),
+            Some((16.0, 90.0)),
+            "the marker-free top-left slot is otherwise available"
+        );
+        assert_ne!(
+            magnetic_probe_overlay_origin(bounds, &centers),
+            Some((16.0, 90.0)),
+            "the edge-clipped visible symbol and clearance reject that colliding slot"
+        );
     }
 }
 
@@ -24853,44 +25103,67 @@ fn viewport_panel(
         viewport.child(overlay)
     });
 
-    let magnetic_probe_overlay = probe_overlay_status.as_ref().map(|status| {
-        let message = status.message();
-        let selector_key = status.selector_key().to_owned();
-        div()
-            .absolute()
-            .left(px(16.0))
-            // The route disclaimer can wrap to three lines at compact width.
-            // Keep a 9 px minimum gap below it at the supported compact size.
-            .top(px(90.0))
-            .max_w(px(360.0))
-            .px_2()
-            .py_1()
-            .bg(rgb(0x17202a))
-            .border_1()
-            .border_color(rgb(BORDER))
-            .rounded_md()
-            .text_xs()
-            .text_color(rgb(
-                if matches!(status, MagneticProbeViewportStatus::Ready(_)) {
-                    ACCENT
-                } else {
-                    ORANGE
-                },
-            ))
-            .id("magnetic-probe-viewport-status")
-            .debug_selector(move || format!("magnetic-probe-viewport-status-{selector_key}"))
-            .role(gpui::accesskit::Role::Status)
-            .aria_label(format!("Magnetic probe viewport: {message}"))
-            .child(if matches!(status, MagneticProbeViewportStatus::Ready(_)) {
-                "OBSERVATION POINT · B DIRECTION"
-            } else {
-                "MAGNETIC PROBE · NO GLYPH"
-            })
-            .child(div().text_color(rgb(TEXT)).child(message))
-            // This status card is visual only. It must not occlude the viewport
-            // input surface or turn the view-only glyph into a picking target.
-            .into_any_element()
+    let magnetic_probe_overlay_origin = probe_overlay_status.as_ref().and_then(|_| {
+        if let Some(bounds) = viewport_canvas_bounds.get() {
+            let markers = viewport::terminal_marker_centers_in_layout(
+                camera.get(),
+                bounds,
+                project_geometry.as_ref(),
+                &terminal_locations,
+                MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX,
+            );
+            magnetic_probe_overlay_origin(bounds, &markers)
+        } else if terminal_locations.is_empty() {
+            // Preserve the first-frame notice for the marker-free V1 preview.
+            Some((16.0, 90.0))
+        } else {
+            // Wait for the first canvas layout so authored points can be kept
+            // clear on the first frame that includes the status card.
+            None
+        }
     });
+    let magnetic_probe_overlay = probe_overlay_status
+        .as_ref()
+        .zip(magnetic_probe_overlay_origin)
+        .map(|(status, (left, top))| {
+            let message = status.message();
+            let selector_key = status.selector_key().to_owned();
+            div()
+                .absolute()
+                .left(px(left))
+                .top(px(top))
+                .max_w(px(MAGNETIC_PROBE_OVERLAY_WIDTH_PX))
+                .px_2()
+                .py_1()
+                .bg(rgb(0x17202a))
+                .border_1()
+                .border_color(rgb(BORDER))
+                .rounded_md()
+                .text_xs()
+                .text_color(rgb(
+                    if matches!(status, MagneticProbeViewportStatus::Ready(_)) {
+                        ACCENT
+                    } else {
+                        ORANGE
+                    },
+                ))
+                .id("magnetic-probe-viewport-status")
+                .debug_selector(move || format!("magnetic-probe-viewport-status-{selector_key}"))
+                .role(gpui::accesskit::Role::Status)
+                .aria_label(format!("Magnetic probe viewport: {message}"))
+                .child(if matches!(status, MagneticProbeViewportStatus::Ready(_)) {
+                    "OBSERVATION POINT · B DIRECTION"
+                } else {
+                    "MAGNETIC PROBE · NO GLYPH"
+                })
+                // The status text remains fully available in its accessible
+                // name and the Results probe panel. A one-line viewport
+                // chip leaves room for collision-aware placement around saved
+                // terminal symbols.
+                // This chip stays outside GPUI's occlusion behavior so marker
+                // clicks continue to reach the viewport input surface.
+                .into_any_element()
+        });
     let viewport = viewport.when_some(magnetic_probe_overlay, |viewport, overlay| {
         viewport.child(overlay)
     });
@@ -37427,11 +37700,14 @@ mod results_disclosure_focus_layout_tests {
 mod magnetic_probe_panel_layout_tests {
     use super::{
         activate_magnetic_probe_direction_for_a11y, focus_magnetic_probe_coordinate_for_a11y,
-        magnetic_probe_direction_accessible_description, magnetic_probe_preview_status,
-        magnetic_probe_viewport_status, route_envelope_badge_description,
-        route_envelope_badge_text, viewport, ComponentTerminalId, DeliveredRun, EnergyDisplayUnit,
+        magnetic_probe_direction_accessible_description, magnetic_probe_overlay_origin,
+        magnetic_probe_preview_status, magnetic_probe_viewport_status,
+        route_envelope_badge_description, route_envelope_badge_text, viewport,
+        ComponentTerminalId, DeliveredRun, DischargeRoleId, EnergyDisplayUnit,
         MagneticProbeViewportStatus, Project, ProjectComponentIds, ProjectGeometry,
-        RouteAttachment, RouteEndpoint, StoredRouteCurrentDirection, TerminalRef, Workbench,
+        RouteAttachment, RouteEndpoint, StoredRouteCurrentDirection, TerminalLocation,
+        TerminalRef, Workbench, MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX,
+        MAGNETIC_PROBE_OVERLAY_WIDTH_PX,
         ROUTE_ONLY_VIEWPORT_BADGE,
     };
     use crate::viewport::RouteEnvelopeStatus;
@@ -37889,6 +38165,338 @@ mod magnetic_probe_panel_layout_tests {
             });
             draw_settled(visual);
             assert_no_probe_glyph(&view, visual, "invalid-probe");
+        }
+    }
+
+    #[gpui::test]
+    fn no_glyph_probe_chip_uses_results_status_when_dense_markers_fill_safe_slots() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            install_result_with_directions(&view, visual, [None, None]);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    let ids = workbench.component_ids.clone();
+                    let locations = [
+                        (
+                            ids.battery().clone(),
+                            ComponentTerminalId::BatteryPositive,
+                            [-1.25, 0.90, 0.15],
+                        ),
+                        (
+                            ids.battery().clone(),
+                            ComponentTerminalId::BatteryNegative,
+                            [-1.25, -0.45, -0.10],
+                        ),
+                        (
+                            ids.resistive_load().clone(),
+                            ComponentTerminalId::LoadA,
+                            [1.40, 0.75, 0.35],
+                        ),
+                        (
+                            ids.resistive_load().clone(),
+                            ComponentTerminalId::LoadB,
+                            [1.40, -0.80, -0.25],
+                        ),
+                    ]
+                    .into_iter()
+                    .map(|(component_id, terminal_id, point)| {
+                        TerminalLocation::new(
+                            TerminalRef::new(component_id, terminal_id),
+                            Point3::from_meters(point[0], point[1], point[2]).unwrap(),
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                    let geometry = workbench.project_geometry.clone().unwrap();
+                    let mut camera = viewport::CameraState::for_project_layout(
+                        Some(&geometry),
+                        &locations,
+                    )
+                    .unwrap();
+                    camera.snap_to_axis(viewport::AxisSide::PositiveZ);
+                    workbench.terminal_locations = locations;
+                    workbench.camera.set(camera);
+                    workbench
+                        .viewport_canvas_bounds
+                        .set(Some(viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0)));
+                    workbench.show_results = false;
+                    cx.notify();
+                })
+            });
+            let before = overlay_invariant(&view, visual);
+            draw_settled(visual);
+            assert_eq!(
+                overlay_invariant(&view, visual),
+                before,
+                "no-glyph chip layout preserves the design, completed run, ledger, sample, selection, and camera at {width}×{height}"
+            );
+
+            visual
+                .debug_bounds("viewport-panel")
+                .expect("the main viewport is visible");
+            let canvas_bounds = visual.read_entity(&view, |workbench, _| {
+                workbench.viewport_canvas_bounds.get().unwrap()
+            });
+            let marker_centers = visual.read_entity(&view, |workbench, _| {
+                viewport::terminal_marker_centers_in_layout(
+                    workbench.camera.get(),
+                    canvas_bounds,
+                    workbench.project_geometry.as_ref(),
+                    &workbench.terminal_locations,
+                    24.0,
+                )
+            });
+            assert_eq!(marker_centers.len(), 4);
+            assert_eq!(
+                super::magnetic_probe_overlay_origin(canvas_bounds, &marker_centers),
+                None,
+                "this four-marker +Z layout has no candidate that clears all saved symbols at {width}×{height}"
+            );
+            assert!(
+                visual
+                    .debug_bounds("magnetic-probe-viewport-status-directions-required")
+                    .is_none(),
+                "the viewport chip is omitted rather than covering a terminal marker"
+            );
+
+            let picked_markers = visual.read_entity(&view, |workbench, _| {
+                marker_centers
+                    .iter()
+                    .map(|(terminal_id, x, y)| {
+                        if *x < 0.0
+                            || *y < 0.0
+                            || *x >= canvas_bounds.logical_size().0
+                            || *y >= canvas_bounds.logical_size().1
+                        {
+                            return (*terminal_id, None);
+                        }
+                        let point = canvas_bounds
+                            .window_point_from_local(*x, *y)
+                            .expect("visible projected marker lies within canvas bounds");
+                        let picked = viewport::pick_viewport_target_at_window_point_in_layout(
+                            workbench.camera.get(),
+                            canvas_bounds,
+                            point.0,
+                            point.1,
+                            workbench.project_geometry.as_ref(),
+                            &workbench.terminal_locations,
+                            workbench.selected.get(),
+                        );
+                        (*terminal_id, picked)
+                    })
+                    .collect::<Vec<_>>()
+            });
+            for (terminal_id, picked) in picked_markers {
+                if picked.is_some() {
+                    assert_eq!(
+                        picked,
+                        Some(viewport::ViewportPick::Terminal(terminal_id)),
+                        "omitting the chip leaves each visible authored marker pickable"
+                    );
+                }
+            }
+            let before_results = overlay_invariant(&view, visual);
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.show_results = true;
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            assert!(
+                visual.debug_bounds("magnetic-field-probe-panel").is_some(),
+                "the full magnetic-probe explanation remains visible in Results when no viewport slot is safe"
+            );
+            assert_eq!(
+                overlay_invariant(&view, visual),
+                before_results,
+                "opening Results to read the fallback explanation preserves project and simulation state"
+            );
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(
+                    tree.contains("Complete declared battery and load terminal attachments"),
+                    "Results exposes the full no-glyph explanation accessibly: {tree}"
+                );
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn no_glyph_probe_chip_moves_clear_of_a_marker_at_supported_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            install_result_with_directions(&view, visual, [None, None]);
+
+            let ids = visual.read_entity(&view, |workbench, _| workbench.component_ids.clone());
+            let location = TerminalLocation::new(
+                TerminalRef::new(
+                    ids.battery().clone(),
+                    ComponentTerminalId::BatteryPositive,
+                ),
+                Point3::from_meters(1.5, 0.0, 0.0).unwrap(),
+            );
+            let geometry = visual.read_entity(&view, |workbench, _| {
+                workbench.project_geometry.clone().unwrap()
+            });
+            let bounds = viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0);
+            let mut camera = viewport::CameraState::for_project_layout(
+                Some(&geometry),
+                std::slice::from_ref(&location),
+            )
+            .unwrap();
+            camera.snap_to_axis(viewport::AxisSide::PositiveZ);
+            let initial = viewport::terminal_marker_centers_in_layout(
+                camera,
+                bounds,
+                Some(&geometry),
+                std::slice::from_ref(&location),
+                24.0,
+            );
+            let initial_center = initial[0];
+            let mut horizontal_probe = camera;
+            horizontal_probe.pan(-0.05, 0.0);
+            let shifted_x = viewport::terminal_marker_centers_in_layout(
+                horizontal_probe,
+                bounds,
+                Some(&geometry),
+                std::slice::from_ref(&location),
+                24.0,
+            )[0]
+                .1;
+            let pan_left = if shifted_x < initial_center.1 {
+                -0.05
+            } else {
+                0.05
+            };
+            let mut vertical_probe = camera;
+            vertical_probe.pan(0.0, -0.05);
+            let shifted_y = viewport::terminal_marker_centers_in_layout(
+                vertical_probe,
+                bounds,
+                Some(&geometry),
+                std::slice::from_ref(&location),
+                24.0,
+            )[0]
+                .2;
+            let pan_up = if shifted_y < initial_center.2 {
+                -0.05
+            } else {
+                0.05
+            };
+
+            let mut target_marker = None;
+            for _ in 0..5_000 {
+                let centers = viewport::terminal_marker_centers_in_layout(
+                    camera,
+                    bounds,
+                    Some(&geometry),
+                    std::slice::from_ref(&location),
+                    24.0,
+                );
+                let center = centers[0];
+                if (100.0..=150.0).contains(&center.1)
+                    && (100.0..=120.0).contains(&center.2)
+                {
+                    target_marker = Some((centers, center));
+                    break;
+                }
+                let horizontal_delta = if center.1 > 150.0 {
+                    pan_left
+                } else if center.1 < 100.0 {
+                    -pan_left
+                } else {
+                    0.0
+                };
+                let vertical_delta = if center.2 > 120.0 {
+                    pan_up
+                } else if center.2 < 100.0 {
+                    -pan_up
+                } else {
+                    0.0
+                };
+                camera.pan(horizontal_delta, vertical_delta);
+            }
+            let (marker_centers, (terminal_id, marker_x, marker_y)) = target_marker
+                .expect("camera pan moves the marker into the original top-left notice footprint");
+            assert_eq!(terminal_id, ComponentTerminalId::BatteryPositive);
+            let outer_extent = viewport::TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX;
+            assert!(
+                marker_x + outer_extent > 16.0
+                    && marker_x - outer_extent < 16.0 + MAGNETIC_PROBE_OVERLAY_WIDTH_PX
+                    && marker_y + outer_extent > 90.0
+                    && marker_y - outer_extent < 90.0 + MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX,
+                "the marker outline overlaps the old top-left chip rectangle at {width}×{height}"
+            );
+            assert_ne!(
+                magnetic_probe_overlay_origin(bounds, &marker_centers),
+                Some((16.0, 90.0)),
+                "the overlapped top-left candidate must be rejected"
+            );
+
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.terminal_locations = vec![location.clone()];
+                    workbench.camera.set(camera);
+                    workbench
+                        .viewport_canvas_bounds
+                        .set(Some(viewport::CanvasBounds::new(0.0, 0.0, 620.0, 500.0)));
+                    workbench.show_results = false;
+                    cx.notify();
+                })
+            });
+            let before = overlay_invariant(&view, visual);
+            draw_settled(visual);
+            assert_eq!(
+                overlay_invariant(&view, visual),
+                before,
+                "relocating the chip preserves design and completed simulation state at {width}×{height}"
+            );
+            let panel = visual
+                .debug_bounds("viewport-panel")
+                .expect("main viewport is visible");
+            let chip = visual
+                .debug_bounds("magnetic-probe-viewport-status-directions-required")
+                .expect("the collision-free no-glyph chip is visible");
+            assert!(
+                (chip.origin.x.0 - panel.origin.x.0 - 16.0).abs() > 1.0
+                    || (chip.origin.y.0 - panel.origin.y.0 - 90.0).abs() > 1.0,
+                "the visible chip moved away from the marker-overlap position at {width}×{height}"
+            );
+            let local_chip_left = chip.origin.x.0 - panel.origin.x.0;
+            let local_chip_top = chip.origin.y.0 - panel.origin.y.0;
+            let clearance = outer_extent + 24.0;
+            for (_, center_x, center_y) in marker_centers {
+                let chip_right = local_chip_left + chip.size.width.0;
+                let chip_bottom = local_chip_top + chip.size.height.0;
+                assert!(
+                    center_x < local_chip_left - clearance
+                        || center_x > chip_right + clearance
+                        || center_y < local_chip_top - clearance
+                        || center_y > chip_bottom + clearance,
+                    "relocated chip stays clear of the rendered terminal outline plus gap"
+                );
+            }
+            let picked = viewport::pick_viewport_target_at_window_point_in_layout(
+                camera,
+                bounds,
+                marker_x,
+                marker_y,
+                Some(&geometry),
+                std::slice::from_ref(&location),
+                DischargeRoleId::Battery,
+            );
+            assert_eq!(
+                picked,
+                Some(viewport::ViewportPick::Terminal(
+                    ComponentTerminalId::BatteryPositive
+                )),
+                "the unchanged marker picker still resolves the saved terminal ID"
+            );
         }
     }
 

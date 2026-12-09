@@ -64,6 +64,10 @@ const FRAME_DIAGNOSTICS_BATCH_SIZE: usize = 60;
 // projection, keeping the selected point readable at every camera depth.
 const SELECTED_MARKER_RADIUS_LOGICAL_PX: f32 = 6.0;
 const TERMINAL_LOCATION_MARKER_RADIUS_LOGICAL_PX: f32 = 7.0;
+/// Maximum outer extent when four coincident terminal symbols are expanded in
+/// draw order: `1.35 × (7 px + 3 × 2.5 px)`.
+pub(crate) const TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX: f32 =
+    (TERMINAL_LOCATION_MARKER_RADIUS_LOGICAL_PX + 3.0 * 2.5) * 1.35;
 const MAGNETIC_PROBE_MARKER_RADIUS_LOGICAL_PX: f32 = 7.0;
 /// Fixed view aid in normalized route-display units. It does not encode |B|.
 const MAGNETIC_PROBE_ARROW_LENGTH_DISPLAY_UNITS: f32 = 0.20;
@@ -717,6 +721,10 @@ impl CanvasBounds {
             width,
             height,
         }
+    }
+
+    pub(crate) fn logical_size(self) -> (f32, f32) {
+        (self.width, self.height)
     }
 
     fn local_point(self, window_x: f32, window_y: f32) -> Option<(f32, f32)> {
@@ -2761,6 +2769,50 @@ pub(crate) fn pick_viewport_target_at_window_point_in_layout(
         )
         .map(ViewportPick::Role)
     })
+}
+
+/// Returns the rendered authored terminal marker centers in canvas-local
+/// logical pixels. The Workbench uses these exact projected centers to keep
+/// view-only status overlays clear of the dimensionless point symbols.
+pub(crate) fn terminal_marker_centers_in_layout(
+    camera: CameraState,
+    bounds: CanvasBounds,
+    geometry: Option<&ProjectGeometry>,
+    terminal_locations: &[TerminalLocation],
+    edge_margin_logical_px: f32,
+) -> Vec<(ComponentTerminalId, f32, f32)> {
+    if !bounds.width.is_finite()
+        || !bounds.height.is_finite()
+        || bounds.width <= 0.0
+        || bounds.height <= 0.0
+        || !edge_margin_logical_px.is_finite()
+        || edge_margin_logical_px < 0.0
+    {
+        return Vec::new();
+    }
+    let edge_query_extent =
+        TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX + edge_margin_logical_px;
+    let Ok(Some(display)) = project_display_geometry(geometry, terminal_locations) else {
+        return Vec::new();
+    };
+    let view_projection = camera.view_projection(bounds.width / bounds.height);
+    display
+        .terminal_locations
+        .into_iter()
+        .filter_map(|location| {
+            let center = project_point_to_canvas(
+                view_projection,
+                location.point,
+                bounds.width,
+                bounds.height,
+            )?;
+            (center.0 >= -edge_query_extent
+                && center.0 < bounds.width + edge_query_extent
+                && center.1 >= -edge_query_extent
+                && center.1 < bounds.height + edge_query_extent)
+                .then_some((location.terminal_id, center.0, center.1))
+        })
+        .collect()
 }
 
 fn pick_route_role_at_local_point(

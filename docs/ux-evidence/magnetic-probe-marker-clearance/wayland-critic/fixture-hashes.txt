@@ -1,0 +1,5 @@
+351696bd216aaea6e7923faa4618917f1eb1a4f576dcf4444f3afaadd800f15a  prototypes/workbench-ui/src/main.rs
+19c2a7a7429aa21a714b9fafe64f870ff72c62a588a755355b36c404c32057c8  prototypes/workbench-ui/src/viewport.rs
+8f20d80ed96395cf829470753009b28771cf0eb93c32318c70607f68170b8583  target/workbench-ui/debug/electrocad-workbench-prototype
+26ce57284b3b8d2aecd0e018a3f841936a48ec5fa6d16c12ca94e291f91743ba  /tmp/electrocad-probe-marker-clearance/four-terminal-dense-v5.json
+64c06b9c7ad04f4b3d8180187903f42c970b4218e6b62bfec00e09b7ec124eb9  /tmp/electrocad-probe-marker-clearance/single-marker-v5.json
