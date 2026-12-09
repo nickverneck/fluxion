@@ -1,0 +1,404 @@
+{
+  "title": "P2 #69 route summary overlap native Wayland retest state comparison",
+  "freeze": {
+    "source_sha256_requested": "aa09229ba5a614b33dffe518ec22a3504d309ab548fefebca17cd6eb2ee073a2",
+    "binary_path": "prototypes/workbench-ui/target/release/electrocad-workbench-prototype",
+    "binary_sha256_verified": "ab189b1c27aadefe774ebcae3690123b11a2c87d26ff730fc9c176a3036b12ed",
+    "fixture": "docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+    "fixture_sha256": "26ce57284b3b8d2aecd0e018a3f841936a48ec5fa6d16c12ca94e291f91743ba",
+    "fixture_git_status": "unmodified; no Save or Save As action used"
+  },
+  "run_invariants": {
+    "project_frame": "ElectroCAD - Disposable route endpoint separation review fixture",
+    "opened_project_path": "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+    "selected_design_item": [
+      "Outbound wire: Cu · AWG 12 · 3.00 m"
+    ],
+    "selected_design_item_unchanged_compact_and_wide": true,
+    "simulation_status": "Simulation complete. Results are available.",
+    "sample": "Sample 3600 of 3600 · t = 3600 s",
+    "chart_report_descriptors": [
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A",
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V",
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C"
+    ],
+    "chart_reports_unchanged_compact_wide": true,
+    "ledger_entries_j": [
+      "Battery chemical decrease: 343995.8797371008 J",
+      "Battery internal-resistance heat: 1141.3306836044464 J",
+      "Battery polarization-resistor heat: 0 J",
+      "Polarization-capacitor stored energy change: 0 J",
+      "Load energy: 342399.2050813232 J",
+      "Wire stored heat · aggregate: 22.221202244263974 J",
+      "Net wire-to-ambient convection · aggregate: 433.1227699198868 J",
+      "Numerical residual: 0.000000008961194453149801 J"
+    ],
+    "ledger_unchanged_compact_wide": true,
+    "final_display_values_from_screenshot": {
+      "current": "1.991 A",
+      "terminal_voltage": "47.841 V",
+      "state_of_charge": "90.05%",
+      "outbound_wire_temperature": "25.33 °C",
+      "return_wire_temperature": "25.33 °C",
+      "energy_residual": "8.961194e-9 J"
+    }
+  },
+  "route_query": {
+    "selected_route": "Outbound wire, Cu AWG 12, 3.00 m; selected tree item persists",
+    "query_xyz_m": [
+      0.4,
+      0.3,
+      2.5
+    ],
+    "visible_result": "Distance to centerline: ≈58.3095 cm; nearest XYZ (40 cm, 0 m, 2 m); segment index 1; fraction 0.4000; station 2.4 m.",
+    "visible_caveat": "Distance uses the ideal saved centerline; nearest XYZ is rounded to f64. No surface clearance, contact, or connectivity.",
+    "summary_hint": "Saved · Outbound · P1/3; x 0 m · y 0 m · z 0 m; At exact overlaps, clicks keep this route; switch roles in the Design hierarchy.",
+    "cases": {
+      "compact_viewport_measured": {
+        "window_size": [
+          1000,
+          700
+        ],
+        "mode_bounds": [
+          899,
+          97,
+          82,
+          21
+        ],
+        "query_bounds": [
+          [
+            797,
+            141,
+            59,
+            29
+          ],
+          [
+            860,
+            141,
+            58,
+            29
+          ],
+          [
+            922,
+            141,
+            59,
+            29
+          ]
+        ],
+        "measure_bounds": [
+          913,
+          170,
+          68,
+          29
+        ],
+        "summary_bounds": [
+          797,
+          364,
+          184,
+          107
+        ],
+        "result_bounds": [
+          797,
+          222,
+          184,
+          130
+        ],
+        "summary_result_parent_bounds_intersect": false,
+        "inspect_bounds": [
+          797,
+          475,
+          90,
+          29
+        ],
+        "point_controls_bounds": [
+          891,
+          475,
+          90,
+          29
+        ],
+        "result_parent_role": "status bar",
+        "summary_parent_role": "status bar"
+      },
+      "compact_results_measured": {
+        "window_size": [
+          1000,
+          700
+        ],
+        "mode_bounds": [
+          899,
+          97,
+          82,
+          21
+        ],
+        "query_bounds": [
+          [
+            797,
+            141,
+            59,
+            29
+          ],
+          [
+            860,
+            141,
+            58,
+            29
+          ],
+          [
+            922,
+            141,
+            59,
+            29
+          ]
+        ],
+        "measure_bounds": [
+          913,
+          170,
+          68,
+          29
+        ],
+        "summary_bounds": [
+          797,
+          364,
+          184,
+          107
+        ],
+        "result_bounds": [
+          797,
+          222,
+          184,
+          130
+        ],
+        "summary_result_parent_bounds_intersect": false,
+        "inspect_bounds": [
+          797,
+          475,
+          90,
+          29
+        ],
+        "point_controls_bounds": [
+          891,
+          475,
+          90,
+          29
+        ],
+        "result_parent_role": "status bar",
+        "summary_parent_role": "status bar"
+      },
+      "wide_viewport_measured": {
+        "window_size": [
+          1256,
+          756
+        ],
+        "mode_bounds": [
+          1151,
+          224,
+          82,
+          21
+        ],
+        "query_bounds": [
+          [
+            977,
+            268,
+            83,
+            29
+          ],
+          [
+            1064,
+            268,
+            82,
+            29
+          ],
+          [
+            1150,
+            268,
+            83,
+            29
+          ]
+        ],
+        "measure_bounds": [
+          1165,
+          297,
+          68,
+          29
+        ],
+        "summary_bounds": [
+          977,
+          97,
+          256,
+          88
+        ],
+        "result_bounds": [
+          977,
+          349,
+          256,
+          114
+        ],
+        "summary_result_parent_bounds_intersect": false,
+        "inspect_bounds": [
+          977,
+          189,
+          126,
+          31
+        ],
+        "point_controls_bounds": [
+          1107,
+          189,
+          126,
+          31
+        ],
+        "result_parent_role": "status bar",
+        "summary_parent_role": "status bar"
+      },
+      "wide_results_measured": {
+        "window_size": [
+          1256,
+          756
+        ],
+        "mode_bounds": [
+          1151,
+          224,
+          82,
+          21
+        ],
+        "query_bounds": [
+          [
+            977,
+            268,
+            83,
+            29
+          ],
+          [
+            1064,
+            268,
+            82,
+            29
+          ],
+          [
+            1150,
+            268,
+            83,
+            29
+          ]
+        ],
+        "measure_bounds": [
+          1165,
+          297,
+          68,
+          29
+        ],
+        "summary_bounds": [
+          977,
+          97,
+          256,
+          88
+        ],
+        "result_bounds": [
+          977,
+          349,
+          256,
+          114
+        ],
+        "summary_result_parent_bounds_intersect": false,
+        "inspect_bounds": [
+          977,
+          189,
+          126,
+          31
+        ],
+        "point_controls_bounds": [
+          1107,
+          189,
+          126,
+          31
+        ],
+        "result_parent_role": "status bar",
+        "summary_parent_role": "status bar"
+      }
+    },
+    "same_route_wide": {
+      "mode": "Measurement target mode: Same route",
+      "result_node_present": false,
+      "summary_bounds": [
+        977,
+        97,
+        256,
+        88
+      ]
+    },
+    "same_route_compact": {
+      "mode": "Measurement target mode: Same route",
+      "result_node_present": false,
+      "summary_bounds": [
+        797,
+        97,
+        184,
+        107
+      ]
+    }
+  },
+  "focus_and_actions": {
+    "measure_focus_and_space_activation": {
+      "compact_measure_focus": {
+        "node": "Measure XYZ query to Outbound wire saved route centerline",
+        "focused": true,
+        "extents": [
+          913,
+          170,
+          68,
+          29
+        ]
+      },
+      "compact_after_space": {
+        "node": "Measure XYZ query to Outbound wire saved route centerline",
+        "focused": true,
+        "extents": [
+          911,
+          170,
+          70,
+          31
+        ]
+      }
+    },
+    "wide_tab_cycle_focus_evidence": {
+      "measure_to_point_action": {
+        "name": "Show Outbound wire route point controls",
+        "focused": true,
+        "extents": [
+          1107,
+          189,
+          126,
+          31
+        ]
+      },
+      "mode_shift_tab_to_inspect": {
+        "name": "Inspect local route around Outbound wire P1",
+        "focused": true,
+        "extents": [
+          977,
+          189,
+          126,
+          31
+        ]
+      }
+    }
+  },
+  "camera": {
+    "before": "compact-camera-before-query.png",
+    "after": "compact-camera-after-query.png",
+    "central_viewport_pixel_crop_xyxy": [
+      176,
+      135,
+      778,
+      481
+    ],
+    "changed_pixels": 0,
+    "conclusion": "identical route geometry, camera, and 2 m scale in the central viewport crop"
+  },
+  "compact_scroll": {
+    "ledger_jump_screenshot": "compact-results-ledger-jump.png",
+    "upward_scroll_screenshot": "compact-results-up-3.png",
+    "summary_result_bounds_stay_visible": true,
+    "conclusion": "Ledger jump and Results upward buttons move the central Results content while the right inspector summary/result stays visible.",
+    "home_key_observation": "Home sent while the Show cumulative energy ledger button retained focus did not return the Results panel to the plot section; dedicated upward Results buttons did move content."
+  }
+}

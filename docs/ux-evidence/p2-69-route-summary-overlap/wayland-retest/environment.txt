@@ -1,0 +1,11 @@
+Retest: P2 #69 native Wayland
+Date: 2026-12-09
+Hyprland: 0.57.2
+WAYLAND_DISPLAY: wayland-1
+Frozen release binary: prototypes/workbench-ui/target/release/electrocad-workbench-prototype
+Release binary SHA-256: ab189b1c27aadefe774ebcae3690123b11a2c87d26ff730fc9c176a3036b12ed
+Workbench process PID during retest: 1203551 (closed without saving)
+Native compositor client: com.electrocad.workbench; xwayland=false
+Test window sizes: 1000x700, 1256x756
+Monitor: HDMI-A-1, 3840x2160, 30 Hz, scale 1
+Fixture: docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json

@@ -21036,6 +21036,7 @@ fn inspector_panel(
                     if event.keystroke.modifiers.shift {
                         window.focus_prev(cx);
                         if target_mode == RouteMeasurementTargetMode::CenterlineCoordinates
+                            && width <= 210.0
                             && inspect_local_scroll_target_for_mode_tab
                                 .scroll_editor_into_view_with_inset(px(2.0))
                         {
@@ -21252,6 +21253,7 @@ fn inspector_panel(
                     } else {
                         window.focus_next(cx);
                         if target_mode == RouteMeasurementTargetMode::CenterlineCoordinates
+                            && width <= 210.0
                             && return_to_editor_scroll_target_for_measure_tab
                                 .scroll_editor_into_view_with_inset(px(2.0))
                         {
@@ -21365,6 +21367,7 @@ fn inspector_panel(
             .py_1()
             .bg(rgb(0x17202a))
             .border_1()
+            .when(width > 210.0, |button| button.border_2())
             .border_color(rgb(BORDER))
             .rounded_md()
             .text_xs()
@@ -21415,6 +21418,7 @@ fn inspector_panel(
             .py_1()
             .bg(rgb(0x17202a))
             .border_1()
+            .when(width > 210.0, |button| button.border_2())
             .border_color(rgb(ACCENT))
             .rounded_md()
             .text_xs()
@@ -21478,7 +21482,15 @@ fn inspector_panel(
                         .then(|| route_measurement_notice_scroll_target.clone()),
                 )
             });
-            if centerline_query_mode {
+            if centerline_query_mode && width > 210.0 {
+                // At workstation widths the Properties panel can keep the
+                // saved route context pinned above the query/result. Keeping
+                // these siblings in the fixed stack avoids the scroll body
+                // painting underneath the taller measured result card.
+                pinned_context = pinned_context
+                    .child(saved_route_point_summary_element(summary))
+                    .child(route_context_actions);
+            } else if centerline_query_mode {
                 scroll_route_context = Some(
                     div()
                         .w_full()
@@ -24360,7 +24372,12 @@ fn saved_route_point_summary_element(summary: &SavedRoutePointSummary) -> AnyEle
         .role(gpui::accesskit::Role::Status)
         .aria_label(location.clone())
         .aria_description(saved_route_point_summary_accessible_description(summary))
-        .child(div().text_color(rgb(ACCENT)).child(location))
+        .child(
+            div()
+                .debug_selector(|| "inspector-saved-route-point-location".to_owned())
+                .text_color(rgb(ACCENT))
+                .child(location),
+        )
         .child(
             div()
                 .text_color(rgb(TEXT))
@@ -24369,6 +24386,7 @@ fn saved_route_point_summary_element(summary: &SavedRoutePointSummary) -> AnyEle
         )
         .child(
             div()
+                .debug_selector(|| "inspector-saved-route-point-overlap-hint".to_owned())
                 .text_color(rgb(MUTED))
                 .child(ROUTE_OVERLAP_SELECTION_HINT),
         )
@@ -35757,14 +35775,43 @@ mod route_inspector_visibility_layout_tests {
                 assert!(full_query_caveat.size.height.0 > 0.0);
                 let saved_point = visual
                     .debug_bounds("inspector-saved-route-point")
-                    .expect("the saved point summary is in the XYZ scroll body");
-                let properties_at_top =
-                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-                assert_visible_in_properties(
-                    visual,
-                    "inspector-saved-route-point",
-                    properties_at_top,
-                );
+                    .expect("the saved route summary remains available");
+                let saved_summary_text = [
+                    "inspector-saved-route-point-location",
+                    "inspector-saved-route-point-coordinates",
+                    "inspector-saved-route-point-overlap-hint",
+                ]
+                .map(|selector| assert_visible_in_window(visual, selector, width, height));
+                for text_bounds in saved_summary_text {
+                    assert!(
+                        !bounds_overlap(query_before_scroll, text_bounds),
+                        "query controls must not obscure saved summary text at {width}×{height}: {query_before_scroll:?} vs {text_bounds:?}"
+                    );
+                }
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "inspector-saved-route-point", width, height);
+                    assert!(
+                        !bounds_overlap(query_before_scroll, saved_point),
+                        "wide saved summary must precede the query controls at {width}×{height}: {saved_point:?} vs {query_before_scroll:?}"
+                    );
+                    for selector in ["route-point-inspect-local", "route-point-return-to-editor"] {
+                        let action = visual
+                            .debug_bounds(selector)
+                            .expect("the pinned route action has layout bounds");
+                        assert!(
+                            !bounds_overlap(query_before_scroll, action),
+                            "wide query controls must not cover {selector} at {width}×{height}: {query_before_scroll:?} vs {action:?}"
+                        );
+                    }
+                } else {
+                    let properties_at_top =
+                        visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                    assert_visible_in_properties(
+                        visual,
+                        "inspector-saved-route-point",
+                        properties_at_top,
+                    );
+                }
                 assert!(saved_point.size.height.0 > 0.0);
                 let before_scroll = route_inspector_state_snapshot(visual, &view);
 
@@ -35779,13 +35826,17 @@ mod route_inspector_visibility_layout_tests {
                         .route_point_inspect_local_focus
                         .is_focused(window)
                 }));
-                let properties_after_inspect_focus =
-                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-                assert_visible_in_properties(
-                    visual,
-                    "route-point-inspect-local",
-                    properties_after_inspect_focus,
-                );
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "route-point-inspect-local", width, height);
+                } else {
+                    let properties_after_inspect_focus =
+                        visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                    assert_visible_in_properties(
+                        visual,
+                        "route-point-inspect-local",
+                        properties_after_inspect_focus,
+                    );
+                }
                 let query_after_inspect_focus = visual
                     .debug_bounds("route-measurement-controls")
                     .expect("XYZ query controls remain pinned above Properties");
@@ -35828,13 +35879,17 @@ mod route_inspector_visibility_layout_tests {
                         .route_point_return_to_editor_focus
                         .is_focused(window)
                 }));
-                let properties_after_point_focus =
-                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-                assert_visible_in_properties(
-                    visual,
-                    "route-point-return-to-editor",
-                    properties_after_point_focus,
-                );
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+                } else {
+                    let properties_after_point_focus =
+                        visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                    assert_visible_in_properties(
+                        visual,
+                        "route-point-return-to-editor",
+                        properties_after_point_focus,
+                    );
+                }
                 let point_controls = visual
                     .debug_bounds("route-point-return-to-editor")
                     .expect("Point controls is fully visible after Tab focus reveal");
@@ -35870,6 +35925,22 @@ mod route_inspector_visibility_layout_tests {
                 click_measure_action(visual);
                 let card_before_scroll =
                     assert_measurement_card_visible_and_clear(visual, width, height);
+                let query_after_measure = visual
+                    .debug_bounds("route-measurement-controls")
+                    .expect("XYZ controls remain available after measurement");
+                assert!(
+                    !bounds_overlap(card_before_scroll, query_after_measure),
+                    "measurement result must not cover its XYZ controls at {width}×{height}: {card_before_scroll:?} vs {query_after_measure:?}"
+                );
+                for selector in ["route-point-inspect-local", "route-point-return-to-editor"] {
+                    let action = visual
+                        .debug_bounds(selector)
+                        .expect("route actions remain laid out after measurement");
+                    assert!(
+                        !bounds_overlap(card_before_scroll, action),
+                        "measurement result must not cover {selector} at {width}×{height}: {card_before_scroll:?} vs {action:?}"
+                    );
+                }
                 assert_centerline_result_copy(visual);
                 let measured_state = route_inspector_state_snapshot(visual, &view);
                 assert_route_inspector_state_unchanged(
@@ -35911,7 +35982,7 @@ mod route_inspector_visibility_layout_tests {
                     .expect("Properties scroll viewport is rendered with the result");
                 assert!(
                     measured_scroll_bounds.size.height.0 > 0.0,
-                    "the compact measured note reserves a usable Properties body at {width}×{height}"
+                    "the measured state leaves a scroll viewport for remaining Properties at {width}×{height}"
                 );
 
                 let inspect_bounds = visual
@@ -35920,11 +35991,37 @@ mod route_inspector_visibility_layout_tests {
                 let point_bounds = visual
                     .debug_bounds("route-point-return-to-editor")
                     .expect("Point remains laid out in the Properties body");
-                assert!(
-                    measured_scroll_bounds.size.height.0 >= inspect_bounds.size.height.0
-                        && measured_scroll_bounds.size.height.0 >= point_bounds.size.height.0,
-                    "the compact measured state leaves enough viewport height for complete action rows: {measured_scroll_bounds:?}, {inspect_bounds:?}, {point_bounds:?}"
-                );
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "route-point-inspect-local", width, height);
+                    assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+                } else {
+                    assert!(
+                        measured_scroll_bounds.size.height.0 >= inspect_bounds.size.height.0
+                            && measured_scroll_bounds.size.height.0 >= point_bounds.size.height.0,
+                        "the compact measured state leaves enough viewport height for complete action rows: {measured_scroll_bounds:?}, {inspect_bounds:?}, {point_bounds:?}"
+                    );
+                }
+                let saved_point = visual
+                    .debug_bounds("inspector-saved-route-point")
+                    .expect("the saved route summary remains available");
+                let saved_summary_text = [
+                    "inspector-saved-route-point-location",
+                    "inspector-saved-route-point-coordinates",
+                    "inspector-saved-route-point-overlap-hint",
+                ]
+                .map(|selector| assert_visible_in_window(visual, selector, width, height));
+                for text_bounds in saved_summary_text {
+                    assert!(
+                        !bounds_overlap(card_before_scroll, text_bounds),
+                        "measured result must not obscure saved summary text at {width}×{height}: {card_before_scroll:?} vs {text_bounds:?}"
+                    );
+                }
+                if width > 210.0 {
+                    assert!(
+                        !bounds_overlap(card_before_scroll, saved_point),
+                        "wide measured result and saved summary must have non-overlapping layout bounds at {width}×{height}: {card_before_scroll:?} vs {saved_point:?}"
+                    );
+                }
 
                 // Keyboard Tab from Measure must focus and reveal Point
                 // controls; reverse Tab from the mode selector does the same
@@ -35940,13 +36037,17 @@ mod route_inspector_visibility_layout_tests {
                         .route_point_return_to_editor_focus
                         .is_focused(window)
                 }));
-                let focused_point_viewport =
-                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-                assert_visible_in_properties(
-                    visual,
-                    "route-point-return-to-editor",
-                    focused_point_viewport,
-                );
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+                } else {
+                    let focused_point_viewport =
+                        visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                    assert_visible_in_properties(
+                        visual,
+                        "route-point-return-to-editor",
+                        focused_point_viewport,
+                    );
+                }
                 assert_pinned_bounds_stable(
                     card_before_scroll,
                     assert_measurement_card_visible_and_clear(visual, width, height),
@@ -35963,13 +36064,17 @@ mod route_inspector_visibility_layout_tests {
                         .route_point_inspect_local_focus
                         .is_focused(window)
                 }));
-                let focused_inspect_viewport =
-                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-                assert_visible_in_properties(
-                    visual,
-                    "route-point-inspect-local",
-                    focused_inspect_viewport,
-                );
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "route-point-inspect-local", width, height);
+                } else {
+                    let focused_inspect_viewport =
+                        visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                    assert_visible_in_properties(
+                        visual,
+                        "route-point-inspect-local",
+                        focused_inspect_viewport,
+                    );
+                }
                 assert_pinned_bounds_stable(
                     card_before_scroll,
                     assert_measurement_card_visible_and_clear(visual, width, height),
@@ -36004,13 +36109,17 @@ mod route_inspector_visibility_layout_tests {
                         .is_focused(window)
                 }));
                 let before_keyboard_point = route_inspector_state_snapshot(visual, &view);
-                let point_viewport_before_activation =
-                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-                assert_visible_in_properties(
-                    visual,
-                    "route-point-return-to-editor",
-                    point_viewport_before_activation,
-                );
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+                } else {
+                    let point_viewport_before_activation =
+                        visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                    assert_visible_in_properties(
+                        visual,
+                        "route-point-return-to-editor",
+                        point_viewport_before_activation,
+                    );
+                }
                 visual.simulate_keystrokes("enter");
                 draw_settled(visual);
                 assert!(visual.update(|window, cx| {
@@ -36038,13 +36147,17 @@ mod route_inspector_visibility_layout_tests {
                 let pointer_inspect_bounds = visual
                     .debug_bounds("route-point-inspect-local")
                     .expect("Inspect paints after focus reveal");
-                let pointer_inspect_viewport =
-                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-                assert_visible_in_properties(
-                    visual,
-                    "route-point-inspect-local",
-                    pointer_inspect_viewport,
-                );
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "route-point-inspect-local", width, height);
+                } else {
+                    let pointer_inspect_viewport =
+                        visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                    assert_visible_in_properties(
+                        visual,
+                        "route-point-inspect-local",
+                        pointer_inspect_viewport,
+                    );
+                }
                 let before_pointer_inspect = route_inspector_state_snapshot(visual, &view);
                 visual.simulate_click(
                     point(
@@ -36081,13 +36194,17 @@ mod route_inspector_visibility_layout_tests {
                 let pointer_point_bounds = visual
                     .debug_bounds("route-point-return-to-editor")
                     .expect("Point controls paints after focus reveal");
-                let pointer_point_viewport =
-                    visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-                assert_visible_in_properties(
-                    visual,
-                    "route-point-return-to-editor",
-                    pointer_point_viewport,
-                );
+                if width > 210.0 {
+                    assert_visible_in_window(visual, "route-point-return-to-editor", width, height);
+                } else {
+                    let pointer_point_viewport =
+                        visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
+                    assert_visible_in_properties(
+                        visual,
+                        "route-point-return-to-editor",
+                        pointer_point_viewport,
+                    );
+                }
                 let before_pointer_point = route_inspector_state_snapshot(visual, &view);
                 visual.simulate_click(
                     point(
