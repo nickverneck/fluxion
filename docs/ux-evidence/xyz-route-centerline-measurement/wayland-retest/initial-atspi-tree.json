@@ -1,0 +1,1030 @@
+[
+  {
+    "name": "electrocad-workbench-prototype",
+    "role": "application",
+    "children": 1
+  },
+  {
+    "name": "ElectroCAD - 48 V discharge bench",
+    "role": "frame",
+    "children": 41,
+    "screen_bounds": [
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "window_bounds": [
+      -101,
+      -101,
+      -1,
+      -1
+    ]
+  },
+  {
+    "name": "Open command palette",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      1077,
+      13,
+      163,
+      29
+    ],
+    "window_bounds": [
+      977,
+      -87,
+      163,
+      29
+    ],
+    "description": "Search Save/Open, simulation, and viewport commands. Keyboard shortcut Control+Shift+P.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Project name",
+    "role": "entry",
+    "children": 0,
+    "screen_bounds": [
+      63,
+      89,
+      164,
+      30
+    ],
+    "window_bounds": [
+      -37,
+      -11,
+      164,
+      30
+    ],
+    "description": "Name stored in the project file. Names must be non-empty and contain no control characters. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Save project",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      19,
+      124,
+      102,
+      29
+    ],
+    "window_bounds": [
+      -81,
+      24,
+      102,
+      29
+    ],
+    "description": "Save the current design inputs as an ElectroCAD JSON project.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Save project as",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      125,
+      124,
+      102,
+      29
+    ],
+    "window_bounds": [
+      25,
+      24,
+      102,
+      29
+    ],
+    "description": "Choose a location and save the current ElectroCAD design as a project.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Open project",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      19,
+      158,
+      208,
+      29
+    ],
+    "window_bounds": [
+      -81,
+      58,
+      208,
+      29
+    ],
+    "description": "Choose an ElectroCAD project to open. Press Enter in File path to open the typed path instead.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Show project path",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      191,
+      192,
+      36,
+      29
+    ],
+    "window_bounds": [
+      91,
+      92,
+      36,
+      29
+    ],
+    "description": "Show the project path field to enter a file location.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Workbench sidebar views",
+    "role": "page tab list",
+    "children": 2,
+    "screen_bounds": [
+      19,
+      234,
+      208,
+      29
+    ],
+    "window_bounds": [
+      -81,
+      134,
+      208,
+      29
+    ]
+  },
+  {
+    "name": "Design",
+    "role": "page tab",
+    "children": 0,
+    "screen_bounds": [
+      19,
+      234,
+      102,
+      29
+    ],
+    "window_bounds": [
+      -81,
+      134,
+      102,
+      29
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Library",
+    "role": "page tab",
+    "children": 0,
+    "screen_bounds": [
+      125,
+      234,
+      102,
+      29
+    ],
+    "window_bounds": [
+      25,
+      134,
+      102,
+      29
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "More component roles below; scroll downward.",
+    "role": "comment",
+    "children": 0,
+    "screen_bounds": [
+      19,
+      324,
+      43,
+      19
+    ],
+    "window_bounds": [
+      -81,
+      224,
+      43,
+      19
+    ]
+  },
+  {
+    "name": "Scroll hierarchy upward, unavailable",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      124,
+      322,
+      24,
+      24
+    ],
+    "window_bounds": [
+      24,
+      222,
+      24,
+      24
+    ],
+    "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Scroll hierarchy downward",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      150,
+      322,
+      24,
+      24
+    ],
+    "window_bounds": [
+      50,
+      222,
+      24,
+      24
+    ],
+    "description": "Scroll the physical component hierarchy by up to 64 pixels. This does not change component selection or the viewport camera.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Select Battery",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      176,
+      323,
+      51,
+      21
+    ],
+    "window_bounds": [
+      76,
+      223,
+      51,
+      21
+    ],
+    "description": "Pointer shortcut to select Battery and reveal its hierarchy row.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Design panel",
+    "role": "scroll pane",
+    "children": 1,
+    "screen_bounds": [
+      19,
+      375,
+      208,
+      149
+    ],
+    "window_bounds": [
+      -81,
+      275,
+      208,
+      149
+    ]
+  },
+  {
+    "name": "Physical component hierarchy",
+    "role": "tree",
+    "children": 4,
+    "screen_bounds": [
+      19,
+      375,
+      208,
+      242
+    ],
+    "window_bounds": [
+      -81,
+      275,
+      208,
+      242
+    ]
+  },
+  {
+    "name": "Battery: 48 V · 20 Ah",
+    "role": "tree item",
+    "children": 0,
+    "screen_bounds": [
+      19,
+      375,
+      208,
+      62
+    ],
+    "window_bounds": [
+      -81,
+      275,
+      208,
+      62
+    ],
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Outbound wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "children": 0,
+    "screen_bounds": [
+      19,
+      437,
+      208,
+      60
+    ],
+    "window_bounds": [
+      -81,
+      337,
+      208,
+      60
+    ],
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Return wire: Cu · AWG 12 · 2.00 m",
+    "role": "tree item",
+    "children": 0,
+    "screen_bounds": [
+      19,
+      497,
+      208,
+      60
+    ],
+    "window_bounds": [
+      -81,
+      397,
+      208,
+      60
+    ],
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Load: 24.00 Ω resistive",
+    "role": "tree item",
+    "children": 0,
+    "screen_bounds": [
+      19,
+      557,
+      208,
+      60
+    ],
+    "window_bounds": [
+      -81,
+      457,
+      208,
+      60
+    ],
+    "description": "Use Enter or Space to select. Up and Down move between hierarchy items.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "3D LAYOUT PREVIEW · NOT TO SCALE · NO FIELD DATA",
+    "role": "panel",
+    "children": 0,
+    "screen_bounds": [
+      257,
+      111,
+      420,
+      29
+    ],
+    "window_bounds": [
+      157,
+      11,
+      420,
+      29
+    ],
+    "description": "Illustrative fixed-role layout preview. Geometry is not to scale and contains no field data."
+  },
+  {
+    "name": "Fit scene to viewport",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      785,
+      111,
+      70,
+      29
+    ],
+    "window_bounds": [
+      685,
+      11,
+      70,
+      29
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Reset camera to default view",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      863,
+      111,
+      80,
+      29
+    ],
+    "window_bounds": [
+      763,
+      11,
+      80,
+      29
+    ],
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Show camera view controls",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      831,
+      490,
+      112,
+      30
+    ],
+    "window_bounds": [
+      731,
+      390,
+      112,
+      30
+    ],
+    "description": "Shows the camera axes and six axis snap buttons.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Properties for Battery",
+    "role": "panel",
+    "children": 1,
+    "screen_bounds": [
+      977,
+      69,
+      167,
+      23
+    ],
+    "window_bounds": [
+      877,
+      -31,
+      167,
+      23
+    ]
+  },
+  {
+    "name": "More properties below; scroll downward.",
+    "role": "comment",
+    "children": 0,
+    "screen_bounds": [
+      1132,
+      69,
+      12,
+      23
+    ],
+    "window_bounds": [
+      1032,
+      -31,
+      12,
+      23
+    ]
+  },
+  {
+    "name": "Scroll Properties upward, unavailable",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      1181,
+      69,
+      24,
+      24
+    ],
+    "window_bounds": [
+      1081,
+      -31,
+      24,
+      24
+    ],
+    "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Scroll Properties downward",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      1209,
+      69,
+      24,
+      24
+    ],
+    "window_bounds": [
+      1109,
+      -31,
+      24,
+      24
+    ],
+    "description": "Scroll the Properties panel by up to 64 pixels. This changes only the inspector scroll position, not the selected component, saved route, simulation results, or viewport camera.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Polarization RC",
+    "role": "panel",
+    "children": 0,
+    "screen_bounds": [
+      977,
+      276,
+      256,
+      46
+    ],
+    "window_bounds": [
+      877,
+      176,
+      256,
+      46
+    ],
+    "description": "Disabled; no polarization branch is included. If enabled, its initial polarization voltage is Vp(0) = 0 volts. The battery model uses flat nominal open-circuit voltage and discharge-only operation with one optional RC branch."
+  },
+  {
+    "name": "Battery model limits",
+    "role": "panel",
+    "children": 0,
+    "screen_bounds": [
+      977,
+      334,
+      256,
+      69
+    ],
+    "window_bounds": [
+      877,
+      234,
+      256,
+      69
+    ],
+    "description": "Flat nominal open-circuit voltage; discharge-only operation; one optional Thevenin polarization RC branch. Charging, current reversal, SOC-dependent open-circuit voltage, and electrochemical cell behavior are not modeled."
+  },
+  {
+    "name": "Battery terminal positive, instance electrocad:fixed:battery:v1. No project-space terminal location is saved for this terminal; no position or pose is inferred.",
+    "role": "panel",
+    "children": 1,
+    "screen_bounds": [
+      977,
+      528,
+      256,
+      75
+    ],
+    "window_bounds": [
+      877,
+      428,
+      256,
+      75
+    ]
+  },
+  {
+    "name": "Set Battery terminal positive project-space location",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      977,
+      574,
+      256,
+      29
+    ],
+    "window_bounds": [
+      877,
+      474,
+      256,
+      29
+    ],
+    "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Battery terminal negative, instance electrocad:fixed:battery:v1. No project-space terminal location is saved for this terminal; no position or pose is inferred.",
+    "role": "panel",
+    "children": 1,
+    "screen_bounds": [
+      977,
+      615,
+      256,
+      75
+    ],
+    "window_bounds": [
+      877,
+      515,
+      256,
+      75
+    ]
+  },
+  {
+    "name": "Set Battery terminal negative project-space location",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      977,
+      661,
+      256,
+      29
+    ],
+    "window_bounds": [
+      877,
+      561,
+      256,
+      29
+    ],
+    "description": "Edit explicit project-space SI coordinates. The marker is a point symbol and does not imply physical size, pose, contact, connectivity, or current direction.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Battery capacity in amp-hours",
+    "role": "entry",
+    "children": 0,
+    "screen_bounds": [
+      977,
+      725,
+      171,
+      37
+    ],
+    "window_bounds": [
+      877,
+      625,
+      171,
+      37
+    ],
+    "description": "Enter a finite positive capacity in amp-hours for the flat-OCV battery model.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Apply battery capacity",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      1182,
+      725,
+      51,
+      37
+    ],
+    "window_bounds": [
+      1082,
+      625,
+      51,
+      37
+    ],
+    "description": "Validate and apply the battery capacity in Ah to the design model.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Battery internal resistance in ohms",
+    "role": "entry",
+    "children": 0,
+    "screen_bounds": [
+      977,
+      797,
+      178,
+      37
+    ],
+    "window_bounds": [
+      877,
+      697,
+      178,
+      37
+    ],
+    "description": "Enter a finite positive internal resistance in ohms for the flat-OCV battery model.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Apply battery internal resistance",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      1182,
+      797,
+      51,
+      37
+    ],
+    "window_bounds": [
+      1082,
+      697,
+      51,
+      37
+    ],
+    "description": "Validate and apply the battery internal resistance in Ω to the design model.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Battery nominal voltage in volts",
+    "role": "entry",
+    "children": 0,
+    "screen_bounds": [
+      977,
+      869,
+      179,
+      37
+    ],
+    "window_bounds": [
+      877,
+      769,
+      179,
+      37
+    ],
+    "description": "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Apply battery nominal voltage",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      1182,
+      869,
+      51,
+      37
+    ],
+    "window_bounds": [
+      1082,
+      769,
+      51,
+      37
+    ],
+    "description": "Validate and apply the battery nominal voltage in V to the design model.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Battery terminal voltage cutoff in volts",
+    "role": "entry",
+    "children": 0,
+    "screen_bounds": [
+      977,
+      941,
+      179,
+      37
+    ],
+    "window_bounds": [
+      877,
+      841,
+      179,
+      37
+    ],
+    "description": "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Apply battery voltage cutoff",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      1182,
+      941,
+      51,
+      37
+    ],
+    "window_bounds": [
+      1082,
+      841,
+      51,
+      37
+    ],
+    "description": "Validate and apply the battery voltage cutoff in V to the design model.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Ready · 1 s fixed steps · 1 h run",
+    "role": "panel",
+    "children": 0,
+    "screen_bounds": [
+      94,
+      594,
+      571,
+      19
+    ],
+    "window_bounds": [
+      -6,
+      494,
+      571,
+      19
+    ]
+  },
+  {
+    "name": "Run 1 hour",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      12,
+      635,
+      78,
+      37
+    ],
+    "window_bounds": [
+      -88,
+      535,
+      78,
+      37
+    ],
+    "description": "Run the read-only demonstration model for one simulated hour from its initial state.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Absolute simulation target time in seconds",
+    "role": "entry",
+    "children": 0,
+    "screen_bounds": [
+      118,
+      635,
+      84,
+      37
+    ],
+    "window_bounds": [
+      18,
+      535,
+      84,
+      37
+    ],
+    "description": "Enter a finite absolute simulation time in seconds, later than the current simulation time.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Run Until",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      221,
+      635,
+      70,
+      37
+    ],
+    "window_bounds": [
+      121,
+      535,
+      70,
+      37
+    ],
+    "description": "Run toward the finite absolute simulation time entered in seconds.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Pause, unavailable",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      299,
+      635,
+      53,
+      37
+    ],
+    "window_bounds": [
+      199,
+      535,
+      53,
+      37
+    ],
+    "description": "Pause after the current fixed simulation step completes."
+  },
+  {
+    "name": "Resume, unavailable",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      360,
+      635,
+      64,
+      37
+    ],
+    "window_bounds": [
+      260,
+      535,
+      64,
+      37
+    ],
+    "description": "Continue the paused simulation from its retained physical state and toward its stored target."
+  },
+  {
+    "name": "Single Step",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      432,
+      635,
+      83,
+      37
+    ],
+    "window_bounds": [
+      332,
+      535,
+      83,
+      37
+    ],
+    "description": "Advance exactly one fixed simulation step, then pause.",
+    "actions": [
+      "click"
+    ]
+  },
+  {
+    "name": "Cancel, unavailable",
+    "role": "button",
+    "children": 0,
+    "screen_bounds": [
+      523,
+      635,
+      58,
+      37
+    ],
+    "window_bounds": [
+      423,
+      535,
+      58,
+      37
+    ],
+    "description": "No active or paused simulation to cancel"
+  },
+  {
+    "name": "Simulation result metrics",
+    "role": "panel",
+    "children": 1,
+    "screen_bounds": [
+      12,
+      675,
+      1232,
+      57
+    ],
+    "window_bounds": [
+      -88,
+      575,
+      1232,
+      57
+    ],
+    "description": "Simulation result metrics are unavailable until a report sample exists. Energy display uses joules; tolerance assessment inputs and results remain in joules."
+  },
+  {
+    "name": "WIRE TEMP · Outbound wire temperature — °C · Return wire temperature — °C",
+    "role": "panel",
+    "children": 0,
+    "screen_bounds": [
+      756,
+      675,
+      240,
+      57
+    ],
+    "window_bounds": [
+      656,
+      575,
+      240,
+      57
+    ]
+  }
+]

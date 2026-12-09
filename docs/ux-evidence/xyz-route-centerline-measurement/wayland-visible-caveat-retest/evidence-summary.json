@@ -1,0 +1,324 @@
+{
+  "measure-1256-viewport": {
+    "window": {
+      "at": [
+        1292,
+        702
+      ],
+      "size": [
+        1256,
+        756
+      ],
+      "xwayland": false
+    },
+    "card_bounds": [
+      977,
+      253,
+      256,
+      114
+    ],
+    "card_description": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ.",
+    "controls": {
+      "Measurement target mode: XYZ → route": [
+        1151,
+        97,
+        82,
+        21
+      ],
+      "XYZ query X coordinate in metres": [
+        977,
+        145,
+        83,
+        29
+      ],
+      "XYZ query Y coordinate in metres": [
+        1064,
+        145,
+        82,
+        29
+      ],
+      "XYZ query Z coordinate in metres": [
+        1150,
+        145,
+        83,
+        29
+      ],
+      "Measure XYZ query to Outbound wire saved route centerline": [
+        1165,
+        178,
+        68,
+        29
+      ]
+    },
+    "crop_sha256": "a9d55bfac914dbe9442e9b3045d7c55613a6b053eb58de227ecfc746df48bf4e",
+    "raw_sha256": "cce8b1412469911bb93a9b2ccb23c11c16dd0a11092f15e19dc34ba7b6dc0129"
+  },
+  "measure-1256-results": {
+    "window": {
+      "at": [
+        1292,
+        702
+      ],
+      "size": [
+        1256,
+        756
+      ],
+      "xwayland": false
+    },
+    "card_bounds": [
+      977,
+      253,
+      256,
+      114
+    ],
+    "card_description": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ.",
+    "controls": {
+      "Measurement target mode: XYZ → route": [
+        1151,
+        97,
+        82,
+        21
+      ],
+      "XYZ query X coordinate in metres": [
+        977,
+        145,
+        83,
+        29
+      ],
+      "XYZ query Y coordinate in metres": [
+        1064,
+        145,
+        82,
+        29
+      ],
+      "XYZ query Z coordinate in metres": [
+        1150,
+        145,
+        83,
+        29
+      ],
+      "Measure XYZ query to Outbound wire saved route centerline": [
+        1165,
+        178,
+        68,
+        29
+      ]
+    },
+    "crop_sha256": "5e9aedceb78016b1f8aedf9bf3a50c97e50539898af73461b7d225efe6b121d3",
+    "raw_sha256": "0e1c78fa6eb9ef62e728074adb953946259ba943746c2e44f44083f0b3f8b97a"
+  },
+  "measure-1000-viewport": {
+    "window": {
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1000,
+        700
+      ],
+      "xwayland": false
+    },
+    "card_bounds": [
+      797,
+      272,
+      184,
+      130
+    ],
+    "card_description": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ.",
+    "controls": {
+      "Measurement target mode: XYZ → route": [
+        899,
+        97,
+        82,
+        21
+      ],
+      "XYZ query X coordinate in metres": [
+        797,
+        145,
+        59,
+        29
+      ],
+      "XYZ query Y coordinate in metres": [
+        860,
+        145,
+        58,
+        29
+      ],
+      "XYZ query Z coordinate in metres": [
+        922,
+        145,
+        59,
+        29
+      ],
+      "Measure XYZ query to Outbound wire saved route centerline": [
+        913,
+        178,
+        68,
+        29
+      ]
+    },
+    "crop_sha256": "b297155caaa0d8f6b2abfbd4bfecea40fd819d75e35da0c56e1b61832f3a778e",
+    "raw_sha256": "c945edf9a9eee75348a75d0d5755989364b5cf283401053654c50c517e7d468f"
+  },
+  "measure-1000-results": {
+    "window": {
+      "at": [
+        100,
+        100
+      ],
+      "size": [
+        1000,
+        700
+      ],
+      "xwayland": false
+    },
+    "card_bounds": [
+      797,
+      272,
+      184,
+      130
+    ],
+    "card_description": "Full-precision f64 SI values: query XYZ = (4.0000000000000002e-1, 2.9999999999999999e-1, 2.5000000000000000e0) m; nearest saved Outbound centerline point = (4.0000000000000002e-1, 0.0000000000000000e0, 2.0000000000000000e0) m; distance to centerline = 5.8309518948452999e-1 m; zero-based segment index = 1; segment fraction = 4.0000000000000002e-1; route station = 2.3999999999999999e0 m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity. Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ.",
+    "controls": {
+      "Measurement target mode: XYZ → route": [
+        899,
+        97,
+        82,
+        21
+      ],
+      "XYZ query X coordinate in metres": [
+        797,
+        145,
+        59,
+        29
+      ],
+      "XYZ query Y coordinate in metres": [
+        860,
+        145,
+        58,
+        29
+      ],
+      "XYZ query Z coordinate in metres": [
+        922,
+        145,
+        59,
+        29
+      ],
+      "Measure XYZ query to Outbound wire saved route centerline": [
+        913,
+        178,
+        68,
+        29
+      ]
+    },
+    "crop_sha256": "aa064e941247eed184cdcba5b45113829386e5d38ac13d8384868af47633068d",
+    "raw_sha256": "e361993da0a21d5f8750d9044e4639e9631550fab6799404287a367e7a5f32b3"
+  },
+  "run_project_energy_invariance": {
+    "equal": true,
+    "before": {
+      "ElectroCAD project file path": {
+        "text_value": "/home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit."
+      },
+      "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json": {
+        "text_value": null,
+        "description": null
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "text_value": null,
+        "description": "Visible values are rounded; Show exact sample values reveals full precision."
+      },
+      "Complete · reached t = 3600.000 s": {
+        "text_value": null,
+        "description": null
+      },
+      "Battery chemical decrease: 343995.8797371008 J": {
+        "text_value": null,
+        "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy."
+      },
+      "Battery internal-resistance heat: 1141.3306836044464 J": {
+        "text_value": null,
+        "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model."
+      },
+      "Polarization voltage: disabled (no branch)": {
+        "text_value": null,
+        "description": null
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "text_value": null,
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased."
+      },
+      "Load energy: 342399.2050813232 J": {
+        "text_value": null,
+        "description": "Positive means energy is delivered across the boundary to the external resistive load."
+      },
+      "Wire stored heat · aggregate: 22.221202244263974 J": {
+        "text_value": null,
+        "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed."
+      },
+      "Net wire-to-ambient convection · aggregate: 433.1227699198868 J": {
+        "text_value": null,
+        "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them."
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "text_value": null,
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer."
+      }
+    },
+    "after_measure": {
+      "ElectroCAD project file path": {
+        "text_value": "/home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json",
+        "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit."
+      },
+      "Opened /home/nick/dev/fluxion/docs/ux-evidence/fresh-workbench-ux-critic-round55/fixture-all-anchors-v5.json": {
+        "text_value": null,
+        "description": null
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "text_value": null,
+        "description": "Visible values are rounded; Show exact sample values reveals full precision."
+      },
+      "Complete · reached t = 3600.000 s": {
+        "text_value": null,
+        "description": null
+      },
+      "Battery chemical decrease: 343995.8797371008 J": {
+        "text_value": null,
+        "description": "Positive means energy leaves the idealized battery chemical reservoir and enters the boundary balance; negative means the reservoir gains chemical energy."
+      },
+      "Battery internal-resistance heat: 1141.3306836044464 J": {
+        "text_value": null,
+        "description": "Positive means heat generated in battery internal resistance leaves the accounting boundary; battery thermal storage is outside this model."
+      },
+      "Polarization voltage: disabled (no branch)": {
+        "text_value": null,
+        "description": null
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "text_value": null,
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased."
+      },
+      "Load energy: 342399.2050813232 J": {
+        "text_value": null,
+        "description": "Positive means energy is delivered across the boundary to the external resistive load."
+      },
+      "Wire stored heat · aggregate: 22.221202244263974 J": {
+        "text_value": null,
+        "description": "Signed combined change in outbound + return wire thermal stores: positive means stored wire heat increased; negative means it decreased. No per-wire ledger split is exposed."
+      },
+      "Net wire-to-ambient convection · aggregate: 433.1227699198868 J": {
+        "text_value": null,
+        "description": "Signed combined heat flow across the boundary from outbound + return wires to ambient: positive means heat leaves the wires; negative means ambient adds heat to them."
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "text_value": null,
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer."
+      }
+    }
+  },
+  "binary_sha256": "966a4eb8a7de91be1cc4dcf53a5bcea6c2ccb5524eaa0d6f0ee07000ef8c2101",
+  "geometry_sha256": "3a2224e74d14cd24cec76bba48d22cbf6a4fd3609a4d9857a37ce24327c28c1e",
+  "workbench_sha256": "7465f3527741cf7020cdd05aaa69697851a30002e83ce5cb0f116ae65621cef8"
+}

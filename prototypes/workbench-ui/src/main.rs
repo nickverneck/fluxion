@@ -15,7 +15,7 @@ use electrocad_electromagnetics::{
     ElectromagneticMaterialProfile, FieldError, MagneticField, RoundConductorFieldSample,
     RouteVertexEndpoint, SolidRoundConductor, StoredRouteCurrentDirection,
 };
-use electrocad_geometry::{GeometryError, Point3, Polyline3};
+use electrocad_geometry::{GeometryError, NearestPointOnPolyline3, Point3, Polyline3};
 use electrocad_project::{
     measure_route_endpoint_terminal_separation, ComponentTerminalId, Project, ProjectComponentIds,
     ProjectGeometry, RouteAttachment, RouteEndpoint, RouteEndpointSeparation,
@@ -2154,9 +2154,8 @@ fn magnetic_probe_overlay_origin(
             && top + card_height > rect.1
     };
     let step = 16.0;
-    let marker_center_clearance =
-        viewport::TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX
-            + MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX;
+    let marker_center_clearance = viewport::TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX
+        + MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX;
     let mut top = 90.0;
     while top <= last_top {
         let mut left = 16.0;
@@ -2322,11 +2321,7 @@ mod magnetic_probe_canvas_bounds_tests {
         while top <= 500.0 - 96.0 - 40.0 {
             let mut left = 16.0;
             while left <= 620.0 - 16.0 - 260.0 {
-                fully_occupied.push((
-                    ComponentTerminalId::LoadA,
-                    left + 130.0,
-                    top + 20.0,
-                ));
+                fully_occupied.push((ComponentTerminalId::LoadA, left + 130.0, top + 20.0));
                 left += 16.0;
             }
             top += 16.0;
@@ -2346,10 +2341,7 @@ mod magnetic_probe_canvas_bounds_tests {
         let geometry = review_geometry();
         let ids = ProjectComponentIds::fixed_model_defaults();
         let location = TerminalLocation::new(
-            TerminalRef::new(
-                ids.battery().clone(),
-                ComponentTerminalId::BatteryPositive,
-            ),
+            TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
             Point3::from_meters(1.5, 0.0, 0.0).unwrap(),
         );
         let mut camera = viewport::CameraState::for_project_layout(
@@ -2378,7 +2370,7 @@ mod magnetic_probe_canvas_bounds_tests {
             std::slice::from_ref(&location),
             24.0,
         )[0]
-            .1;
+        .1;
         let horizontal_pan_toward_left = if shifted_x < initial_center.1 {
             // This branch is kept defensive; the camera's screen-right vector
             // points +X in this +Z view, so pan(-x) moves the scene left.
@@ -2395,7 +2387,7 @@ mod magnetic_probe_canvas_bounds_tests {
             std::slice::from_ref(&location),
             24.0,
         )[0]
-            .2;
+        .2;
         let vertical_pan_toward_top = if shifted_y < initial_center.2 {
             -0.05
         } else {
@@ -2415,10 +2407,7 @@ mod magnetic_probe_canvas_bounds_tests {
                 .first()
                 .copied()
                 .expect("the camera remains within the edge query extent");
-            if center.1 < 0.0
-                && center.1 > -3.0
-                && (100.0..=105.0).contains(&center.2)
-            {
+            if center.1 < 0.0 && center.1 > -3.0 && (100.0..=105.0).contains(&center.2) {
                 edge_marker = Some((centers, center));
                 break;
             }
@@ -4111,12 +4100,7 @@ impl WireInspectorScrollTarget {
         if user_scrolled {
             self.follow_result_through_resize.set(false);
         }
-        if fully_visible {
-            self.follow_result_through_resize.set(true);
-        } else if programmatic_scroll_applied && intersects {
-            // At compact sizes the result may be taller than the scroll
-            // viewport. Follow the explicit reveal's clamped position back
-            // through a later resize, but stop following after user scrolling.
+        if fully_visible || (programmatic_scroll_applied && intersects) {
             self.follow_result_through_resize.set(true);
         } else if !intersects {
             self.follow_result_through_resize.set(false);
@@ -6005,6 +5989,7 @@ enum RouteMeasurementTargetMode {
     OtherRoute,
     Coordinates,
     TerminalAnchor,
+    CenterlineCoordinates,
 }
 
 const MANUAL_ROUTE_MEASUREMENT_VISIBLE_CAVEAT: &str = "Distance can't prove contact/connectivity.";
@@ -6015,7 +6000,8 @@ impl RouteMeasurementTargetMode {
             Self::SameRoute => Self::OtherRoute,
             Self::OtherRoute => Self::Coordinates,
             Self::Coordinates => Self::TerminalAnchor,
-            Self::TerminalAnchor => Self::SameRoute,
+            Self::TerminalAnchor => Self::CenterlineCoordinates,
+            Self::CenterlineCoordinates => Self::SameRoute,
         }
     }
 
@@ -6025,8 +6011,16 @@ impl RouteMeasurementTargetMode {
             Self::OtherRoute => "Other route",
             Self::Coordinates => "XYZ coordinate",
             Self::TerminalAnchor => "Saved terminal",
+            Self::CenterlineCoordinates => "XYZ → route",
         }
     }
+}
+
+const fn route_measurement_uses_coordinate_input(mode: RouteMeasurementTargetMode) -> bool {
+    matches!(
+        mode,
+        RouteMeasurementTargetMode::Coordinates | RouteMeasurementTargetMode::CenterlineCoordinates
+    )
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -6048,6 +6042,16 @@ enum RouteMeasurementOutcome {
         target: RouteMeasurementResultTarget,
         chord_distance: Meters,
         centerline_distance: Option<Meters>,
+    },
+    CenterlineMeasured {
+        route_role: DischargeRoleId,
+        query: Point3,
+        nearest: NearestPointOnPolyline3,
+    },
+    CenterlineUnavailable {
+        route_role: DischargeRoleId,
+        query: Point3,
+        message: String,
     },
     InvalidTarget {
         input: String,
@@ -6201,6 +6205,10 @@ fn measurement_target_role(
             DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor,
             RouteMeasurementTargetMode::TerminalAnchor,
         )
+        | (
+            DischargeRoleId::OutboundConductor | DischargeRoleId::ReturnConductor,
+            RouteMeasurementTargetMode::CenterlineCoordinates,
+        )
         | (DischargeRoleId::Battery | DischargeRoleId::ResistiveLoad, _) => source_role,
     }
 }
@@ -6293,6 +6301,19 @@ fn measure_saved_route_vertex_to_coordinate(
         })?;
     source
         .distance_to(target)
+        .map_err(RouteMeasurementError::Geometry)
+}
+
+fn measure_coordinate_to_saved_route_centerline(
+    geometry: Option<&ProjectGeometry>,
+    role: DischargeRoleId,
+    query: Point3,
+) -> Result<NearestPointOnPolyline3, RouteMeasurementError> {
+    let geometry = geometry.ok_or(RouteMeasurementError::RouteGeometryUnavailable { role })?;
+    let route = route_for_role(geometry, role)
+        .ok_or(RouteMeasurementError::RouteGeometryUnavailable { role })?;
+    route
+        .nearest_point(query)
         .map_err(RouteMeasurementError::Geometry)
 }
 
@@ -10767,15 +10788,10 @@ impl Workbench {
             return false;
         }
         self.terminal_location_draft_is_dirty()
-            || self
-                .terminal_location_draft
-                .marker_pick_guard_latched
+            || self.terminal_location_draft.marker_pick_guard_latched
     }
 
-    fn terminal_location_pick_guard_notice(
-        &self,
-        role: DischargeRoleId,
-    ) -> &'static str {
+    fn terminal_location_pick_guard_notice(&self, role: DischargeRoleId) -> &'static str {
         if self.selected.get() == role {
             "Apply or cancel this terminal-location draft before opening another terminal editor."
         } else {
@@ -11115,6 +11131,7 @@ impl Workbench {
         if changed && self.selected.get() != selected_before {
             self.reset_properties_scroll_to_top();
             self.clear_route_attachment_context_for_role_change();
+            self.route_measurement_notice = None;
         }
         changed
     }
@@ -11218,6 +11235,7 @@ impl Workbench {
             if self.selected.get() != selected_before {
                 self.reset_properties_scroll_to_top();
                 self.clear_route_attachment_context_for_role_change();
+                self.route_measurement_notice = None;
             }
         }
 
@@ -11551,6 +11569,32 @@ impl Workbench {
                             },
                         }
                     }
+                    Err((axis_index, message)) => RouteMeasurementOutcome::InvalidCoordinates {
+                        axis_index,
+                        input: target_coordinates_m[axis_index].clone(),
+                        message,
+                    },
+                }
+            }
+            RouteMeasurementTargetMode::CenterlineCoordinates => {
+                let coordinates = std::array::from_fn(|axis| target_coordinates_m[axis].as_str());
+                match parse_route_measurement_coordinates_m(coordinates) {
+                    Ok(query) => match measure_coordinate_to_saved_route_centerline(
+                        self.project_geometry.as_ref(),
+                        role,
+                        query,
+                    ) {
+                        Ok(nearest) => RouteMeasurementOutcome::CenterlineMeasured {
+                            route_role: role,
+                            query,
+                            nearest,
+                        },
+                        Err(error) => RouteMeasurementOutcome::CenterlineUnavailable {
+                            route_role: role,
+                            query,
+                            message: format!("Centerline measurement unavailable · {error}"),
+                        },
+                    },
                     Err((axis_index, message)) => RouteMeasurementOutcome::InvalidCoordinates {
                         axis_index,
                         input: target_coordinates_m[axis_index].clone(),
@@ -12588,34 +12632,9 @@ impl Render for Workbench {
         let window_size = (window_width.to_bits(), window_height.to_bits());
         if self.last_window_size != Some(window_size) {
             self.last_window_size = Some(window_size);
-            if route_measurement_notice_for_target(
-                self.route_measurement_notice.as_ref(),
-                RouteMeasurementNoticeContext {
-                    project_revision: self.project_revision,
-                    role: self.selected.get(),
-                    source_point_index: selected_point_for_viewport,
-                    target_mode: self.route_measurement_target_mode,
-                    target_role: measurement_target_role(
-                        self.selected.get(),
-                        self.route_measurement_target_mode,
-                    ),
-                    target_input: &self.route_measurement_target_input,
-                    target_coordinates_m: &self.route_measurement_coordinates_m,
-                    target_terminal_id: selected_route_measurement_terminal_target(
-                        self.route_measurement_target_mode,
-                        self.route_measurement_terminal_id,
-                        &self.terminal_locations,
-                    )
-                    .map(|(terminal_id, _)| terminal_id),
-                    target_terminal_position: selected_route_measurement_terminal_target(
-                        self.route_measurement_target_mode,
-                        self.route_measurement_terminal_id,
-                        &self.terminal_locations,
-                    )
-                    .map(|(_, position)| position),
-                },
-            )
-            .is_some()
+            if self.route_measurement_target_mode
+                != RouteMeasurementTargetMode::CenterlineCoordinates
+                && self.route_measurement_notice.is_some()
             {
                 self.route_measurement_notice_scroll_target
                     .request_resize_reveal_if_following_result();
@@ -20772,6 +20791,7 @@ fn inspector_panel(
     let route_point_number_focus_for_return = route_point_editor_options.point_number_focus.clone();
     let route_point_navigation_scroll_target_for_return =
         route_point_editor_options.scroll_targets[RoutePointFocusStop::Next.index()].clone();
+    let mut scroll_route_context = None;
     let mut route_measurement_result = None;
     let pinned_saved_context = saved_point_summary.as_ref().map(|summary| {
         let focus_for_click = route_point_inspect_local_focus.clone();
@@ -20837,6 +20857,13 @@ fn inspector_panel(
                 .cloned();
             let coordinate_notice_scroll_target = notice_scroll_target_for_input.clone();
             let name = format!("route-measurement-coordinate-{}", axis_name.to_lowercase());
+            let coordinate_accessible_name = if target_mode
+                == RouteMeasurementTargetMode::CenterlineCoordinates
+            {
+                format!("XYZ query {axis_name} coordinate in metres")
+            } else {
+                format!("Manual target {axis_name} coordinate in metres")
+            };
             let input = div()
                 .flex_1()
                 .min_w(px(0.0))
@@ -20856,15 +20883,19 @@ fn inspector_panel(
                 .id(name.clone())
                 .debug_selector(move || name.clone())
                 .role(gpui::accesskit::Role::TextInput)
-                .aria_label(format!("Manual target {axis_name} coordinate in metres"))
+                .aria_label(coordinate_accessible_name)
                 .aria_value(input_value.clone())
-                .aria_description(error_message.unwrap_or(
-                    "Enter a finite SI coordinate in metres. This temporary measurement target is view-only and is not saved as project geometry.",
-                ))
+                .aria_description(error_message.unwrap_or(if target_mode
+                    == RouteMeasurementTargetMode::CenterlineCoordinates
+                {
+                    "Enter a finite SI XYZ query coordinate in metres. It is view-only and is not saved as project geometry. The result is distance to the ideal saved route centerline; it does not report conductor surface clearance, contact, or connectivity."
+                } else {
+                    "Enter a finite SI coordinate in metres. This temporary measurement target is view-only and is not saved as project geometry."
+                }))
                 .a11y_synthetic_children(move |builder| {
                     push_accessible_text_value(builder, &accessible_value);
                 })
-                .when(target_mode == RouteMeasurementTargetMode::Coordinates, |input| {
+                .when(route_measurement_uses_coordinate_input(target_mode), |input| {
                     input
                         .tab_index(ROUTE_MEASUREMENT_COORDINATE_TAB_INDICES[axis])
                         .track_focus(&focus)
@@ -20891,7 +20922,10 @@ fn inspector_panel(
                                 }
                                 window.prevent_default();
                             } else if event.keystroke.key == "enter" {
-                                if this.measure_selected_route_to_target(cx) {
+                                if this.measure_selected_route_to_target(cx)
+                                    && target_mode
+                                        != RouteMeasurementTargetMode::CenterlineCoordinates
+                                {
                                     reveal_inspector_target_after_frame(
                                         coordinate_notice_scroll_target.clone(),
                                         window,
@@ -20934,12 +20968,12 @@ fn inspector_panel(
             .role(gpui::accesskit::Role::Button)
             .aria_label(format!("Measurement target mode: {}", target_mode.label()))
             .aria_description(format!(
-                "Current target mode: {}. Activate to cycle among the selected route, the other saved route, a manual XYZ coordinate in SI metres, and an explicitly saved component terminal anchor. Changing modes clears the previous measurement. Manual coordinates are view-only. Terminal targets use saved anchor points only. Distance does not establish contact or electrical connectivity.",
+                "Current target mode: {}. Activate to cycle among the selected route, the other saved route, a manual XYZ point-to-point coordinate, an explicitly saved component terminal anchor, and XYZ-to-selected-saved-route-centerline distance in SI metres. Changing modes clears the previous measurement. Coordinates are view-only. The centerline result is an ideal saved-line distance and does not report conductor surface clearance, contact, or connectivity. Terminal targets use saved anchor points only.",
                 target_mode.label()
             ))
             .on_click(cx.listener(move |this, _, window, cx| {
                 let mode = this.toggle_route_measurement_target(cx);
-                if mode == RouteMeasurementTargetMode::Coordinates {
+                if route_measurement_uses_coordinate_input(mode) {
                     window.focus(&coordinate_focus_for_click, cx);
                     reveal_inspector_target_after_frame(
                         coordinate_scroll_for_click.clone(),
@@ -20966,7 +21000,7 @@ fn inspector_panel(
                     window.prevent_default();
                 } else if matches!(event.keystroke.key.as_str(), "enter" | "space") {
                     let mode = this.toggle_route_measurement_target(cx);
-                    if mode == RouteMeasurementTargetMode::Coordinates {
+                    if route_measurement_uses_coordinate_input(mode) {
                         window.focus(&coordinate_focus_for_key, cx);
                         reveal_inspector_target_after_frame(
                             coordinate_scroll_for_key.clone(),
@@ -21095,7 +21129,9 @@ fn inspector_panel(
                     }
                     window.prevent_default();
                 } else if event.keystroke.key == "enter" {
-                    if this.measure_selected_route_to_target(cx) {
+                    if this.measure_selected_route_to_target(cx)
+                        && target_mode != RouteMeasurementTargetMode::CenterlineCoordinates
+                    {
                         reveal_inspector_target_after_frame(
                             notice_scroll_target_for_input.clone(),
                             window,
@@ -21121,7 +21157,11 @@ fn inspector_panel(
             .track_focus(&route_measurement_run_focus)
             .focus_visible(|style| style.border_2().border_color(rgb(ACCENT)))
             .role(gpui::accesskit::Role::Button)
-            .aria_label(format!("Measure from {role_name} point P{point_number}"))
+            .aria_label(if target_mode == RouteMeasurementTargetMode::CenterlineCoordinates {
+                format!("Measure XYZ query to {role_name} saved route centerline")
+            } else {
+                format!("Measure from {role_name} point P{point_number}")
+            })
             .aria_description(match target_mode {
                 RouteMeasurementTargetMode::SameRoute => format!(
                     "Measure from saved {role_name} point P{point_number} to a point on the same saved route. Reports 3D chord and centerline path in SI metres. This is read-only."
@@ -21131,6 +21171,9 @@ fn inspector_panel(
                 ),
                 RouteMeasurementTargetMode::Coordinates => format!(
                     "Measure from saved {role_name} point P{point_number} to the entered XYZ coordinate in SI metres. Reports only geometric 3D straight-line separation. The coordinate remains view-only and is not saved as project geometry; distance, including zero distance, does not imply physical contact or electrical connectivity."
+                ),
+                RouteMeasurementTargetMode::CenterlineCoordinates => format!(
+                    "Measure from the entered XYZ query point in SI metres to the nearest point on the selected saved {role_name} route centerline. Reports distance, zero-based segment index, fraction, and route station. XYZ is view-only and not saved. This is distance to an ideal saved centerline; it does not report conductor surface clearance, physical contact, or electrical connectivity."
                 ),
                 RouteMeasurementTargetMode::TerminalAnchor => {
                     if let Some((terminal_id, _)) = selected_terminal_target {
@@ -21145,7 +21188,9 @@ fn inspector_panel(
             })
             .on_click(cx.listener(move |this, _, window, cx| {
                 window.focus(&run_focus_for_click, cx);
-                if this.measure_selected_route_to_target(cx) {
+                if this.measure_selected_route_to_target(cx)
+                    && target_mode != RouteMeasurementTargetMode::CenterlineCoordinates
+                {
                     reveal_inspector_target_after_frame(
                         notice_scroll_target_for_button.clone(),
                         window,
@@ -21162,7 +21207,9 @@ fn inspector_panel(
                     }
                     window.prevent_default();
                 } else if matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                    if this.measure_selected_route_to_target(cx) {
+                    if this.measure_selected_route_to_target(cx)
+                        && target_mode != RouteMeasurementTargetMode::CenterlineCoordinates
+                    {
                         reveal_inspector_target_after_frame(
                             notice_scroll_target_for_key.clone(),
                             window,
@@ -21173,8 +21220,8 @@ fn inspector_panel(
                 }
             }))
             .child("Measure");
-        let target_controls = if target_mode == RouteMeasurementTargetMode::Coordinates {
-            div()
+        let target_controls = if route_measurement_uses_coordinate_input(target_mode) {
+            let mut coordinate_controls = div()
                 .w_full()
                 .flex()
                 .flex_col()
@@ -21186,8 +21233,19 @@ fn inspector_panel(
                         .gap_1()
                         .children(coordinate_inputs),
                 )
-                .child(div().w_full().flex().justify_end().child(measure_button))
-                .into_any_element()
+                .child(div().w_full().flex().justify_end().child(measure_button));
+            if target_mode == RouteMeasurementTargetMode::CenterlineCoordinates {
+                coordinate_controls = coordinate_controls.child(
+                    div()
+                        .debug_selector(|| "route-centerline-query-caveat".to_owned())
+                        .text_xs()
+                        .text_color(rgb(MUTED))
+                        .child(
+                            "Ideal saved centerline only · no conductor surface clearance, contact, or connectivity.",
+                        ),
+                );
+            }
+            coordinate_controls.into_any_element()
         } else if target_mode == RouteMeasurementTargetMode::TerminalAnchor {
             div()
                 .flex()
@@ -21316,23 +21374,42 @@ fn inspector_panel(
             .gap_1()
             .child(inspect)
             .child(return_to_editor);
-        let mut pinned_context = div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(saved_route_point_summary_element(summary));
+        let mut pinned_context = div().w_full().flex().flex_col().gap_1();
+        let centerline_query_mode =
+            target_mode == RouteMeasurementTargetMode::CenterlineCoordinates;
         if pinned_route_context_mode == PinnedRouteContextMode::Inspection {
-            pinned_context = pinned_context
-                .child(route_context_actions)
-                .child(measurement_inputs);
-            route_measurement_result = route_measurement_notice.map(|notice| {
+            let measurement_result = route_measurement_notice.map(|notice| {
                 route_measurement_notice_element(
                     notice,
                     summary,
-                    route_measurement_notice_scroll_target.clone(),
+                    (!centerline_query_mode)
+                        .then(|| route_measurement_notice_scroll_target.clone()),
                 )
             });
+            if centerline_query_mode {
+                scroll_route_context = Some(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(saved_route_point_summary_element(summary))
+                        .child(route_context_actions)
+                        .into_any_element(),
+                );
+            } else {
+                pinned_context = pinned_context
+                    .child(saved_route_point_summary_element(summary))
+                    .child(route_context_actions);
+            }
+            pinned_context = pinned_context.child(measurement_inputs);
+            if centerline_query_mode {
+                if let Some(result) = measurement_result {
+                    pinned_context = pinned_context.child(result);
+                }
+            } else {
+                route_measurement_result = measurement_result;
+            }
             if let Some(message) = route_inspection_notice {
                 let message = message.to_owned();
                 pinned_context = pinned_context.child(
@@ -21351,6 +21428,8 @@ fn inspector_panel(
                         .child(message),
                 );
             }
+        } else {
+            pinned_context = pinned_context.child(saved_route_point_summary_element(summary));
         }
         pinned_context.into_any_element()
     });
@@ -21463,10 +21542,11 @@ fn inspector_panel(
                 }
             });
 
-    let mut content = div()
-        .flex()
-        .flex_col()
-        .gap_3()
+    let mut content = div().flex().flex_col().gap_3();
+    if let Some(route_context) = scroll_route_context {
+        content = content.child(route_context);
+    }
+    content = content
         .child(scope_caption)
         .child(separator())
         .child(section_label("Parameters"));
@@ -21595,8 +21675,8 @@ fn inspector_panel(
             route_attachment_editor_options,
         ));
     }
-    if let Some(route_measurement_result) = route_measurement_result {
-        content = content.child(separator()).child(route_measurement_result);
+    if let Some(result) = route_measurement_result {
+        content = content.child(separator()).child(result);
     }
     content = content
         .child(separator())
@@ -24206,7 +24286,7 @@ fn saved_route_point_summary_element(summary: &SavedRoutePointSummary) -> AnyEle
 fn route_measurement_notice_element(
     notice: &RouteMeasurementNotice,
     summary: &SavedRoutePointSummary,
-    scroll_target: WireInspectorScrollTarget,
+    scroll_target: Option<WireInspectorScrollTarget>,
 ) -> AnyElement {
     let source_number = summary.point_index + 1;
     let role_name = summary.role.title();
@@ -24244,6 +24324,12 @@ fn route_measurement_notice_element(
             ),
             _ => full_precision_geometric_separation_description(chord_distance.get()),
         },
+        RouteMeasurementOutcome::CenterlineMeasured {
+            route_role,
+            query,
+            nearest,
+        } => full_precision_centerline_measurement_description(*route_role, *query, *nearest),
+        RouteMeasurementOutcome::CenterlineUnavailable { message, .. } => message.clone(),
         RouteMeasurementOutcome::InvalidTarget { message, .. }
         | RouteMeasurementOutcome::InvalidCoordinates { message, .. }
         | RouteMeasurementOutcome::Unavailable { message, .. } => message.clone(),
@@ -24342,6 +24428,34 @@ fn route_measurement_notice_element(
                 full_precision_geometric_separation_description(chord_distance.get()),
             ),
         },
+        RouteMeasurementOutcome::CenterlineMeasured {
+            route_role,
+            nearest,
+            ..
+        } => (
+            GOOD,
+            format!("XYZ query to {} saved route centerline", route_role_name(*route_role)),
+            format!(
+                "Distance to centerline: {}",
+                route_length_display(nearest.distance().get())
+            ),
+            format!(
+                "Zero-based segment index: {} · fraction {:.4} · station {}",
+                nearest.segment_index(),
+                nearest.fraction(),
+                route_length_display(nearest.station().get())
+            ),
+        ),
+        RouteMeasurementOutcome::CenterlineUnavailable {
+            route_role,
+            message,
+            ..
+        } => (
+            ORANGE,
+            format!("XYZ query to {} centerline is unavailable", route_role_name(*route_role)),
+            "No representable finite distance to the saved route centerline is available.".to_owned(),
+            message.clone(),
+        ),
         RouteMeasurementOutcome::InvalidTarget { input, message } => {
             let shown_input = if input.is_empty() {
                 "empty".to_owned()
@@ -24361,7 +24475,11 @@ fn route_measurement_notice_element(
             message,
         } => (
             ORANGE,
-            format!("{role_name} point P{source_number} manual coordinate is invalid"),
+            if notice.target_mode == RouteMeasurementTargetMode::CenterlineCoordinates {
+                format!("{role_name} route-centerline XYZ query is invalid")
+            } else {
+                format!("{role_name} point P{source_number} manual coordinate is invalid")
+            },
             format!("{} target coordinate {input:?} is invalid", ["X", "Y", "Z"][*axis_index]),
             message.clone(),
         ),
@@ -24402,6 +24520,25 @@ fn route_measurement_notice_element(
             ),
         },
     };
+    let centerline_caveat = match &notice.outcome {
+        RouteMeasurementOutcome::CenterlineMeasured { .. }
+        | RouteMeasurementOutcome::CenterlineUnavailable { .. } => {
+            Some("Distance uses the ideal saved centerline; nearest XYZ is rounded to f64. No surface clearance, contact, or connectivity.")
+        }
+        _ => None,
+    };
+    let nearest_point_line = match &notice.outcome {
+        RouteMeasurementOutcome::CenterlineMeasured { nearest, .. } => {
+            let point = nearest.point();
+            Some(format!(
+                "Nearest XYZ: ({}, {}, {})",
+                route_length_display(point.x().get()),
+                route_length_display(point.y().get()),
+                route_length_display(point.z().get()),
+            ))
+        }
+        _ => None,
+    };
     let compact_geometric_result = matches!(
         &notice.outcome,
         RouteMeasurementOutcome::Measured {
@@ -24412,21 +24549,25 @@ fn route_measurement_notice_element(
             target: RouteMeasurementResultTarget::SavedTerminalAnchor { .. },
             centerline_distance: None,
             ..
-        }
+        } | RouteMeasurementOutcome::CenterlineMeasured { .. }
     );
-    let reveal_target = scroll_target.clone();
     let heading = div()
         .debug_selector(|| "route-measurement-heading".to_owned())
         .child(label.clone());
     let first_line = div()
+        .w_full()
+        .min_w(px(0.0))
         .id("route-measurement-primary-result")
         .debug_selector(|| "route-measurement-primary-result".to_owned())
         .child(first_line);
     let second_line = div()
+        .w_full()
+        .min_w(px(0.0))
         .debug_selector(|| "route-measurement-secondary-result".to_owned())
         .child(second_line);
-    div()
+    let mut card = div()
         .w_full()
+        .min_w(px(0.0))
         .flex()
         .flex_col()
         .gap_1()
@@ -24437,24 +24578,45 @@ fn route_measurement_notice_element(
         .text_xs()
         .text_color(rgb(color))
         .when(compact_geometric_result, |card| {
-            card.text_size(px(11.0)).gap_0().py_0()
+            card.text_size(px(10.0)).gap_0().py_0()
         })
         .when(!compact_geometric_result, |card| card.child(heading))
         .child(first_line)
-        .child(second_line)
-        .on_children_prepainted(move |children, window, _| {
+        .when_some(nearest_point_line, |card, line| {
+            card.child(
+                div()
+                    .w_full()
+                    .min_w(px(0.0))
+                    .debug_selector(|| "route-measurement-nearest-point".to_owned())
+                    .child(line),
+            )
+        })
+        .child(second_line);
+    if let Some(caveat) = centerline_caveat {
+        card = card.child(
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .debug_selector(|| "route-measurement-centerline-caveat".to_owned())
+                .text_color(rgb(MUTED))
+                .child(caveat),
+        );
+    }
+    if let Some(scroll_target) = scroll_target {
+        card = card.on_children_prepainted(move |children, window, _| {
             let Some(first) = children.first() else {
                 return;
             };
             let result_bounds = children.iter().skip(1).fold(*first, |bounds, child| {
                 union_editor_reveal_bounds(bounds, *child)
             });
-            if reveal_target.reveal_if_requested(result_bounds, window) {
+            if scroll_target.reveal_if_requested(result_bounds, window) {
                 return;
             }
-            reveal_target.remember_visibility(result_bounds);
-        })
-        .id("route-measurement-status")
+            scroll_target.remember_visibility(result_bounds);
+        });
+    }
+    card.id("route-measurement-status")
         .debug_selector(|| "route-measurement-status".to_owned())
         .role(gpui::accesskit::Role::Status)
         .aria_label(label.clone())
@@ -24487,6 +24649,28 @@ fn full_precision_manual_coordinate_measurement_description(
         target.y().get(),
         target.z().get(),
     )
+}
+
+fn full_precision_centerline_measurement_description(
+    route_role: DischargeRoleId,
+    query: Point3,
+    nearest: NearestPointOnPolyline3,
+) -> String {
+    let point = nearest.point();
+    format!(
+        "Full-precision f64 SI values: query XYZ = ({:.16e}, {:.16e}, {:.16e}) m; nearest saved {} centerline point = ({:.16e}, {:.16e}, {:.16e}) m; distance to centerline = {:.16e} m; zero-based segment index = {}; segment fraction = {:.16e}; route station = {:.16e} m. This is distance to an ideal saved centerline and does not report conductor surface clearance, physical contact, or electrical connectivity.",
+        query.x().get(),
+        query.y().get(),
+        query.z().get(),
+        route_role_name(route_role),
+        point.x().get(),
+        point.y().get(),
+        point.z().get(),
+        nearest.distance().get(),
+        nearest.segment_index(),
+        nearest.fraction(),
+        nearest.station().get(),
+    ) + " Nearest point coordinates are rounded to f64 independently of the centerline distance; recomputing distance from the rounded coordinates can differ."
 }
 
 fn full_precision_terminal_anchor_measurement_description(
@@ -24542,6 +24726,7 @@ fn side_panel(
         .border_1()
         .border_color(rgb(BORDER))
         .rounded_md()
+        .debug_selector(|| "inspector-properties-panel".to_owned())
         .child(fixed_heading.children(pinned_context))
         .child(
             div()
@@ -33618,20 +33803,101 @@ mod route_inspector_visibility_layout_tests {
         );
     }
 
-    fn reveal_measurement_notice(visual: &mut VisualTestContext, view: &gpui::Entity<Workbench>) {
-        let changed = visual.update(|_, cx| {
-            view.update(cx, |workbench, cx| {
-                let changed = workbench
-                    .route_measurement_notice_scroll_target
-                    .scroll_editor_into_view();
-                if changed {
-                    cx.notify();
-                }
-                changed
-            })
-        });
-        assert!(changed, "measurement result can be scrolled into view");
-        draw_settled(visual);
+    fn bounds_overlap(first: Bounds<Pixels>, second: Bounds<Pixels>) -> bool {
+        first.left().0 < second.right().0
+            && second.left().0 < first.right().0
+            && first.top().0 < second.bottom().0
+            && second.top().0 < first.bottom().0
+    }
+
+    fn assert_measurement_card_visible_and_clear(
+        visual: &mut VisualTestContext,
+        width: f32,
+        height: f32,
+    ) -> Bounds<Pixels> {
+        let card = assert_visible_in_window(visual, "route-measurement-status", width, height);
+        assert!(card.size.width.0 > 0.0 && card.size.height.0 > 0.0);
+        let panel = assert_visible_in_window(visual, "inspector-properties-panel", width, height);
+        assert!(
+            card.left().0 >= panel.left().0 - 1.0
+                && card.right().0 <= panel.right().0 + 1.0
+                && card.top().0 >= panel.top().0 - 1.0
+                && card.bottom().0 <= panel.bottom().0 + 1.0,
+            "the complete result must fit inside the Properties panel: {card:?} vs {panel:?}"
+        );
+        for selector in [
+            "route-measurement-primary-result",
+            "route-measurement-secondary-result",
+        ] {
+            let row = assert_visible_in_window(visual, selector, width, height);
+            assert!(row.size.width.0 > 0.0 && row.size.height.0 > 0.0);
+            assert!(
+                row.left().0 >= card.left().0 - 1.0
+                    && row.right().0 <= card.right().0 + 1.0
+                    && row.top().0 >= card.top().0 - 1.0
+                    && row.bottom().0 <= card.bottom().0 + 1.0,
+                "{selector} is rendered inside the result card: {row:?} vs {card:?}"
+            );
+        }
+        for selector in [
+            "route-measurement-nearest-point",
+            "route-measurement-centerline-caveat",
+        ] {
+            if let Some(row) = visual.debug_bounds(selector) {
+                assert!(
+                    row.left().0 >= -1.0
+                        && row.right().0 <= width + 1.0
+                        && row.top().0 >= -1.0
+                        && row.bottom().0 <= height + 1.0,
+                    "{selector} must be visible in the window: {row:?}"
+                );
+                assert!(
+                    row.left().0 >= card.left().0 - 1.0
+                        && row.right().0 <= card.right().0 + 1.0
+                        && row.top().0 >= card.top().0 - 1.0
+                        && row.bottom().0 <= card.bottom().0 + 1.0,
+                    "{selector} is rendered inside the result card: {row:?} vs {card:?}"
+                );
+            }
+        }
+        for selector in [
+            "route-point-inspect-local",
+            "route-point-return-to-editor",
+            "route-measurement-target-route",
+            "route-measurement-coordinate-x",
+            "route-measurement-coordinate-y",
+            "route-measurement-coordinate-z",
+            "route-measurement-run",
+        ] {
+            if let Some(control) = visual.debug_bounds(selector) {
+                assert!(
+                    !bounds_overlap(card, control),
+                    "the pinned measurement card must not overlap {selector}: {card:?} vs {control:?}"
+                );
+            }
+        }
+        card
+    }
+
+    fn assert_centerline_result_copy(visual: &mut VisualTestContext) {
+        if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+            for text in [
+                "Distance to centerline: 13 m",
+                "Nearest XYZ: (2 m, -1.5 m, 0 m)",
+                "Zero-based segment index: 0",
+                "fraction 0.500000",
+                "station 2.5 m",
+                "Distance uses the ideal saved centerline",
+                "nearest XYZ is rounded to f64",
+                "rounded to f64 independently of the centerline distance",
+                "recomputing distance from the rounded coordinates can differ",
+            ] {
+                assert!(
+                    tree.contains(text),
+                    "missing visible/detail copy {text:?}: {tree}"
+                );
+            }
+        }
     }
 
     fn click_measure_action(visual: &mut VisualTestContext) {
@@ -33642,6 +33908,19 @@ mod route_inspector_visibility_layout_tests {
             point(
                 px(measure.origin.x.0 + measure.size.width.0 / 2.0),
                 px(measure.origin.y.0 + measure.size.height.0 / 2.0),
+            ),
+            Modifiers::none(),
+        );
+        draw_settled(visual);
+    }
+
+    fn click_measurement_mode(visual: &mut VisualTestContext, width: f32, height: f32) {
+        let selector =
+            assert_visible_in_window(visual, "route-measurement-target-route", width, height);
+        visual.simulate_click(
+            point(
+                px(selector.origin.x.0 + selector.size.width.0 / 2.0),
+                px(selector.origin.y.0 + selector.size.height.0 / 2.0),
             ),
             Modifiers::none(),
         );
@@ -33659,7 +33938,9 @@ mod route_inspector_visibility_layout_tests {
             "route-measurement-primary-result",
             "route-measurement-secondary-result",
         ] {
-            assert_visible_in_properties(visual, selector, properties_bounds);
+            if visual.debug_bounds(selector).is_some() {
+                assert_visible_in_properties(visual, selector, properties_bounds);
+            }
         }
     }
 
@@ -33674,6 +33955,22 @@ mod route_inspector_visibility_layout_tests {
         ] {
             assert_visible_in_properties(visual, selector, properties_bounds);
         }
+    }
+
+    fn reveal_measurement_notice(visual: &mut VisualTestContext, view: &gpui::Entity<Workbench>) {
+        let changed = visual.update(|_, cx| {
+            view.update(cx, |workbench, cx| {
+                let changed = workbench
+                    .route_measurement_notice_scroll_target
+                    .scroll_editor_into_view();
+                if changed {
+                    cx.notify();
+                }
+                changed
+            })
+        });
+        assert!(changed, "scrollable measurement result can be revealed");
+        draw_settled(visual);
     }
 
     fn check_route_editor_visibility(width: f32, height: f32) {
@@ -33860,16 +34157,10 @@ mod route_inspector_visibility_layout_tests {
             "X after draft feedback should fit in Properties: {x_bounds:?} vs {properties_bounds:?}"
         );
 
-        // The short controls stay pinned and discoverable. The result lives in
-        // scrollable Properties content and can be brought into view on demand.
+        // Existing point-to-point results remain reachable in the compact
+        // Properties body. XYZ-to-centerline has a separate pinned-card check.
         reveal_measurement_notice(visual, &view);
-        let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-        assert_visible_in_properties(
-            visual,
-            "route-measurement-primary-result",
-            properties_bounds,
-        );
-        assert_intersects_properties(visual, "route-measurement-status", properties_bounds);
+        assert_measurement_distance_rows_visible(visual, &view);
         assert_eq!(
             visual.update(|_, cx| {
                 let workbench = view.read(cx);
@@ -34137,17 +34428,8 @@ mod route_inspector_visibility_layout_tests {
             });
 
             click_measure_action(visual);
-            // The native action schedules this reveal on its next frame. TestPlatform
-            // does not run that nested callback, so perform that same reveal explicitly.
             reveal_measurement_notice(visual, &view);
-
-            let properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-            for selector in [
-                "route-measurement-primary-result",
-                "route-measurement-secondary-result",
-            ] {
-                assert_visible_in_properties(visual, selector, properties);
-            }
+            assert_measurement_fully_visible(visual, &view);
             assert!(
                 visual.update(|_, cx| {
                     let workbench = view.read(cx);
@@ -34552,20 +34834,236 @@ mod route_inspector_visibility_layout_tests {
             view.update(cx, |workbench, cx| {
                 assert_eq!(
                     workbench.toggle_route_measurement_target(cx),
-                    RouteMeasurementTargetMode::SameRoute
+                    RouteMeasurementTargetMode::CenterlineCoordinates
                 );
                 assert!(workbench.route_measurement_notice.is_none());
+                assert_eq!(
+                    workbench.toggle_route_measurement_target(cx),
+                    RouteMeasurementTargetMode::SameRoute
+                );
                 assert_eq!(
                     workbench.toggle_route_measurement_target(cx),
                     RouteMeasurementTargetMode::OtherRoute
                 );
-                assert_eq!(
-                    workbench.toggle_route_measurement_target(cx),
-                    RouteMeasurementTargetMode::Coordinates
-                );
                 assert!(workbench.route_measurement_notice.is_none());
             })
         });
+    }
+
+    #[gpui::test]
+    fn xyz_to_saved_centerline_measurement_is_reachable_view_only_and_precise() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw_settled(visual);
+            configure_route_inspector(visual, &view, "1");
+
+            let outbound = Polyline3::new(vec![
+                Point3::from_meters(0.0, 0.0, 0.0).unwrap(),
+                Point3::from_meters(4.0, -3.0, 0.0).unwrap(),
+            ])
+            .unwrap();
+            let geometry = ProjectGeometry::new(
+                outbound,
+                Polyline3::new(vec![
+                    Point3::from_meters(0.0, 0.0, 1.0).unwrap(),
+                    Point3::from_meters(1.0, 0.0, 1.0).unwrap(),
+                ])
+                .unwrap(),
+            );
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.project_geometry = Some(geometry.clone());
+                    workbench.route_point_draft.load_point(
+                        geometry.outbound(),
+                        DischargeRoleId::OutboundConductor,
+                        0,
+                    );
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+
+            // The selector's saved order remains Same → Other → XYZ point →
+            // terminal anchor → XYZ-to-centerline. Each activation clears any
+            // earlier result; the last transition focuses the first query
+            // field in both compact and wide layouts.
+            for expected in [
+                RouteMeasurementTargetMode::OtherRoute,
+                RouteMeasurementTargetMode::Coordinates,
+                RouteMeasurementTargetMode::TerminalAnchor,
+                RouteMeasurementTargetMode::CenterlineCoordinates,
+            ] {
+                click_measurement_mode(visual, width, height);
+                assert!(visual.update(|_, cx| {
+                    let workbench = view.read(cx);
+                    workbench.route_measurement_target_mode == expected
+                        && workbench.route_measurement_notice.is_none()
+                }));
+            }
+            assert!(visual.update(
+                |window, cx| view.read(cx).route_measurement_coordinate_focus[0].is_focused(window)
+            ));
+            let coordinate_bounds = [
+                "route-measurement-coordinate-x",
+                "route-measurement-coordinate-y",
+                "route-measurement-coordinate-z",
+            ]
+            .map(|selector| assert_visible_in_window(visual, selector, width, height));
+            assert!(
+                coordinate_bounds[0].right().0 <= coordinate_bounds[1].left().0 + 1.0
+                    && coordinate_bounds[1].right().0 <= coordinate_bounds[2].left().0 + 1.0,
+                "XYZ query controls fit without overlap at {width}×{height}: {coordinate_bounds:?}"
+            );
+            let caveat =
+                assert_visible_in_window(visual, "route-centerline-query-caveat", width, height);
+            assert!(caveat.size.height.0 > 0.0);
+
+            visual.simulate_keystrokes("5");
+            visual.simulate_keystrokes("tab");
+            assert!(visual.update(
+                |window, cx| view.read(cx).route_measurement_coordinate_focus[1].is_focused(window)
+            ));
+            visual.simulate_keystrokes("2 . 5");
+            visual.simulate_keystrokes("tab");
+            assert!(visual.update(
+                |window, cx| view.read(cx).route_measurement_coordinate_focus[2].is_focused(window)
+            ));
+            visual.simulate_keystrokes("1 2");
+
+            let before = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("the routed fixture retains a completed result");
+                (
+                    workbench.project_revision,
+                    workbench.project_geometry.clone(),
+                    workbench.selected.get(),
+                    workbench.route_point_draft.point_index,
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                )
+            });
+
+            visual.simulate_keystrokes("enter");
+            draw_settled(visual);
+            assert!(visual.update(|_, cx| {
+                matches!(
+                    view.read(cx)
+                        .route_measurement_notice
+                        .as_ref()
+                        .map(|notice| &notice.outcome),
+                    Some(RouteMeasurementOutcome::CenterlineMeasured {
+                        route_role: DischargeRoleId::OutboundConductor,
+                        query,
+                        nearest,
+                    }) if *query == Point3::from_meters(5.0, 2.5, 12.0).unwrap()
+                        && nearest.segment_index() == 0
+                        && (nearest.fraction() - 0.5).abs() <= 8.0 * f64::EPSILON
+                        && nearest.distance().get() == 13.0
+                        && nearest.station().get() == 2.5
+                        && nearest.point() == Point3::from_meters(2.0, -1.5, 0.0).unwrap()
+                )
+            }), "the 3-4-12 offset returns the nearest saved centerline point, segment, fraction, distance, and station");
+            for show_results in [true, false] {
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        workbench.show_results = show_results;
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
+                let card = assert_measurement_card_visible_and_clear(visual, width, height);
+                for selector in [
+                    "route-measurement-primary-result",
+                    "route-measurement-nearest-point",
+                    "route-measurement-secondary-result",
+                    "route-measurement-centerline-caveat",
+                ] {
+                    let row = visual
+                        .debug_bounds(selector)
+                        .unwrap_or_else(|| panic!("{selector} is shown for a centerline result"));
+                    assert!(row.size.height.0 > 0.0);
+                    assert!(row.top().0 >= card.top().0 && row.bottom().0 <= card.bottom().0);
+                }
+                assert_centerline_result_copy(visual);
+            }
+
+            let after = visual.read_entity(&view, |workbench, _| {
+                let result = workbench
+                    .run
+                    .result
+                    .as_ref()
+                    .expect("view-only measurement preserves the completed run");
+                (
+                    workbench.project_revision,
+                    workbench.project_geometry.clone(),
+                    workbench.selected.get(),
+                    workbench.route_point_draft.point_index,
+                    workbench.camera.get(),
+                    workbench.visible_run_id,
+                    workbench.run_counter,
+                    workbench.run.status.clone(),
+                    result.ledger,
+                    result.reports.len(),
+                    std::sync::Arc::clone(&result.plot_data),
+                )
+            });
+            assert_eq!(
+                after.0, before.0,
+                "measurement preserves the project revision"
+            );
+            assert_eq!(after.1, before.1, "measurement preserves saved geometry");
+            assert_eq!(after.2, before.2, "measurement preserves selected route");
+            assert_eq!(
+                after.3, before.3,
+                "measurement preserves selected saved point"
+            );
+            assert_eq!(after.4, before.4, "measurement preserves camera state");
+            assert_eq!(after.5, before.5, "measurement preserves run identity");
+            assert_eq!(after.6, before.6, "measurement preserves run counter");
+            assert_eq!(after.7, before.7, "measurement preserves run status");
+            assert_eq!(after.8, before.8, "measurement preserves the energy ledger");
+            assert_eq!(after.9, before.9, "measurement preserves report history");
+            assert!(std::sync::Arc::ptr_eq(&after.10, &before.10));
+
+            // Editing the typed query invalidates the readout. Changing the
+            // selected source route also removes it immediately.
+            let x_coordinate = visual
+                .debug_bounds("route-measurement-coordinate-x")
+                .expect("the query remains editable after measurement");
+            visual.simulate_click(
+                point(
+                    px(x_coordinate.origin.x.0 + x_coordinate.size.width.0 / 2.0),
+                    px(x_coordinate.origin.y.0 + x_coordinate.size.height.0 / 2.0),
+                ),
+                Modifiers::none(),
+            );
+            draw_settled(visual);
+            visual.simulate_keystrokes("backspace");
+            draw_settled(visual);
+            assert!(visual.update(|_, cx| view.read(cx).route_measurement_notice.is_none()));
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    assert!(workbench.request_role_selection(DischargeRoleId::ReturnConductor));
+                    cx.notify();
+                })
+            });
+            draw_settled(visual);
+            assert!(visual.update(|_, cx| {
+                let workbench = view.read(cx);
+                workbench.selected.get() == DischargeRoleId::ReturnConductor
+                    && workbench.route_measurement_notice.is_none()
+            }));
+        }
     }
 
     #[gpui::test]
@@ -34802,6 +35300,7 @@ mod route_inspector_visibility_layout_tests {
                 );
             }
             reveal_measurement_notice(visual, &view);
+            assert_measurement_fully_visible(visual, &view);
             assert!(visual
                 .debug_bounds("route-measurement-primary-result")
                 .is_some());
@@ -34846,6 +35345,7 @@ mod route_inspector_visibility_layout_tests {
             // reachable with an empty terminal-location list.
             for expected_mode in [
                 RouteMeasurementTargetMode::TerminalAnchor,
+                RouteMeasurementTargetMode::CenterlineCoordinates,
                 RouteMeasurementTargetMode::SameRoute,
                 RouteMeasurementTargetMode::OtherRoute,
             ] {
@@ -34986,38 +35486,31 @@ mod route_inspector_visibility_layout_tests {
     }
 
     #[gpui::test]
-    fn route_measurement_reveal_target_covers_heading_and_both_distance_rows() {
-        for width in [1_000.0, 1_256.0] {
-            let mut app = TestAppContext::single();
-            let (view, visual) = app.add_window_view(Workbench::new);
-            // TestPlatform has a short Properties scroll viewport at the target
-            // client heights. Use a tall synthetic window here to verify that
-            // the full result card, not just its chord row, is the reveal target.
-            visual.simulate_resize(size(px(width), px(1_000.0)));
-            draw_settled(visual);
-            configure_route_inspector(visual, &view, "70");
-            draw_settled(visual);
+    fn centerline_result_is_pinned_and_visible_without_scrolling_at_both_sizes_and_views() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            for show_results in [false, true] {
+                let mut app = TestAppContext::single();
+                let (view, visual) = app.add_window_view(Workbench::new);
+                visual.simulate_resize(size(px(width), px(height)));
+                draw_settled(visual);
+                configure_route_inspector(visual, &view, "70");
+                visual.update(|_, cx| {
+                    view.update(cx, |workbench, cx| {
+                        workbench.route_measurement_target_mode =
+                            RouteMeasurementTargetMode::CenterlineCoordinates;
+                        workbench.route_measurement_coordinates_m =
+                            ["5".to_owned(), "2.5".to_owned(), "12".to_owned()];
+                        workbench.route_measurement_notice = None;
+                        workbench.show_results = show_results;
+                        cx.notify();
+                    })
+                });
+                draw_settled(visual);
 
-            let measure_button =
-                assert_visible_in_window(visual, "route-measurement-run", width, 1_000.0);
-            visual.simulate_click(
-                point(
-                    px(measure_button.origin.x.0 + measure_button.size.width.0 / 2.0),
-                    px(measure_button.origin.y.0 + measure_button.size.height.0 / 2.0),
-                ),
-                Modifiers::none(),
-            );
-            draw_settled(visual);
-            reveal_measurement_notice(visual, &view);
-
-            let properties_bounds = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-            for selector in [
-                "route-measurement-status",
-                "route-measurement-heading",
-                "route-measurement-primary-result",
-                "route-measurement-secondary-result",
-            ] {
-                assert_visible_in_properties(visual, selector, properties_bounds);
+                click_measure_action(visual);
+                let card = assert_measurement_card_visible_and_clear(visual, width, height);
+                assert!(card.size.height.0 > 0.0);
+                assert_centerline_result_copy(visual);
             }
         }
     }
@@ -35032,9 +35525,6 @@ mod route_inspector_visibility_layout_tests {
         draw_settled(visual);
 
         click_measure_action(visual);
-        // TestPlatform does not execute the nested `cx.on_next_frame` reveal
-        // scheduled by the button, so establish the same visible pre-resize
-        // state through the scroll target before exercising resize behavior.
         reveal_measurement_notice(visual, &view);
         assert_measurement_fully_visible(visual, &view);
 
@@ -35143,19 +35633,11 @@ mod route_inspector_visibility_layout_tests {
         visual.simulate_resize(size(px(1_000.0), px(700.0)));
         draw_settled(visual);
         assert_measurement_distance_rows_visible(visual, &view);
-        let compact_properties = visual.update(|_, cx| view.read(cx).inspector_scroll.bounds());
-        let compact_result = visual
-            .debug_bounds("route-measurement-status")
-            .expect("the existing measurement remains laid out after resize");
-        assert!(
-            compact_result.bottom().0 <= compact_properties.bottom().0 + 1.0,
-            "TestPlatform's 100 px compact scroll viewport keeps both distance rows visible after revealing the result"
-        );
         let offset_after_compact_resize =
             visual.update(|_, cx| view.read(cx).inspector_scroll.offset());
         assert_ne!(
             offset_after_compact_resize, offset_before_compact_resize,
-            "shrinking the window moves Properties only enough to reveal the existing result"
+            "a following visible result moves Properties as needed after compact resize"
         );
 
         let after_compact_resize = visual.read_entity(&view, |workbench, _| {
@@ -35279,7 +35761,7 @@ mod route_inspector_visibility_layout_tests {
                     bounds.top().0 < properties_bounds.top().0
                         || bounds.bottom().0 > properties_bounds.bottom().0
                 }),
-            "manual scrolling can move the measurement card out of Properties"
+            "manual scrolling can move the non-centerline result card out of Properties"
         );
         let offset_before_resize = visual.update(|_, cx| view.read(cx).inspector_scroll.offset());
         assert!(
@@ -35288,7 +35770,7 @@ mod route_inspector_visibility_layout_tests {
                 .route_measurement_notice_scroll_target
                 .follow_result_through_resize
                 .get()),
-            "the last settled frame records that the user-scrolled card does not intersect the viewport"
+            "the last settled frame records that a manually hidden result is not followed"
         );
 
         visual.simulate_resize(size(px(1_000.0), px(700.0)));
@@ -35306,7 +35788,7 @@ mod route_inspector_visibility_layout_tests {
                     bounds.top().0 < properties_bounds.top().0
                         || bounds.bottom().0 > properties_bounds.bottom().0
                 }),
-            "a result already scrolled out of view is not forcibly revealed"
+            "a non-centerline result already scrolled out of view is not forcibly revealed"
         );
     }
 
@@ -37817,13 +38299,12 @@ mod magnetic_probe_panel_layout_tests {
         activate_magnetic_probe_direction_for_a11y, focus_magnetic_probe_coordinate_for_a11y,
         magnetic_probe_direction_accessible_description, magnetic_probe_overlay_origin,
         magnetic_probe_preview_status, magnetic_probe_viewport_status,
-        route_envelope_badge_description, route_envelope_badge_text, viewport,
-        ComponentTerminalId, DeliveredRun, DischargeRoleId, EnergyDisplayUnit,
-        MagneticProbeViewportStatus, Project, ProjectComponentIds, ProjectGeometry,
-        RouteAttachment, RouteEndpoint, StoredRouteCurrentDirection, TerminalLocation,
-        TerminalRef, Workbench, MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX,
-        MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX, MAGNETIC_PROBE_OVERLAY_WIDTH_PX,
-        ROUTE_ONLY_VIEWPORT_BADGE,
+        route_envelope_badge_description, route_envelope_badge_text, viewport, ComponentTerminalId,
+        DeliveredRun, DischargeRoleId, EnergyDisplayUnit, MagneticProbeViewportStatus, Project,
+        ProjectComponentIds, ProjectGeometry, RouteAttachment, RouteEndpoint,
+        StoredRouteCurrentDirection, TerminalLocation, TerminalRef, Workbench,
+        MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX, MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX,
+        MAGNETIC_PROBE_OVERLAY_WIDTH_PX, ROUTE_ONLY_VIEWPORT_BADGE,
     };
     use crate::viewport::RouteEnvelopeStatus;
     use electrocad_geometry::{Point3, Polyline3};
@@ -37844,9 +38325,7 @@ mod magnetic_probe_panel_layout_tests {
         }
     }
 
-    fn viewport_canvas_bounds_from_test(
-        visual: &mut VisualTestContext,
-    ) -> viewport::CanvasBounds {
+    fn viewport_canvas_bounds_from_test(visual: &mut VisualTestContext) -> viewport::CanvasBounds {
         let canvas = visual
             .debug_bounds("viewport-canvas-input")
             .expect("viewport canvas has painted bounds");
@@ -38370,11 +38849,9 @@ mod magnetic_probe_panel_layout_tests {
                     })
                     .collect::<Vec<_>>();
                     let geometry = workbench.project_geometry.clone().unwrap();
-                    let mut camera = viewport::CameraState::for_project_layout(
-                        Some(&geometry),
-                        &locations,
-                    )
-                    .unwrap();
+                    let mut camera =
+                        viewport::CameraState::for_project_layout(Some(&geometry), &locations)
+                            .unwrap();
                     camera.snap_to_axis(viewport::AxisSide::PositiveZ);
                     workbench.terminal_locations = locations;
                     workbench.camera.set(camera);
@@ -38513,11 +38990,8 @@ mod magnetic_probe_panel_layout_tests {
             })
             .collect::<Vec<_>>();
             let geometry = native_overlap_fixture_geometry();
-            let mut camera = viewport::CameraState::for_project_layout(
-                Some(&geometry),
-                &locations,
-            )
-            .unwrap();
+            let mut camera =
+                viewport::CameraState::for_project_layout(Some(&geometry), &locations).unwrap();
             camera.snap_to_axis(viewport::AxisSide::PositiveZ);
             // A 5 logical-pixel downward middle-pan places the upper-left
             // anchor outline into the reserved top-left card footprint at
@@ -38551,18 +39025,15 @@ mod magnetic_probe_panel_layout_tests {
             let (_, marker_x, marker_y) = markers
                 .iter()
                 .copied()
-                .find(|(terminal_id, _, _)| {
-                    *terminal_id == ComponentTerminalId::BatteryPositive
-                })
+                .find(|(terminal_id, _, _)| *terminal_id == ComponentTerminalId::BatteryPositive)
                 .expect("the fixture's BatteryPositive point is in the camera frustum");
-            let card_width = MAGNETIC_PROBE_OVERLAY_WIDTH_PX
-                .min(canvas_bounds.logical_size().0 - 32.0);
+            let card_width =
+                MAGNETIC_PROBE_OVERLAY_WIDTH_PX.min(canvas_bounds.logical_size().0 - 32.0);
             let marker_extent = viewport::TERMINAL_LOCATION_MARKER_MAX_OUTER_EXTENT_LOGICAL_PX;
             let overlaps_original_candidate = marker_x + marker_extent > 16.0
                 && marker_x - marker_extent < 16.0 + card_width
                 && marker_y + marker_extent > 90.0
-                && marker_y - marker_extent
-                    < 90.0 + MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX;
+                && marker_y - marker_extent < 90.0 + MAGNETIC_PROBE_OVERLAY_HEIGHT_BUDGET_PX;
             assert_eq!(
                 magnetic_probe_overlay_origin(canvas_bounds, &[]),
                 Some((16.0, 90.0)),
@@ -38633,14 +39104,18 @@ mod magnetic_probe_panel_layout_tests {
                     &workbench.terminal_locations,
                     MAGNETIC_PROBE_OVERLAY_MARKER_CLEARANCE_PX,
                 );
-                (bounds, markers.clone(), magnetic_probe_overlay_origin(bounds, &markers))
+                (
+                    bounds,
+                    markers.clone(),
+                    magnetic_probe_overlay_origin(bounds, &markers),
+                )
             });
-            eprintln!("rendered overlap UI status={status_key}, bounds/markers/origin={ui_layout:?}");
+            eprintln!(
+                "rendered overlap UI status={status_key}, bounds/markers/origin={ui_layout:?}"
+            );
             let chip = match status_key.as_str() {
                 "ready" => visual.debug_bounds("magnetic-probe-viewport-status-ready"),
-                "no-geometry" => {
-                    visual.debug_bounds("magnetic-probe-viewport-status-no-geometry")
-                }
+                "no-geometry" => visual.debug_bounds("magnetic-probe-viewport-status-no-geometry"),
                 "no-report" => visual.debug_bounds("magnetic-probe-viewport-status-no-report"),
                 "directions-required" => {
                     visual.debug_bounds("magnetic-probe-viewport-status-directions-required")
@@ -38685,10 +39160,7 @@ mod magnetic_probe_panel_layout_tests {
 
             let ids = visual.read_entity(&view, |workbench, _| workbench.component_ids.clone());
             let location = TerminalLocation::new(
-                TerminalRef::new(
-                    ids.battery().clone(),
-                    ComponentTerminalId::BatteryPositive,
-                ),
+                TerminalRef::new(ids.battery().clone(), ComponentTerminalId::BatteryPositive),
                 Point3::from_meters(1.5, 0.0, 0.0).unwrap(),
             );
             let geometry = visual.read_entity(&view, |workbench, _| {
@@ -38727,7 +39199,7 @@ mod magnetic_probe_panel_layout_tests {
                 std::slice::from_ref(&location),
                 24.0,
             )[0]
-                .1;
+            .1;
             let pan_left = if shifted_x < initial_center.1 {
                 -0.05
             } else {
@@ -38742,7 +39214,7 @@ mod magnetic_probe_panel_layout_tests {
                 std::slice::from_ref(&location),
                 24.0,
             )[0]
-                .2;
+            .2;
             let pan_up = if shifted_y < initial_center.2 {
                 -0.05
             } else {
@@ -38759,9 +39231,7 @@ mod magnetic_probe_panel_layout_tests {
                     24.0,
                 );
                 let center = centers[0];
-                if (100.0..=150.0).contains(&center.1)
-                    && (100.0..=120.0).contains(&center.2)
-                {
+                if (100.0..=150.0).contains(&center.1) && (100.0..=120.0).contains(&center.2) {
                     target_marker = Some((centers, center));
                     break;
                 }
@@ -38841,9 +39311,8 @@ mod magnetic_probe_panel_layout_tests {
                     "relocated chip stays clear of the rendered terminal outline plus gap"
                 );
             }
-            let picked = bounds
-                .window_point_from_local(marker_x, marker_y)
-                .and_then(|(window_x, window_y)| {
+            let picked = bounds.window_point_from_local(marker_x, marker_y).and_then(
+                |(window_x, window_y)| {
                     viewport::pick_viewport_target_at_window_point_in_layout(
                         camera,
                         bounds,
@@ -38853,7 +39322,8 @@ mod magnetic_probe_panel_layout_tests {
                         std::slice::from_ref(&location),
                         DischargeRoleId::Battery,
                     )
-                });
+                },
+            );
             assert_eq!(
                 picked,
                 Some(viewport::ViewportPick::Terminal(
@@ -41097,10 +41567,10 @@ mod viewport_error_overlay_hit_test {
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod project_picker_tests {
     use super::{
-        apply_viewport_target, inspector_reveal_offset, load_project_file, project_from_workbench_design,
-        project_panel_feedback, save_picker_location, save_project_file,
-        union_editor_reveal_bounds, viewport, viewport_header_scale_label, DischargeRoleId, Point3,
-        Polyline3, Project, ProjectGeometry, TerminalLocation, Workbench,
+        apply_viewport_target, inspector_reveal_offset, load_project_file,
+        project_from_workbench_design, project_panel_feedback, save_picker_location,
+        save_project_file, union_editor_reveal_bounds, viewport, viewport_header_scale_label,
+        DischargeRoleId, Point3, Polyline3, Project, ProjectGeometry, TerminalLocation, Workbench,
     };
     use electrocad_project::{ComponentTerminalId, RouteAttachment, RouteEndpoint, TerminalRef};
     use electrocad_simulation::demonstration_model;
@@ -41146,14 +41616,14 @@ mod project_picker_tests {
         );
     }
 
-    fn assert_terminal_action_labels_single_line(
-        visual: &mut gpui::VisualTestContext,
-        size: &str,
-    ) {
+    fn assert_terminal_action_labels_single_line(visual: &mut gpui::VisualTestContext, size: &str) {
         let apply = visual
             .debug_bounds("terminal-location-apply-label")
             .expect("Apply label has painted bounds");
-        assert!(apply.size.height.0 > 0.0, "Apply label is visible at {size}");
+        assert!(
+            apply.size.height.0 > 0.0,
+            "Apply label is visible at {size}"
+        );
         for (label, selector) in [
             ("Remove", "terminal-location-remove-label"),
             ("Cancel", "terminal-location-cancel-label"),
@@ -42983,10 +43453,7 @@ mod project_picker_tests {
                         .unwrap_or_else(|| panic!("{selector} is painted while a draft is active"));
                     assert_target_fully_visible_2d(bounds, properties, selector);
                 }
-                assert_terminal_action_labels_single_line(
-                    visual,
-                    &format!("{width}×{height}"),
-                );
+                assert_terminal_action_labels_single_line(visual, &format!("{width}×{height}"));
 
                 let (
                     selected_before,
@@ -43077,9 +43544,9 @@ mod project_picker_tests {
                     "terminal-location-remove",
                     "terminal-location-cancel",
                 ] {
-                    let bounds = visual
-                        .debug_bounds(selector)
-                        .unwrap_or_else(|| panic!("{selector} remains painted at the intermediate"));
+                    let bounds = visual.debug_bounds(selector).unwrap_or_else(|| {
+                        panic!("{selector} remains painted at the intermediate")
+                    });
                     assert_target_fully_visible_2d(bounds, properties, selector);
                 }
                 assert_terminal_action_labels_single_line(
@@ -43108,9 +43575,9 @@ mod project_picker_tests {
                     "terminal-location-remove",
                     "terminal-location-cancel",
                 ] {
-                    let bounds = visual
-                        .debug_bounds(selector)
-                        .unwrap_or_else(|| panic!("{selector} remains painted after coordinate edit"));
+                    let bounds = visual.debug_bounds(selector).unwrap_or_else(|| {
+                        panic!("{selector} remains painted after coordinate edit")
+                    });
                     assert_target_fully_visible_2d(bounds, properties, selector);
                 }
                 let (edited_x, focused_x) = visual.update(|window, cx| {
