@@ -1,0 +1,174 @@
+{
+  "1000": [
+    {
+      "name": "Apply Battery terminal positive location",
+      "current": {
+        "name": "Apply Battery terminal positive location",
+        "role": "button",
+        "description": "Validate all three finite SI metre coordinates and update the explicit point-symbol location without changing the simulation model or results.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "prior": {
+        "name": "Apply Battery terminal positive location",
+        "role": "button",
+        "description": "Validate all three finite SI metre coordinates and update the explicit point-symbol location without changing the simulation model or results.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "semantic_equal": true
+    },
+    {
+      "name": "Remove Battery terminal positive location",
+      "current": {
+        "name": "Remove Battery terminal positive location",
+        "role": "button",
+        "description": "Remove this saved point-symbol location. Other locations and simulation state stay unchanged.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "prior": {
+        "name": "Remove Battery terminal positive location",
+        "role": "button",
+        "description": "Remove this saved point-symbol location. Other locations and simulation state stay unchanged.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "semantic_equal": true
+    },
+    {
+      "name": "Cancel editing Battery terminal positive location",
+      "current": {
+        "name": "Cancel editing Battery terminal positive location",
+        "role": "button",
+        "description": "Discard these unapplied coordinate drafts and keep the saved location unchanged.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "prior": {
+        "name": "Cancel editing Battery terminal positive location",
+        "role": "button",
+        "description": "Discard these unapplied coordinate drafts and keep the saved location unchanged.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "semantic_equal": true
+    }
+  ],
+  "1256": [
+    {
+      "name": "Apply Battery terminal positive location",
+      "current": {
+        "name": "Apply Battery terminal positive location",
+        "role": "button",
+        "description": "Validate all three finite SI metre coordinates and update the explicit point-symbol location without changing the simulation model or results.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "prior": {
+        "name": "Apply Battery terminal positive location",
+        "role": "button",
+        "description": "Validate all three finite SI metre coordinates and update the explicit point-symbol location without changing the simulation model or results.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "semantic_equal": true
+    },
+    {
+      "name": "Remove Battery terminal positive location",
+      "current": {
+        "name": "Remove Battery terminal positive location",
+        "role": "button",
+        "description": "Remove this saved point-symbol location. Other locations and simulation state stay unchanged.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "prior": {
+        "name": "Remove Battery terminal positive location",
+        "role": "button",
+        "description": "Remove this saved point-symbol location. Other locations and simulation state stay unchanged.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "semantic_equal": true
+    },
+    {
+      "name": "Cancel editing Battery terminal positive location",
+      "current": {
+        "name": "Cancel editing Battery terminal positive location",
+        "role": "button",
+        "description": "Discard these unapplied coordinate drafts and keep the saved location unchanged.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "prior": {
+        "name": "Cancel editing Battery terminal positive location",
+        "role": "button",
+        "description": "Discard these unapplied coordinate drafts and keep the saved location unchanged.",
+        "actions": [
+          "click"
+        ],
+        "enabled": true,
+        "selected": false,
+        "showing": true,
+        "visible": true
+      },
+      "semantic_equal": true
+    }
+  ]
+}

@@ -1,0 +1,1446 @@
+{
+  "1000-pending": {
+    "before_snapshot": "run1000-results-before.json",
+    "after_snapshot": "results-pending-1000.json",
+    "node_count_before": 31,
+    "node_count_after": 31,
+    "equal": true,
+    "before": {
+      "Show cumulative energy ledger": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show energy residual tolerance assessment": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy display units": {
+        "role": "panel",
+        "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+        "enabled": true,
+        "selected": false
+      },
+      "joules (J) selected for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": true
+      },
+      "Use watt-hours (Wh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Use kilowatt-hours (kWh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Current chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Terminal/load chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C": {
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire temp chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²": {
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire current density chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Selected sample values": {
+        "role": "panel",
+        "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+        "enabled": true,
+        "selected": false
+      },
+      "Outbound conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Outbound conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Return conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Return conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.": {
+        "role": "comment",
+        "enabled": true,
+        "selected": false
+      },
+      "Run energy ledger": {
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy ledger entries, values in J; stored in joules": {
+        "role": "list",
+        "enabled": true,
+        "selected": false
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+        "enabled": true,
+        "selected": false
+      },
+      "Load energy: 342399.2050813232 J": {
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "enabled": true,
+        "selected": false
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "enabled": true,
+        "selected": false
+      },
+      "Residual tolerance assessment in joules": {
+        "role": "panel",
+        "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+        "enabled": true,
+        "selected": false
+      },
+      "Apply energy residual tolerance and assess ledger": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Simulation complete. Results are available.": {
+        "role": "status bar",
+        "enabled": true,
+        "selected": false
+      },
+      "Absolute simulation target time in seconds": {
+        "role": "entry",
+        "description": "target must be later than current simulation time",
+        "value": 3600.0,
+        "enabled": true,
+        "selected": false
+      },
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C": {
+        "role": "panel",
+        "enabled": true,
+        "selected": false
+      }
+    },
+    "after": {
+      "Show cumulative energy ledger": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show energy residual tolerance assessment": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy display units": {
+        "role": "panel",
+        "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+        "enabled": true,
+        "selected": false
+      },
+      "joules (J) selected for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": true
+      },
+      "Use watt-hours (Wh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Use kilowatt-hours (kWh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Current chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Terminal/load chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C": {
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire temp chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²": {
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire current density chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Selected sample values": {
+        "role": "panel",
+        "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+        "enabled": true,
+        "selected": false
+      },
+      "Outbound conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Outbound conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Return conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Return conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.": {
+        "role": "comment",
+        "enabled": true,
+        "selected": false
+      },
+      "Run energy ledger": {
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy ledger entries, values in J; stored in joules": {
+        "role": "list",
+        "enabled": true,
+        "selected": false
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+        "enabled": true,
+        "selected": false
+      },
+      "Load energy: 342399.2050813232 J": {
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "enabled": true,
+        "selected": false
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "enabled": true,
+        "selected": false
+      },
+      "Residual tolerance assessment in joules": {
+        "role": "panel",
+        "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+        "enabled": true,
+        "selected": false
+      },
+      "Apply energy residual tolerance and assess ledger": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Simulation complete. Results are available.": {
+        "role": "status bar",
+        "enabled": true,
+        "selected": false
+      },
+      "Absolute simulation target time in seconds": {
+        "role": "entry",
+        "description": "target must be later than current simulation time",
+        "value": 3600.0,
+        "enabled": true,
+        "selected": false
+      },
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C": {
+        "role": "panel",
+        "enabled": true,
+        "selected": false
+      }
+    }
+  },
+  "1000-after-pointer-cancel": {
+    "before_snapshot": "run1000-results-before.json",
+    "after_snapshot": "results-after-1000.json",
+    "node_count_before": 31,
+    "node_count_after": 31,
+    "equal": true,
+    "before": {
+      "Show cumulative energy ledger": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show energy residual tolerance assessment": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy display units": {
+        "role": "panel",
+        "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+        "enabled": true,
+        "selected": false
+      },
+      "joules (J) selected for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": true
+      },
+      "Use watt-hours (Wh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Use kilowatt-hours (kWh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Current chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Terminal/load chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C": {
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire temp chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²": {
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire current density chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Selected sample values": {
+        "role": "panel",
+        "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+        "enabled": true,
+        "selected": false
+      },
+      "Outbound conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Outbound conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Return conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Return conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.": {
+        "role": "comment",
+        "enabled": true,
+        "selected": false
+      },
+      "Run energy ledger": {
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy ledger entries, values in J; stored in joules": {
+        "role": "list",
+        "enabled": true,
+        "selected": false
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+        "enabled": true,
+        "selected": false
+      },
+      "Load energy: 342399.2050813232 J": {
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "enabled": true,
+        "selected": false
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "enabled": true,
+        "selected": false
+      },
+      "Residual tolerance assessment in joules": {
+        "role": "panel",
+        "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+        "enabled": true,
+        "selected": false
+      },
+      "Apply energy residual tolerance and assess ledger": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Simulation complete. Results are available.": {
+        "role": "status bar",
+        "enabled": true,
+        "selected": false
+      },
+      "Absolute simulation target time in seconds": {
+        "role": "entry",
+        "description": "target must be later than current simulation time",
+        "value": 3600.0,
+        "enabled": true,
+        "selected": false
+      },
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C": {
+        "role": "panel",
+        "enabled": true,
+        "selected": false
+      }
+    },
+    "after": {
+      "Show cumulative energy ledger": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show energy residual tolerance assessment": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy display units": {
+        "role": "panel",
+        "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+        "enabled": true,
+        "selected": false
+      },
+      "joules (J) selected for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": true
+      },
+      "Use watt-hours (Wh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Use kilowatt-hours (kWh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Current chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Terminal/load chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C": {
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire temp chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²": {
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire current density chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Selected sample values": {
+        "role": "panel",
+        "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+        "enabled": true,
+        "selected": false
+      },
+      "Outbound conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Outbound conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Return conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Return conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.": {
+        "role": "comment",
+        "enabled": true,
+        "selected": false
+      },
+      "Run energy ledger": {
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy ledger entries, values in J; stored in joules": {
+        "role": "list",
+        "enabled": true,
+        "selected": false
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+        "enabled": true,
+        "selected": false
+      },
+      "Load energy: 342399.2050813232 J": {
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "enabled": true,
+        "selected": false
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "enabled": true,
+        "selected": false
+      },
+      "Residual tolerance assessment in joules": {
+        "role": "panel",
+        "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+        "enabled": true,
+        "selected": false
+      },
+      "Apply energy residual tolerance and assess ledger": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Simulation complete. Results are available.": {
+        "role": "status bar",
+        "enabled": true,
+        "selected": false
+      },
+      "Absolute simulation target time in seconds": {
+        "role": "entry",
+        "description": "target must be later than current simulation time",
+        "value": 3600.0,
+        "enabled": true,
+        "selected": false
+      },
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C": {
+        "role": "panel",
+        "enabled": true,
+        "selected": false
+      }
+    }
+  },
+  "1256-after-keyboard-cancel": {
+    "before_snapshot": "run1256-results-before.json",
+    "after_snapshot": "results-after-1256.json",
+    "node_count_before": 31,
+    "node_count_after": 31,
+    "equal": true,
+    "before": {
+      "Show cumulative energy ledger": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show energy residual tolerance assessment": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy display units": {
+        "role": "panel",
+        "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+        "enabled": true,
+        "selected": false
+      },
+      "joules (J) selected for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": true
+      },
+      "Use watt-hours (Wh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Use kilowatt-hours (kWh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Current chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Terminal/load chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C": {
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire temp chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²": {
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire current density chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Selected sample values": {
+        "role": "panel",
+        "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+        "enabled": true,
+        "selected": false
+      },
+      "Outbound conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Outbound conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Return conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Return conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.": {
+        "role": "comment",
+        "enabled": true,
+        "selected": false
+      },
+      "Run energy ledger": {
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy ledger entries, values in J; stored in joules": {
+        "role": "list",
+        "enabled": true,
+        "selected": false
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+        "enabled": true,
+        "selected": false
+      },
+      "Load energy: 342399.2050813232 J": {
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "enabled": true,
+        "selected": false
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "enabled": true,
+        "selected": false
+      },
+      "Residual tolerance assessment in joules": {
+        "role": "panel",
+        "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+        "enabled": true,
+        "selected": false
+      },
+      "Apply energy residual tolerance and assess ledger": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Simulation complete. Results are available.": {
+        "role": "status bar",
+        "enabled": true,
+        "selected": false
+      },
+      "Absolute simulation target time in seconds": {
+        "role": "entry",
+        "description": "target must be later than current simulation time",
+        "value": 3600.0,
+        "enabled": true,
+        "selected": false
+      },
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C": {
+        "role": "panel",
+        "enabled": true,
+        "selected": false
+      }
+    },
+    "after": {
+      "Show cumulative energy ledger": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show energy residual tolerance assessment": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy display units": {
+        "role": "panel",
+        "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+        "enabled": true,
+        "selected": false
+      },
+      "joules (J) selected for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": true
+      },
+      "Use watt-hours (Wh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Use kilowatt-hours (kWh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Current chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Terminal/load chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C": {
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire temp chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²": {
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire current density chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Selected sample values": {
+        "role": "panel",
+        "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+        "enabled": true,
+        "selected": false
+      },
+      "Outbound conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Outbound conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Return conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Return conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.": {
+        "role": "comment",
+        "enabled": true,
+        "selected": false
+      },
+      "Run energy ledger": {
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy ledger entries, values in J; stored in joules": {
+        "role": "list",
+        "enabled": true,
+        "selected": false
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+        "enabled": true,
+        "selected": false
+      },
+      "Load energy: 342399.2050813232 J": {
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "enabled": true,
+        "selected": false
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "enabled": true,
+        "selected": false
+      },
+      "Residual tolerance assessment in joules": {
+        "role": "panel",
+        "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+        "enabled": true,
+        "selected": false
+      },
+      "Apply energy residual tolerance and assess ledger": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Simulation complete. Results are available.": {
+        "role": "status bar",
+        "enabled": true,
+        "selected": false
+      },
+      "Absolute simulation target time in seconds": {
+        "role": "entry",
+        "description": "target must be later than current simulation time",
+        "value": 3600.0,
+        "enabled": true,
+        "selected": false
+      },
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C": {
+        "role": "panel",
+        "enabled": true,
+        "selected": false
+      }
+    }
+  },
+  "1256-after-typed-then-keyboard-cancel": {
+    "before_snapshot": "run1256-results-before.json",
+    "after_snapshot": "results-after-retype-cancel-1256.json",
+    "node_count_before": 31,
+    "node_count_after": 31,
+    "equal": true,
+    "before": {
+      "Show cumulative energy ledger": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show energy residual tolerance assessment": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy display units": {
+        "role": "panel",
+        "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+        "enabled": true,
+        "selected": false
+      },
+      "joules (J) selected for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": true
+      },
+      "Use watt-hours (Wh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Use kilowatt-hours (kWh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Current chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Terminal/load chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C": {
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire temp chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²": {
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire current density chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Selected sample values": {
+        "role": "panel",
+        "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+        "enabled": true,
+        "selected": false
+      },
+      "Outbound conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Outbound conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Return conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Return conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.": {
+        "role": "comment",
+        "enabled": true,
+        "selected": false
+      },
+      "Run energy ledger": {
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy ledger entries, values in J; stored in joules": {
+        "role": "list",
+        "enabled": true,
+        "selected": false
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+        "enabled": true,
+        "selected": false
+      },
+      "Load energy: 342399.2050813232 J": {
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "enabled": true,
+        "selected": false
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "enabled": true,
+        "selected": false
+      },
+      "Residual tolerance assessment in joules": {
+        "role": "panel",
+        "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+        "enabled": true,
+        "selected": false
+      },
+      "Apply energy residual tolerance and assess ledger": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Simulation complete. Results are available.": {
+        "role": "status bar",
+        "enabled": true,
+        "selected": false
+      },
+      "Absolute simulation target time in seconds": {
+        "role": "entry",
+        "description": "target must be later than current simulation time",
+        "value": 3600.0,
+        "enabled": true,
+        "selected": false
+      },
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C": {
+        "role": "panel",
+        "enabled": true,
+        "selected": false
+      }
+    },
+    "after": {
+      "Show cumulative energy ledger": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show energy residual tolerance assessment": {
+        "role": "button",
+        "description": "Moves only the Results scroll position. It does not change the selected sample, simulation data, or viewport camera.",
+        "enabled": true,
+        "selected": false
+      },
+      "Sample 3600 of 3600 · t = 3600 s": {
+        "role": "panel",
+        "description": "Visible values are rounded; Show exact sample values reveals full precision.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy display units": {
+        "role": "panel",
+        "description": "Choose joules, watt-hours, or kilowatt-hours for cumulative energy readouts. This presentation conversion does not change joule-based storage, simulation accounting, residual tolerance inputs, or assessment results.",
+        "enabled": true,
+        "selected": false
+      },
+      "joules (J) selected for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": true
+      },
+      "Use watt-hours (Wh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Use kilowatt-hours (kWh) for energy display": {
+        "role": "radio button",
+        "enabled": true,
+        "selected": false
+      },
+      "Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Current chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Terminal/load chart, Battery terminal, Load, 3600 reports, 1–3600 s, displayed Y range: 47.77–47.84 V": {
+        "role": "panel",
+        "description": "Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 V and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Terminal/load chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire temp chart, Outbound · Cu AWG12, Return · Cu AWG12, 3600 reports, 1–3600 s, displayed Y range: 24.99–25.34 °C": {
+        "role": "panel",
+        "description": "Conductor temperatures are post-step values at each report time. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 °C and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire temp chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²": {
+        "role": "panel",
+        "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A/m² and the absolute values of the data minimum and maximum.",
+        "enabled": true,
+        "selected": false
+      },
+      "Show exact data details for Wire current density chart": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Selected sample values": {
+        "role": "panel",
+        "description": "Compact rounded electrical values, endpoint polarization voltage or disabled-branch state, end-of-step conductor temperatures, and lumped endpoint cross-section-average current-density magnitudes in amperes per square meter for the sample selected in the pinned Results navigation row. These magnitudes are not local current-density fields; local cylinder Jz is in the separate analytical preview. Interval energy totals are reported separately.",
+        "enabled": true,
+        "selected": false
+      },
+      "Outbound conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Outbound conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Outbound route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Return conventional current follows stored vertices, selected": {
+        "role": "radio button",
+        "description": "Maps positive discharge current along the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": true
+      },
+      "Return conventional current opposes stored vertex order": {
+        "role": "radio button",
+        "description": "Maps positive discharge current opposite to the saved vertex order of the Return route. Direction inference uses complete declared terminal attachments only and does not establish physical contact.",
+        "enabled": true,
+        "selected": false
+      },
+      "Assumes steady uniform current in an infinite solid cylinder; resistivity fixed at 20 °C. Local +Z is conventional current; electrons drift −Z. Bθ is self-field only; the other conductor/return path are omitted. Sr is outward-positive; negative means field energy enters wire. External electric field/Poynting flux unspecified. Read-only; no simulation, project, report, or ledger feedback.": {
+        "role": "comment",
+        "enabled": true,
+        "selected": false
+      },
+      "Run energy ledger": {
+        "role": "panel",
+        "description": "Stores inside the boundary: battery chemical reservoir and both wire thermal nodes. Load energy and battery internal-resistance heat leave. Net wire-to-ambient convection is signed; negative values mean heat enters from ambient. These are cumulative run totals at simulation time 3.60000000000000000e3 seconds. Selecting a different retained report sample does not change this ledger. Ledger energy values are displayed in joules; their stored values and all tolerance calculations remain in joules.",
+        "enabled": true,
+        "selected": false
+      },
+      "Energy ledger entries, values in J; stored in joules": {
+        "role": "list",
+        "enabled": true,
+        "selected": false
+      },
+      "Polarization-capacitor stored energy change: 0 J": {
+        "role": "list item",
+        "description": "Signed change in 0.5 Cp Vp² inside the accounting boundary: positive means stored energy increased; negative means it decreased.",
+        "enabled": true,
+        "selected": false
+      },
+      "Load energy: 342399.2050813232 J": {
+        "role": "list item",
+        "description": "Positive means energy is delivered across the boundary to the external resistive load.",
+        "enabled": true,
+        "selected": false
+      },
+      "Numerical residual: 0.000000008961194453149801 J": {
+        "role": "list item",
+        "description": "Residual equals battery chemical decrease minus battery internal-resistance heat, polarization-resistor heat, signed polarization-capacitor stored-energy change, load energy, wire stored-heat change, and signed wire-to-ambient heat. Positive means the decrease exceeds the accounted transfers and storage change; negative means they exceed the decrease. This is numerical imbalance, not a physical energy transfer.",
+        "enabled": true,
+        "selected": false
+      },
+      "Residual tolerance assessment in joules": {
+        "role": "panel",
+        "description": "The absolute tolerance, residual, scale, allowed bound, and assessment remain in joules regardless of the selected ledger display unit. Tolerance inputs and assessment values stay in joules, regardless of the energy display selection.",
+        "enabled": true,
+        "selected": false
+      },
+      "Apply energy residual tolerance and assess ledger": {
+        "role": "button",
+        "enabled": true,
+        "selected": false
+      },
+      "Simulation complete. Results are available.": {
+        "role": "status bar",
+        "enabled": true,
+        "selected": false
+      },
+      "Absolute simulation target time in seconds": {
+        "role": "entry",
+        "description": "target must be later than current simulation time",
+        "value": 3600.0,
+        "enabled": true,
+        "selected": false
+      },
+      "FINAL WIRE TEMP · Outbound wire temperature 25.33 °C · Return wire temperature 25.33 °C": {
+        "role": "panel",
+        "enabled": true,
+        "selected": false
+      }
+    }
+  }
+}

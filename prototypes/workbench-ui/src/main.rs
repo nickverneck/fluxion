@@ -20239,8 +20239,9 @@ fn terminal_location_editor(
     let apply_button = div()
         .flex_1()
         .min_w(px(0.0))
-        .px_2()
+        .px_1()
         .py_1()
+        .whitespace_nowrap()
         .rounded_md()
         .border_1()
         .border_color(rgb(if apply_enabled { ACCENT } else { BORDER }))
@@ -20290,14 +20291,20 @@ fn terminal_location_editor(
                     }
                 }))
         })
-        .child("Apply");
+        .child(
+            div()
+                .debug_selector(|| "terminal-location-apply-label".to_owned())
+                .whitespace_nowrap()
+                .child("Apply"),
+        );
     let cancel_focus_for_click = cancel_focus.clone();
     let cancel_action_scroll_target = action_scroll_target.clone();
     let cancel_button = div()
         .flex_1()
         .min_w(px(0.0))
-        .px_2()
+        .px_1()
         .py_1()
+        .whitespace_nowrap()
         .rounded_md()
         .border_1()
         .border_color(rgb(BORDER))
@@ -20329,7 +20336,12 @@ fn terminal_location_editor(
                 window.prevent_default();
             }
         }))
-        .child("Cancel");
+        .child(
+            div()
+                .debug_selector(|| "terminal-location-cancel-label".to_owned())
+                .whitespace_nowrap()
+                .child("Cancel"),
+        );
     let bounds_scroll_target = action_scroll_target.clone();
     let mut actions = div()
         .w_full()
@@ -20355,8 +20367,9 @@ fn terminal_location_editor(
         let remove_button = div()
             .flex_1()
             .min_w(px(0.0))
-            .px_2()
+            .px_1()
             .py_1()
+            .whitespace_nowrap()
             .rounded_md()
             .border_1()
             .border_color(rgb(if remove_enabled { ORANGE } else { BORDER }))
@@ -20396,7 +20409,12 @@ fn terminal_location_editor(
                         }
                     }))
             })
-            .child("Remove");
+            .child(
+                div()
+                    .debug_selector(|| "terminal-location-remove-label".to_owned())
+                    .whitespace_nowrap()
+                    .child("Remove"),
+            );
         actions = actions.child(remove_button);
     }
     actions = actions.child(cancel_button);
@@ -40875,6 +40893,28 @@ mod project_picker_tests {
         );
     }
 
+    fn assert_terminal_action_labels_single_line(
+        visual: &mut gpui::VisualTestContext,
+        size: &str,
+    ) {
+        let apply = visual
+            .debug_bounds("terminal-location-apply-label")
+            .expect("Apply label has painted bounds");
+        assert!(apply.size.height.0 > 0.0, "Apply label is visible at {size}");
+        for (label, selector) in [
+            ("Remove", "terminal-location-remove-label"),
+            ("Cancel", "terminal-location-cancel-label"),
+        ] {
+            let bounds = visual
+                .debug_bounds(selector)
+                .unwrap_or_else(|| panic!("{label} label has painted bounds at {size}"));
+            assert!(
+                (bounds.size.height.0 - apply.size.height.0).abs() <= 1.0,
+                "{label} remains on one text line at {size}: {bounds:?} vs Apply {apply:?}"
+            );
+        }
+    }
+
     fn temporary_project_path(label: &str) -> PathBuf {
         static NEXT_PATH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         std::env::temp_dir().join(format!(
@@ -42690,6 +42730,10 @@ mod project_picker_tests {
                         .unwrap_or_else(|| panic!("{selector} is painted while a draft is active"));
                     assert_target_fully_visible_2d(bounds, properties, selector);
                 }
+                assert_terminal_action_labels_single_line(
+                    visual,
+                    &format!("{width}×{height}"),
+                );
 
                 let (
                     selected_before,
@@ -42785,6 +42829,10 @@ mod project_picker_tests {
                         .unwrap_or_else(|| panic!("{selector} remains painted at the intermediate"));
                     assert_target_fully_visible_2d(bounds, properties, selector);
                 }
+                assert_terminal_action_labels_single_line(
+                    visual,
+                    &format!("{width}×{height} at saved-value intermediate"),
+                );
 
                 // The replacement value finishes after passing through the
                 // saved value. A render at 0.12 must not consume Load B.
