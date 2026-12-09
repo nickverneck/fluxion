@@ -1,0 +1,4 @@
+PID 1117524: first shell-background launch briefly mapped as native Wayland, then was absent before the first AT-SPI query; no wait status or process log was available.
+PID 1117687: managed session launch remained mapped through the Open click/file chooser capture, then the command session reported exit code 143 (SIGTERM); stdout/stderr were empty. The timing is correlated with Open/portal interaction, but the sender/cause of SIGTERM was not established.
+PID 1119339: second detached launch was mapped in the initial compositor snapshot, then absent before any test input; no wait status was available.
+No V5 fixture was loaded and no V2 route or terminal pick occurred. Per coordinator direction, no more app launches were attempted.

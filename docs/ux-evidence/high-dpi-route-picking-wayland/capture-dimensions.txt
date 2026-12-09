@@ -1,0 +1,3 @@
+initial-1000x700.png: 1250x875 PNG pixels; Hyprland logical client 1000x700 at scale 1.25.
+open-dialog-1000x700.png: 1250x875 PNG pixels; file chooser obscures the application viewport.
+Internal wgpu backing-buffer size was not directly observable.

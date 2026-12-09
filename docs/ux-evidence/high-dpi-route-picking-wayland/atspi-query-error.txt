@@ -1,0 +1,1 @@
+AT-SPI query failed twice: Workbench PID was absent from the AT-SPI desktop tree. Toolkit accessibility was temporarily set true for the attempt and then restored to false; screen-reader-enabled remained false. No app tree was available for verified role/name/focus assertions.

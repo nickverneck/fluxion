@@ -1,0 +1,3 @@
+b5adbfe6bdf12571574ccb200b1c73b441fb944b88c9c696a19810118ff3e7db  prototypes/workbench-ui/src/main.rs
+26ce57284b3b8d2aecd0e018a3f841936a48ec5fa6d16c12ca94e291f91743ba  docs/ux-evidence/high-dpi-route-picking-wayland/fixture-all-anchors-v5.json
+cfed6e6929212de3e8f65d888b247befa1e5d5fdc0999818de5d9936c412cdf8  prototypes/workbench-ui/target/release/electrocad-workbench-prototype
