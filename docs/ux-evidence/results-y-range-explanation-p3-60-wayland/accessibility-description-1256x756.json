@@ -1,0 +1,48 @@
+{
+  "size": "1256x756",
+  "visible_caption_literal_exported_as_text": false,
+  "caption_accessibility_nodes": [],
+  "density_chart_accessible_node": {
+    "name": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+    "role": "panel",
+    "children": 1,
+    "actions": [],
+    "states": {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "showing": true,
+      "focusable": true,
+      "visible": true
+    },
+    "extents": [
+      244,
+      -71,
+      712,
+      314
+    ],
+    "description": "Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate."
+  },
+  "expanded_chart_detail_nodes_with_padding_rule": [
+    {
+      "name": "Wire current density chart. 3600 report samples. Series: Outbound · Cu AWG12 · average, Return · Cu AWG12 · average. Data time range: 1–3600 s. Displayed time axis: 1–3600 s. Displayed Y axis range: 571817.9282489502–632010.0269063985 A/m². The X axis expands by 0.5 s on each side whenever data time bounds coincide. The displayed Y range uses 5% of the data span for varying values; near-constant values use 5% of max magnitude floored at 1 A/m². The rendered curve uses a min/max envelope of actual report samples; every report remains retained for sample inspection. Each series is the report endpoint magnitude |I| divided by the corresponding conductor's nominal bare AWG area. This is a lumped cross-section average with no direction or spatial field; the local infinite-cylinder Jz preview is separate.",
+      "role": "paragraph",
+      "children": 0,
+      "actions": [],
+      "states": {
+        "focused": false,
+        "selected": false,
+        "enabled": true,
+        "showing": true,
+        "focusable": false,
+        "visible": true
+      },
+      "extents": [
+        244,
+        255,
+        712,
+        168
+      ]
+    }
+  ]
+}

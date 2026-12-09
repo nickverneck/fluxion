@@ -1,0 +1,16 @@
+{
+  "project_title": "ElectroCAD - 48 V discharge bench",
+  "run_status": "Complete · reached t = 3600.000 s",
+  "selected_sample": "Sample 3599 of 3600 · t = 3599 s",
+  "report_count": "Wire current density chart, Outbound · Cu AWG12 · average, Return · Cu AWG12 · average, 3600 reports, 1–3600 s, displayed Y range: 5.7e5–6.3e5 A/m²",
+  "ledger_entries": [
+    "Battery chemical decrease: 344147.72773962107 J",
+    "Battery internal-resistance heat: 1142.338527279642 J",
+    "Battery polarization-resistor heat: 0 J",
+    "Polarization-capacitor stored energy change: 0 J",
+    "Load energy: 342701.5581839193 J",
+    "Wire stored heat · aggregate: 14.827233644932315 J",
+    "Net wire-to-ambient convection · aggregate: 289.0037948069944 J",
+    "Numerical residual: -0.00000002976059931825148 J"
+  ]
+}

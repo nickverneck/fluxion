@@ -1,0 +1,12 @@
+{
+  "app_process_closed_without_saving": true,
+  "active_workspace_unchanged": true,
+  "monitor_configuration_unchanged": true,
+  "cursor_position_unchanged": true,
+  "original_clients_present": true,
+  "toolkit_accessibility_restored": true,
+  "screen_reader_preference_restored": true,
+  "atspi_enabled_state_restored": true,
+  "workspace_note": "The existing Chrome client and workspace remained; its title quote updated from 7,228.50 to 7,223.75 during the review.",
+  "result": "restored"
+}

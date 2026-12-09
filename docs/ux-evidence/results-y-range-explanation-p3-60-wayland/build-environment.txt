@@ -1,0 +1,3 @@
+Executable: /home/nick/dev/fluxion/target/workbench-ui/debug/electrocad-workbench-prototype
+Build: cargo +1.97.1 build --manifest-path prototypes/workbench-ui/Cargo.toml --bin electrocad-workbench-prototype
+CARGO_TARGET_DIR: /home/nick/dev/fluxion/target/workbench-ui

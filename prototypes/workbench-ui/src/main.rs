@@ -26384,12 +26384,20 @@ fn results_panel(
                     "Charts show a min/max envelope of actual samples. All reports retained.",
                 ))
             })
+            .child(
+                div()
+                    .flex_none()
+                    .text_xs()
+                    .text_color(rgb(MUTED))
+                    .id("results-y-range-explanation")
+                    .debug_selector(|| "results-y-range-explanation".to_owned())
+                    .child(
+                        "Y* is the displayed axis range after plot padding: 5% of data span, or 5% of max magnitude floored at 1 unit for near-constant data.",
+                    ),
+            )
             .child(charts)
             .child(current_density_chart_row)
             .child(chart_details)
-            .child(div().flex_none().text_xs().text_color(rgb(MUTED)).child(
-                "Y* is the displayed axis range after plot padding: 5% of data span, or 5% of max magnitude floored at 1 unit for near-constant data.",
-            ))
             .child(sample_inspector)
             .child(magnetic_probe)
             .child(round_conductor_preview)
@@ -37211,6 +37219,66 @@ mod results_disclosure_focus_layout_tests {
     fn results_chart_groups_keep_focus_visible_at_compact_and_wide_sizes() {
         for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
             check_chart_group_focus_at_size(width, height);
+        }
+    }
+
+    #[gpui::test]
+    fn results_y_range_explanation_is_fully_visible_before_charts_at_compact_and_wide_sizes() {
+        for (width, height) in [(1_000.0, 700.0), (1_256.0, 756.0)] {
+            let mut app = TestAppContext::single();
+            let (view, mut visual) = app.add_window_view(Workbench::new);
+            visual.simulate_resize(size(px(width), px(height)));
+            draw(&mut visual);
+
+            let result = completed_result();
+            visual.update(|_, cx| {
+                view.update(cx, |workbench, cx| {
+                    workbench.run = DeliveredRun {
+                        result: Some(result),
+                        status: "Complete · reached t = 1.000 s".to_owned(),
+                        ..Default::default()
+                    };
+                    workbench.show_results = true;
+                    cx.notify();
+                })
+            });
+            draw_settled(&mut visual);
+
+            let explanation = visual
+                .debug_bounds("results-y-range-explanation")
+                .expect("Y-range explanation has painted bounds");
+            let chart_row = visual
+                .debug_bounds("results-current-chart")
+                .expect("current chart has painted bounds");
+            let density_chart = visual
+                .debug_bounds("results-current-density-chart")
+                .expect("current-density chart has painted bounds");
+            let density_graph = visual
+                .debug_bounds("results-chart-graph-3")
+                .expect("current-density graph region has painted bounds");
+            let viewport = visual.update(|_, cx| view.read(cx).results_scroll.bounds());
+            let explanation_bottom = explanation.origin.y.0 + explanation.size.height.0;
+            let viewport_bottom = viewport.origin.y.0 + viewport.size.height.0;
+
+            assert!(
+                explanation.origin.y.0 >= viewport.origin.y.0 - 0.5
+                    && explanation_bottom <= viewport_bottom + 0.5,
+                "Y-range explanation is fully visible at the initial Results scroll position at {width}×{height}: {explanation:?} vs {viewport:?}"
+            );
+            assert!(
+                explanation_bottom <= chart_row.origin.y.0 + 0.5,
+                "Y-range explanation precedes the chart row at {width}×{height}: {explanation:?} vs {chart_row:?}"
+            );
+            assert!(
+                density_chart.size.height.0 >= 100.0
+                    && (density_graph.size.height.0 - 100.0).abs() < 0.5,
+                "relocating the explanation preserves the density chart's 100 px graph at {width}×{height}: {density_chart:?}, {density_graph:?}"
+            );
+
+            if let Some(tree) = visual.update(|window, _| window.debug_a11y_tree_json()) {
+                assert!(tree.contains("Y* is the displayed axis range after plot padding"));
+                assert!(tree.contains("5% of max magnitude floored at 1 unit"));
+            }
         }
     }
 }
