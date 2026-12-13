@@ -5569,7 +5569,7 @@ mod tests {
         let expected_source_current = -expected_positive_resistor_current;
 
         close(target_diode_current, -9.999_908_752_323_474e-13, 2.0e-27);
-        close(target_negative_voltage, -0.300_000_000_017_999_84, 2.0e-15);
+        close(target_negative_voltage, -0.300_000_000_017_999_8, 2.0e-15);
         close(target_positive_voltage, 0.399_999_999_982_000_16, 2.0e-15);
         close(sink_current, 9.999_808_752_323_51e-13, 2.0e-27);
         close(expected_negative_voltage, target_negative_voltage, 2.0e-12);
@@ -7685,8 +7685,17 @@ mod tests {
 
     #[test]
     fn solves_two_divider_shockley_bridge_across_source_polarities() {
+        check_two_divider_shockley_bridge(0.0);
+    }
+
+    #[test]
+    fn solves_two_divider_shockley_bridge_with_series_resistance() {
+        check_two_divider_shockley_bridge(1_000.0);
+    }
+
+    fn check_two_divider_shockley_bridge(series_ohms: f64) {
         // Test-only DC reference for two grounded 1 kΩ / 1 kΩ dividers joined
-        // by one ideal fixed-300 K Shockley diode oriented A -> B. Each
+        // by one fixed-300 K Shockley diode oriented A -> B. Each
         // divider reduces to a 500 Ω Thevenin resistance and a source voltage
         // equal to half its ideal-source voltage. The scalar bisection below
         // does not use Circuit, MNA assembly, or Newton iteration.
@@ -7700,9 +7709,9 @@ mod tests {
             let thevenin_a = source_a * 0.5;
             let thevenin_b = source_b * 0.5;
             let delta = thevenin_a - thevenin_b;
-            let residual = |diode_voltage: f64| {
-                saturation_current * (diode_voltage / thermal_voltage).exp_m1()
-                    - (delta - diode_voltage) / (2.0 * divider_thevenin_resistance)
+            let residual = |junction_voltage: f64| {
+                saturation_current * (junction_voltage / thermal_voltage).exp_m1()
+                    - (delta - junction_voltage) / (2.0 * divider_thevenin_resistance + series_ohms)
             };
             let [mut lower, mut upper] = bracket;
             assert!(residual(lower) < 0.0 && residual(upper) > 0.0);
@@ -7714,9 +7723,9 @@ mod tests {
                     lower = midpoint;
                 }
             }
-            let expected_diode_voltage = lower + 0.5 * (upper - lower);
+            let expected_junction_voltage = lower + 0.5 * (upper - lower);
             let expected_diode_current =
-                saturation_current * (expected_diode_voltage / thermal_voltage).exp_m1();
+                saturation_current * (expected_junction_voltage / thermal_voltage).exp_m1();
             let expected_a = thevenin_a - expected_diode_current * divider_thevenin_resistance;
             let expected_b = thevenin_b + expected_diode_current * divider_thevenin_resistance;
             let expected_top_a = (source_a - expected_a) / resistance;
@@ -7726,13 +7735,24 @@ mod tests {
 
             // Pin the independent reference values as well as the topology
             // relations, so a shared sign or reduction error cannot self-pass.
-            if delta > 0.0 {
-                close(expected_diode_voltage, 0.480_760_461_630_360_7, 2.0e-15);
+            // Nonzero-Rs pins use 55-digit decimal bisection of
+            // Vj + 2000 Ω * I(Vj) = Δ. Allow f64 rounding in exp_m1
+            // and the bracket endpoints, including reverse saturation.
+            if series_ohms > 0.0 {
+                if delta > 0.0 {
+                    close(expected_junction_voltage, 0.465_881_198_707_452_7, 2.0e-15);
+                    close(expected_diode_current, 6.705_940_064_627_367e-5, 2.0e-18);
+                } else {
+                    close(expected_junction_voltage, -0.599_999_998, 2.0e-15);
+                    close(expected_diode_current, -9.999_999_999_167_386e-13, 1.0e-24);
+                }
+            } else if delta > 0.0 {
+                close(expected_junction_voltage, 0.480_760_461_630_360_7, 2.0e-15);
                 close(expected_diode_current, 1.192_395_383_696_39e-4, 2.0e-18);
                 close(expected_a, 0.640_380_230_815_180_5, 2.0e-15);
                 close(expected_b, 0.159_619_769_184_819_5, 2.0e-15);
             } else {
-                close(expected_diode_voltage, -0.599_999_999, 2.0e-15);
+                close(expected_junction_voltage, -0.599_999_999, 2.0e-15);
                 close(expected_diode_current, -9.999_999_999_17e-13, 1.0e-24);
                 close(expected_a, 0.100_000_000_5, 2.0e-15);
                 close(expected_b, 0.699_999_999_5, 2.0e-15);
@@ -7798,6 +7818,20 @@ mod tests {
                         .unwrap();
                 };
                 let add_diode = |circuit: &mut Circuit| {
+                    if series_ohms > 0.0 {
+                        circuit
+                            .add_shockley_diode_with_series_resistance(
+                                "DAB",
+                                node_a.clone(),
+                                node_b.clone(),
+                                amps(saturation_current),
+                                1.0,
+                                kelvins(temperature_k),
+                                ohms(series_ohms),
+                            )
+                            .unwrap();
+                        return;
+                    }
                     circuit
                         .add_shockley_diode(
                             "DAB",
@@ -7839,7 +7873,10 @@ mod tests {
 
                     close(actual_a, expected_a, 2.0e-12);
                     close(actual_b, expected_b, 2.0e-12);
-                    close(actual_a - actual_b, expected_diode_voltage, 2.0e-12);
+                    // Allow 2 pV for node subtraction and Newton rounding,
+                    // equivalent to 2 fA across the 1 kΩ divider pair.
+                    let junction_voltage = actual_a - actual_b - actual_diode_current * series_ohms;
+                    close(junction_voltage, expected_junction_voltage, 2.0e-12);
                     close(actual_diode_current, expected_diode_current, 2.0e-15);
                     close(r_top_a, expected_top_a, 2.0e-12);
                     close(r_bottom_a, expected_bottom_a, 2.0e-12);
