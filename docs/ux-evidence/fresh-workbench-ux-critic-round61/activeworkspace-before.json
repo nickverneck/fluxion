@@ -1,0 +1,14 @@
+{
+    "address": "4",
+    "id": 4,
+    "type": "normal",
+    "name": "4",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 0,
+    "hasfullscreen": false,
+    "lastwindow": "0x0",
+    "lastwindowtitle": "",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+}

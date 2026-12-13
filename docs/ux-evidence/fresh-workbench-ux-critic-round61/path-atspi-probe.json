@@ -1,0 +1,14 @@
+{
+  "window_size": [
+    1000,
+    700
+  ],
+  "client_class": "com.electrocad.workbench",
+  "xwayland": false,
+  "name": "ElectroCAD project file path",
+  "role": "entry",
+  "description": "Type a path to a versioned .json project file. Relative paths resolve from the application's working directory. Use Left/Right, Home/End, Shift+arrows, Ctrl+A, and clipboard shortcuts to edit.",
+  "text_character_count": 78,
+  "text": "docs/ux-evidence/fresh-workbench-ux-critic-round61/fixture-all-anchors-v5.json",
+  "value_interface_present": false
+}

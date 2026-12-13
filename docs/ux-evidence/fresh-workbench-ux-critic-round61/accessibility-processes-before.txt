@@ -1,0 +1,4 @@
+718973 /usr/lib/at-spi-bus-launcher
+718979 /usr/bin/dbus-broker-launch --config-file=/usr/share/defaults/at-spi2/accessibility.conf --scope user
+718981 /usr/lib/at-spi2-registryd --use-gnome-session
+1238018 /usr/bin/bash -c gsettings get org.gnome.desktop.interface toolkit-accessibility > docs/ux-evidence/fresh-workbench-ux-critic-round61/toolkit-accessibility-before.txt; gsettings get org.gnome.desktop.a11y.applications screen-reader-enabled > docs/ux-evidence/fresh-workbench-ux-critic-round61/screen-reader-before.txt; busctl --user get-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled > docs/ux-evidence/fresh-workbench-ux-critic-round61/atspi-status-before.txt; pgrep -af 'at-spi|orca' > docs/ux-evidence/fresh-workbench-ux-critic-round61/accessibility-processes-before.txt || true

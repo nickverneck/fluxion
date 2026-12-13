@@ -1,0 +1,14 @@
+{
+    "address": "1",
+    "id": 1,
+    "type": "normal",
+    "name": "1",
+    "monitor": "FALLBACK",
+    "monitorID": 0,
+    "windows": 3,
+    "hasfullscreen": false,
+    "lastwindow": "0x55ad23078500",
+    "lastwindowtitle": "Enter your one-time password to log in - Google Chrome",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+}
