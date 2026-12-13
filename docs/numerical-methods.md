@@ -410,6 +410,20 @@ iteration was accepted, alongside the configured update tolerances and
 dimensionless componentwise backward-error tolerance. A line-search failure
 also records the number of candidate trials, final attempted scale, and
 backtracking limit. Iteration-limit errors have no line-search failure record.
+Both failure classes also report the row with maximum componentwise backward
+error in the original nonlinear equations, its zero-based unpermuted MNA row
+and KCL-node or voltage-source identity, signed `b-Ax` residual and
+componentwise scale in amperes or volts. For a nonlinear row, the scale sums
+the magnitudes of its original equation terms and the right-hand-side
+magnitude; it is not a tangent-matrix `|A*x|` scale. Eta is the signed
+residual's magnitude divided by this scale. Iteration-limit diagnostics refer
+to the final current iterate. A line-search failure refers to its last finite
+rejected trial. Recoverable diode range errors are backtracked with decreasing
+step fractions toward the current, already evaluable iterate. If no finite
+candidate is found, the solver returns the diode-specific range error instead
+of a line-search failure; therefore a line-search failure cannot end on an
+unevaluable diode trial in the current model. These diagnostics localize a
+backward-error failure, but do not estimate forward voltage/current error.
 The diagnostics do not expose a failed state as a solution, estimate matrix
 rank, prove singularity, or determine whether a finite nonlinear root exists.
 Backward-Euler transient wrappers preserve this same DC diagnostic payload.

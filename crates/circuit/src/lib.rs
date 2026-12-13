@@ -348,6 +348,22 @@ struct NonlinearResidualMetrics {
     rms_scaled_residual: f64,
 }
 
+struct AcceptedNonlinearTrial {
+    state: Vec<f64>,
+    rows: Vec<NonlinearResidualRow>,
+    metrics: NonlinearResidualMetrics,
+    voltage_update: f64,
+    current_update: f64,
+}
+
+enum LastFailedNonlinearEvaluation {
+    CurrentIterate,
+    LineSearchTrial {
+        rows: Vec<NonlinearResidualRow>,
+        step_scale: f64,
+    },
+}
+
 impl NonlinearResidualMetrics {
     fn from_row_errors(row_errors: impl IntoIterator<Item = f64>) -> Self {
         let row_errors: Vec<_> = row_errors.into_iter().collect();
@@ -419,8 +435,7 @@ impl NonlinearResidualMetrics {
         let mut componentwise_errors = Vec::with_capacity(rows.len());
         let mut absolute_residuals = Vec::with_capacity(rows.len());
         for (row, denominator) in rows.iter().zip(frozen_scales) {
-            if !row.absolute_residual.is_finite()
-                || row.absolute_residual < 0.0
+            if !row.signed_residual.is_finite()
                 || !row.componentwise_scale.is_finite()
                 || row.componentwise_scale < 0.0
                 || !denominator.is_finite()
@@ -428,17 +443,18 @@ impl NonlinearResidualMetrics {
             {
                 return Err(CircuitError::NonFiniteAssembledSystem);
             }
+            let absolute_residual = row.signed_residual.abs();
             let error = if row.componentwise_scale == 0.0 {
-                if row.absolute_residual == 0.0 {
+                if absolute_residual == 0.0 {
                     0.0
                 } else {
                     f64::INFINITY
                 }
             } else {
-                row.absolute_residual / row.componentwise_scale
+                absolute_residual / row.componentwise_scale
             };
             componentwise_errors.push(error);
-            absolute_residuals.push(row.absolute_residual);
+            absolute_residuals.push(absolute_residual);
         }
         Self::from_row_errors(componentwise_errors)
             .with_scaled_residual(absolute_residuals, frozen_scales)
@@ -468,7 +484,8 @@ fn stable_rms(values: &[f64]) -> f64 {
 
 #[derive(Clone, Copy, Debug)]
 struct NonlinearResidualRow {
-    absolute_residual: f64,
+    /// Signed original-equation residual using `b - A*x`.
+    signed_residual: f64,
     componentwise_scale: f64,
 }
 
@@ -515,8 +532,7 @@ fn frozen_nonlinear_merit_scales(
 ) -> Result<Vec<f64>, CircuitError> {
     if kcl_row_count > rows.len()
         || rows.iter().any(|row| {
-            !row.absolute_residual.is_finite()
-                || row.absolute_residual < 0.0
+            !row.signed_residual.is_finite()
                 || !row.componentwise_scale.is_finite()
                 || row.componentwise_scale < 0.0
         })
@@ -635,7 +651,7 @@ impl DcNewtonOptions {
 /// These values explain iteration and line-search progress; they do not
 /// identify matrix rank, prove singularity, or establish whether a finite
 /// nonlinear root exists.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DcNewtonFailureDiagnostics {
     /// Maximum node-voltage update from the last accepted iteration, if any.
     /// This is an absolute difference in volts, not the unscaled Newton target.
@@ -654,6 +670,89 @@ pub struct DcNewtonFailureDiagnostics {
     /// Details for the final line-search failure iteration, or `None` when
     /// termination occurred at the iteration limit after accepted updates.
     pub line_search: Option<DcNewtonLineSearchDiagnostics>,
+    /// Worst componentwise residual among the original nonlinear MNA rows at
+    /// the reported iterate or final evaluable line-search trial.
+    pub worst_original_equation: Option<Box<DcNewtonWorstResidualRow>>,
+}
+
+/// Identity of a row in the original, unpermuted nonlinear MNA equations.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum DcNewtonResidualLocation {
+    /// Kirchhoff current law at this non-ground node.
+    Kcl(NodeId),
+    /// Ideal voltage-source constraint identified by its element ID.
+    VoltageConstraint(String),
+}
+
+impl DcNewtonResidualLocation {
+    const fn kind(&self) -> MnaResidualRowKind {
+        match self {
+            Self::Kcl(_) => MnaResidualRowKind::Kcl,
+            Self::VoltageConstraint(_) => MnaResidualRowKind::VoltageConstraint,
+        }
+    }
+}
+
+/// Which nonlinear state was used to evaluate a failure residual.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum DcNewtonResidualEvaluation {
+    /// The current iterate, which is the last accepted state when a line
+    /// search failed or the final state when the iteration limit was reached.
+    CurrentIterate,
+    /// A finite candidate from the failed line search, identified by its
+    /// fraction of the full Newton update.
+    LineSearchTrial { step_scale: f64 },
+}
+
+/// Worst original-equation residual row attached to a nonlinear DC failure.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DcNewtonWorstResidualRow {
+    /// Zero-based row index in original MNA order, before sparse-backend
+    /// pivoting or permutation.
+    pub row: usize,
+    /// KCL node or voltage-source constraint represented by this row.
+    pub location: DcNewtonResidualLocation,
+    /// State at which the original nonlinear equation was reevaluated.
+    pub evaluation: DcNewtonResidualEvaluation,
+    /// Signed residual using `b - A*x`, in amperes for KCL or volts for a
+    /// voltage constraint.
+    pub residual: MnaResidualValue,
+    /// Componentwise scale formed by summing the magnitudes of the original
+    /// nonlinear equation terms and the right-hand-side magnitude, in the
+    /// same unit as the signed residual.
+    pub scale: MnaResidualValue,
+    /// Dimensionless componentwise backward error for this row. This is not
+    /// a forward voltage or current error estimate.
+    pub componentwise_backward_error: f64,
+}
+
+impl fmt::Display for DcNewtonWorstResidualRow {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let unit = match self.location.kind() {
+            MnaResidualRowKind::Kcl => "A",
+            MnaResidualRowKind::VoltageConstraint => "V",
+        };
+        let location = match &self.location {
+            DcNewtonResidualLocation::Kcl(node) => format!("KCL at node {node}"),
+            DcNewtonResidualLocation::VoltageConstraint(source_id) => {
+                format!("voltage constraint {source_id:?}")
+            }
+        };
+        let evaluation = match self.evaluation {
+            DcNewtonResidualEvaluation::CurrentIterate => "current iterate".to_owned(),
+            DcNewtonResidualEvaluation::LineSearchTrial { step_scale } => {
+                format!("line-search trial at scale {step_scale:e}")
+            }
+        };
+        write!(
+            f,
+            "worst original-equation row {location} (row {}, {evaluation}): b-Ax={:e} {unit}, scale={:e} {unit}, componentwise eta={:e}",
+            self.row,
+            self.residual.get(),
+            self.scale.get(),
+            self.componentwise_backward_error
+        )
+    }
 }
 
 /// Candidate-trial details for a nonlinear DC line-search failure.
@@ -674,6 +773,7 @@ impl DcNewtonFailureDiagnostics {
         options: DcNewtonOptions,
         last_accepted_updates: Option<(f64, f64)>,
         line_search: Option<DcNewtonLineSearchDiagnostics>,
+        worst_original_equation: Option<Box<DcNewtonWorstResidualRow>>,
     ) -> Self {
         let (voltage_update, current_update) = last_accepted_updates
             .map(|(voltage, current)| {
@@ -692,6 +792,7 @@ impl DcNewtonFailureDiagnostics {
             absolute_current_tolerance: options.absolute_current_tolerance,
             componentwise_backward_error_tolerance: options.componentwise_backward_error_tolerance,
             line_search,
+            worst_original_equation,
         }
     }
 }
@@ -720,9 +821,13 @@ impl fmt::Display for DcNewtonFailureDiagnostics {
                 line_search.attempted_trials,
                 line_search.last_attempted_scale,
                 line_search.maximum_backtracking_steps
-            ),
-            None => f.write_str("; line-search details unavailable at iteration limit"),
+            )?,
+            None => f.write_str("; line-search details unavailable at iteration limit")?,
         }
+        if let Some(row) = &self.worst_original_equation {
+            write!(f, "; {row}")?;
+        }
+        Ok(())
     }
 }
 
@@ -1240,8 +1345,9 @@ impl Circuit {
         let initial_rows =
             self.nonlinear_residual_rows(&node_indices, &voltage_source_rows, &state)?;
         let merit_scales = frozen_nonlinear_merit_scales(&initial_rows, node_count)?;
+        let mut current_rows = initial_rows;
         let mut residual =
-            NonlinearResidualMetrics::from_equation_rows(&initial_rows, &merit_scales)?;
+            NonlinearResidualMetrics::from_equation_rows(&current_rows, &merit_scales)?;
         let mut last_accepted_updates: Option<(f64, f64)> = None;
 
         for iteration in 1..=options.max_iterations {
@@ -1268,8 +1374,9 @@ impl Circuit {
             } else {
                 1.0
             };
-            let mut accepted: Option<(Vec<f64>, NonlinearResidualMetrics, f64, f64)> = None;
+            let mut accepted: Option<AcceptedNonlinearTrial> = None;
             let mut last_trial_error: Option<f64> = None;
+            let mut last_failure_evaluation = LastFailedNonlinearEvaluation::CurrentIterate;
             let mut last_physical_error = None;
             let mut had_valid_trial = false;
             let mut attempted_trials = 0;
@@ -1305,6 +1412,11 @@ impl Circuit {
                                 // Backtrack and retain the original equation
                                 // gates instead of aborting a recoverable step.
                                 last_trial_error = Some(f64::INFINITY);
+                                last_failure_evaluation =
+                                    LastFailedNonlinearEvaluation::LineSearchTrial {
+                                        rows: trial_rows,
+                                        step_scale: alpha,
+                                    };
                                 alpha *= 0.5;
                                 continue;
                             }
@@ -1319,15 +1431,20 @@ impl Circuit {
                                 <= options.absolute_voltage_tolerance.get()
                                 && trial_current_delta <= options.absolute_current_tolerance.get())
                         {
-                            accepted = Some((
-                                trial,
-                                trial_error,
-                                trial_voltage_delta,
-                                trial_current_delta,
-                            ));
+                            accepted = Some(AcceptedNonlinearTrial {
+                                state: trial,
+                                rows: trial_rows,
+                                metrics: trial_error,
+                                voltage_update: trial_voltage_delta,
+                                current_update: trial_current_delta,
+                            });
                             break;
                         }
                         last_trial_error = Some(trial_error.maximum_componentwise);
+                        last_failure_evaluation = LastFailedNonlinearEvaluation::LineSearchTrial {
+                            rows: trial_rows,
+                            step_scale: alpha,
+                        };
                     }
                     Err(error) => {
                         last_trial_error = Some(residual.maximum_componentwise);
@@ -1339,6 +1456,13 @@ impl Circuit {
                         ) {
                             // A smaller Newton fraction may stay inside the
                             // representable region; never alter the diode law.
+                            // The current iterate has already passed the same
+                            // constitutive evaluation, and halving moves the
+                            // trial toward that state. If the bounded search
+                            // cannot find any finite trial, the diode-specific
+                            // error is returned below instead of a line-search
+                            // failure.
+                            last_failure_evaluation = LastFailedNonlinearEvaluation::CurrentIterate;
                             last_physical_error = Some(error);
                             alpha *= 0.5;
                             continue;
@@ -1349,7 +1473,7 @@ impl Circuit {
                 alpha *= 0.5;
             }
 
-            let Some((next, next_residual, voltage_update, current_update)) = accepted else {
+            let Some(accepted) = accepted else {
                 if residual
                     .meets_componentwise_tolerance(options.componentwise_backward_error_tolerance)
                     && max_voltage_delta <= options.absolute_voltage_tolerance.get()
@@ -1372,6 +1496,22 @@ impl Circuit {
                         return Err(error);
                     }
                 }
+                let last_failure_worst_row = match last_failure_evaluation {
+                    LastFailedNonlinearEvaluation::CurrentIterate => self
+                        .nonlinear_worst_residual_row(
+                            &current_rows,
+                            node_count,
+                            &voltage_source_rows,
+                            DcNewtonResidualEvaluation::CurrentIterate,
+                        )?,
+                    LastFailedNonlinearEvaluation::LineSearchTrial { rows, step_scale } => self
+                        .nonlinear_worst_residual_row(
+                            &rows,
+                            node_count,
+                            &voltage_source_rows,
+                            DcNewtonResidualEvaluation::LineSearchTrial { step_scale },
+                        )?,
+                };
                 return Err(CircuitError::DcNewtonLineSearchFailed {
                     iteration,
                     backward_error: last_trial_error.unwrap_or(residual.maximum_componentwise),
@@ -1383,17 +1523,19 @@ impl Circuit {
                             last_attempted_scale,
                             maximum_backtracking_steps: options.max_backtracking_steps,
                         }),
+                        last_failure_worst_row.map(Box::new),
                     ),
                 });
             };
 
-            state = next;
-            residual = next_residual;
-            last_accepted_updates = Some((voltage_update, current_update));
+            state = accepted.state;
+            current_rows = accepted.rows;
+            residual = accepted.metrics;
+            last_accepted_updates = Some((accepted.voltage_update, accepted.current_update));
             if residual
                 .meets_componentwise_tolerance(options.componentwise_backward_error_tolerance)
-                && voltage_update <= options.absolute_voltage_tolerance.get()
-                && current_update <= options.absolute_current_tolerance.get()
+                && accepted.voltage_update <= options.absolute_voltage_tolerance.get()
+                && accepted.current_update <= options.absolute_current_tolerance.get()
             {
                 return self.nonlinear_solution(
                     &node_indices,
@@ -1413,6 +1555,13 @@ impl Circuit {
                 options,
                 last_accepted_updates,
                 None,
+                self.nonlinear_worst_residual_row(
+                    &current_rows,
+                    node_count,
+                    &voltage_source_rows,
+                    DcNewtonResidualEvaluation::CurrentIterate,
+                )?
+                .map(Box::new),
             ),
         })
     }
@@ -1684,18 +1833,99 @@ impl Circuit {
             {
                 return Err(CircuitError::NonFiniteAssembledSystem);
             }
-            let residual = equation_residual.total().abs();
+            let signed_residual = -equation_residual.total();
+            let residual = signed_residual.abs();
             let rhs_magnitude = rhs_values[row].total().abs();
             let denominator = row_magnitude[row] + rhs_magnitude;
             if !residual.is_finite() || !denominator.is_finite() {
                 return Err(CircuitError::NonFiniteAssembledSystem);
             }
             rows.push(NonlinearResidualRow {
-                absolute_residual: residual,
+                signed_residual,
                 componentwise_scale: denominator,
             });
         }
         Ok(rows)
+    }
+
+    fn nonlinear_worst_residual_row(
+        &self,
+        rows: &[NonlinearResidualRow],
+        node_count: usize,
+        voltage_source_rows: &BTreeMap<&str, usize>,
+        evaluation: DcNewtonResidualEvaluation,
+    ) -> Result<Option<DcNewtonWorstResidualRow>, CircuitError> {
+        let mut worst: Option<(usize, f64)> = None;
+        for (index, row) in rows.iter().enumerate() {
+            let eta = if row.componentwise_scale == 0.0 {
+                if row.signed_residual == 0.0 {
+                    0.0
+                } else {
+                    f64::INFINITY
+                }
+            } else {
+                row.signed_residual.abs() / row.componentwise_scale
+            };
+            if eta.is_nan() {
+                return Err(CircuitError::NonFiniteAssembledSystem);
+            }
+            if worst.is_none_or(|(_, current_eta)| eta > current_eta) {
+                worst = Some((index, eta));
+            }
+        }
+        let Some((row_index, componentwise_backward_error)) = worst else {
+            return Ok(None);
+        };
+
+        let (location, kind) = if row_index < node_count {
+            let node = self
+                .nodes
+                .iter()
+                .nth(row_index)
+                .cloned()
+                .ok_or(CircuitError::NonFiniteAssembledSystem)?;
+            (DcNewtonResidualLocation::Kcl(node), MnaResidualRowKind::Kcl)
+        } else {
+            let source_id = voltage_source_rows
+                .iter()
+                .find_map(|(id, &index)| (index == row_index).then_some((*id).to_owned()))
+                .ok_or(CircuitError::NonFiniteAssembledSystem)?;
+            (
+                DcNewtonResidualLocation::VoltageConstraint(source_id),
+                MnaResidualRowKind::VoltageConstraint,
+            )
+        };
+        let row = rows
+            .get(row_index)
+            .ok_or(CircuitError::NonFiniteAssembledSystem)?;
+        let residual = match kind {
+            MnaResidualRowKind::Kcl => MnaResidualValue::Amps(
+                Amps::new(row.signed_residual)
+                    .map_err(|_| CircuitError::NonFiniteAssembledSystem)?,
+            ),
+            MnaResidualRowKind::VoltageConstraint => MnaResidualValue::Volts(
+                Volts::new(row.signed_residual)
+                    .map_err(|_| CircuitError::NonFiniteAssembledSystem)?,
+            ),
+        };
+        let scale = match kind {
+            MnaResidualRowKind::Kcl => MnaResidualValue::Amps(
+                Amps::new(row.componentwise_scale)
+                    .map_err(|_| CircuitError::NonFiniteAssembledSystem)?,
+            ),
+            MnaResidualRowKind::VoltageConstraint => MnaResidualValue::Volts(
+                Volts::new(row.componentwise_scale)
+                    .map_err(|_| CircuitError::NonFiniteAssembledSystem)?,
+            ),
+        };
+        Ok(Some(DcNewtonWorstResidualRow {
+            row: row_index,
+            location,
+            evaluation,
+            residual,
+            scale,
+            componentwise_backward_error,
+        }))
     }
 
     fn nonlinear_solution(
@@ -3110,19 +3340,19 @@ mod tests {
     fn frozen_nonlinear_merit_scales_zero_rows_by_equation_units() {
         let rows = [
             NonlinearResidualRow {
-                absolute_residual: 0.01,
+                signed_residual: 0.01,
                 componentwise_scale: 0.1,
             },
             NonlinearResidualRow {
-                absolute_residual: 0.0,
+                signed_residual: 0.0,
                 componentwise_scale: 0.0,
             },
             NonlinearResidualRow {
-                absolute_residual: 0.0,
+                signed_residual: 0.0,
                 componentwise_scale: 0.5,
             },
             NonlinearResidualRow {
-                absolute_residual: 0.0,
+                signed_residual: 0.0,
                 componentwise_scale: 0.0,
             },
         ];
@@ -3130,7 +3360,7 @@ mod tests {
         assert_eq!(scales, [0.1, 0.1, 0.5, 0.5]);
 
         let all_zero = [NonlinearResidualRow {
-            absolute_residual: 0.0,
+            signed_residual: 0.0,
             componentwise_scale: 0.0,
         }];
         assert_eq!(frozen_nonlinear_merit_scales(&all_zero, 1).unwrap(), [1.0]);
@@ -3154,6 +3384,12 @@ mod tests {
     }
 
     fn synthetic_series_diode() -> (Circuit, NodeId, f64, f64, f64, f64) {
+        synthetic_series_diode_with_order(false)
+    }
+
+    fn synthetic_series_diode_with_order(
+        reverse_elements: bool,
+    ) -> (Circuit, NodeId, f64, f64, f64, f64) {
         let supply_voltage = 0.7;
         let resistance = 1_000.0;
         let saturation_current = 1.0e-12;
@@ -3162,27 +3398,42 @@ mod tests {
         let mut circuit = Circuit::new();
         let supply = circuit.add_node("supply").unwrap();
         let diode_node = circuit.add_node("diode").unwrap();
-        circuit
-            .add_voltage_source(
-                "V1",
-                supply.clone(),
-                NodeId::ground(),
-                volts(supply_voltage),
-            )
-            .unwrap();
-        circuit
-            .add_resistor("R1", supply, diode_node.clone(), ohms(resistance))
-            .unwrap();
-        circuit
-            .add_shockley_diode(
-                "D1",
-                diode_node.clone(),
-                NodeId::ground(),
-                amps(saturation_current),
-                emission_coefficient,
-                kelvins(temperature_k),
-            )
-            .unwrap();
+        let add_source = |circuit: &mut Circuit| {
+            circuit
+                .add_voltage_source(
+                    "V1",
+                    supply.clone(),
+                    NodeId::ground(),
+                    volts(supply_voltage),
+                )
+                .unwrap();
+        };
+        let add_resistor = |circuit: &mut Circuit| {
+            circuit
+                .add_resistor("R1", supply.clone(), diode_node.clone(), ohms(resistance))
+                .unwrap();
+        };
+        let add_diode = |circuit: &mut Circuit| {
+            circuit
+                .add_shockley_diode(
+                    "D1",
+                    diode_node.clone(),
+                    NodeId::ground(),
+                    amps(saturation_current),
+                    emission_coefficient,
+                    kelvins(temperature_k),
+                )
+                .unwrap();
+        };
+        if reverse_elements {
+            add_diode(&mut circuit);
+            add_resistor(&mut circuit);
+            add_source(&mut circuit);
+        } else {
+            add_source(&mut circuit);
+            add_resistor(&mut circuit);
+            add_diode(&mut circuit);
+        }
         (
             circuit,
             diode_node,
@@ -4829,7 +5080,6 @@ mod tests {
 
     #[test]
     fn dc_newton_line_search_failure_reports_trial_and_tolerance_diagnostics() {
-        let (circuit, _, _, _, _, _) = synthetic_series_diode();
         let options = DcNewtonOptions {
             maximum_voltage_step: volts(1.0e-20),
             absolute_voltage_tolerance: volts(2.0e-9),
@@ -4838,35 +5088,297 @@ mod tests {
             max_backtracking_steps: 1,
             ..DcNewtonOptions::default()
         };
-        let error = circuit.solve_dc_with_options(options).unwrap_err();
-        let failure_text = error.to_string();
-        let CircuitError::DcNewtonLineSearchFailed {
-            iteration,
-            backward_error,
-            diagnostics,
-        } = error
-        else {
-            panic!("expected deterministic line-search failure, got {error:?}");
+        for reverse_elements in [false, true] {
+            let (circuit, _, supply_voltage, resistance, saturation_current, temperature_k) =
+                synthetic_series_diode_with_order(reverse_elements);
+            let error = circuit.solve_dc_with_options(options).unwrap_err();
+            let failure_text = error.to_string();
+            let CircuitError::DcNewtonLineSearchFailed {
+                iteration,
+                backward_error,
+                diagnostics,
+            } = error
+            else {
+                panic!("expected deterministic line-search failure, got {error:?}");
+            };
+            assert_eq!(iteration, 1);
+            assert!(backward_error.is_finite() && backward_error >= 0.0);
+            assert_eq!(diagnostics.last_accepted_max_voltage_update, None);
+            assert_eq!(diagnostics.last_accepted_max_current_update, None);
+            assert_eq!(diagnostics.absolute_voltage_tolerance, volts(2.0e-9));
+            assert_eq!(diagnostics.absolute_current_tolerance, amps(3.0e-10));
+            assert_eq!(diagnostics.componentwise_backward_error_tolerance, 5.0e-13);
+            let line_search = diagnostics
+                .line_search
+                .expect("line-search failure records its candidate trials");
+            assert_eq!(line_search.attempted_trials, 2);
+            assert_eq!(line_search.maximum_backtracking_steps, 1);
+            assert!(line_search.last_attempted_scale.is_finite());
+            assert!(line_search.last_attempted_scale > 0.0);
+            assert!(line_search.last_attempted_scale <= 1.0);
+            let independent_target_voltage = independent_series_diode_zero_bias_target(
+                supply_voltage,
+                resistance,
+                saturation_current,
+                temperature_k,
+            );
+            let independent_final_scale =
+                (options.maximum_voltage_step.get() / independent_target_voltage) * 0.5;
+            close(
+                line_search.last_attempted_scale,
+                independent_final_scale,
+                independent_final_scale * 1.0e-12,
+            );
+
+            let expected_rows = independent_series_diode_failure_rows(
+                supply_voltage,
+                resistance,
+                saturation_current,
+                temperature_k,
+                line_search.last_attempted_scale,
+            );
+            let expected_row = if expected_rows[1].2 > expected_rows[0].2 {
+                1
+            } else {
+                0
+            };
+            let worst = diagnostics
+                .worst_original_equation
+                .expect("failure includes its worst original-equation row");
+            assert_eq!(worst.row, expected_row);
+            assert_eq!(
+                worst.location,
+                DcNewtonResidualLocation::Kcl(
+                    NodeId::new(if expected_row == 0 { "diode" } else { "supply" },).unwrap()
+                )
+            );
+            assert_eq!(
+                worst.evaluation,
+                DcNewtonResidualEvaluation::LineSearchTrial {
+                    step_scale: line_search.last_attempted_scale
+                }
+            );
+            let MnaResidualValue::Amps(residual) = worst.residual else {
+                panic!("KCL residual must be typed in amperes");
+            };
+            let MnaResidualValue::Amps(scale) = worst.scale else {
+                panic!("KCL scale must be typed in amperes");
+            };
+            let expected = expected_rows[expected_row];
+            close(residual.get(), expected.0, 1.0e-15);
+            close(scale.get(), expected.1, 1.0e-15);
+            close(worst.componentwise_backward_error, expected.2, 2.0e-12);
+            close(backward_error, expected.2, 2.0e-12);
+            assert!(failure_text.contains("2 candidate(s)"));
+            assert!(failure_text.contains("final scale"));
+            assert!(failure_text.contains("ΔV=unavailable V"));
+            assert!(failure_text.contains("componentwise backward error"));
+            assert!(failure_text.contains("worst original-equation row KCL at node"));
+            assert!(failure_text.contains("b-Ax="));
+            assert!(failure_text.contains("componentwise eta="));
+        }
+    }
+
+    #[test]
+    fn dc_newton_iteration_limit_reports_original_row_against_independent_step() {
+        let options = DcNewtonOptions {
+            max_iterations: 1,
+            maximum_voltage_step: volts(0.1),
+            ..DcNewtonOptions::default()
         };
-        assert_eq!(iteration, 1);
-        assert!(backward_error.is_finite() && backward_error >= 0.0);
-        assert_eq!(diagnostics.last_accepted_max_voltage_update, None);
-        assert_eq!(diagnostics.last_accepted_max_current_update, None);
-        assert_eq!(diagnostics.absolute_voltage_tolerance, volts(2.0e-9));
-        assert_eq!(diagnostics.absolute_current_tolerance, amps(3.0e-10));
-        assert_eq!(diagnostics.componentwise_backward_error_tolerance, 5.0e-13);
-        let line_search = diagnostics
-            .line_search
-            .expect("line-search failure records its candidate trials");
-        assert_eq!(line_search.attempted_trials, 2);
-        assert_eq!(line_search.maximum_backtracking_steps, 1);
-        assert!(line_search.last_attempted_scale.is_finite());
-        assert!(line_search.last_attempted_scale > 0.0);
-        assert!(line_search.last_attempted_scale <= 1.0);
-        assert!(failure_text.contains("2 candidate(s)"));
-        assert!(failure_text.contains("final scale"));
-        assert!(failure_text.contains("ΔV=unavailable V"));
-        assert!(failure_text.contains("componentwise backward error"));
+        for reverse_elements in [false, true] {
+            let (circuit, _, supply_voltage, resistance, saturation_current, temperature_k) =
+                synthetic_series_diode_with_order(reverse_elements);
+            let error = circuit.solve_dc_with_options(options).unwrap_err();
+            let failure_text = error.to_string();
+            let CircuitError::DcNewtonDidNotConverge {
+                iterations: 1,
+                backward_error,
+                diagnostics,
+            } = error
+            else {
+                panic!("expected one-update iteration limit, got {error:?}");
+            };
+            let expected_rows = independent_series_diode_failure_rows(
+                supply_voltage,
+                resistance,
+                saturation_current,
+                temperature_k,
+                (options.maximum_voltage_step.get()
+                    / independent_series_diode_zero_bias_target(
+                        supply_voltage,
+                        resistance,
+                        saturation_current,
+                        temperature_k,
+                    ))
+                .min(1.0),
+            );
+            let expected_row = if expected_rows[1].2 > expected_rows[0].2 {
+                1
+            } else {
+                0
+            };
+            let worst = diagnostics
+                .worst_original_equation
+                .expect("iteration limit includes its worst original-equation row");
+            assert_eq!(worst.row, expected_row);
+            assert_eq!(
+                worst.location,
+                DcNewtonResidualLocation::Kcl(
+                    NodeId::new(if expected_row == 0 { "diode" } else { "supply" },).unwrap()
+                )
+            );
+            assert_eq!(worst.evaluation, DcNewtonResidualEvaluation::CurrentIterate);
+            let MnaResidualValue::Amps(residual) = worst.residual else {
+                panic!("KCL residual must be typed in amperes");
+            };
+            let MnaResidualValue::Amps(scale) = worst.scale else {
+                panic!("KCL scale must be typed in amperes");
+            };
+            let expected = expected_rows[expected_row];
+            close(residual.get(), expected.0, 1.0e-15);
+            close(scale.get(), expected.1, 1.0e-15);
+            close(worst.componentwise_backward_error, expected.2, 2.0e-12);
+            close(backward_error, expected.2, 2.0e-12);
+            assert!(failure_text.contains("worst original-equation row KCL at node"));
+            assert!(failure_text.contains("current iterate"));
+            assert!(failure_text.contains("b-Ax="));
+        }
+    }
+
+    #[test]
+    fn dc_newton_line_search_reports_voltage_constraint_in_volts() {
+        let options = DcNewtonOptions {
+            maximum_voltage_step: volts(1.0e-20),
+            max_backtracking_steps: 1,
+            ..DcNewtonOptions::default()
+        };
+        let source_voltage = 0.7_f64;
+        let resistance = 1_000.0_f64;
+        let saturation_current = 1.0e-12_f64;
+        let temperature_k = 300.0_f64;
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let diode_conductance = saturation_current / thermal_voltage;
+        let target_negative =
+            -(source_voltage / resistance) / (2.0 / resistance + diode_conductance);
+        let target_positive = target_negative + source_voltage;
+        let first_scale =
+            options.maximum_voltage_step.get() / target_positive.abs().max(target_negative.abs());
+        let expected_final_scale = first_scale * 0.5;
+
+        for reverse_elements in [false, true] {
+            let circuit = synthetic_floating_source_diode_circuit(reverse_elements);
+            let error = circuit.solve_dc_with_options(options).unwrap_err();
+            let failure_text = error.to_string();
+            let CircuitError::DcNewtonLineSearchFailed {
+                iteration,
+                backward_error,
+                diagnostics,
+            } = error
+            else {
+                panic!("expected a bounded voltage-constraint line-search failure, got {error:?}");
+            };
+            assert_eq!(iteration, 1);
+            let line_search = diagnostics.line_search.unwrap();
+            assert_eq!(line_search.attempted_trials, 2);
+            close(
+                line_search.last_attempted_scale,
+                expected_final_scale,
+                expected_final_scale * 1.0e-12,
+            );
+            let worst = diagnostics.worst_original_equation.unwrap();
+            assert_eq!(worst.row, 2);
+            assert_eq!(
+                worst.location,
+                DcNewtonResidualLocation::VoltageConstraint("FV1".to_owned())
+            );
+            assert_eq!(
+                worst.evaluation,
+                DcNewtonResidualEvaluation::LineSearchTrial {
+                    step_scale: expected_final_scale
+                }
+            );
+
+            // The independent tangent is the floating-source supernode KCL
+            // with diode conductance g(0)=Is/VT. The candidate is the failed
+            // line-search fraction of this source-constrained target.
+            let trial_negative = expected_final_scale * target_negative;
+            let trial_positive = expected_final_scale * target_positive;
+            let expected_residual = source_voltage - (trial_positive - trial_negative);
+            let expected_scale = source_voltage.abs() + trial_positive.abs() + trial_negative.abs();
+            let MnaResidualValue::Volts(residual) = worst.residual else {
+                panic!("ideal voltage-constraint residual must be typed in volts");
+            };
+            let MnaResidualValue::Volts(scale) = worst.scale else {
+                panic!("ideal voltage-constraint scale must be typed in volts");
+            };
+            close(residual.get(), expected_residual, 1.0e-15);
+            close(scale.get(), expected_scale, 1.0e-15);
+            close(
+                worst.componentwise_backward_error,
+                expected_residual.abs() / expected_scale,
+                2.0e-12,
+            );
+            close(
+                backward_error,
+                expected_residual.abs() / expected_scale,
+                2.0e-12,
+            );
+            assert!(failure_text.contains("voltage constraint \"FV1\""));
+            assert!(failure_text.contains("b-Ax="));
+            assert!(failure_text.contains(" V, scale="));
+        }
+    }
+
+    fn independent_series_diode_failure_rows(
+        supply_voltage: f64,
+        resistance: f64,
+        saturation_current: f64,
+        temperature_k: f64,
+        step_scale: f64,
+    ) -> [(f64, f64, f64); 2] {
+        // The first Newton target is independently reduced to the single
+        // diode-node KCL tangent at Vd=0. The supply node is fixed at Vs, the
+        // initial diode current is zero, and g(0)=Is/VT. This helper does not
+        // assemble MNA or call the production Newton implementation.
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let target_voltage = independent_series_diode_zero_bias_target(
+            supply_voltage,
+            resistance,
+            saturation_current,
+            temperature_k,
+        );
+        let trial_voltage = step_scale * target_voltage;
+        let trial_source_current = step_scale * (-(supply_voltage - target_voltage) / resistance);
+        let resistor_current = (supply_voltage - trial_voltage) / resistance;
+        let diode_current = saturation_current * (trial_voltage / thermal_voltage).exp_m1();
+        let diode_signed_residual = resistor_current - diode_current;
+        let diode_scale = resistor_current.abs() + diode_current.abs();
+        let supply_signed_residual = -(resistor_current + trial_source_current);
+        let supply_scale = resistor_current.abs() + trial_source_current.abs();
+        [
+            (
+                diode_signed_residual,
+                diode_scale,
+                diode_signed_residual.abs() / diode_scale,
+            ),
+            (
+                supply_signed_residual,
+                supply_scale,
+                supply_signed_residual.abs() / supply_scale,
+            ),
+        ]
+    }
+
+    fn independent_series_diode_zero_bias_target(
+        supply_voltage: f64,
+        resistance: f64,
+        saturation_current: f64,
+        temperature_k: f64,
+    ) -> f64 {
+        let thermal_voltage = 8.617_333_262_145_179e-5 * temperature_k;
+        let zero_bias_conductance = saturation_current / thermal_voltage;
+        (supply_voltage / resistance) / (1.0 / resistance + zero_bias_conductance)
     }
 
     #[test]
@@ -7163,9 +7675,9 @@ mod tests {
             .nonlinear_residual_rows(&node_indices, &voltage_source_rows, &state)
             .unwrap();
         assert_eq!(rows.len(), 1);
-        assert!(rows[0].absolute_residual > 0.0);
+        assert!(rows[0].signed_residual.abs() > 0.0);
         close(
-            rows[0].absolute_residual,
+            rows[0].signed_residual.abs(),
             expected_residual.abs(),
             8.0 * f64::EPSILON * exponential_current,
         );
@@ -7255,9 +7767,13 @@ mod tests {
             .unwrap();
         assert_eq!(rows.len(), 1);
         assert!(expected_current < 0.0);
-        assert!(rows[0].absolute_residual > 0.0);
-        assert!(rows[0].absolute_residual < 1.0e-28);
-        close(rows[0].absolute_residual, expected_current.abs(), 1.0e-42);
+        assert!(rows[0].signed_residual.abs() > 0.0);
+        assert!(rows[0].signed_residual.abs() < 1.0e-28);
+        close(
+            rows[0].signed_residual.abs(),
+            expected_current.abs(),
+            1.0e-42,
+        );
     }
 
     #[test]
