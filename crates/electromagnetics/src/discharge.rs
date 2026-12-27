@@ -1,9 +1,9 @@
 //! Adapter from the bounded lumped discharge model to quasistatic field frames.
 
-use crate::{sample_quasistatic_magnetic_field_frames, FieldFramesError, MagneticFieldFrame};
+use crate::{sample_polyline_contributions_field, FieldFramesError, MagneticFieldFrame};
 use electrocad_geometry::{Point3, Polyline3};
 use electrocad_simulation::RunSummary;
-use electrocad_units::{Amps, Seconds};
+use electrocad_units::Amps;
 
 /// Orientation used to map the positive discharge-current sample onto a route.
 ///
@@ -188,9 +188,8 @@ impl StoredRouteCurrentDirection {
 /// [`StoredRouteCurrentDirection`]; no terminal mapping or direction is
 /// inferred from a project role. One frame is returned for each completed
 /// `RunSummary` report, at that report's endpoint time. The current is the
-/// report's step operating value, evaluated by the discharge model using its
-/// time-average wire temperatures; treating it as steady at the endpoint is a
-/// quasistatic snapshot convention, not an instantaneous transient solution.
+/// instantaneous value evaluated at the endpoint temperatures. Sampling
+/// treats each endpoint as steady and omits transient field evolution.
 ///
 /// The samples reuse the ideal zero-radius polyline filament model in vacuum.
 /// This adapter does not model conductor radii, material response, current
@@ -206,26 +205,38 @@ pub fn sample_discharge_magnetic_field_frames(
     return_direction: StoredRouteCurrentDirection,
     observations: &[Point3],
 ) -> Result<Vec<MagneticFieldFrame>, FieldFramesError> {
-    let times: Vec<Seconds> = run.reports.iter().map(|report| report.time).collect();
-    let outbound_currents: Vec<Amps> = run
-        .reports
-        .iter()
-        .map(|report| outbound_direction.orient(report.current))
-        .collect();
-    let return_currents: Vec<Amps> = run
-        .reports
-        .iter()
-        .map(|report| return_direction.orient(report.current))
-        .collect();
-
-    sample_quasistatic_magnetic_field_frames(
-        &[
-            (outbound_route, outbound_currents.as_slice()),
-            (return_route, return_currents.as_slice()),
-        ],
-        &times,
+    Ok(discharge_field_frames(
+        run,
+        outbound_route,
+        outbound_direction,
+        return_route,
+        return_direction,
         observations,
-    )
+    )?
+    .collect())
+}
+
+/// Validate the entire time axis, then generate one frame at a time so a
+/// large grid export needs space for only one set of observation values.
+pub fn discharge_field_frames<'a>(
+    run: &'a RunSummary,
+    outbound_route: &'a Polyline3,
+    outbound_direction: StoredRouteCurrentDirection,
+    return_route: &'a Polyline3,
+    return_direction: StoredRouteCurrentDirection,
+    observations: &'a [Point3],
+) -> Result<impl Iterator<Item = MagneticFieldFrame> + 'a, FieldFramesError> {
+    crate::validate_frame_times(run.reports.iter().map(|r| r.time))?;
+    Ok(run.reports.iter().map(move |report| MagneticFieldFrame {
+        time: report.time,
+        samples: sample_polyline_contributions_field(
+            &[
+                (outbound_route, outbound_direction.orient(report.current)),
+                (return_route, return_direction.orient(report.current)),
+            ],
+            observations,
+        ),
+    }))
 }
 
 #[cfg(test)]
@@ -233,7 +244,7 @@ mod tests {
     use super::*;
     use crate::VACUUM_PERMEABILITY_HENRY_PER_METER;
     use electrocad_simulation::{demonstration_model, run_until, SimulationModel, StopEvent};
-    use electrocad_units::{AmpHours, Teslas};
+    use electrocad_units::{AmpHours, Seconds, Teslas};
 
     fn point(x: f64, y: f64, z: f64) -> Point3 {
         Point3::from_meters(x, y, z).unwrap()

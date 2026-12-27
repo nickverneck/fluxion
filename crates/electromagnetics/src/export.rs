@@ -1,5 +1,6 @@
 //! Machine-readable exports for sampled magnetic-field results.
 
+use std::borrow::Borrow;
 use std::io::{self, Write};
 
 use crate::{FieldError, MagneticFieldFrame};
@@ -22,14 +23,24 @@ use crate::{FieldError, MagneticFieldFrame};
 /// their fidelity or imply that they are transient Maxwell solutions.
 pub fn write_magnetic_field_frames_csv<W: Write>(
     frames: &[MagneticFieldFrame],
-    mut writer: W,
+    writer: W,
+) -> io::Result<()> {
+    write_magnetic_field_stream_csv(frames, writer)
+}
+
+/// Same ordering, error encoding and units as [write_magnetic_field_frames_csv].
+/// Accepts lazy, owned or borrowed frames without collecting the time series.
+pub fn write_magnetic_field_stream_csv(
+    frames: impl IntoIterator<Item = impl Borrow<MagneticFieldFrame>>,
+    mut writer: impl Write,
 ) -> io::Result<()> {
     writeln!(
         writer,
         "frame_index,time_s,observation_index,x_m,y_m,z_m,b_x_t,b_y_t,b_z_t,status,error_code"
     )?;
 
-    for (frame_index, frame) in frames.iter().enumerate() {
+    for (frame_index, frame) in frames.into_iter().enumerate() {
+        let frame = frame.borrow();
         if frame.samples.is_empty() {
             writeln!(
                 writer,

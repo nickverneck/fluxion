@@ -1,23 +1,26 @@
-//! Headless analytical magnetic-field models for idealized current sources.
+//! Headless filament fields, induction and air-core loop coupling.
 //!
 //! These functions return magnetic flux density **B** in teslas. They are
-//! closed-form reference and preview models, not finite-geometry or material
-//! solvers. See [`docs/analytical-magnetics.md`](../../../docs/analytical-magnetics.md)
+//! analytical or discretized filament models. The mutual inductance module
+//! uses Neumann quadrature for coaxial loops. See [`docs/analytical-magnetics.md`](../../../docs/analytical-magnetics.md)
 //! for assumptions, references, numerical tolerances, and limits.
 
 mod discharge;
 mod export;
+pub mod grid;
 mod induction;
 mod materials;
+pub mod mutual;
 mod solid_round_conductor;
 mod trajectory;
+pub mod transformer;
 
 pub use discharge::{
-    infer_discharge_route_current_directions, sample_discharge_magnetic_field_frames,
-    DischargeRouteAttachment, DischargeRouteDirections, DischargeRouteRole, DischargeTerminal,
-    RouteVertexEndpoint, StoredRouteCurrentDirection,
+    discharge_field_frames, infer_discharge_route_current_directions,
+    sample_discharge_magnetic_field_frames, DischargeRouteAttachment, DischargeRouteDirections,
+    DischargeRouteRole, DischargeTerminal, RouteVertexEndpoint, StoredRouteCurrentDirection,
 };
-pub use export::write_magnetic_field_frames_csv;
+pub use export::{write_magnetic_field_frames_csv, write_magnetic_field_stream_csv};
 pub use induction::{
     ideal_long_air_core_solenoid_energy_sample, ideal_long_air_core_solenoid_induction_sample,
     SolenoidCurrentInterval, SolenoidEnergySample, SolenoidInductionSample,
@@ -501,22 +504,7 @@ pub fn sample_quasistatic_magnetic_field_frames(
     times: &[Seconds],
     observations: &[Point3],
 ) -> Result<Vec<MagneticFieldFrame>, FieldFramesError> {
-    for (time_index, &time) in times.iter().enumerate() {
-        if time.get() < 0.0 {
-            return Err(FieldFramesError::NegativeTime { time_index, time });
-        }
-        if time_index > 0 {
-            let previous = times[time_index - 1];
-            if time <= previous {
-                return Err(FieldFramesError::NonIncreasingTime {
-                    time_index,
-                    previous,
-                    current: time,
-                });
-            }
-        }
-    }
-
+    validate_frame_times(times.iter().copied())?;
     for (source_index, (_, current_samples)) in contributions.iter().enumerate() {
         if current_samples.len() != times.len() {
             return Err(FieldFramesError::CurrentSampleCountMismatch {
@@ -539,6 +527,26 @@ pub fn sample_quasistatic_magnetic_field_frames(
         });
     }
     Ok(frames)
+}
+
+fn validate_frame_times(times: impl Iterator<Item = Seconds>) -> Result<(), FieldFramesError> {
+    let mut last = None;
+    for (time_index, time) in times.enumerate() {
+        if time.get() < 0.0 {
+            return Err(FieldFramesError::NegativeTime { time_index, time });
+        }
+        if let Some(previous) = last {
+            if time <= previous {
+                return Err(FieldFramesError::NonIncreasingTime {
+                    time_index,
+                    previous,
+                    current: time,
+                });
+            }
+        }
+        last = Some(time);
+    }
+    Ok(())
 }
 
 fn polyline_contributions_current_field(
