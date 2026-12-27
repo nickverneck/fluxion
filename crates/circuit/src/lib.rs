@@ -8,6 +8,7 @@
 //! temperature Shockley-diode transient path. Neither path is a general DAE
 //! solver or SPICE netlist implementation.
 
+pub mod sheet;
 mod transient;
 
 pub use transient::{
