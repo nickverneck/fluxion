@@ -2,9 +2,16 @@
 
 ElectroCAD is a Rust-first, headless-capable engineering simulation project. The first vertical slice is a reduced-order battery, two-wire, resistive-load, and lumped-thermal model. It is not a general SPICE solver, field solver, electrochemical battery model, or distributed thermal solver.
 
-The model uses a flat battery open-circuit voltage, series internal resistance, copper/aluminum AWG conductors, a resistive load, linear temperature-dependent wire resistance, and fixed-ambient convection. Project V6 can optionally enable one discharge-only Thevenin polarization `Rp || Cp` branch with an exact frozen-resistance exponential step and explicit capacitor energy accounting. This does not add charging or electrochemical cell behavior. Built-in Copper IACS and Aluminum 1350 profiles expose sources, ranges, and caveats; the Aluminum temperature coefficient remains a provisional cross-source inference. The reduced-order model is not an engineering-grade prediction; see [physics scope](docs/physics.md), [material data research](docs/material-data-research.md), and [numerical methods and validation notes](docs/numerical-methods.md).
+Run the [headless experiments](docs/experiments.md) and inspect the [capability audit](docs/physics-audit.md) and [experiment roadmap](docs/roadmap.md).
 
-The separate headless `electrocad-circuit` crate includes DC MNA and fixed-step backward-Euler RLC analysis. `LinearRlcCircuit` is linear-only; `ShockleyRlcCircuit` adds a bounded fixed-temperature ideal Shockley path with explicit initial-voltage constraints and diode-conduction energy accounting. It is not a general nonlinear transient or SPICE solver; see the [circuit numerical-methods section](docs/numerical-methods.md#fixed-temperature-shockley-backward-euler-transient-slice) for equations, validation references, and limits.
+Run `bash experiments/run.sh` for headless CSV histories of the discharge,
+wire and battery heating, magnetic probes, switched networks, coupled loops,
+transformer, motor, generator chain and 2D scalar fields. Optional independent
+comparisons are described in the [validation report](docs/experiments.md).
+
+The model uses a flat or SOC-linear battery open-circuit voltage, series internal resistance, copper/aluminum AWG conductors, a resistive load, linear temperature-dependent wire resistance, and fixed-ambient convection. Project V6 can optionally enable one discharge-only Thevenin polarization `Rp || Cp` branch with an exact frozen-resistance exponential step and explicit capacitor energy accounting. This does not add charging or electrochemical cell behavior. Built-in Copper IACS and Aluminum 1350 profiles expose sources, ranges, and caveats; the Aluminum temperature coefficient remains a provisional cross-source inference. The reduced-order model is not an engineering-grade prediction; see [physics scope](docs/physics.md), [material data research](docs/material-data-research.md), and [numerical methods and validation notes](docs/numerical-methods.md).
+
+The separate headless `electrocad-circuit` crate includes DC MNA and fixed and adaptive backward-Euler RLC analysis with scheduled resistive switches and reciprocal inductor pairs. `LinearRlcCircuit` is linear-only; `ShockleyRlcCircuit` adds a bounded fixed-temperature ideal Shockley path with explicit initial-voltage constraints and diode-conduction energy accounting. It is not a general nonlinear transient or SPICE solver; see the [circuit numerical-methods section](docs/numerical-methods.md#fixed-temperature-shockley-backward-euler-transient-slice) for equations, validation references, and limits.
 
 ## Run the headless example
 
@@ -24,8 +31,8 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-The headless `electrocad-project` crate reads strict V1–V6 JSON and writes
-V6 for the current design inputs, including optional SI conductor routes,
+The headless `electrocad-project` crate reads strict V1–V7 JSON and writes
+V7 for affine OCV or V6 for flat OCV, including optional SI conductor routes,
 project-local IDs, terminal metadata, and the optional battery polarization
 branch. V1–V5 migrate with polarization disabled. It validates loaded
 configurations through the simulation model. The isolated workbench prototype

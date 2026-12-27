@@ -7,8 +7,9 @@ battery/two-conductor/resistive-load design. The DTO is intentionally separate
 from `SimulationConfig`; `electrocad-simulation` and `electrocad-units` remain
 Serde-free and usable without desktop or renderer dependencies. Every supported
 version records design inputs only. They do not store simulation state, run
-history, checkpoints, reports, or cached results. Readers accept V1 through V6;
-the writer emits V6 for both geometry-free and routed projects.
+history, checkpoints, reports, or cached results. Readers accept V1 through V7.
+The writer emits V6 for flat OCV and V7 for affine OCV in both geometry-free
+and routed projects.
 
 The document has two version identifiers with different meanings:
 
@@ -16,6 +17,7 @@ The document has two version identifiers with different meanings:
 - `model.kind` and `model.revision` identify the physics model and its
   assumptions. V1 through V5 accept `lumped_resistive_discharge`, revision `1`;
   V6 writes revision `2` for the optional battery polarization branch.
+  V7 writes revision `3` for affine battery OCV.
 
 Unknown fields are rejected in each version. A reader rejects other schema
 versions, model kinds/revisions, and material profile IDs instead of guessing
@@ -388,3 +390,13 @@ component bodies, contact, or electrical connectivity. Conductor length
 remains read-only when a route is present because solver length is derived
 from that route. Anchors alone do not imply physical conductor solids, contact,
 or dimensional measurement.
+
+## V7 battery voltage as a function of charge
+
+The V7 battery adds a required finite `empty_voltage_v` strictly between zero
+and `nominal_voltage_v`. These voltages specify unloaded values at SOC 0 and
+1, with linear interpolation in between. Set `polarization_branch` to null.
+The model rejects simultaneous affine OCV and RC polarization. V1–V6 inputs
+continue to use flat OCV. See the [routed example](../experiments/discharge.json).
+Experiment 2 adds run-specific thermal boundary inputs via the headless API
+or `electrocad-sim`. The project file does not persist them.

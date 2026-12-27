@@ -1,6 +1,6 @@
 # Headless project CLI
 
-The `electrocad` binary runs a saved V1–V6 project with the existing
+The `electrocad` binary runs a saved V1–V7 project with the existing
 lumped resistive-discharge model and writes its time history as CSV.
 
 ```sh
@@ -22,9 +22,19 @@ cargo run -p electrocad-cli -- --project design.json --output - > results.csv
 The command validates the project and completes the requested simulation
 before creating or truncating a CSV output file. Its physical scope is the
 saved battery-equivalent circuit, two lumped conductor thermal states, and
-resistive load; it does not solve project geometry, electromagnetic fields, or
-spatial thermal distributions. `electrocad-sim` remains the built-in demo and
-parameter-override command.
+resistive load. Routed lengths determine resistance and thermal mass.
+Optional field exports are one-way filament calculations. See the
+[experiments](experiments.md) for V7, thermal inputs and field-grid commands.
+
+V7 supplies the empty and full voltages for linear OCV(SOC). The standalone
+`electrocad-sim` command accepts `--empty-voltage-v` for the same model.
+The `interval_` columns cover the last accepted duration. Other energy columns
+are cumulative. Instantaneous circuit values use endpoint temperature.
+Thermal runs additionally export the outer battery-inclusive balance as
+`system_*` and `interval_system_*`. Wire Joule heat is an internal transfer.
+
+A repeatable `--field-grid x,y,z,dx,dy,dz,nx,ny,nz` expands an origin and
+positive spacings in meters into sample points with X varying fastest.
 
 The battery may enable one Thevenin polarization branch in V6. Standard error
 reports whether the branch is disabled or prints its `Rp` and `Cp` values. The
@@ -36,7 +46,7 @@ electrochemical cell state. Wire Joule heating uses the exact interval
 mean-square current as constant average power in the existing lumped thermal
 step, with wire resistance sampled at average wire temperature.
 
-For routed V2–V6 projects, the CLI can additionally export quasistatic
+For routed V2–V7 projects, the CLI can additionally export quasistatic
 magnetic-field samples along the simulation reports. Supply one or more probe
 points in SI meters and explicitly state how each route's positive current
 maps to its stored vertex order:

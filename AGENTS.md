@@ -32,3 +32,29 @@ ElectroCAD is a Rust-first, headless-capable scientific engineering application.
 ## MVP model limits
 
 The first vertical slice is a lumped, resistive discharge model with a battery equivalent circuit, two conductors, a resistor load, and lumped wire thermal states. It is not SPICE, a field solver, an electrochemical cell model, or a distributed thermal solver. Preserve that boundary in APIs, UI copy, and result metadata.
+
+## Physics-first development
+
+- Follow the prerequisite order in [the experiment roadmap](docs/roadmap.md).
+  Start with the earliest unsupported or insufficiently validated behavior.
+  For every task identify the capability, experiment, independent correctness
+  check, expected measurable improvement and reason it blocks the next milestone.
+- Freeze nonessential UI, accessibility, interaction, renderer and framework
+  work. Preserve existing features. Record issues in the [deferred backlog](docs/backlog.md).
+  Change UI only when a named experiment cannot otherwise be built, run,
+  inspected accurately or validated. Report that change separately.
+- Ship each experiment as a headless reproducible case with parameters and
+  units, initial and boundary conditions, equations, numerical method,
+  time series, reference behavior, automated checks, tolerances, refinement
+  and limitations. Keep data provenance and physical fidelity visible.
+  Do not promote a demonstration, field glyph or successful build as validation.
+- Check interval and accumulated balances. Report signed, absolute and
+  normalized residuals. Separate internal transfers from boundary flows and
+  physical dissipation from integration error. Investigate failed cases.
+- Establish CPU reference accuracy before acceleration. Compare equal
+  problems including error, conservation, transfer cost, memory and scaling.
+- Work directly without subagents. Keep physics implementation, independent
+  reference calculations and integrated acceptance checks distinct.
+- End each cycle with source and command references, capabilities and
+  experiments completed, equations, methods, measured errors, residuals,
+  timings, failed validations, remaining limits and the next physical gate.

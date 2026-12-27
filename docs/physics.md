@@ -4,18 +4,25 @@ ElectroCAD's current headless vertical slice is a reduced-order battery,
 resistive circuit, and lumped wire-thermal model. Its values use SI units and
 binary64 arithmetic. It is not SPICE, an electrochemical battery solver, an
 electromagnetic field solve, or a spatial thermal analysis. A separate
-electromagnetics crate contains limited analytical field previews; those do
-not couple back into the discharge solver or its energy ledger.
+electromagnetics crate computes filament fields and coaxial loop coupling.
+Its field snapshots do not feed back into the discharge solver. The linear
+circuit solver supports feedback between coupled inductors.
+
+The [headless experiment report](experiments.md) covers the separate linear
+transformer, DC motor and generator on a rigid shaft, and rectangular
+planar/annular scalar field models. Those fixtures use independent headless
+inputs. The saved discharge project keeps the boundary described below.
 
 ## Discharge circuit
 
-The design contains a battery with flat nominal open-circuit voltage, series
+The design contains a battery with flat or affine open-circuit voltage, series
 internal resistance `R0`, two physical conductors in series, and a resistive
 load. Positive current means battery discharge. Without polarization,
 `I = U/(R0 + Rload + Rwire1 + Rwire2)` at the wire-temperature sample.
 Voltage, current, and power reported for each step are operating observables at
-the report endpoint; wire resistance is evaluated at each wire's analytic
-time-average temperature over that step.
+the report endpoint, including wire resistance. Interval integrals use
+resistances at the time-average temperatures. V7 linearly interpolates OCV
+between user-specified empty and full voltages. See [Experiment 1](experiments.md).
 
 Project V6 optionally enables a single Thevenin polarization `Rp || Cp`
 branch in series with `R0`. Its polarization drop begins at zero and follows
@@ -43,7 +50,9 @@ explicit Newton-option variants. It retains separate junction and series-loss
 energy terms, and Newton/MNA failures propagate instead of becoming timestep
 rejections. Both circuit types retain fixed-step constant-source and
 knot-synchronized waveform runners.
-LinearRlcCircuit remains linear-only. PWL source work uses backward-Euler
+LinearRlcCircuit supports scheduled finite-resistance contacts in its
+adaptive runner and disjoint mutually coupled inductor pairs. See
+[Experiments 4 and 5](experiments.md) for matrix, switch and ledger conventions. PWL source work uses backward-Euler
 endpoint power quadrature, which closes each discrete ledger but approximates
 continuous work for varying sources. The detailed algorithm and analytical
 reference are in [numerical methods](numerical-methods.md#adaptive-linear-backward-euler-stepping).
@@ -88,8 +97,9 @@ polarization model supplies exact interval-mean-square current as constant
 Joule power to the existing analytic thermal step. Wire resistances use the
 resulting average temperatures, iterated with the electrical solve. This is a
 within-step sampling approximation; conductor routing is not a spatial
-electrical or thermal mesh. Radiation, contact conduction, skin and proximity
-effects, and temperature variation along a conductor are excluded.
+electrical or thermal mesh. The optional electrothermal runner adds ideal end sinks, grey radiation and a
+battery heat store. Skin and proximity effects, contact resistance and spatial
+temperature variations remain excluded.
 
 ## Energy boundary
 
@@ -101,6 +111,9 @@ stored-energy boundary when its branch is enabled. Resistor and load heat leave
 the boundary because their thermal stores are not represented. Wire Joule
 heating is retained in wire storage or transferred to ambient and is not
 counted a second time as an external loss.
+
+The electrothermal system ledger replaces battery resistor losses with
+battery heat storage and heat rejected to ambient. The load remains external.
 
 The ledger residual checks arithmetic closure for this declared lumped model.
 It does not validate material data, model fidelity, battery electrochemistry,

@@ -18,11 +18,11 @@ For the MVP network, current is solved at a thermal sample as:
 
 with all terms positive under discharge. Terminal voltage is `Voc - I R_battery`; each wire drop is `I R_wire`. This relation is a simplified battery plus resistive loop only. It does not model capacitive/inductive transients, electrochemistry, or a generic SPICE netlist.
 
-In `StepReport`, `time` and `conductor_temperatures` are end-of-step values. `conductor_average_temperatures` are the time-average thermal samples used to evaluate wire resistance, current, voltage drops, and conductor power for that step. CSV exports both temperature samples and uses round-trip-safe decimal formatting for `f64` fields.
+In `StepReport`, `time` and `conductor_temperatures` are end-of-step values. `conductor_average_temperatures` set the resistances for integration over the interval. Reported resistances, currents, voltage drops, powers and voltage event checks use endpoint temperatures. CSV exports both temperature samples and uses round-trip-safe decimal formatting for `f64` fields.
 
 Wire resistance is evaluated as `R20 = rho20 * L / A` followed by `R(T) = R20 * (1 + alpha_R * (T - 20 °C))`. Here `alpha_R` is an effective wire-resistance coefficient, not a volume-resistivity coefficient. The geometry is calculated from the nominal room-temperature AWG dimensions and is held fixed; no separate thermal-expansion geometry correction is applied. Each material profile identifies `rho20`, `alpha_R`, reference temperature, temperature range, provenance, and assumptions. Reject out-of-range use; do not silently extend a linear coefficient. Copper IACS is bounded to 0–200 °C by current policy, and Aluminum 1350 EC H1x is bounded to 20–100 °C by the cited coefficient source. The current API accepts AWG 0–40 and converts it once to cross-sectional area in SI; direct metric-area input is future work.
 
-Thermal balance for each wire is `C_th dT/dt = I²R(T) - hA_s(T - T_ambient)` for the initial convection-only model. Radiation, conduction to contacts, skin/proximity effects, and distributed temperature are excluded and clearly labeled. The chosen integrator must be stable for the declared timestep. Compare fixed-step convergence and/or a closed-form Newton-cooling reference; do not claim adaptive error control unless actually implemented.
+Thermal balance for each wire is `C_th dT/dt = I²R(T) - hA_s(T - T_ambient)` for the initial convection-only model. The [electrothermal experiment](experiments.md) extends this with grey radiation, ideal end conduction and battery heating. The chosen integrator must be stable for the declared timestep. Compare fixed-step convergence and/or a closed-form Newton-cooling reference; do not claim adaptive error control unless actually implemented.
 
 The symmetric coupled heating reference independently solves one 100 s step
 with two identical copper wires. Let `H = h*pi*d*L`,
@@ -47,9 +47,9 @@ is `I ≈ 39.9725982375085 A`, `T_avg ≈ 60.5526296463690 °C`,
 `T_end ≈ 89.9739859426181 °C`, `R_wire ≈ 0.0604113082016133 Ω`, and
 `P_wire ≈ 96.5257083772788 W`. Per wire, the reference gives
 `7,360.06664152579 J` stored and `2,292.50419620209 J` transferred to ambient;
-their sum matches `I²R*100 s`.
+their sum matches `I²R*100 s`. These are interval calculations. The endpoint current recomputed from both hot wires is 39.575473 A.
 
-Battery SOC update under positive discharge is `SOC_next = SOC - I*dt/(3600*capacity_Ah)`, bounded to physical limits. A constant-voltage / nominal-energy model is an explicit simplification; report how stored chemical energy is defined. Cutoff is an event, not a post-step display clamp. Detect a crossing and return the event time/state without integrating past the cutoff.
+For affine OCV, integrate the exponential current and its square as in [Experiment 1](experiments.md). For constant current the SOC update is `SOC_next = SOC - I*dt/(3600*capacity_Ah)`, bounded to physical limits. A constant-voltage / nominal-energy model is an explicit simplification; report how stored chemical energy is defined. Cutoff is an event, not a post-step display clamp. Detect a crossing and return the event time/state without integrating past the cutoff.
 
 ### Optional first-order battery polarization branch
 
@@ -110,17 +110,16 @@ a model needs finer event-time resolution.
 
 SOC event candidates also re-solve from the original step state. The report's
 `current`, terminal voltage, `Vp`, power, and temperatures are endpoint or
-explicitly named time-average observables; ledger energy values are interval
-integrals over `[time-elapsed, time]`. CSV includes both time conventions
-explicitly. The branch-disabled solver and its legacy endpoint/event path are
-unchanged.
+explicitly named time-average observables; `interval_energy` integrates over
+`[time-elapsed, time]` and `energy` is cumulative. CSV distinguishes both.
+The two paths share bounded voltage-event search and endpoint conventions.
 
 For the polarized model, the step balance uses
 `U∫I dt = R0∫I² dt + Rload∫I² dt + ΣRwire∫I² dt + (1/Rp)∫Vp² dt + Δ(0.5 Cp Vp²)`.
 Wire Joule input is split between wire stored heat and signed convection by
 the existing analytic thermal solve; it is not also counted as outward heat.
 Battery internal-resistance and polarization-resistor heat leave the declared
-boundary because battery thermal nodes are not modeled. The capacitor's signed
+inner discharge boundary. The electrothermal runner accounts for both within the battery heat store and cooling balance. The capacitor's signed
 stored-energy change is inside the boundary. Energy residual and relative
 tolerance scale include both branch terms.
 
@@ -1215,8 +1214,9 @@ for a varying source. The adaptive error estimate is not an energy term.
 
 This is local step control for the linear backward-Euler circuit path. It is
 not a global error guarantee, a stiffness detector, an event-localization
-method for switching, or a general DAE solver. The Shockley transient path
-remains fixed-step. An independent 12 V, 1 kΩ, 1 µF RC reference checks the
+method for unknown switch times, or a general DAE solver. The linear runner
+also accepts scheduled finite-resistance switches. The Shockley path has
+separate fixed and adaptive runners. An independent 12 V, 1 kΩ, 1 µF RC reference checks the
 continuous charging solution `V_C(t) = 12 * (1 - exp(-t/(RC)))` at 10 ms;
 tighter typed tolerances reduce its endpoint error, while every accepted
 half-step retains a checked energy residual. A mixed voltage/current PWL
@@ -1467,4 +1467,4 @@ The current headless slice includes these independent checks:
 
 These tests use source-linked named profiles, but they validate implementation consistency against the declared reference equations, not lot-specific material accuracy or the complete thermal model. The aluminum temperature coefficient combines a Kanthal coefficient magnitude with the positive sign inferred from NIST's rounded positive absolute slope; this remains a provisional profile assumption. The one-hour CLI run is also measured manually; wall-clock timing is not asserted in a unit test because that would be machine-dependent.
 
-Future circuit work extends this baseline with RL/RLC transient references, switching events, solver-backend comparison, and comparison with a named external SPICE result where a reproducible harness is available. A plot that “looks right” does not pass a reference test.
+See [Experiment 4](experiments.md) for switched RC/RL/RLC transients and the independent ngspice comparison.
