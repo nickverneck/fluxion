@@ -1,0 +1,14 @@
+{
+    "address": "1",
+    "id": 1,
+    "type": "normal",
+    "name": "1",
+    "monitor": "HDMI-A-1",
+    "monitorID": 1,
+    "windows": 2,
+    "hasfullscreen": false,
+    "lastwindow": "0x55ad231d26d0",
+    "lastwindowtitle": "⠙ Build ElectroCAD simulator | fluxion",
+    "ispersistent": false,
+    "tiledLayout": "dwindle"
+}

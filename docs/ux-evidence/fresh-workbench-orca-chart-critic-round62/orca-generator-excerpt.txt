@@ -1,0 +1,9 @@
+Orca 51.2 debug log, Current chart focus at 1000×700 (14:36:51 local log time; excerpt from /tmp/electrocad-orca-review-prefs/orca-debug.log):
+
+14:36:51.760178 - GENERATOR: _generate_accessible_description: [Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.]
+14:36:51.763927 - GENERATOR: _generate_accessible_static_text: [Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.]
+14:36:51.765167 - GENERATOR: _generate_accessible_description: [Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.]
+14:36:51.768318 - SPEECH GENERATOR: Results: [Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A, ..., Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum., ..., Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum., PAUSE]
+14:36:51.769121 - SPEECH OUTPUT: 'Current chart, Circuit current, 3600 reports, 1–3600 s, displayed Y range: 1.89–2.09 A Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum. Y-axis padding uses 5% of data span; near-constant data uses 5% of the largest of 1 A and the absolute values of the data minimum and maximum.'
+
+The trace shows one speech output request. Orca generated the same accessibility description through the static-text path and again through the description path; the app's AT-SPI audit records one description field on one focused chart node.

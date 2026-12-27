@@ -1,0 +1,30 @@
+{
+  "monitor_geometry_restored": true,
+  "active_workspace_before": 1,
+  "active_workspace_after": 1,
+  "active_workspace_restored": true,
+  "cursor_before": "891, 938",
+  "cursor_after": "891, 938",
+  "cursor_restored": true,
+  "original_clients_missing": [],
+  "original_client_geometry_or_backend_changes": [],
+  "original_clients_restored": true,
+  "accessibility_settings": {
+    "toolkit_accessibility": {
+      "before": "false",
+      "after": "false"
+    },
+    "screen_reader": {
+      "before": "false",
+      "after": "false"
+    },
+    "atspi_enabled": {
+      "before": "b false",
+      "after": "b false"
+    }
+  },
+  "accessibility_settings_restored": true,
+  "workbench_process_remains": false,
+  "orca_process_remains": false,
+  "project_or_design_saved": false
+}
