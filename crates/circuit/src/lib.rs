@@ -13,8 +13,8 @@ mod transient;
 
 pub use transient::{
     AdaptiveBackwardEulerOptions, LinearRcCircuit, LinearRlcCircuit,
-    PiecewiseLinearCurrentWaveform, PiecewiseLinearVoltageWaveform, ShockleyRlcCircuit,
-    TransientEnergyBalance, TransientError, TransientSample,
+    PiecewiseLinearCurrentWaveform, PiecewiseLinearVoltageWaveform, ResistanceSwitch,
+    ShockleyRlcCircuit, TransientEnergyBalance, TransientError, TransientSample,
 };
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -888,6 +888,24 @@ pub struct Circuit {
     elements: Vec<Element>,
 }
 
+fn validate_resistance(id: &str, resistance: Ohms) -> Result<(), CircuitError> {
+    let value = resistance.get();
+    if !value.is_finite() || value <= 0.0 {
+        return Err(CircuitError::InvalidResistance {
+            element: id.to_owned(),
+            ohms: value,
+        });
+    }
+    let conductance = 1.0 / value;
+    if !conductance.is_finite() {
+        return Err(CircuitError::InvalidConductance {
+            element: id.to_owned(),
+            siemens: conductance,
+        });
+    }
+    Ok(())
+}
+
 impl Circuit {
     /// Creates an empty circuit. Ground is available through
     /// [`NodeId::ground`] and does not need declaration.
@@ -915,20 +933,7 @@ impl Circuit {
     ) -> Result<(), CircuitError> {
         let id = id.as_ref();
         self.validate_element(id, &positive, &negative)?;
-        let value = resistance.get();
-        if !value.is_finite() || value <= 0.0 {
-            return Err(CircuitError::InvalidResistance {
-                element: id.to_owned(),
-                ohms: value,
-            });
-        }
-        let conductance = 1.0 / value;
-        if !conductance.is_finite() {
-            return Err(CircuitError::InvalidConductance {
-                element: id.to_owned(),
-                siemens: conductance,
-            });
-        }
+        validate_resistance(id, resistance)?;
         self.insert_element(
             id,
             Element::Resistor {

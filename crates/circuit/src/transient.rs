@@ -15,10 +15,12 @@
 //! lumped series resistance, without junction capacitance, reverse breakdown,
 //! charge storage, temperature feedback, or thermal coupling.
 
+mod coupling;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use electrocad_units::{Amps, Farads, Henries, Joules, Kelvins, Ohms, Seconds, Volts};
+use electrocad_units::{Amps, Farads, Henries, Joules, Kelvins, Ohms, Seconds, Volts, Webers};
 
 use super::{
     componentwise_backward_error, node_index, node_voltage, shockley_current_and_conductance,
@@ -42,12 +44,23 @@ pub struct LinearRlcCircuit {
     current_waveforms: BTreeMap<String, PiecewiseLinearCurrentWaveform>,
 }
 
+/// Scheduled transition of a resistor to a positive finite on/off resistance.
+/// The initial state is the circuit's declared resistance. A sample at the
+/// event reports the left limit. The new resistance applies immediately after
+/// it, preserving capacitor voltage and inductor current without an impulse.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ResistanceSwitch<'a> {
+    pub time: Seconds,
+    pub resistor: &'a str,
+    pub resistance: Ohms,
+}
+
 /// Explicit controls for adaptive linear backward-Euler integration.
 ///
 /// `initial_step`, `min_trial_step`, and `max_trial_step` describe the span of
 /// one step-doubling trial. An accepted trial commits two half-step BE samples.
 /// The minimum applies to controller-selected trial spans; a shorter span is
-/// permitted only when synchronizing exactly to a PWL knot or the requested
+/// permitted only when synchronizing exactly to a switch, PWL knot or the requested
 /// end time. Voltage and current absolute tolerances retain their SI units;
 /// the relative tolerance is dimensionless. This local estimator does not
 /// guarantee global error bounds for every stiff circuit.
@@ -609,6 +622,7 @@ impl ShockleyRlcCircuit {
             false,
             true,
             newton_options,
+            &[],
         )
     }
 
@@ -638,8 +652,14 @@ impl ShockleyRlcCircuit {
         options: AdaptiveBackwardEulerOptions,
         newton_options: DcNewtonOptions,
     ) -> Result<Vec<TransientSample>, TransientError> {
-        self.circuit
-            .run_adaptive_backward_euler_impl(end_time, options, true, true, newton_options)
+        self.circuit.run_adaptive_backward_euler_impl(
+            end_time,
+            options,
+            true,
+            true,
+            newton_options,
+            &[],
+        )
     }
 }
 
@@ -813,6 +833,7 @@ impl LinearRlcCircuit {
             negative,
             inductance,
             initial_current,
+            partner: None,
         });
         Ok(())
     }
@@ -903,6 +924,7 @@ impl LinearRlcCircuit {
             false,
             false,
             DcNewtonOptions::default(),
+            &[],
         )
     }
 
@@ -923,7 +945,68 @@ impl LinearRlcCircuit {
             true,
             false,
             DcNewtonOptions::default(),
+            &[],
         )
+    }
+
+    /// Adaptive BE with finite-resistance switches and optional PWL sources.
+    /// Events must be ordered, strictly inside the run, and unique per
+    /// resistor and time. Different resistors may switch simultaneously.
+    /// Heat includes both on-state dissipation and off-state leakage.
+    /// The ideal external switch controls draw no energy in this model.
+    pub fn run_adaptive_backward_euler_with_switches(
+        &self,
+        end_time: Seconds,
+        options: AdaptiveBackwardEulerOptions,
+        switches: &[ResistanceSwitch<'_>],
+    ) -> Result<Vec<TransientSample>, TransientError> {
+        self.run_adaptive_backward_euler_impl(
+            end_time,
+            options,
+            true,
+            false,
+            DcNewtonOptions::default(),
+            switches,
+        )
+    }
+
+    fn switch_targets(
+        &self,
+        switches: &[ResistanceSwitch<'_>],
+        end: f64,
+    ) -> Result<Vec<usize>, TransientError> {
+        let mut last = 0.0;
+        let mut simultaneous = BTreeSet::new();
+        let mut targets = Vec::with_capacity(switches.len());
+        for event in switches {
+            let time = event.time.get();
+            let invalid = |reason| TransientError::InvalidSwitch {
+                time,
+                element: event.resistor.to_owned(),
+                reason,
+            };
+            if !(time > 0.0 && time < end && time >= last) {
+                return Err(invalid("expected ordered events strictly inside the run"));
+            }
+            if time != last {
+                simultaneous.clear();
+            }
+            if !simultaneous.insert(event.resistor) {
+                return Err(invalid("duplicate resistance at one switch time"));
+            }
+            super::validate_resistance(event.resistor, event.resistance)?;
+            let target = self
+                .network
+                .elements
+                .iter()
+                .position(
+                    |element| matches!(element, Element::Resistor {id, ..} if id == event.resistor),
+                )
+                .ok_or_else(|| invalid("expected an existing resistor"))?;
+            targets.push(target);
+            last = time;
+        }
+        Ok(targets)
     }
 
     fn run_adaptive_backward_euler_impl(
@@ -933,6 +1016,7 @@ impl LinearRlcCircuit {
         allow_waveforms: bool,
         allow_shockley: bool,
         nonlinear_options: DcNewtonOptions,
+        switches: &[ResistanceSwitch<'_>],
     ) -> Result<Vec<TransientSample>, TransientError> {
         let end_time = end_time.get();
         if !end_time.is_finite() || end_time <= 0.0 {
@@ -982,11 +1066,26 @@ impl LinearRlcCircuit {
         let mut proposed_span = options.initial_step.get();
         let mut rejected_trials = 0usize;
 
+        let targets = self.switch_targets(switches, end_time)?;
+        let mut network = std::borrow::Cow::Borrowed(self);
+        let mut pending = switches.iter().zip(targets).peekable();
         while time < end_time {
+            // Only committed times can trigger switches. Retrying a rejected
+            // trial neither consumes a future event nor repeats a transition.
+            while let Some((event, index)) = pending.next_if(|(e, _)| e.time.get() == time) {
+                let Element::Resistor { resistance, .. } =
+                    &mut network.to_mut().network.elements[index]
+                else {
+                    unreachable!("switch target validated on the same network");
+                };
+                *resistance = event.resistance;
+            }
+            let switch_time = pending.peek().map_or(end_time, |(e, _)| e.time.get());
             let boundary = self
                 .next_waveform_knot_after(time)
                 .filter(|knot| *knot < end_time)
-                .unwrap_or(end_time);
+                .unwrap_or(end_time)
+                .min(switch_time);
             let controller_span = proposed_span
                 .min(options.max_trial_step.get())
                 .min(end_time - time);
@@ -1000,7 +1099,7 @@ impl LinearRlcCircuit {
             // Compare the span against the boundary distance before forming
             // `time + span`; that addition may round just short of an exact
             // PWL knot or end time.
-            let event_limited = boundary - time <= controller_span;
+            let event_limited = boundary - time <= controller_span || proposed_endpoint >= boundary;
             let endpoint = if event_limited {
                 boundary
             } else {
@@ -1035,7 +1134,7 @@ impl LinearRlcCircuit {
                 (voltages, currents)
             };
             let (coarse_voltages, coarse_currents) = source_values_at(endpoint);
-            let coarse = self.solve_step(
+            let coarse = network.solve_step(
                 span,
                 endpoint,
                 &capacitor_voltages,
@@ -1049,7 +1148,7 @@ impl LinearRlcCircuit {
             )?;
 
             let (midpoint_source_voltages, midpoint_source_currents) = source_values_at(midpoint);
-            let first_half = self.solve_step(
+            let first_half = network.solve_step(
                 midpoint - time,
                 midpoint,
                 &capacitor_voltages,
@@ -1064,7 +1163,7 @@ impl LinearRlcCircuit {
             let (midpoint_capacitor_voltages, midpoint_inductor_currents) =
                 state_after_sample(&first_half);
             let (endpoint_source_voltages, endpoint_source_currents) = source_values_at(endpoint);
-            let second_half = self.solve_step(
+            let second_half = network.solve_step(
                 endpoint - midpoint,
                 endpoint,
                 &midpoint_capacitor_voltages,
@@ -1775,8 +1874,14 @@ impl LinearRlcCircuit {
             .filter(|element| matches!(element, Element::VoltageSource { .. }))
             .collect();
         let node_count = self.network.nodes.len();
-        let dimension = node_count
+        let branch_start = node_count
             .checked_add(voltage_sources.len())
+            .ok_or(TransientError::NonFiniteAssembledSystem)?;
+        // For magnetic coupling retain the winding currents as MNA
+        // unknowns. This avoids explicitly inverting the inductance matrix.
+        let coupled = self.inductors.iter().any(|l| l.partner.is_some());
+        let dimension = branch_start
+            .checked_add(if coupled { self.inductors.len() } else { 0 })
             .ok_or(TransientError::NonFiniteAssembledSystem)?;
         let mut voltage_source_rows = BTreeMap::new();
         for (index, source) in voltage_sources.iter().enumerate() {
@@ -1952,7 +2057,40 @@ impl LinearRlcCircuit {
             }
         }
 
-        for inductor in &self.inductors {
+        for (index, inductor) in self.inductors.iter().enumerate() {
+            if coupled {
+                // v_n − Σ_j L_ij i_j,n / h = −Σ_j L_ij i_j,n−1 / h
+                let row = branch_start + index;
+                for (node, sign) in [(&inductor.positive, 1.), (&inductor.negative, -1.)] {
+                    stamp_incidence(
+                        &mut coefficients,
+                        node_index(node, &node_indices),
+                        row,
+                        sign,
+                        &inductor.id,
+                    )?;
+                }
+                let mut stamp = |j: usize, value: Henries| -> Result<(), TransientError> {
+                    let coefficient = -value.get() / dt;
+                    if !coefficient.is_finite() || (coefficient == 0. && value.get() != 0.) {
+                        return Err(TransientError::NonFiniteAssembledSystem);
+                    }
+                    super::add_coefficient(
+                        &mut coefficients,
+                        row,
+                        branch_start + j,
+                        coefficient,
+                        &inductor.id,
+                    )?;
+                    rhs[row] += coefficient * previous_inductor_currents[&self.inductors[j].id];
+                    Ok(())
+                };
+                stamp(index, inductor.inductance)?;
+                if let Some(p) = inductor.partner {
+                    stamp(p.index, p.mutual)?;
+                }
+                continue;
+            }
             // Backward Euler: v_L = (L/dt) (i_new - i_old), equivalently
             // i_new = (dt/L) v_L + i_old. Stamp its Norton companion.
             let conductance = dt / inductor.inductance.get();
@@ -2048,11 +2186,32 @@ impl LinearRlcCircuit {
                 solved.componentwise_backward_error(),
             )
         } else {
-            let solution = solve_sparse_lu(dimension, &entries, &rhs)?;
+            let mut solution = solve_sparse_lu(dimension, &entries, &rhs)?;
+            let mut backward_error =
+                componentwise_backward_error(dimension, &entries, &rhs, &solution);
+            if coupled
+                && backward_error.is_finite()
+                && backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR
+            {
+                // Small h puts large L/h terms next to unit KCL coefficients.
+                // Try one residual correction A δ = b − A x, then assess
+                // the original unscaled equations with the same threshold.
+                let mut residual = rhs.clone();
+                for &(row, col, value) in &entries {
+                    residual[row] = (-value).mul_add(solution[col], residual[row]);
+                }
+                if residual.iter().all(|v| v.is_finite()) {
+                    let correction = solve_sparse_lu(dimension, &entries, &residual)?;
+                    for (x, delta) in solution.iter_mut().zip(correction) {
+                        *x += delta;
+                    }
+                    backward_error =
+                        componentwise_backward_error(dimension, &entries, &rhs, &solution);
+                }
+            }
             if solution.iter().any(|value| !value.is_finite()) {
                 return Err(TransientError::Circuit(CircuitError::NonFiniteSolution));
             }
-            let backward_error = componentwise_backward_error(dimension, &entries, &rhs, &solution);
             if !backward_error.is_finite() || backward_error > MAX_COMPONENTWISE_BACKWARD_ERROR {
                 return Err(TransientError::Circuit(
                     CircuitError::BackwardErrorTooLarge {
@@ -2140,21 +2299,21 @@ impl LinearRlcCircuit {
 
         let mut inductor_currents = BTreeMap::new();
         let mut inductor_energies = BTreeMap::new();
-        let mut total_inductor_energy = 0.0;
-        for inductor in &self.inductors {
+
+        for (index, inductor) in self.inductors.iter().enumerate() {
             let voltage = node_voltage(&inductor.positive, &node_voltages)
                 - node_voltage(&inductor.negative, &node_voltages);
-            let current = previous_inductor_currents[&inductor.id]
-                + (dt / inductor.inductance.get()) * voltage;
+            let current = if coupled {
+                solution[branch_start + index]
+            } else {
+                previous_inductor_currents[&inductor.id]
+                    + (dt / inductor.inductance.get()) * voltage
+            };
             let current = Amps::new(current)
                 .map_err(|_| TransientError::NonFiniteInductorState(inductor.id.clone()))?;
             let energy = inductor_energy(inductor.inductance.get(), current.get());
             if !energy.is_finite() {
                 return Err(TransientError::NonFiniteStoredEnergy(inductor.id.clone()));
-            }
-            total_inductor_energy += energy;
-            if !total_inductor_energy.is_finite() {
-                return Err(TransientError::NonFiniteTotalStoredEnergy);
             }
             inductor_currents.insert(inductor.id.clone(), current);
             inductor_energies.insert(
@@ -2163,6 +2322,23 @@ impl LinearRlcCircuit {
                     .map_err(|_| TransientError::NonFiniteStoredEnergy(inductor.id.clone()))?,
             );
             branch_currents.insert(inductor.id.clone(), current);
+        }
+
+        let total_inductor_energy = self.magnetic_energy(|l| inductor_currents[&l.id].get());
+        if !total_inductor_energy.is_finite() {
+            return Err(TransientError::NonFiniteTotalStoredEnergy);
+        }
+        let mut flux_linkages = BTreeMap::new();
+        for l in &self.inductors {
+            let mut flux = l.inductance.get() * inductor_currents[&l.id].get();
+            if let Some(p) = l.partner {
+                flux += p.mutual.get() * inductor_currents[&self.inductors[p.index].id].get();
+            }
+            flux_linkages.insert(
+                l.id.clone(),
+                Webers::new(flux)
+                    .map_err(|_| TransientError::NonFiniteInductorState(l.id.clone()))?,
+            );
         }
 
         // Report energy over this completed interval. With backward Euler,
@@ -2241,7 +2417,7 @@ impl LinearRlcCircuit {
         }
 
         let mut capacitor_energy_change = 0.0;
-        let mut inductor_energy_change = 0.0;
+
         let mut backward_euler_numerical_dissipation = 0.0;
         for capacitor in &self.capacitors {
             let old_voltage = previous_capacitor_voltages[&capacitor.id];
@@ -2251,14 +2427,11 @@ impl LinearRlcCircuit {
             backward_euler_numerical_dissipation +=
                 0.5 * capacitor.capacitance.get() * (new_voltage - old_voltage).powi(2);
         }
-        for inductor in &self.inductors {
-            let old_current = previous_inductor_currents[&inductor.id];
-            let new_current = inductor_currents[&inductor.id].get();
-            inductor_energy_change += inductor_energies[&inductor.id].get()
-                - inductor_energy(inductor.inductance.get(), old_current);
-            backward_euler_numerical_dissipation +=
-                0.5 * inductor.inductance.get() * (new_current - old_current).powi(2);
-        }
+        let inductor_energy_change =
+            total_inductor_energy - self.magnetic_energy(|l| previous_inductor_currents[&l.id]);
+        backward_euler_numerical_dissipation += self.magnetic_energy(|l| {
+            inductor_currents[&l.id].get() - previous_inductor_currents[&l.id]
+        });
         if !capacitor_energy_change.is_finite()
             || !inductor_energy_change.is_finite()
             || !backward_euler_numerical_dissipation.is_finite()
@@ -2303,6 +2476,7 @@ impl LinearRlcCircuit {
                 .map_err(|_| TransientError::NonFiniteTotalStoredEnergy)?,
             inductor_currents,
             inductor_energies,
+            flux_linkages,
             total_inductor_energy: Joules::new(total_inductor_energy)
                 .map_err(|_| TransientError::NonFiniteTotalStoredEnergy)?,
             componentwise_backward_error: backward_error,
@@ -2414,6 +2588,7 @@ struct Inductor {
     negative: NodeId,
     inductance: Henries,
     initial_current: Amps,
+    partner: Option<coupling::Partner>,
 }
 
 #[derive(Clone, Copy)]
@@ -2539,6 +2714,7 @@ pub struct TransientSample {
     total_capacitor_energy: Joules,
     inductor_currents: BTreeMap<String, Amps>,
     inductor_energies: BTreeMap<String, Joules>,
+    flux_linkages: BTreeMap<String, Webers>,
     total_inductor_energy: Joules,
     componentwise_backward_error: f64,
     energy_balance: TransientEnergyBalance,
@@ -2587,12 +2763,18 @@ impl TransientSample {
         self.inductor_currents.get(element_id).copied()
     }
 
-    /// Stored magnetic energy `½ L I²` in the named inductor.
+    /// Signed winding flux linkage λ = L i + M i_other in webers.
+    /// The induced EMF is −Δλ/Δt. The passive voltage drop is +Δλ/Δt.
+    pub fn flux_linkage(&self, element_id: &str) -> Option<Webers> {
+        self.flux_linkages.get(element_id).copied()
+    }
+
+    /// Self energy `½ L I²`. Excludes mutual energy, which belongs to the pair.
     pub fn inductor_energy(&self, element_id: &str) -> Option<Joules> {
         self.inductor_energies.get(element_id).copied()
     }
 
-    /// Sum of stored magnetic energy in all inductors at this sample.
+    /// Total magnetic energy including M i₁ i₂ once per coupled pair.
     pub const fn total_inductor_energy(&self) -> Joules {
         self.total_inductor_energy
     }
@@ -2671,6 +2853,26 @@ impl TransientEnergyBalance {
         self.backward_euler_numerical_dissipation
     }
 
+    /// Magnitude of the interval residual divided by the sum of the
+    /// absolute ledger terms. A quiescent interval has zero residual.
+    pub fn normalized_residual(self) -> f64 {
+        let terms = [
+            self.source_energy_delivered,
+            self.resistor_energy_dissipated,
+            self.diode_conduction_heat,
+            self.diode_series_resistance_heat,
+            self.capacitor_energy_change,
+            self.inductor_energy_change,
+            self.backward_euler_numerical_dissipation,
+        ];
+        // Scale before summing to avoid overflow when large terms cancel.
+        let max = terms.iter().map(|x| x.get().abs()).fold(0., f64::max);
+        if max == 0. {
+            return 0.;
+        }
+        (self.residual.get().abs() / max) / terms.iter().map(|x| x.get().abs() / max).sum::<f64>()
+    }
+
     /// Signed energy-accounting residual for this interval.
     pub const fn residual(self) -> Joules {
         self.residual
@@ -2704,7 +2906,17 @@ pub enum TransientError {
         element: String,
     },
     InvalidTimeStep(f64),
+    InvalidCoupling {
+        first: String,
+        second: String,
+        reason: &'static str,
+    },
     InvalidEndTime(f64),
+    InvalidSwitch {
+        time: f64,
+        element: String,
+        reason: &'static str,
+    },
     InvalidAdaptiveOption {
         name: &'static str,
         value: f64,
@@ -2830,6 +3042,8 @@ impl fmt::Display for TransientError {
                 f,
                 "backward-Euler timestep must be finite and positive, got {seconds} s"
             ),
+            Self::InvalidSwitch {time, element, reason} => write!(f, "invalid switch for {element:?} at {time} s, {reason}"),
+            Self::InvalidCoupling {first, second, reason} => write!(f, "invalid coupling of {first:?} and {second:?}, {reason}"),
             Self::InvalidEndTime(seconds) => write!(
                 f,
                 "backward-Euler waveform run end time must be finite and positive, got {seconds} s"
