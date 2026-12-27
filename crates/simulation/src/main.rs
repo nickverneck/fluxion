@@ -4,11 +4,15 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
+use electrocad_simulation::electrothermal::{
+    run_electrothermal, write_thermal_csv, ThermalBoundary, WireBoundary,
+};
 use electrocad_simulation::{
     demonstration_model, run_until, write_csv, Material, SimulationModel, WireConfig,
 };
 use electrocad_units::{
-    AmpHours, Celsius, Meters, Ohms, Seconds, Volts, WattsPerSquareMeterKelvin,
+    AmpHours, Celsius, JoulesPerKelvin, Meters, Ohms, Seconds, Volts, WattsPerKelvin,
+    WattsPerMeterKelvin, WattsPerSquareMeterKelvin,
 };
 
 fn main() {
@@ -22,6 +26,11 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut config = demonstration_model()?.config().clone();
     let mut duration_seconds = 3_600.0;
     let mut step_seconds = 1.0;
+    let mut battery_capacity = None;
+    let mut battery_conductance = None;
+    let mut battery_temperature = None;
+    let mut wire_boundary = WireBoundary::default();
+    let mut thermal = false;
     let mut output = PathBuf::from("simulation.csv");
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut index = 0;
@@ -40,6 +49,9 @@ fn run() -> Result<(), Box<dyn Error>> {
             "--step-seconds" => step_seconds = parse_value(flag, value)?,
             "--voltage-v" => {
                 config.battery.nominal_voltage = Volts::new(parse_value(flag, value)?)?
+            }
+            "--empty-voltage-v" => {
+                config.battery.empty_voltage = Some(Volts::new(parse_value(flag, value)?)?);
             }
             "--capacity-ah" => config.battery.capacity = AmpHours::new(parse_value(flag, value)?)?,
             "--internal-resistance-ohm" => {
@@ -83,6 +95,27 @@ fn run() -> Result<(), Box<dyn Error>> {
                 config.convection_coefficient =
                     WattsPerSquareMeterKelvin::new(parse_value(flag, value)?)?
             }
+            "--battery-heat-capacity-j-k" => {
+                thermal = true;
+                battery_capacity = Some(JoulesPerKelvin::new(parse_value(flag, value)?)?);
+            }
+            "--battery-conductance-w-k" => {
+                thermal = true;
+                battery_conductance = Some(WattsPerKelvin::new(parse_value(flag, value)?)?);
+            }
+            "--initial-battery-c" => {
+                thermal = true;
+                battery_temperature = Some(Celsius::new(parse_value(flag, value)?)?);
+            }
+            "--wire-conductivity-w-m-k" => {
+                thermal = true;
+                wire_boundary.conductivity =
+                    Some(WattsPerMeterKelvin::new(parse_value(flag, value)?)?);
+            }
+            "--wire-emissivity" => {
+                thermal = true;
+                wire_boundary.emissivity = parse_value(flag, value)?;
+            }
             "--output" => output = PathBuf::from(value),
             _ => return Err(format!("unknown option '{flag}' (try --help)").into()),
         }
@@ -90,6 +123,39 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
 
     let model = SimulationModel::new(config)?;
+    if thermal {
+        let boundary = ThermalBoundary {
+            wires: [wire_boundary; 2],
+            battery_capacity: battery_capacity
+                .ok_or("thermal run requires --battery-heat-capacity-j-k")?,
+            battery_conductance: battery_conductance
+                .ok_or("thermal run requires --battery-conductance-w-k")?,
+            initial_battery_temperature: battery_temperature
+                .unwrap_or(model.config().ambient_temperature),
+        };
+        let reports = run_electrothermal(
+            &model,
+            boundary,
+            Seconds::new(duration_seconds)?,
+            Seconds::new(step_seconds)?,
+        )?;
+        if output.as_path() == Path::new("-") {
+            write_thermal_csv(&reports, io::stdout().lock())?;
+        } else {
+            let mut writer = io::BufWriter::new(File::create(&output)?);
+            write_thermal_csv(&reports, &mut writer)?;
+            io::Write::flush(&mut writer)?;
+        }
+        if let Some(last) = reports.last() {
+            eprintln!("simulated {} s, SOC {}, current {} A, battery {} °C, wire temperatures {} / {} °C, system residual {:.6e} J, normalized {:.6e}",
+                last.discharge.time.get(), last.discharge.state_of_charge, last.discharge.current.get(), last.battery_temperature.get(),
+                last.discharge.conductor_temperatures[0].get(),last.discharge.conductor_temperatures[1].get(),last.energy.residual()?.get(),last.energy.normalized_residual()?);
+            if let Some(event) = last.discharge.stop_event {
+                eprintln!("stopped: {event}");
+            }
+        }
+        return Ok(());
+    }
     let summary = run_until(
         &model,
         model.initial_state(),
@@ -104,7 +170,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 
     let state = &summary.final_state;
     eprintln!(
-        "simulated {:.6} s; SOC {:.6}; current {:.6} A; terminal voltage {:.6} V; wire temperatures {:.3} / {:.3} °C; energy residual {:.6e} J",
+        "simulated {:.6} s; SOC {:.6}; current {:.6} A; terminal voltage {:.6} V; wire temperatures {:.3} / {:.3} °C; energy residual {:.6e} J, normalized {:.6e}",
         state.time().get(),
         state.state_of_charge(),
         summary.reports.last().map_or(0.0, |r| r.current.get()),
@@ -112,6 +178,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         state.wire_temperatures()[0].get(),
         state.wire_temperatures()[1].get(),
         state.energy().residual()?.get(),
+        state.energy().normalized_residual()?,
     );
     if let Some(event) = state.stop_event() {
         eprintln!("stopped: {event}");
@@ -136,7 +203,8 @@ fn print_help() {
     println!("Usage: electrocad-sim [options]");
     println!("  --duration-seconds N       simulated duration (default 3600)");
     println!("  --step-seconds N           maximum step size (default 1)");
-    println!("  --voltage-v N              flat battery open-circuit voltage (default 48)");
+    println!("  --voltage-v N              full-charge open-circuit voltage (default 48)");
+    println!("  --empty-voltage-v N        use linear OCV from N at SOC 0 to full at SOC 1");
     println!("  --capacity-ah N            battery capacity (default 20)");
     println!("  --internal-resistance-ohm N battery series resistance (default 0.08)");
     println!("  --cutoff-voltage-v N       terminal voltage cutoff (default 40)");
@@ -148,7 +216,13 @@ fn print_help() {
     println!("  --wire-length-m N          length of each conductor (default 2)");
     println!("  --ambient-c N              ambient and initial wire temperature (default 25)");
     println!("  --convection-w-m2-k N      convection coefficient (default 10)");
+    println!("  Thermal runs require both battery heat capacity and conductance.");
+    println!("  --battery-heat-capacity-j-k N   lumped battery heat capacity (J/K)");
+    println!("  --battery-conductance-w-k N     battery to ambient (W/K, 0 adiabatic)");
+    println!("  --initial-battery-c N           initial battery temperature (default ambient)");
+    println!("  --wire-conductivity-w-m-k N     k to two ambient ends (default insulated ends)");
+    println!("  --wire-emissivity N             grey radiation to ambient (default 0)");
     println!("  --output PATH              CSV path, or - for stdout (default simulation.csv)");
     println!("  -h, --help                 show this help");
-    println!("Uses flat battery OCV, lumped wire thermal nodes, provisional material constants, and fixed-ambient convection.");
+    println!("Uses flat OCV by default or a user-defined linear approximation, lumped wire thermal nodes, provisional material constants, and fixed-ambient convection.");
 }
