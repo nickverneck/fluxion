@@ -1617,7 +1617,7 @@ impl ComponentCatalogKind {
 
     const fn description(self) -> &'static str {
         match self {
-            Self::Battery => "Flat-OCV equivalent circuit",
+            Self::Battery => "Discharge equivalent circuit",
             Self::Conductor => "Lumped resistive wire with one thermal node",
             Self::ResistiveLoad => "Linear resistive load",
         }
@@ -12037,7 +12037,7 @@ fn apply_load_resistance_edit(
 
 /// Applies a typed battery edit only after both unit construction and complete
 /// candidate-model validation succeed. The inspector exposes only parameters
-/// supported by the current flat-OCV equivalent-circuit model.
+/// supported by the discharge equivalent-circuit model.
 #[allow(clippy::too_many_arguments)]
 fn apply_battery_parameter_edit(
     model: &mut Option<SimulationModel>,
@@ -14623,12 +14623,22 @@ fn battery_summary_values(model: &SimulationModel) -> Vec<(&'static str, String)
         ("Polarization RC", polarization),
         (
             "Battery model limits",
-            "Flat OCV · discharge-only · one optional RC branch".to_owned(),
+            match battery.empty_voltage {
+                Some(empty) => format!(
+                    "Linear OCV · {} V empty to {} V full · discharge-only",
+                    empty.get(),
+                    battery.nominal_voltage.get()
+                ),
+                None => "Flat OCV · discharge-only · one optional RC branch".to_owned(),
+            },
         ),
     ]
 }
 
 fn battery_polarization_accessible_description(model: &SimulationModel) -> String {
+    if model.config().battery.empty_voltage.is_some() {
+        return "Disabled for linear open-circuit voltage.".to_owned();
+    }
     match model.config().battery.polarization {
         Some(branch) => format!(
             "Active. Polarization resistance Rp = {} ohms; polarization capacitance Cp = {} farads. Initial polarization voltage Vp(0) = 0 volts. The battery uses flat nominal open-circuit voltage and discharge-only operation with one optional RC branch.",
@@ -21597,7 +21607,13 @@ fn inspector_panel(
         "Battery model limits" if selected == DischargeRoleId::Battery => property_row_accessible(
             label,
             value,
-            BATTERY_MODEL_LIMITS_ACCESSIBLE_DESCRIPTION.to_owned(),
+            match model.config().battery.empty_voltage {
+                Some(empty) => format!(
+                    "Open-circuit voltage varies linearly with state of charge from {} volts empty to {} volts full. Discharge only.",
+                    empty.get(), model.config().battery.nominal_voltage.get()
+                ),
+                None => BATTERY_MODEL_LIMITS_ACCESSIBLE_DESCRIPTION.to_owned(),
+            },
         ),
         _ => property_row(label, value),
     });
@@ -21830,7 +21846,11 @@ fn inspector_panel(
             div()
                 .text_xs()
                 .text_color(rgb(BODY))
-                .child("Flat-OCV battery equivalent circuit; no electrochemical or battery thermal state. Wire heat uses a lumped node with fixed-ambient convection."),
+                .child(if model.config().battery.empty_voltage.is_some() {
+                    "Open-circuit voltage varies linearly with SOC. No electrochemical or battery thermal state. Wire heat uses a lumped node with fixed-ambient convection."
+                } else {
+                    "Flat-OCV battery equivalent circuit; no electrochemical or battery thermal state. Wire heat uses a lumped node with fixed-ambient convection."
+                }),
         )
         .child(
             div()
@@ -22444,13 +22464,13 @@ fn battery_parameter_editor(
         .aria_value(accessible_value.clone())
         .aria_description(error.unwrap_or(match parameter {
             BatteryParameter::Capacity => {
-                "Enter a finite positive capacity in amp-hours for the flat-OCV battery model."
+                "Enter a finite positive capacity in amp-hours for the discharge battery model."
             }
             BatteryParameter::InternalResistance => {
-                "Enter a finite positive internal resistance in ohms for the flat-OCV battery model."
+                "Enter a finite positive internal resistance in ohms for the discharge battery model."
             }
             BatteryParameter::NominalVoltage => {
-                "Enter a finite positive nominal open-circuit voltage in volts for the flat-OCV battery model."
+                "Enter a finite positive nominal open-circuit voltage in volts for the discharge battery model."
             }
             BatteryParameter::CutoffVoltage => {
                 "Enter a finite non-negative terminal-voltage cutoff below the battery nominal voltage. Zero disables voltage cutoff."
@@ -30083,6 +30103,10 @@ mod results_accessibility_tests {
             ],
             conductor_temperatures: [Celsius::new(25.0).unwrap(), Celsius::new(26.0).unwrap()],
             conductor_powers: [Watts::new(1.0).unwrap(), Watts::new(1.0).unwrap()],
+            battery_empty_voltage: None,
+            battery_internal_power: electrocad_units::Watts::ZERO,
+            conductor_joule_heat: [electrocad_units::Joules::ZERO; 2],
+            interval_energy: EnergyLedger::default(),
             energy: EnergyLedger::default(),
             energy_accounting_scope: EnergyAccountingScope::BatteryReservoirAndConductors,
             energy_residual: Joules::ZERO,
@@ -33025,6 +33049,17 @@ mod battery_summary_values_tests {
         assert_eq!(values[1].1, "Disabled");
         assert!(values[2].1.contains("Flat OCV"));
         assert!(values[2].1.contains("discharge-only"));
+    }
+
+    #[test]
+    fn saved_linear_ocv_model_identifies_both_voltage_endpoints() {
+        let mut config = demonstration_model().unwrap().config().clone();
+        config.battery.empty_voltage = Some(Volts::new(36.0).unwrap());
+        let model = SimulationModel::new(config).unwrap();
+        assert!(battery_summary_values(&model)[2]
+            .1
+            .contains("36 V empty to 48 V full"));
+        assert!(!battery_polarization_accessible_description(&model).contains("flat"));
     }
 
     #[test]
@@ -49479,6 +49514,10 @@ mod result_view_tests {
                 electrocad_units::Watts::new(1.0).unwrap(),
                 electrocad_units::Watts::new(1.0).unwrap(),
             ],
+            battery_empty_voltage: None,
+            battery_internal_power: electrocad_units::Watts::ZERO,
+            conductor_joule_heat: [electrocad_units::Joules::ZERO; 2],
+            interval_energy: EnergyLedger::default(),
             energy: EnergyLedger::default(),
             energy_accounting_scope: EnergyAccountingScope::BatteryReservoirAndConductors,
             energy_residual: Joules::ZERO,
@@ -51309,29 +51348,33 @@ mod simulation_control_tests {
 
     #[test]
     fn applied_tolerance_follows_the_displayed_ledger_after_stepping() {
-        // Regression fixture: the demo's fixed 1 s reports straddle the chosen
-        // 2.5e-14 J absolute bound between t=2 and t=3, with zero relative allowance.
-        // Compare decisions for the engine's actual ledger without rounding or extra slack.
+        // The f64 residual changes with the solver's integration convention.
+        // Check the exact boundary of each actual report and one stricter
+        // limit, without depending on a particular roundoff pattern.
         let signal = new_signal();
         let reached = worker(session(2.0), &signal, None).deliver(WorkerCommand::Continue);
-        let check = |snapshot: &ResultSnapshot, expected: bool| {
-            let ToleranceDisplay::Assessed(assessment) =
-                display_for_snapshot(Some(snapshot), true, "2.5e-14", "0")
-            else {
-                panic!("applied inputs must yield an assessment");
-            };
-            assert_eq!(assessment.residual.get(), snapshot.residual_j);
-            assert_eq!(assessment.within_tolerance, expected);
+        let check = |snapshot: &ResultSnapshot| {
+            let residual = snapshot.reports.last().unwrap().energy_residual.get();
+            assert_eq!(snapshot.residual_j, residual);
+            for limit in [residual.abs(), 0.5 * residual.abs()] {
+                let ToleranceDisplay::Assessed(assessment) =
+                    display_for_snapshot(Some(snapshot), true, &limit.to_string(), "0")
+                else {
+                    panic!("applied inputs must yield an assessment");
+                };
+                assert_eq!(assessment.residual.get(), residual);
+                assert_eq!(assessment.within_tolerance, residual.abs() <= limit);
+            }
         };
         let first = reached.result.unwrap();
         assert_eq!((first.time_s, first.reports.len()), (2.0, 2));
-        check(&first, true);
+        check(&first);
         let mut session = reached.session.unwrap();
         session.target_time_s = 3.0;
         let stepped = worker(session, &signal, Some(1)).deliver(WorkerCommand::Continue);
         let next = stepped.result.unwrap();
         assert_eq!((next.time_s, next.reports.len()), (3.0, 3));
-        check(&next, false);
+        check(&next);
         assert_eq!(
             display_for_snapshot(Some(&next), false, "2.5e-14", "0"),
             ToleranceDisplay::NoLimit

@@ -3763,6 +3763,57 @@ mod tests {
     }
 
     #[test]
+    fn magnetic_probe_arrow_tracks_computed_discharge_and_reverse_current() {
+        use electrocad_electromagnetics::{
+            sample_discharge_magnetic_field_frames, StoredRouteCurrentDirection::*,
+        };
+        use electrocad_units::Seconds;
+
+        let project = electrocad_project::Project::from_json(include_str!(
+            "../../../experiments/discharge.json"
+        ))
+        .unwrap();
+        let geometry = project.geometry().unwrap();
+        let model = project.model();
+        let run = electrocad_simulation::run_until(
+            model,
+            model.initial_state(),
+            Seconds::new(1.0).unwrap(),
+            Seconds::new(0.5).unwrap(),
+        )
+        .unwrap();
+        // At the midpoint of the parallel wires both fields point along
+        // +Z by the right-hand rule. Allow f32 rounding in the final vertices.
+        for (direction, expected) in [(AlongVertices, Vec3::Z), (AgainstVertices, -Vec3::Z)] {
+            let frames = sample_discharge_magnetic_field_frames(
+                &run,
+                geometry.outbound(),
+                direction,
+                geometry.return_conductor(),
+                direction,
+                &[Point3::from_meters(5., 0.05, 0.).unwrap()],
+            )
+            .unwrap();
+            assert_eq!(frames.len(), 2);
+            for frame in frames {
+                let b = frame.samples[0].field.unwrap();
+                let glyph = probe_glyph(
+                    geometry,
+                    [5., 0.05, 0.],
+                    [b.x.get(), b.y.get(), b.z.get()],
+                    CameraState::for_project_geometry(geometry).unwrap(),
+                )
+                .unwrap();
+                let vertices = super::magnetic_probe_glyph_vertices(glyph, 1.0);
+                let arrow = (Vec3::from_array(vertices[1].position)
+                    - Vec3::from_array(vertices[0].position))
+                .normalize();
+                assert!(arrow.abs_diff_eq(expected, 1.0e-6));
+            }
+        }
+    }
+
+    #[test]
     fn magnetic_probe_si_point_uses_the_same_translation_invariant_route_transform() {
         let origin_geometry = project_geometry(0.0);
         let translated_geometry = project_geometry(1.0e12);
