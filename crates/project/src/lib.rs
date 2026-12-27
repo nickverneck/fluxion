@@ -22,7 +22,9 @@ use serde::{Deserialize, Serialize};
 /// Top-level discriminator for ElectroCAD project files.
 pub const PROJECT_FORMAT: &str = "electrocad-project";
 /// Latest supported serialized document schema version.
-pub const SCHEMA_VERSION: u32 = 6;
+pub const SCHEMA_VERSION: u32 = 7;
+/// Flat OCV with an optional polarization branch.
+pub const POLARIZATION_SCHEMA_VERSION: u32 = 6;
 /// Previous document schema retained for length-only projects.
 pub const LEGACY_SCHEMA_VERSION: u32 = 1;
 /// Previous routed document schema.
@@ -36,7 +38,8 @@ pub const TERMINAL_LOCATIONS_SCHEMA_VERSION: u32 = 5;
 /// Physics-model identifier supported by this project schema.
 pub const MODEL_KIND: &str = "lumped_resistive_discharge";
 /// Physics assumption revision supported by this project schema.
-pub const MODEL_REVISION: u32 = 2;
+pub const MODEL_REVISION: u32 = 3;
+const POLARIZATION_MODEL_REVISION: u32 = 2;
 const LEGACY_MODEL_REVISION: u32 = 1;
 
 /// A project name and validated immutable design model.
@@ -590,14 +593,28 @@ impl Project {
                 validate_terminal_locations(&project.terminal_locations, &project.component_ids)?;
                 Ok(project)
             }
-            version if version == u64::from(SCHEMA_VERSION) => {
-                let document: ProjectFileV6 =
+            version
+                if version == u64::from(POLARIZATION_SCHEMA_VERSION)
+                    || version == u64::from(SCHEMA_VERSION) =>
+            {
+                let document: ProjectFileV6OrV7 =
                     serde_json::from_str(json).map_err(ProjectError::Json)?;
                 validate_model_identity(
                     &document.project.model.kind,
                     document.project.model.revision,
-                    MODEL_REVISION,
+                    if version == u64::from(SCHEMA_VERSION) {
+                        MODEL_REVISION
+                    } else {
+                        POLARIZATION_MODEL_REVISION
+                    },
                 )?;
+                if document.project.model.battery.empty_voltage_v.is_some()
+                    != (version == u64::from(SCHEMA_VERSION))
+                {
+                    return Err(ProjectError::InvalidModel(SimError::InvalidConfiguration(
+                        "empty_voltage_v is required in V7 and unsupported in V6",
+                    )));
+                }
                 let name = validate_name(document.project.name)?;
                 let (config, geometry, component_ids) = document.project.model.into_parts()?;
                 let model = SimulationModel::new(config).map_err(ProjectError::InvalidModel)?;
@@ -627,10 +644,11 @@ impl Project {
     }
 
     /// Encodes the current design, route attachments, and terminal locations
-    /// as V6 JSON.
+    /// as V7 for SOC-dependent OCV, preserving V6 for flat OCV.
     /// Both geometry-free and routed designs use the same deterministic DTO.
     pub fn to_json_pretty(&self) -> Result<String, ProjectError> {
-        serde_json::to_string_pretty(&ProjectFileV6::from_project(self)).map_err(ProjectError::Json)
+        serde_json::to_string_pretty(&ProjectFileV6OrV7::from_project(self))
+            .map_err(ProjectError::Json)
     }
 
     pub fn name(&self) -> &str {
@@ -1077,10 +1095,10 @@ struct ProjectFileV5 {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ProjectFileV6 {
+struct ProjectFileV6OrV7 {
     format: String,
     schema_version: u32,
-    project: ProjectBodyV6,
+    project: ProjectBodyV6OrV7,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1116,9 +1134,9 @@ struct ProjectBodyV5 {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ProjectBodyV6 {
+struct ProjectBodyV6OrV7 {
     name: String,
-    model: ModelV6,
+    model: ModelV6OrV7,
     route_attachments: Vec<RouteAttachment>,
     terminal_locations: Vec<TerminalLocationFileV5>,
 }
@@ -1179,10 +1197,10 @@ struct ModelV3 {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ModelV6 {
+struct ModelV6OrV7 {
     kind: String,
     revision: u32,
-    battery: BatteryV6,
+    battery: BatteryV6OrV7,
     conductors: ConductorsV3,
     resistive_load: ResistiveLoadV3,
     ambient_temperature_c: f64,
@@ -1263,7 +1281,7 @@ struct BatteryV3 {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct BatteryV6 {
+struct BatteryV6OrV7 {
     instance_id: ComponentInstanceId,
     nominal_voltage_v: f64,
     capacity_ah: f64,
@@ -1271,7 +1289,14 @@ struct BatteryV6 {
     cutoff_voltage_v: f64,
     cutoff_soc: f64,
     initial_soc: f64,
-    /// Required in V6 even when the branch is disabled (`null`).
+    /// Only present in V7. Reject null rather than treating it as omitted.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_empty_voltage"
+    )]
+    empty_voltage_v: Option<f64>,
+    /// Required in V6 and V7 even when the branch is disabled (`null`).
     #[serde(deserialize_with = "deserialize_required_option")]
     polarization_branch: Option<PolarizationBranchV6>,
 }
@@ -1281,6 +1306,12 @@ struct BatteryV6 {
 struct PolarizationBranchV6 {
     resistance_ohm: f64,
     capacitance_f: f64,
+}
+
+fn deserialize_empty_voltage<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<f64>, D::Error> {
+    f64::deserialize(deserializer).map(Some)
 }
 
 fn deserialize_required_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
@@ -1392,19 +1423,24 @@ impl RouteV2 {
     }
 }
 
-impl ProjectFileV6 {
+impl ProjectFileV6OrV7 {
     fn from_project(project: &Project) -> Self {
         let config = project.model.config();
         let geometry = project.geometry.as_ref();
+        let (schema_version, revision) = if config.battery.empty_voltage.is_some() {
+            (SCHEMA_VERSION, MODEL_REVISION)
+        } else {
+            (POLARIZATION_SCHEMA_VERSION, POLARIZATION_MODEL_REVISION)
+        };
         Self {
             format: PROJECT_FORMAT.to_owned(),
-            schema_version: SCHEMA_VERSION,
-            project: ProjectBodyV6 {
+            schema_version,
+            project: ProjectBodyV6OrV7 {
                 name: project.name.clone(),
-                model: ModelV6 {
+                model: ModelV6OrV7 {
                     kind: MODEL_KIND.to_owned(),
-                    revision: MODEL_REVISION,
-                    battery: BatteryV6 {
+                    revision,
+                    battery: BatteryV6OrV7 {
                         instance_id: project.component_ids.battery.clone(),
                         nominal_voltage_v: config.battery.nominal_voltage.get(),
                         capacity_ah: config.battery.capacity.get(),
@@ -1412,6 +1448,7 @@ impl ProjectFileV6 {
                         cutoff_voltage_v: config.battery.cutoff_voltage.get(),
                         cutoff_soc: config.battery.cutoff_soc,
                         initial_soc: config.battery.initial_soc,
+                        empty_voltage_v: config.battery.empty_voltage.map(Volts::get),
                         polarization_branch: config.battery.polarization.map(|branch| {
                             PolarizationBranchV6 {
                                 resistance_ohm: branch.resistance.get(),
@@ -1534,6 +1571,7 @@ impl ModelV3 {
                     .map_err(ProjectError::InvalidQuantity)?,
                 cutoff_soc: self.battery.cutoff_soc,
                 initial_soc: self.battery.initial_soc,
+                empty_voltage: None,
                 polarization: None,
             },
             conductors: [outbound, return_conductor],
@@ -1551,7 +1589,7 @@ impl ModelV3 {
     }
 }
 
-impl ModelV6 {
+impl ModelV6OrV7 {
     fn into_parts(
         self,
     ) -> Result<
@@ -1593,6 +1631,12 @@ impl ModelV6 {
         };
         let (mut config, geometry, component_ids) = legacy_model.into_parts()?;
         config.battery.polarization = polarization;
+        config.battery.empty_voltage = self
+            .battery
+            .empty_voltage_v
+            .map(Volts::new)
+            .transpose()
+            .map_err(ProjectError::InvalidQuantity)?;
         Ok((config, geometry, component_ids))
     }
 }
@@ -1614,6 +1658,7 @@ impl ModelV1 {
                     .map_err(ProjectError::InvalidQuantity)?,
                 cutoff_soc: self.battery.cutoff_soc,
                 initial_soc: self.battery.initial_soc,
+                empty_voltage: None,
                 polarization: None,
             },
             conductors: [outbound, return_conductor],
@@ -1648,6 +1693,7 @@ impl ModelV2 {
                     .map_err(ProjectError::InvalidQuantity)?,
                 cutoff_soc: self.battery.cutoff_soc,
                 initial_soc: self.battery.initial_soc,
+                empty_voltage: None,
                 polarization: None,
             },
             conductors: [outbound, return_conductor],
@@ -1688,6 +1734,7 @@ mod tests {
                 cutoff_voltage: Volts::new(42.0).unwrap(),
                 cutoff_soc: 0.12,
                 initial_soc: 0.93,
+                empty_voltage: None,
                 polarization: None,
             },
             conductors: [
@@ -2111,7 +2158,7 @@ mod tests {
             value["project"]["model"]["conductors"]["return_conductor"]["material_profile_id"],
             ALUMINUM_1350_EC_H1X_PROFILE_ID
         );
-        assert_eq!(value["schema_version"], SCHEMA_VERSION);
+        assert_eq!(value["schema_version"], POLARIZATION_SCHEMA_VERSION);
         assert_eq!(
             value["project"]["terminal_locations"],
             serde_json::json!([])
@@ -2137,7 +2184,7 @@ mod tests {
 
         let migrated: serde_json::Value =
             serde_json::from_str(&loaded.to_json_pretty().unwrap()).unwrap();
-        assert_eq!(migrated["schema_version"], SCHEMA_VERSION);
+        assert_eq!(migrated["schema_version"], POLARIZATION_SCHEMA_VERSION);
         assert_eq!(
             migrated["project"]["model"]["battery"]["instance_id"],
             "electrocad:fixed:battery:v1"
@@ -2173,7 +2220,7 @@ mod tests {
 
         let migrated: serde_json::Value =
             serde_json::from_str(&loaded.to_json_pretty().unwrap()).unwrap();
-        assert_eq!(migrated["schema_version"], SCHEMA_VERSION);
+        assert_eq!(migrated["schema_version"], POLARIZATION_SCHEMA_VERSION);
         assert_eq!(
             migrated["project"]["model"]["conductors"]["outbound"]["route"]["points"][1]["z_m"],
             12.0
@@ -2226,7 +2273,7 @@ mod tests {
         for migrated in [migrated_geometry_free, migrated_routed] {
             let value: serde_json::Value =
                 serde_json::from_str(&migrated.to_json_pretty().unwrap()).unwrap();
-            assert_eq!(value["schema_version"], SCHEMA_VERSION);
+            assert_eq!(value["schema_version"], POLARIZATION_SCHEMA_VERSION);
             assert_eq!(value["project"]["route_attachments"], serde_json::json!([]));
             assert_eq!(
                 value["project"]["terminal_locations"],
@@ -2430,7 +2477,7 @@ mod tests {
 
         let json = original.to_json_pretty().unwrap();
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
-        assert_eq!(value["schema_version"], SCHEMA_VERSION);
+        assert_eq!(value["schema_version"], POLARIZATION_SCHEMA_VERSION);
         assert_eq!(
             value["project"]["route_attachments"]
                 .as_array()
@@ -2498,7 +2545,7 @@ mod tests {
 
         let migrated: serde_json::Value =
             serde_json::from_str(&loaded.to_json_pretty().unwrap()).unwrap();
-        assert_eq!(migrated["schema_version"], SCHEMA_VERSION);
+        assert_eq!(migrated["schema_version"], POLARIZATION_SCHEMA_VERSION);
         assert_eq!(
             migrated["project"]["route_attachments"],
             serde_json::to_value(original.route_attachments()).unwrap()
@@ -2525,6 +2572,37 @@ mod tests {
     }
 
     #[test]
+    fn affine_ocv_round_trip_preserves_routes_and_enforces_physics_revision() {
+        let (name, model, geometry) = routed_project().into_parts();
+        let mut config = model.config().clone();
+        config.battery.empty_voltage = Some(Volts::new(20.0).unwrap());
+        let project = Project::new_with_geometry(name, config, geometry.unwrap()).unwrap();
+        let json = project.to_json_pretty().unwrap();
+        let loaded = Project::from_json(&json).unwrap();
+        assert_eq!(loaded.model().config(), project.model().config());
+        assert_eq!(loaded.geometry(), project.geometry());
+        assert_eq!(json, loaded.to_json_pretty().unwrap());
+        let input: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(input["schema_version"], SCHEMA_VERSION);
+        assert_eq!(input["project"]["model"]["revision"], MODEL_REVISION);
+        let mut legacy = input.clone();
+        legacy["schema_version"] = 6.into();
+        legacy["project"]["model"]["revision"] = 2.into();
+        assert!(parse_modified(legacy).is_err());
+        let mut missing = input.clone();
+        missing["project"]["model"]["battery"]
+            .as_object_mut()
+            .unwrap()
+            .remove("empty_voltage_v");
+        assert!(parse_modified(missing).is_err());
+        for invalid in [serde_json::Value::Null, 0.into(), (-1).into(), 1000.into()] {
+            let mut value = input.clone();
+            value["project"]["model"]["battery"]["empty_voltage_v"] = invalid;
+            assert!(parse_modified(value).is_err());
+        }
+    }
+
+    #[test]
     fn v6_persists_the_optional_typed_polarization_branch() {
         let mut config = full_config();
         config.battery.polarization = Some(BatteryPolarizationConfig {
@@ -2535,7 +2613,10 @@ mod tests {
         let json = original.to_json_pretty().unwrap();
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(value["schema_version"], 6);
-        assert_eq!(value["project"]["model"]["revision"], MODEL_REVISION);
+        assert_eq!(
+            value["project"]["model"]["revision"],
+            POLARIZATION_MODEL_REVISION
+        );
         assert_eq!(
             value["project"]["model"]["battery"]["polarization_branch"],
             serde_json::json!({"resistance_ohm": 0.08, "capacitance_f": 12_500.0})
@@ -3191,7 +3272,7 @@ mod tests {
             Err(ProjectError::Json(_))
         ));
 
-        for version in [0, 7, u64::MAX] {
+        for version in [0, 8, u64::MAX] {
             let mut value = json_value();
             value["schema_version"] = version.into();
             assert!(matches!(
@@ -3333,10 +3414,10 @@ mod tests {
 
         let mut value: serde_json::Value =
             serde_json::from_str(&routed_project().to_json_pretty().unwrap()).unwrap();
-        value["schema_version"] = 7.into();
+        value["schema_version"] = 8.into();
         assert!(matches!(
             parse_modified(value),
-            Err(ProjectError::UnsupportedSchemaVersion(7))
+            Err(ProjectError::UnsupportedSchemaVersion(8))
         ));
 
         let mut value: serde_json::Value =
