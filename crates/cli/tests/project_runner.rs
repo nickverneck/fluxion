@@ -177,3 +177,122 @@ fn output_path_cannot_overwrite_the_input_project() {
         .contains("resolves to the input project"));
     assert_eq!(fs::read(project_path).unwrap(), json.as_bytes());
 }
+
+#[test]
+fn routed_discharge_reproduces_scalar_inputs_and_exports_the_physical_balance() {
+    let project =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../experiments/discharge.json");
+    let output = Command::new(env!("CARGO_BIN_EXE_electrocad"))
+        .arg("--project")
+        .arg(project)
+        .args([
+            "--duration-seconds",
+            "20",
+            "--step-seconds",
+            "0.125",
+            "--output",
+            "-",
+        ])
+        .output()
+        .unwrap();
+    let log = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{log}");
+    assert!(log.contains("affine OCV(SOC)"));
+    assert!(log.contains("stop_event: voltage_cutoff"));
+
+    // The two straight 10 m routes have exactly representable lengths.
+    // A scalar-length design with identical inputs must reproduce every bit.
+    let mut config = demonstration_model().unwrap().config().clone();
+    config.battery.empty_voltage = Some(Volts::new(36.0).unwrap());
+    config.battery.capacity = AmpHours::new(0.1).unwrap();
+    config.load_resistance = Ohms::new(2.0).unwrap();
+    for wire in &mut config.conductors {
+        wire.length = Meters::new(10.0).unwrap();
+    }
+    let model = electrocad_simulation::SimulationModel::new(config).unwrap();
+    let run = run_until(
+        &model,
+        model.initial_state(),
+        Seconds::new(20.0).unwrap(),
+        Seconds::new(0.125).unwrap(),
+    )
+    .unwrap();
+    let mut expected = Vec::new();
+    write_csv(&run.reports, &mut expected).unwrap();
+    assert_eq!(output.stdout, expected);
+
+    let csv = String::from_utf8(output.stdout).unwrap();
+    let mut rows = csv.lines();
+    let columns: Vec<_> = rows.next().unwrap().split(',').collect();
+    for row in rows {
+        let fields: Vec<_> = row.split(',').collect();
+        assert_eq!(columns.len(), fields.len());
+        let read = |key: &str| {
+            fields[columns.iter().position(|&name| name == key).unwrap()]
+                .parse::<f64>()
+                .unwrap()
+        };
+        // Independent boundary check on the exported values. Wire dissipation
+        // is internal. Allow 1 nJ for f64 temperature differences and Picard error.
+        let wire = read("interval_wire1_joule_heat_j") + read("interval_wire2_joule_heat_j");
+        let thermal = read("interval_wire_stored_heat_j") + read("interval_wire_heat_to_ambient_j");
+        assert!((wire - thermal).abs() < 1e-9);
+        let chemical = read("interval_chemical_decrease_j");
+        let sinks =
+            read("interval_load_energy_j") + read("interval_battery_internal_heat_j") + thermal;
+        assert!((chemical - sinks).abs() < 1e-9);
+        assert!(read("interval_absolute_energy_residual_j") < 1e-9);
+        // All transfers are positive here. The scale is twice throughput
+        // to rounding error. Independently allow 10^-11 relative to that scale.
+        assert!(read("interval_normalized_energy_residual") < 1e-11);
+        assert!(read("normalized_energy_residual") < 1e-11);
+    }
+}
+
+#[test]
+fn grid_samples_are_ordered_and_use_each_discharge_endpoint() {
+    let project =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../experiments/discharge.json");
+    let directory = TempDir::new();
+    let field = directory.path().join("grid.csv");
+    let output = command(&project)
+        .args(["--output", "-", "--magnetic-field-output"])
+        .arg(&field)
+        .args([
+            "--field-grid",
+            "5,0.05,0,1,1,0.01,1,1,2",
+            "--outbound-current-direction",
+            "along",
+            "--return-current-direction",
+            "along",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let csv = String::from_utf8(output.stdout).unwrap();
+    let field_csv = fs::read_to_string(field).unwrap();
+    let mut samples = field_csv.lines().skip(1);
+    // At the midpoint of two anti-parallel 10 m filaments both z fields
+    // add. The x,y components vanish by symmetry. Use the finite segment
+    // factor sin(theta)=5/hypot(5,r), allowing 1e-12 relative for f64
+    // geometry, projection and compensated summation.
+    for (frame, row) in csv.lines().skip(1).enumerate() {
+        let values: Vec<_> = row.split(',').collect();
+        let i = values[3].parse::<f64>().unwrap();
+        for (index, z) in [0., 0.01_f64].into_iter().enumerate() {
+            let r = 0.05_f64.hypot(z);
+            let expected =
+                1.25663706127e-6 * i * 0.05 / (std::f64::consts::PI * r * r) * 5. / 5_f64.hypot(r);
+            let fields: Vec<_> = samples.next().unwrap().split(',').collect();
+            assert_eq!(fields[0], frame.to_string());
+            assert_eq!(fields[1], values[0]);
+            assert_eq!(fields[2], index.to_string());
+            assert_eq!(fields[9], "ok");
+            for v in &fields[6..8] {
+                assert!(v.parse::<f64>().unwrap().abs() < 1e-12 * expected);
+            }
+            assert!((fields[8].parse::<f64>().unwrap() / expected - 1.).abs() < 1e-12);
+        }
+    }
+    assert!(samples.next().is_none());
+}

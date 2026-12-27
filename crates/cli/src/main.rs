@@ -4,8 +4,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use electrocad_electromagnetics::{
-    sample_discharge_magnetic_field_frames, write_magnetic_field_frames_csv,
-    StoredRouteCurrentDirection,
+    discharge_field_frames, write_magnetic_field_stream_csv, StoredRouteCurrentDirection,
 };
 use electrocad_geometry::Point3;
 use electrocad_project::Project;
@@ -119,6 +118,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> CliResult<ParseResult> 
                 seen_magnetic_field_output = true;
             }
             "--field-probe" => field_probes.push(parse_probe(&value)?),
+            "--field-grid" => field_probes.extend(parse_grid(&value)?),
             "--outbound-current-direction" => {
                 if seen_outbound_direction {
                     return Err("--outbound-current-direction may be specified only once".into());
@@ -148,12 +148,14 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> CliResult<ParseResult> 
         || return_current_direction.is_some();
     if magnetic_field_output.is_none() && any_field_option {
         return Err(
-            "--field-probe and current-direction options require --magnetic-field-output".into(),
+            "--field-probe, --field-grid and current-direction options require --magnetic-field-output".into(),
         );
     }
     if magnetic_field_output.is_some() {
         if field_probes.is_empty() {
-            return Err("magnetic-field export requires at least one --field-probe X,Y,Z".into());
+            return Err(
+                "magnetic-field export requires at least one --field-probe or --field-grid".into(),
+            );
         }
         if outbound_current_direction.is_none() {
             return Err(
@@ -185,6 +187,24 @@ fn parse_direction(flag: &str, value: &str) -> CliResult<StoredRouteCurrentDirec
         "against" => Ok(StoredRouteCurrentDirection::AgainstVertices),
         _ => Err(format!("invalid value for {flag}: expected 'along' or 'against'").into()),
     }
+}
+
+fn parse_grid(value: &str) -> CliResult<Vec<Point3>> {
+    use electrocad_units::Meters;
+    let parts = value.split(',').collect::<Vec<_>>();
+    let [x, y, z, dx, dy, dz, nx, ny, nz] = parts.as_slice() else {
+        return Err("--field-grid expects X,Y,Z,DX,DY,DZ,NX,NY,NZ".into());
+    };
+    let origin = Point3::from_meters(x.parse()?, y.parse()?, z.parse()?)?;
+    let spacing = [
+        Meters::new(dx.parse()?)?,
+        Meters::new(dy.parse()?)?,
+        Meters::new(dz.parse()?)?,
+    ];
+    let counts = [nx.parse()?, ny.parse()?, nz.parse()?];
+    Ok(electrocad_electromagnetics::grid::observation_grid(
+        origin, spacing, counts,
+    )?)
 }
 
 fn parse_probe(value: &str) -> CliResult<Point3> {
@@ -246,7 +266,7 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
         options.return_current_direction,
     ) {
         (Some(geometry), Some(outbound_direction), Some(return_direction)) => {
-            Some(sample_discharge_magnetic_field_frames(
+            Some(discharge_field_frames(
                 &summary,
                 geometry.outbound(),
                 outbound_direction,
@@ -262,12 +282,12 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
     let mut cleanup_warnings = Vec::new();
     let mut destinations = output_destinations.into_iter();
     if options.output == Path::new("-") {
-        if let (Some(_path), Some(frames)) = (&options.magnetic_field_output, &magnetic_frames) {
+        if let (Some(_path), Some(frames)) = (&options.magnetic_field_output, magnetic_frames) {
             let destination = destinations
                 .next()
                 .ok_or("missing validated magnetic-field output destination")?;
             cleanup_warnings = publish_outputs(vec![OutputRequest::new(destination, |writer| {
-                write_magnetic_field_frames_csv(frames, writer)?;
+                write_magnetic_field_stream_csv(frames, writer)?;
                 Ok(())
             })])?;
         }
@@ -276,7 +296,7 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
         let simulation_destination = destinations
             .next()
             .ok_or("missing validated simulation output destination")?;
-        if let (Some(_path), Some(frames)) = (&options.magnetic_field_output, &magnetic_frames) {
+        if let (Some(_path), Some(frames)) = (&options.magnetic_field_output, magnetic_frames) {
             let field_destination = destinations
                 .next()
                 .ok_or("missing validated magnetic-field output destination")?;
@@ -286,7 +306,7 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
                     Ok(())
                 }),
                 OutputRequest::new(field_destination, |writer| {
-                    write_magnetic_field_frames_csv(frames, writer)?;
+                    write_magnetic_field_stream_csv(frames, writer)?;
                     Ok(())
                 }),
             ])?;
@@ -318,12 +338,24 @@ fn execute(options: Options, stdout: &mut impl Write, stderr: &mut impl Write) -
         )?,
         None => writeln!(stderr, "battery_polarization_branch: disabled")?,
     }
-    writeln!(
-        stderr,
-        "battery_model_limits: flat nominal OCV; discharge-only; no electrochemical state"
-    )?;
+    match model.config().battery.empty_voltage {
+        Some(empty) => writeln!(
+            stderr,
+            "battery_model_limits: affine OCV(SOC), empty_v={}, full_v={}; discharge-only; no electrochemical state",
+            empty.get(), model.config().battery.nominal_voltage.get()
+        )?,
+        None => writeln!(
+            stderr,
+            "battery_model_limits: flat nominal OCV; discharge-only; no electrochemical state"
+        )?,
+    }
     writeln!(stderr, "final_time_s: {:.17}", state.time().get())?;
     writeln!(stderr, "energy_residual_j: {:.17e}", residual.get())?;
+    writeln!(
+        stderr,
+        "normalized_energy_residual: {:.17e}",
+        state.energy().normalized_residual()?
+    )?;
     match state.stop_event() {
         Some(event) => writeln!(stderr, "stop_event: {}", stop_event_name(event))?,
         None => writeln!(stderr, "stop_event: none")?,
@@ -495,7 +527,7 @@ fn print_help(mut output: impl Write) -> io::Result<()> {
     writeln!(output, "Usage: electrocad --project PATH [options]")?;
     writeln!(
         output,
-        "  --project PATH             validated ElectroCAD V1–V6 project"
+        "  --project PATH             validated ElectroCAD V1–V7 project"
     )?;
     writeln!(
         output,
@@ -521,6 +553,10 @@ fn print_help(mut output: impl Write) -> io::Result<()> {
         output,
         "  --field-probe X,Y,Z         add an SI observation point in meters (repeatable)"
     )?;
+    writeln!(
+        output,
+        "  --field-grid X,Y,Z,DX,DY,DZ,NX,NY,NZ  origin and spacing in m, then counts (X fastest)"
+    )?;
     writeln!(output, "  --outbound-current-direction along|against")?;
     writeln!(output, "  --return-current-direction along|against")?;
     writeln!(output, "  -h, --help                 show this help")?;
@@ -530,11 +566,11 @@ fn print_help(mut output: impl Write) -> io::Result<()> {
     )?;
     writeln!(
         output,
-        "V6 can enable one discharge-only Thevenin Rp||Cp battery branch with flat nominal OCV; no charging or electrochemical cell state is modeled."
+        "V7 uses a linear OCV(SOC) curve. V6 can enable one discharge-only Thevenin Rp||Cp battery branch with flat nominal OCV; no charging or electrochemical cell state is modeled."
     )?;
     writeln!(
         output,
-        "Field export requires routed V2–V6 paths and uses quasistatic zero-radius filaments in vacuum; route connectivity and induction are not modeled."
+        "Field export requires routed V2–V7 paths and uses quasistatic zero-radius filaments in vacuum; route connectivity and induction are not modeled."
     )
 }
 
@@ -783,7 +819,7 @@ mod tests {
         assert!(csv.starts_with("time_s,elapsed_s,soc,"));
         assert!(csv.contains("battery_polarization_stored_energy_change_j"));
         assert!(csv.contains(",0.075,8000,"));
-        assert!(csv.contains("endpoint_instantaneous,interval_integrals"));
+        assert!(csv.contains("endpoint_instantaneous,cumulative_and_interval_integrals"));
         let summary = String::from_utf8(stderr.into_inner()).unwrap();
         assert!(summary.contains("battery_polarization_branch: active"));
         assert!(summary.contains("resistance_ohm="));
