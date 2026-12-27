@@ -11,6 +11,8 @@ use std::fmt;
 
 use electrocad_units::{Meters, QuantityError};
 
+pub mod winding;
+
 /// A point in three-dimensional SI space.
 ///
 /// Coordinates may be positive, negative, or zero. Each coordinate is a
