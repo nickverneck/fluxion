@@ -1,0 +1,49 @@
+{
+  "format": "electrocad-project",
+  "schema_version": 7,
+  "project": {
+    "name": "Experiment 1 – synthetic affine OCV discharge",
+    "model": {
+      "kind": "lumped_resistive_discharge",
+      "revision": 3,
+      "battery": {
+        "instance_id": "battery",
+        "nominal_voltage_v": 48.0,
+        "empty_voltage_v": 36.0,
+        "capacity_ah": 0.1,
+        "internal_resistance_ohm": 0.08,
+        "cutoff_voltage_v": 40.0,
+        "cutoff_soc": 0.05,
+        "initial_soc": 1.0,
+        "polarization_branch": null
+      },
+      "conductors": {
+        "outbound": {
+          "instance_id": "positive",
+          "material_profile_id": "copper_iacs_standard_annealed_v1",
+          "awg": 12,
+          "route": {"points": [
+            {"x_m": 0.0, "y_m": 0.0, "z_m": 0.0},
+            {"x_m": 10.0, "y_m": 0.0, "z_m": 0.0}
+          ]},
+          "initial_temperature_c": 25.0
+        },
+        "return_conductor": {
+          "instance_id": "negative",
+          "material_profile_id": "copper_iacs_standard_annealed_v1",
+          "awg": 12,
+          "route": {"points": [
+            {"x_m": 10.0, "y_m": 0.1, "z_m": 0.0},
+            {"x_m": 0.0, "y_m": 0.1, "z_m": 0.0}
+          ]},
+          "initial_temperature_c": 25.0
+        }
+      },
+      "resistive_load": {"instance_id": "load", "resistance_ohm": 2.0},
+      "ambient_temperature_c": 25.0,
+      "convection_coefficient_w_m2_k": 10.0
+    },
+    "route_attachments": [],
+    "terminal_locations": []
+  }
+}
